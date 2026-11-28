@@ -665,6 +665,27 @@ async def test_every_repair_dialog_renders_its_texts(mock_hass, repair_entry) ->
     assert not problems, "\n".join(problems)
 
 
+#: hassfest validates these two files and nothing else. The other languages
+#: merge over English and may carry any subset of the keys.
+_HASSFEST_FILES = (_COMPONENT / "strings.json", _COMPONENT / "translations" / "en.json")
+
+
+@pytest.mark.parametrize("path", _HASSFEST_FILES, ids=lambda path: path.name)
+def test_an_issue_explains_itself_once(path: Path) -> None:
+    """An issue carries a description or a fix flow, never both (hassfest).
+
+    Home Assistant's translations validator puts the two in one exclusion
+    group: a fixable issue explains itself in the first step of its dialog,
+    every other issue on its card. The rejected-PIN notice failed hassfest
+    with both once it got its dialog texts; its explanation now opens with
+    the dialog and its card shows the title only.
+    """
+    issues = json.loads(path.read_text(encoding="utf-8"))["issues"]
+    twice = sorted(key for key, issue in issues.items() if "description" in issue and "fix_flow" in issue)
+    never = sorted(key for key, issue in issues.items() if "description" not in issue and "fix_flow" not in issue)
+    assert not twice and not never, f"{path.name}: both in {twice}; neither in {never}"
+
+
 def _fixable_issues() -> dict[str, set[str]]:
     """Map the translation key of every fixable issue to the placeholders its creation supplies.
 

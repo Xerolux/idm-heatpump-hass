@@ -7,7 +7,7 @@ Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
 ## v0.30.3 — 2026-11-28
 
-Die *Beheben*-Dialoge in Repairs zeigen wieder ihre Texte: Das Baureihen-Feld des Release-Hinweises gibt keinen `format.js`-Platzhalterfehler mehr aus, der Hinweis auf die abgelehnte Web-PIN bekommt die Dialogtexte, die es bisher nie gab, und der Hinweis zum Abfrageintervall endet mit einem Satz statt mit einem rohen Grund. Es ändern sich nur Übersetzungen und Dokumentation. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
+Die *Beheben*-Dialoge in Repairs zeigen wieder ihre Texte: Das Baureihen-Feld des Release-Hinweises gibt keinen `format.js`-Platzhalterfehler mehr aus, der Hinweis auf die abgelehnte Web-PIN erklärt sich jetzt in seinem Dialog statt auf seiner Karte, und der Hinweis zum Abfrageintervall endet mit einem Satz statt mit einem rohen Grund. Es ändern sich nur Übersetzungen und Dokumentation. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
 
 ## v0.30.2 — 2026-11-28
 

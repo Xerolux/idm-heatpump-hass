@@ -3661,12 +3661,11 @@
     },
     "web_authentication_failed": {
       "title": "IDM Navigator web PIN rejected",
-      "description": "The local Navigator web interface at **{host}** rejected the configured PIN.\n\nOpen the integration's **Reconfigure** flow and enter the current local web PIN, or clear the PIN to use Modbus only. Modbus polling continues unaffected.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Resolve IDM Navigator web access",
-            "description": "Choose whether to enter or replace the local Navigator web PIN now, or intentionally disable optional web supplement data.",
+            "description": "The local Navigator web interface at **{host}** rejected the configured PIN. Modbus polling continues unaffected.\n\nChoose whether to enter or replace the local Navigator web PIN now, or intentionally disable optional web supplement data.",
             "data": {
               "action": "Action"
             }

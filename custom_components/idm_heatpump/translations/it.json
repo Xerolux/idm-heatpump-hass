@@ -501,12 +501,11 @@
     },
     "web_authentication_failed": {
       "title": "PIN web del IDM Navigator rifiutato",
-      "description": "L'interfaccia web locale del Navigator su **{host}** ha rifiutato il PIN configurato.\n\nApri il flusso **Riconfigura** dell'integrazione e inserisci il PIN web locale attuale, oppure cancella il PIN per usare solo Modbus. Il polling Modbus continua senza problemi.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Risolvi l'accesso web del IDM Navigator",
-            "description": "Scegli se inserire o sostituire ora il PIN web locale del Navigator, oppure disattivare deliberatamente i dati facoltativi del supplemento web.",
+            "description": "L'interfaccia web locale del Navigator su **{host}** ha rifiutato il PIN configurato. Il polling Modbus continua senza problemi.\n\nScegli se inserire o sostituire ora il PIN web locale del Navigator, oppure disattivare deliberatamente i dati facoltativi del supplemento web.",
             "data": {
               "action": "Azione"
             }

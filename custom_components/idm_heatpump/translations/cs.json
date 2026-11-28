@@ -501,12 +501,11 @@
     },
     "web_authentication_failed": {
       "title": "Webový PIN IDM Navigator byl odmítnut",
-      "description": "Místní webové rozhraní Navigator na **{host}** odmítlo nakonfigurovaný PIN.\n\nOtevřete průvodce **Rekonfigurace** integrace a zadejte aktuální místní webový PIN, nebo PIN vymažte pro použití jen Modbus. Dotazování Modbus pokračuje bez ovlivnění.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Vyřešit webový přístup IDM Navigator",
-            "description": "Zvolte, zda nyní zadat nebo nahradit místní webový PIN Navigator, nebo záměrně vypnout volitelná data webového doplňku.",
+            "description": "Místní webové rozhraní Navigator na **{host}** odmítlo nakonfigurovaný PIN. Dotazování Modbus pokračuje bez ovlivnění.\n\nZvolte, zda nyní zadat nebo nahradit místní webový PIN Navigator, nebo záměrně vypnout volitelná data webového doplňku.",
             "data": {
               "action": "Akce"
             }

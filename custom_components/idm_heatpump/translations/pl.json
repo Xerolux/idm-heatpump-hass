@@ -501,12 +501,11 @@
     },
     "web_authentication_failed": {
       "title": "PIN web IDM Navigatora odrzucony",
-      "description": "Lokalny interfejs web Navigatora pod **{host}** odrzucił skonfigurowany PIN.\n\nOtwórz przepływ **Rekonfiguracja** integracji i wprowadź bieżący lokalny PIN web albo wyczyść PIN, aby używać tylko Modbus. Odpytywanie Modbus działa bez przeszkód.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Rozwiąż dostęp web IDM Navigator",
-            "description": "Wybierz, czy teraz wprowadzić lub zastąpić lokalny PIN web Navigatora, czy celowo wyłączyć opcjonalne dane uzupełniające web.",
+            "description": "Lokalny interfejs web Navigatora pod **{host}** odrzucił skonfigurowany PIN. Odpytywanie Modbus działa bez przeszkód.\n\nWybierz, czy teraz wprowadzić lub zastąpić lokalny PIN web Navigatora, czy celowo wyłączyć opcjonalne dane uzupełniające web.",
             "data": {
               "action": "Działanie"
             }

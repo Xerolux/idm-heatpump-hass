@@ -20,11 +20,12 @@ The *Fix* dialogs in Settings → Repairs show their texts again. The series fie
 ### ⚠️ Upgrade notes
 
 - **Rolling back to 0.30.2 is safe.** Only dialog texts change: no entity, option or stored data is touched, and nothing is written to the heat pump. The release notice keeps its dismissal state.
+- **The rejected-PIN notice explains itself in its dialog.** Home Assistant allows a fixable notice either a text on its card or a *Fix* dialog, not both. The card now shows the title only; the text about the rejected PIN and the unaffected Modbus polling opens with the dialog.
 
 ### 🐛 Bugfixes
 
 - **The series field of the release notice has its help text back.** Under *Heat pump series* the form showed `Translation [format.js Error: MISSING_VALUE]`, because the text asked for a series name that this first step cannot know. It now says that the next step asks for the exact model.
-- **The rejected-PIN notice gets its *Fix* dialog.** *IDM Navigator web PIN rejected* always offered *Fix*, but the dialog had no texts of its own, so its field labels and error messages appeared as raw lookup paths. It now shows the same steps as *IDM web PIN not configured*, in every shipped language.
+- **The rejected-PIN notice gets its *Fix* dialog.** *IDM Navigator web PIN rejected* always offered *Fix*, but the dialog had no texts of its own, so its field labels and error messages appeared as raw lookup paths. Its explanation now opens in that dialog, followed by the same steps as *IDM web PIN not configured*, in every shipped language.
 - **The scan-interval notice ends with a sentence, not a code.** When its config entry had been removed while the notice was still listed, the dialog ended with the raw reason `entry_not_found`. It now says that the config entry was not found, in English and German.
 
 ### 💼 Maintenance

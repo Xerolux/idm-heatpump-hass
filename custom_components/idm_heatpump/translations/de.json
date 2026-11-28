@@ -3661,12 +3661,11 @@
     },
     "web_authentication_failed": {
       "title": "IDM-Navigator-Web-PIN abgelehnt",
-      "description": "Die lokale Navigator-Weboberfläche unter **{host}** hat die konfigurierte PIN abgelehnt.\n\nÖffne **Neu konfigurieren** bei der Integration und gib die aktuelle lokale Web-PIN ein oder entferne die PIN, um nur Modbus zu verwenden. Die Modbus-Abfrage läuft unbeeinflusst weiter.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "IDM-Navigator-Webzugriff reparieren",
-            "description": "Wähle, ob du die lokale Navigator-Web-PIN jetzt eingeben beziehungsweise ersetzen oder optionale Web-Zusatzdaten bewusst deaktivieren möchtest.",
+            "description": "Die lokale Navigator-Weboberfläche unter **{host}** hat die konfigurierte PIN abgelehnt. Die Modbus-Abfrage läuft unbeeinflusst weiter.\n\nWähle, ob du die lokale Navigator-Web-PIN jetzt eingeben beziehungsweise ersetzen oder optionale Web-Zusatzdaten bewusst deaktivieren möchtest.",
             "data": {
               "action": "Aktion"
             }
