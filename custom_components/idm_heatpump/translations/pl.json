@@ -501,7 +501,36 @@
     },
     "web_authentication_failed": {
       "title": "PIN web IDM Navigatora odrzucony",
-      "description": "Lokalny interfejs web Navigatora pod **{host}** odrzucił skonfigurowany PIN.\n\nOtwórz przepływ **Rekonfiguracja** integracji i wprowadź bieżący lokalny PIN web albo wyczyść PIN, aby używać tylko Modbus. Odpytywanie Modbus działa bez przeszkód."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Rozwiąż dostęp web IDM Navigator",
+            "description": "Lokalny interfejs web Navigatora pod **{host}** odrzucił skonfigurowany PIN. Odpytywanie Modbus działa bez przeszkód.\n\nWybierz, czy teraz wprowadzić lub zastąpić lokalny PIN web Navigatora, czy celowo wyłączyć opcjonalne dane uzupełniające web.",
+            "data": {
+              "action": "Działanie"
+            }
+          },
+          "set_pin": {
+            "title": "Ustaw lokalny PIN web Navigatora",
+            "description": "Wprowadź kod sieci lokalnej skonfigurowany na Navigatorze w Ustawienia → Ustawienia ogólne → Ustawienia sieci. Nie używaj danych logowania do chmury/aplikacji ani kodu dwuetapowego. Puste lub `0` wyłącza lokalny dostęp web.",
+            "data": {
+              "web_pin": "Lokalny PIN sieci (web Navigatora)"
+            }
+          },
+          "disable_web": {
+            "title": "Wyłącz opcjonalne dane uzupełniające web",
+            "description": "Potwierdź, że ta pompa ciepła ma pozostać w trybie tylko Modbus. Dane uzupełniające web możesz włączyć później w przepływie rekonfiguracji integracji."
+          }
+        },
+        "error": {
+          "web_pin_required": "Wprowadź PIN lub wybierz tryb tylko Modbus.",
+          "invalid_web_pin": "Lokalny interfejs web Navigatora odrzucił ten PIN.",
+          "web_cannot_connect": "Nie udało się odczytać lokalnego interfejsu web Navigatora. Sprawdź skonfigurowany host web i dostęp sieciowy, a następnie spróbuj ponownie."
+        },
+        "abort": {
+          "entry_not_found": "Nie znaleziono wpisu konfiguracji IDM Heatpump."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "Nie znaleziono adresu web IDM Navigatora",

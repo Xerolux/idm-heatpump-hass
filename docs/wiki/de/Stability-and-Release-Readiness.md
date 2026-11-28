@@ -4,16 +4,24 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.30.3
+
+Die *Beheben*-Dialoge von drei Repairs-Hinweisen waren nicht lesbar: Der Release-Hinweis gab unter seinem Baureihen-Feld einen `format.js`-Platzhalterfehler aus (Screenshot des Betreibers, deutsche Oberfläche), der Hinweis auf die abgelehnte Web-PIN hatte nie Dialogtexte und zeigte deshalb rohe Nachschlagepfade als Beschriftung (seine Erklärung öffnet jetzt in diesem Dialog, wie Home Assistant es für einen behebbaren Hinweis verlangt), und der Hinweis zum Abfrageintervall endete mit seinem rohen Abbruchgrund, sobald sein Konfigurationseintrag entfernt war. Alle drei Fälle ändern nur Übersetzungen; Python-Module, Entitäten, Optionen, Registerzugriffe und gespeicherte Daten bleiben unverändert, und in die Wärmepumpe wird nichts geschrieben. Die Unit-Tests rendern jeden Reparatur-Flow gegen seine Texte in drei Dateien, eine statische Prüfung verknüpft jedes behebbare Issue mit Dialogtexten, und die echte-Home-Assistant-Suite rendert die beiden textlosen Dialoge gegen die geladenen Übersetzungen; jeder Test fiel vor dem Fix. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.3.md)
+
+
 ## Release-Entscheidung zu 0.30.2
 
 Die Firmware-Antwort überstand einen Neustart bereits; nur Ergebnis und Zeitpunkt der Prüfung lebten im Arbeitsspeicher, was der Betreiber nach jedem Neustart als `not_checked` sah. Beide liegen jetzt neben der Antwort im Konfigurationseintrag. Tests decken das Wiederherstellen bei `completed` und `unavailable`, die Ablehnung unbekannter, zeitzonenloser oder künftiger Zeitstempel, dass die beim Start gemeldete Firmware nicht als Änderung gilt, das Löschen beim Widerruf der Einwilligung und dass das Speichern den Eintrag nie neu lädt. Kein Berichtsfeld ändert sich, nichts wird übertragen. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.2.md)
 
+## Release-Entscheidung zu 0.30.1
 
 Der Hinweis von 0.30.0 erschien in Repairs als nicht behebbar und bot weder die Schaltfläche *Beheben* in die Modellauswahl noch einen Link; gefunden in der Live-Prüfung an einem Navigator 10. Der Hinweis wird jetzt als behebbar angelegt. Der echte-Home-Assistant-Test prüft das Kennzeichen, den fehlenden Link (hassfest-Regel) und dass der Beheben-Flow das Baureihen-Formular öffnet; Unit-Tests decken die Schritte Baureihe, Modell und Freitext ab. Entitäten, Optionen und Registerzugriffe bleiben unverändert. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.1.md)
 
+## Release-Entscheidung zu 0.30.0
 
 Der Katalog der Wärmepumpen-Modelle ist Dokumentationsbeleg, keine Regler-Erkenntnis: Die Namen folgen der iDM-Modellliste 2011–2026 und der Preisliste 2026, kein Name wurde gegen ein Typenschild geprüft. Tests legen die Anzahl fest, die Abdeckung jeder gelieferten Zeile, die zweistufige Auswahl bei Einrichtung und Neukonfiguration, den Freitext-Fallback und die Regel einer Schreibweise. Es wird nichts in die Wärmepumpe geschrieben und kein Berichtsfeld ändert sich. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.0.md)
 
+## Release-Entscheidung zu 0.29.0
 
 Der Telemetrie-Client wurde gegen die live laufende IDM-Tools-API geprüft: Der Server akzeptiert genau die bekannten Felder, darum fügt dieses Release keines hinzu und lässt beide Hinweisfassungen unverändert. Regressionstests decken die echten Service-Ergebnisse, die Löschung nach einem verweigerten Start, die gedrosselte erneute Firmware-Prüfung und den neuen Statussensor ab. Die Bestätigung an einer Anlage mit Firmware-Einwilligung und modellspezifischer Vergleichsgruppe steht aus. [Prüfprotokoll](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.29.0.md)
 
@@ -726,7 +734,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.30.2` und `idm-heatpump-api` `2.18.0` bilden das aktuelle exakt
+Integration im Quellstand `0.30.3` und `idm-heatpump-api` `2.18.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

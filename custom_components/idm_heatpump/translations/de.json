@@ -3661,7 +3661,36 @@
     },
     "web_authentication_failed": {
       "title": "IDM-Navigator-Web-PIN abgelehnt",
-      "description": "Die lokale Navigator-Weboberfläche unter **{host}** hat die konfigurierte PIN abgelehnt.\n\nÖffne **Neu konfigurieren** bei der Integration und gib die aktuelle lokale Web-PIN ein oder entferne die PIN, um nur Modbus zu verwenden. Die Modbus-Abfrage läuft unbeeinflusst weiter."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "IDM-Navigator-Webzugriff reparieren",
+            "description": "Die lokale Navigator-Weboberfläche unter **{host}** hat die konfigurierte PIN abgelehnt. Die Modbus-Abfrage läuft unbeeinflusst weiter.\n\nWähle, ob du die lokale Navigator-Web-PIN jetzt eingeben beziehungsweise ersetzen oder optionale Web-Zusatzdaten bewusst deaktivieren möchtest.",
+            "data": {
+              "action": "Aktion"
+            }
+          },
+          "set_pin": {
+            "title": "Lokale Navigator-Web-PIN setzen",
+            "description": "Gib den Code lokales Netzwerk ein, der an der Navigatorregelung unter Einstellungen → Allgemeine Einstellungen → Netzwerkeinstellungen gesetzt ist. Verwende weder Cloud-/App-Zugangsdaten noch einen Zwei-Faktor-Code. Leer oder `0` deaktiviert den lokalen Webzugriff.",
+            "data": {
+              "web_pin": "Lokale Netzwerk-PIN (Navigator-Webzugriff)"
+            }
+          },
+          "disable_web": {
+            "title": "Optionale Web-Zusatzdaten deaktivieren",
+            "description": "Bestätige, dass diese Wärmepumpe im reinen Modbus-Modus bleiben soll. Du kannst Web-Zusatzdaten später im Reconfigure-Flow wieder aktivieren."
+          }
+        },
+        "error": {
+          "web_pin_required": "Gib eine PIN ein oder wähle den reinen Modbus-Modus.",
+          "invalid_web_pin": "Die lokale Navigator-Weboberfläche hat diese PIN abgelehnt.",
+          "web_cannot_connect": "Die lokale Navigator-Weboberfläche konnte nicht gelesen werden. Prüfe den konfigurierten Web-Host und den Netzwerkzugriff und versuche es erneut."
+        },
+        "abort": {
+          "entry_not_found": "Der IDM-Heatpump-Konfigurationseintrag wurde nicht gefunden."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "IDM-Navigator-Webadresse nicht gefunden",
@@ -3721,6 +3750,9 @@
         },
         "error": {
           "invalid_scan_interval": "Wähle ein Abfrageintervall zwischen 5 und 300 s."
+        },
+        "abort": {
+          "entry_not_found": "Der Konfigurationseintrag der IDM-Wärmepumpe wurde nicht gefunden."
         }
       }
     },
@@ -3777,7 +3809,7 @@
               "plant_model_family": "Wärmepumpen-Baureihe"
             },
             "data_description": {
-              "plant_model_family": "Wähle dein Modell aus der Baureihe **{family}**. Es ersetzt das hinterlegte Modell."
+              "plant_model_family": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell; es ersetzt das hinterlegte Modell."
             }
           },
           "plant_model": {

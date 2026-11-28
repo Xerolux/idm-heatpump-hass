@@ -501,7 +501,36 @@
     },
     "web_authentication_failed": {
       "title": "PIN web IDM Navigator respins",
-      "description": "Interfața web locală a Navigator de la **{host}** a respins PIN-ul configurat.\n\nDeschide fluxul **Reconfigurare** al integrării și introdu PIN-ul web local actual, sau șterge PIN-ul pentru a folosi doar Modbus. Interogarea Modbus continuă neafectată."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Rezolvă accesul web al IDM Navigator",
+            "description": "Interfața web locală a Navigator de la **{host}** a respins PIN-ul configurat. Interogarea Modbus continuă neafectată.\n\nAlege dacă să introduci sau să înlocuiești acum PIN-ul web local al Navigator, sau să dezactivezi deliberat datele opționale ale suplimentului web.",
+            "data": {
+              "action": "Acțiune"
+            }
+          },
+          "set_pin": {
+            "title": "Setează PIN-ul web local al Navigator",
+            "description": "Introdu codul de rețea locală configurat pe Navigator în Setări → Setări generale → Setări de rețea. Nu folosi date de conectare cloud/aplicație și nici un cod în doi pași. Gol sau `0` dezactivează accesul web local.",
+            "data": {
+              "web_pin": "PIN de rețea locală (web Navigator)"
+            }
+          },
+          "disable_web": {
+            "title": "Dezactivează datele opționale ale suplimentului web",
+            "description": "Confirmă că această pompă de căldură trebuie să rămână în modul doar Modbus. Poți activa datele suplimentului web mai târziu din fluxul de reconfigurare al integrării."
+          }
+        },
+        "error": {
+          "web_pin_required": "Introdu un PIN sau alege modul doar Modbus.",
+          "invalid_web_pin": "Interfața web locală a Navigator a respins acest PIN.",
+          "web_cannot_connect": "Interfața web locală a Navigator nu a putut fi citită. Verifică gazda web configurată și accesul în rețea, apoi reîncearcă."
+        },
+        "abort": {
+          "entry_not_found": "Intrarea de configurare IDM Heatpump nu a fost găsită."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "Adresa web IDM Navigator negăsită",

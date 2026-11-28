@@ -110,7 +110,10 @@ Modbus; availability also depends on the controller's exposed web data. See
 
 ### "Navigator web PIN rejected"
 
-- Open **Settings → Devices & Services → IDM Heatpump → Reconfigure → Change connection settings**
+- In **Settings → Repairs**, the *Fix* button of the notice opens the PIN dialog
+  directly: enter the current local network code there, or turn optional web
+  data off
+- Or open **Settings → Devices & Services → IDM Heatpump → Reconfigure → Change connection settings**
 - At the Navigator display, verify **Settings → General settings → Network
   settings → Local network code** (German: **Einstellungen → Allgemeine
   Einstellungen → Netzwerkeinstellungen → Code lokales Netzwerk**)
@@ -477,7 +480,7 @@ Please **never** run write operations on Modbus (`write_register`) live against 
 | Connection refused | Enable Modbus TCP and verify port 502 |
 | Connection timeout | Check IP, power, firewall, VLAN and routing |
 | No valid register response | Check slave ID, proxy target and Modbus permission |
-| Web PIN rejected | Re-enter the local PIN in Reconfigure or clear it |
+| Web PIN rejected | Enter the current local PIN through *Fix* in Settings → Repairs or in Reconfigure, or clear it |
 | Integration won't start | Read the categorized log message and download diagnostics |
 | Incorrect temperatures | Check register mapping, report bug |
 | Write failed | Register writable? Note EEPROM warning |

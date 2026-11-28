@@ -501,7 +501,36 @@
     },
     "web_authentication_failed": {
       "title": "Webový PIN IDM Navigator byl odmítnut",
-      "description": "Místní webové rozhraní Navigator na **{host}** odmítlo nakonfigurovaný PIN.\n\nOtevřete průvodce **Rekonfigurace** integrace a zadejte aktuální místní webový PIN, nebo PIN vymažte pro použití jen Modbus. Dotazování Modbus pokračuje bez ovlivnění."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Vyřešit webový přístup IDM Navigator",
+            "description": "Místní webové rozhraní Navigator na **{host}** odmítlo nakonfigurovaný PIN. Dotazování Modbus pokračuje bez ovlivnění.\n\nZvolte, zda nyní zadat nebo nahradit místní webový PIN Navigator, nebo záměrně vypnout volitelná data webového doplňku.",
+            "data": {
+              "action": "Akce"
+            }
+          },
+          "set_pin": {
+            "title": "Nastavit místní webový PIN Navigator",
+            "description": "Zadejte kód místní sítě nakonfigurovaný na Navigatoru v Nastavení → Obecná nastavení → Nastavení sítě. Nepoužívejte přihlašovací údaje cloudu/aplikace ani kód dvoufaktorového ověření. Prázdné nebo `0` vypne místní webový přístup.",
+            "data": {
+              "web_pin": "Místní síťový PIN (web Navigator)"
+            }
+          },
+          "disable_web": {
+            "title": "Vypnout volitelná data webového doplňku",
+            "description": "Potvrďte, že toto tepelné čerpadlo má zůstat v režimu jen Modbus. Data webového doplňku můžete později zapnout v průvodci rekonfigurací integrace."
+          }
+        },
+        "error": {
+          "web_pin_required": "Zadejte PIN nebo zvolte režim jen Modbus.",
+          "invalid_web_pin": "Místní webové rozhraní Navigator tento PIN odmítlo.",
+          "web_cannot_connect": "Místní webové rozhraní Navigator se nepodařilo přečíst. Zkontrolujte nakonfigurovaného webového hostitele a síťový přístup a zkuste to znovu."
+        },
+        "abort": {
+          "entry_not_found": "Konfigurační položka IDM Heatpump nebyla nalezena."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "Webová adresa IDM Navigator nenalezena",

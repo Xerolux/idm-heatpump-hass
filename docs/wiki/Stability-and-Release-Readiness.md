@@ -4,16 +4,24 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.30.3 release decision
+
+The *Fix* dialogs of three Repairs notices could not be read: the release notice printed a `format.js` placeholder error under its series field (owner's screenshot, German interface), the rejected-PIN notice never had dialog texts, so it showed raw lookup paths as labels (its explanation now opens in that dialog, as Home Assistant requires of a fixable notice), and the scan-interval notice ended in its raw abort reason once its config entry was gone. All three are translation-only changes; no Python module, entity, option, register access or stored data changes, and nothing is written to the heat pump. The unit suite renders every repair flow against its texts in three files, a static check ties every fixable issue to dialog texts, and the real-Home-Assistant suite renders the two textless dialogs against the loaded translations; each failed before the fix. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.3.md)
+
+
 ## 0.30.2 release decision
 
 The firmware answer already survived a restart; only the check outcome and its time lived in memory, which the owner noticed as `not_checked` after every restart. Both are now stored in the config entry next to the answer. Tests cover the restore for `completed` and `unavailable`, the rejection of unknown, naive or future timestamps, that the startup firmware is not read as a change, the removal on consent withdrawal and that storing never reloads the entry. No report field changes and nothing is transmitted. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.2.md)
 
+## 0.30.1 release decision
 
 The 0.30.0 notice reached Repairs as not fixable, so it offered neither the *Fix* button into the model selection nor a link: found in the live check on a Navigator 10. The notice is now created as fixable. The real-Home-Assistant test asserts the flag, the absent link (hassfest rule) and that the fix flow opens the series form; unit tests cover the series, model and typed-name steps. No entity, option or register access changed. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.1.md)
 
+## 0.30.0 release decision
 
 The heat-pump model catalogue is documentation evidence, not a controller fact: the names follow the iDM model list for 2011–2026 and the price list 2026, and no name was verified against a nameplate. Tests pin the count, the coverage of every supplied row, the two-stage selection in setup and reconfiguration, the free-text fallback and the one-spelling rule. Nothing is written to the heat pump and no report field changes. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.0.md)
 
+## 0.29.0 release decision
 
 The telemetry client was reviewed against the live IDM Tools API: the server accepts exactly the known fields, so this release adds none and leaves both notice revisions unchanged. Regression tests cover the real service outcomes, the deletion after a refused start, the throttled firmware re-check and the new status sensor. Confirmation on a plant with firmware consent and a model-specific cohort is pending. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.29.0.md)
 
@@ -680,7 +688,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.30.2` and `idm-heatpump-api` `2.18.0` form the current
+Source-tree integration `0.30.3` and `idm-heatpump-api` `2.18.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

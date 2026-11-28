@@ -315,6 +315,96 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     await smoke_hass.async_block_till_done()
 
 
+async def test_repair_dialogs_render_their_texts(smoke_hass, patched_client, smoke_entry) -> None:
+    """The Repairs dialog finds a text for every step it shows, and can format it.
+
+    The frontend resolves ``component.<domain>.issues.<key>.fix_flow.*`` in
+    the translations Home Assistant loads and formats them with the issue's
+    placeholders under the step's. A missing text shows as a raw lookup path,
+    a missing placeholder as ``format.js Error: MISSING_VALUE``: the release
+    notice printed the latter under its series field in 0.30.0 to 0.30.2, and
+    the rejected-PIN notice never had dialog texts at all. The unit suite
+    renders every flow against the files; this checks the two that failed
+    against what the real loader hands to the frontend.
+    """
+    import re
+
+    from homeassistant.data_entry_flow import FlowResultType
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.helpers.translation import async_get_translations
+
+    from custom_components.idm_heatpump.const import DOMAIN
+    from custom_components.idm_heatpump.whats_new import WHATS_NEW_ISSUE_ID, ensure_whats_new_issue
+
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+
+    # Two issues as Repairs lists them: the release notice through its own
+    # code, the rejected PIN as the coordinator creates it.
+    ensure_whats_new_issue(smoke_hass)
+    rejected_id = f"web_authentication_failed_{smoke_entry.entry_id}"
+    ir.async_create_issue(
+        smoke_hass,
+        DOMAIN,
+        rejected_id,
+        config_entry_id=smoke_entry.entry_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="web_authentication_failed",
+        translation_placeholders={"host": "192.0.2.1"},
+        data={"entry_id": smoke_entry.entry_id},
+    )
+    registry = ir.async_get(smoke_hass)
+    tables = {
+        language: await async_get_translations(smoke_hass, language, "issues", {DOMAIN}) for language in ("en", "de")
+    }
+
+    # Each flow is built as the repairs manager builds it, from the issue's
+    # own data, and opened through every form it starts with.
+    dialogs: list[tuple[str, object]] = []
+    openings = {
+        WHATS_NEW_ISSUE_ID: (None, {"plant_model_family": "AERO ALM"}, {"plant_model_family": "other"}),
+        rejected_id: (None, {"action": "set_pin"}, {"action": "disable_web"}),
+    }
+    for issue_id, choices in openings.items():
+        issue = registry.async_get_issue(DOMAIN, issue_id)
+        assert issue is not None and issue.is_fixable, issue_id
+        for choice in choices:
+            flow = await async_create_fix_flow(smoke_hass, issue_id, dict(issue.data or {}))
+            dialogs.append((issue_id, await flow.async_step_init(choice)))
+
+    placeholder = re.compile(r"\{([a-z_]+)\}")
+    problems: list[str] = []
+    for issue_id, form in dialogs:
+        assert form["type"] == FlowResultType.FORM, (issue_id, form)
+        issue = registry.async_get_issue(DOMAIN, issue_id)
+        base = f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow."
+        # The step's placeholders win over the issue's, as in the frontend.
+        supplied = {**(issue.translation_placeholders or {}), **(form["description_placeholders"] or {})}
+        schema = form["data_schema"].schema
+        fields = [getattr(key, "schema", key) for key in schema]
+        for language, table in tables.items():
+            prefix = f"{base}step.{form['step_id']}."
+            texts = {key[len(base) :]: value for key, value in table.items() if key.startswith(prefix)}
+            if not texts:
+                problems.append(f"[{language}] {issue.translation_key} has no text for step '{form['step_id']}'")
+            for field in fields:
+                if f"step.{form['step_id']}.data.{field}" not in texts:
+                    problems.append(
+                        f"[{language}] {issue.translation_key} step '{form['step_id']}' has no label for '{field}'"
+                    )
+            for lookup, template in texts.items():
+                missing = sorted(set(placeholder.findall(template)) - set(supplied))
+                if missing:
+                    problems.append(
+                        f"[{language}] {issue.translation_key}.{lookup} needs {missing}, supplied {sorted(supplied)}"
+                    )
+    assert not problems, "\n".join(problems)
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+
+
 async def test_external_power_source_can_be_cleared_with_real_ha_selectors() -> None:
     """A cleared suggested entity must stay absent after actual HA validation."""
     from custom_components.idm_heatpump.config_flow import (
