@@ -4,7 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
-## 0.30.0 release decision
+## 0.30.1 release decision
+
+The 0.30.0 notice reached Repairs as not fixable, so it offered neither the *Fix* button into the model selection nor a link: found in the live check on a Navigator 10. The notice is now created as fixable. The real-Home-Assistant test asserts the flag, the absent link (hassfest rule) and that the fix flow opens the series form; unit tests cover the series, model and typed-name steps. No entity, option or register access changed. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.1.md)
+
 
 The heat-pump model catalogue is documentation evidence, not a controller fact: the names follow the iDM model list for 2011–2026 and the price list 2026, and no name was verified against a nameplate. Tests pin the count, the coverage of every supplied row, the two-stage selection in setup and reconfiguration, the free-text fallback and the one-spelling rule. Nothing is written to the heat pump and no report field changes. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.0.md)
 

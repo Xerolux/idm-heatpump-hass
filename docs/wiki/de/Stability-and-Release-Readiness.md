@@ -4,7 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
-## Release-Entscheidung zu 0.30.0
+## Release-Entscheidung zu 0.30.1
+
+Der Hinweis von 0.30.0 erschien in Repairs als nicht behebbar und bot weder die Schaltfläche *Beheben* in die Modellauswahl noch einen Link; gefunden in der Live-Prüfung an einem Navigator 10. Der Hinweis wird jetzt als behebbar angelegt. Der echte-Home-Assistant-Test prüft das Kennzeichen, den fehlenden Link (hassfest-Regel) und dass der Beheben-Flow das Baureihen-Formular öffnet; Unit-Tests decken die Schritte Baureihe, Modell und Freitext ab. Entitäten, Optionen und Registerzugriffe bleiben unverändert. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.1.md)
+
 
 Der Katalog der Wärmepumpen-Modelle ist Dokumentationsbeleg, keine Regler-Erkenntnis: Die Namen folgen der iDM-Modellliste 2011–2026 und der Preisliste 2026, kein Name wurde gegen ein Typenschild geprüft. Tests legen die Anzahl fest, die Abdeckung jeder gelieferten Zeile, die zweistufige Auswahl bei Einrichtung und Neukonfiguration, den Freitext-Fallback und die Regel einer Schreibweise. Es wird nichts in die Wärmepumpe geschrieben und kein Berichtsfeld ändert sich. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.0.md)
 
