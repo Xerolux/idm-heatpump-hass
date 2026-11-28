@@ -514,6 +514,10 @@ icon is hidden — use the Reconfigure menu in that case.
      feature settings without changing unselected categories.
    - **Change connection settings** updates host, port, slave ID, local web PIN,
      and proxy settings after validating them.
+   - **Heat pump model** picks the series and then the model from the IDM
+     catalogue (168 models, 14 series), or takes a typed model for plants that
+     are not listed. The choice feeds the optional firmware comparison and the
+     plant telemetry; it never reaches the heat pump.
    - **Test current connection** runs a read-only check against the saved
      settings. It does not save anything and never writes Modbus registers.
 

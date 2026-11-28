@@ -55,6 +55,7 @@
         "menu_options": {
           "connection": "Change connection settings",
           "features": "Configure features",
+          "plant_model_family": "Heat pump model",
           "diagnostics": "Test current connection",
           "telemetry": "Telemetry",
           "firmware": "Share and compare firmware (optional)"
@@ -62,7 +63,8 @@
         "menu_option_descriptions": {
           "connection": "Edit Modbus host, port, slave ID, local web PIN, and proxy settings.",
           "features": "Edit Smart Energy & Comfort, analytics, monitoring, forwarding, and automatic controls.",
-          "diagnostics": "Read-only test of DNS/TCP, a known IDM Modbus register, and optional Navigator web access."
+          "diagnostics": "Read-only test of DNS/TCP, a known IDM Modbus register, and optional Navigator web access.",
+          "plant_model_family": "Change the series and model of the heat pump used for the firmware check and telemetry."
         }
       },
       "connection": {
@@ -456,14 +458,16 @@
       },
       "setup_review": {
         "title": "IDM system detected",
-        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong. Then choose the setup depth. Every level offers every function through short guided steps.",
+        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong.\n\nThen pick your heat pump series and a profile, or Custom for every option.",
         "data": {
           "profile": "Configuration profile",
-          "model_override": "Confirm Navigator model"
+          "model_override": "Confirm Navigator model",
+          "plant_model_family": "Heat pump series"
         },
         "data_description": {
           "profile": "All three levels offer every function. Standard uses safe defaults, Advanced adds common adjustments, and Expert exposes all parameters. Existing values remain saved when you change levels.",
-          "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities."
+          "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
         }
       },
       "knx_bridge": {
@@ -928,7 +932,7 @@
       },
       "telemetry": {
         "title": "Telemetry",
-        "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})",
+        "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
           "telemetry": "Share plant reports",
           "telemetry_myidm_id": "myIDM ID (automatically detected when available)",
@@ -940,13 +944,33 @@
       },
       "firmware": {
         "title": "Share and compare firmware",
-        "description": "**Has newer firmware been observed on comparable plants?**\n\nThe Latest reported firmware sensor shows community observations from the same matching controller/firmware series.\n\n**Xerolux receives only controller type, plant model and installed firmware**, roughly every six hours. No myIDM ID, serial number or measurements; telemetry is not required. Version sightings are aggregated by version, cohort and day without a plant identifier, encrypted and automatically deleted after twelve months. Counts are sightings, not distinct plants. Existing consents remain valid; no renewed confirmation is required.\n\nNAVIGATOR Pro is individual room control. Ambiguous Pro reports are stored for review but do not supply a heat-pump firmware notice. NAV10_ and T_NAV10_ stay separate.\n\n**Optional, off by default and easy to disable.** Disabling stops future reports/queries and removes the sensor. Existing technical aggregates remain until expiry and contain no plant identifier. Local control continues.\n\n[Privacy, operator and rights]({privacy_url})\n\nOnly IDM or your installer can assess and install firmware. A newer matching community observation can be acknowledged once in Repairs; this never installs an update.",
+        "description": "**Has newer firmware been observed on comparable plants?**\n\nThe Latest reported firmware sensor shows community observations from the same matching controller/firmware series.\n\n**Xerolux receives only controller type, plant model and installed firmware**, roughly every six hours. No myIDM ID, serial number or measurements; telemetry is not required. Version sightings are aggregated by version, cohort and day without a plant identifier, encrypted and automatically deleted after twelve months. Counts are sightings, not distinct plants. Existing consents remain valid; no renewed confirmation is required.\n\nNAVIGATOR Pro is individual room control. Ambiguous Pro reports are stored for review but do not supply a heat-pump firmware notice. NAV10_ and T_NAV10_ stay separate.\n\n**Optional, off by default and easy to disable.** Disabling stops future reports/queries and removes the sensor. Existing technical aggregates remain until expiry and contain no plant identifier. Local control continues.\n\n[Privacy, operator and rights]({privacy_url})\n\nOnly IDM or your installer can assess and install firmware. A newer matching community observation can be acknowledged once in Repairs; this never installs an update.\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
           "firmware_check": "Allow firmware metadata sharing and queries",
           "plant_model": "Heat pump model (optional)"
         },
         "data_description": {
           "plant_model": "Sent only when the controller reports no model of its own, for example `AERO ALM 6-15`."
+        }
+      },
+      "plant_model_family": {
+        "title": "Heat pump series",
+        "description": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
+        "data": {
+          "plant_model_family": "Heat pump series"
+        },
+        "data_description": {
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
+        }
+      },
+      "plant_model_other": {
+        "title": "Another model",
+        "description": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only.",
+        "data": {
+          "plant_model_other": "Model name"
+        },
+        "data_description": {
+          "plant_model_other": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only."
         }
       }
     },
@@ -3364,6 +3388,15 @@
         "web_only": "Web only",
         "modbus_only": "Modbus only"
       }
+    },
+    "plant_model_family": {
+      "options": {
+        "none": "Not specified",
+        "other": "Another model (free text)"
+      }
+    },
+    "plant_model": {
+      "options": {}
     }
   },
   "exceptions": {
@@ -3733,9 +3766,45 @@
       "title": "Telemetry reports are not being delivered",
       "description": "{failed_attempts} consecutive daily telemetry reports could not be delivered to IDM Tools. Local heat-pump operation is unaffected. Check your internet connection; the integration retries automatically in its next daily slot and this notice clears itself once a report is accepted."
     },
-    "whats_new_0_26_12": {
-      "title": "Firmware sightings improve the community comparison",
-      "description": "Authorized firmware sightings are stored independently of telemetry and contribute to the community comparison. Technical version sightings contain no plant identifier, are aggregated per version/cohort/day, and expire automatically after twelve months.\n\nExisting consents remain valid; no renewed confirmation is required. Disabled features stay disabled. Review the feature and notices under **Reconfigure → Share and compare firmware**. Local control and telemetry settings are unchanged. NAVIGATOR Pro and heat-pump control, and NAV10_/T_NAV10_ channels, stay separate. An observation is not manufacturer approval and installs nothing.\n\n[Setup and privacy notice]({activation_url})"
+    "whats_new_0_30_0": {
+      "title": "Pick your heat pump model from the list",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Heat pump model",
+            "description": "Choosing your heat pump is a list now: 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The optional firmware comparison and the plant telemetry take the choice over; nothing is written to the heat pump and nothing is sent unless you enable one of the two.\n\nExisting consents stay valid. The consent forms no longer ask for the model: set it once under **Reconfigure → Heat pump model**. A model you typed in an earlier version is kept.\n\n[All models and where to choose yours]({activation_url})",
+            "data": {
+              "plant_model_family": "Heat pump series"
+            },
+            "data_description": {
+              "plant_model_family": "Pick your model from the **{family}** series. It replaces the model on file."
+            }
+          },
+          "plant_model": {
+            "title": "Heat pump model – {family}",
+            "description": "Pick your model from the **{family}** series. It replaces the model on file.",
+            "data": {
+              "plant_model": "Heat pump model"
+            }
+          },
+          "plant_model_other": {
+            "title": "Another model",
+            "description": "Enter your model when no series lists it. Letters, digits and simple separators only.",
+            "data": {
+              "plant_model_other": "Model name"
+            },
+            "data_description": {
+              "plant_model_other": "Enter your model when no series lists it. Letters, digits and simple separators only."
+            }
+          }
+        },
+        "error": {
+          "plant_model_invalid": "Enter the heat pump model with letters, digits and simple separators only, up to 80 characters."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
+        }
+      }
     }
   },
   "services": {

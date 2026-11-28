@@ -268,8 +268,17 @@ from .network_scan import (
     async_get_default_subnet,
     async_scan_modbus_tcp_hosts,
 )
+from .plant_models import (
+    PLANT_MODEL_FAMILIES,
+    PLANT_MODEL_OTHER,
+    PLANT_MODEL_UNSPECIFIED,
+    canonical_plant_model,
+    plant_model_family,
+    plant_model_select_default,
+)
 from .registers import normalize_zone_rooms
 from .room_temp_forwarding import normalize_sources
+from .telemetry import plant_model_text
 from .web_data import IdmWebAuthenticationFailed, async_read_web_supplement, web_pin_configured
 
 _LOGGER = logging.getLogger(__name__)
@@ -349,6 +358,61 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 # Schema for reconfigure – values are injected via add_suggested_values_to_schema
+_PLANT_FAMILY = "plant_model_family"
+_PLANT_MODEL_TEXT = "plant_model_other"
+_PLANT_FAMILY_SELECTOR: SelectSelector = SelectSelector(
+    SelectSelectorConfig(
+        options=[PLANT_MODEL_UNSPECIFIED, *PLANT_MODEL_FAMILIES, PLANT_MODEL_OTHER],
+        mode=SelectSelectorMode.DROPDOWN,
+        translation_key="plant_model_family",
+    )
+)
+_PLANT_MODEL_SELECTORS: dict[str, SelectSelector] = {
+    family: SelectSelector(
+        SelectSelectorConfig(options=list(models), mode=SelectSelectorMode.DROPDOWN, translation_key="plant_model")
+    )
+    for family, models in PLANT_MODEL_FAMILIES.items()
+}
+
+
+def _plant_free_text(stored: object) -> str:
+    """Free text a form offers again for a stored unlisted model."""
+    if stored is None or plant_model_select_default(stored) != PLANT_MODEL_OTHER:
+        return ""
+    return str(stored)
+
+
+def _plant_family_default(stored: object) -> str:
+    """Family select value for a stored model: its family, other, or none."""
+    family = plant_model_family(stored)
+    return family if family is not None else plant_model_select_default(stored)
+
+
+def _plant_model_default(stored: object, family: str) -> str:
+    """Model a family form preselects: the stored one when it belongs to the family."""
+    known = canonical_plant_model(stored)
+    if known is not None and plant_model_family(known) == family:
+        return known
+    return PLANT_MODEL_FAMILIES.get(family, ("",))[0]
+
+
+def _resolve_plant_model(user_input: Mapping[str, Any], stored: object) -> tuple[str, bool]:
+    """Resolve the family and model fields of one form.
+
+    Returns the model to store and whether it is usable. The model is ``""``
+    for none; the form is unusable only when a text was entered that the
+    report schema cannot carry.
+    """
+    family = user_input.get(_PLANT_FAMILY)
+    if family == PLANT_MODEL_OTHER:
+        text = user_input.get(_PLANT_MODEL_TEXT, _plant_free_text(stored))
+        model = plant_model_text(text) or ""
+        return model, bool(model) or not str(text or "").strip()
+    choice = user_input.get(CONF_PLANT_MODEL)
+    model = canonical_plant_model(choice) or plant_model_text(choice) or ""
+    return model, bool(model)
+
+
 STEP_RECONFIGURE_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
@@ -715,10 +779,11 @@ def _detected_plant_summary(detected: dict[str, Any] | None) -> str:
     return ", ".join(parts)
 
 
-def _build_setup_review_schema(data: dict[str, Any]) -> vol.Schema:
-    """Build the post-detection setup profile selector."""
+def _build_setup_review_schema(data: dict[str, Any], stored_model: object = "") -> vol.Schema:
+    """Build the post-detection review: heat pump family, Navigator check and setup profile."""
     return vol.Schema(
         {
+            vol.Required(_PLANT_FAMILY, default=_plant_family_default(stored_model)): _PLANT_FAMILY_SELECTOR,
             vol.Required(
                 CONF_MODEL_OVERRIDE,
                 default=data.get(CONF_MODEL_OVERRIDE, DEFAULT_MODEL_OVERRIDE),
@@ -2313,23 +2378,6 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
         )
 
 
-def _plant_model_input(user_input: dict[str, Any], entry: Any) -> tuple[object, str]:
-    """Return the raw and the normalized optional model text of one consent form.
-
-    An omitted key keeps the stored model. The normalized text is ``""`` when
-    nothing was entered or when the text is not a plain model label.
-    """
-    from .telemetry import plant_model_text
-
-    raw = user_input.get(CONF_PLANT_MODEL, entry.options.get(CONF_PLANT_MODEL, ""))
-    return raw, plant_model_text(raw) or ""
-
-
-def _plant_model_unusable(raw: object, model: str) -> bool:
-    """Whether the user entered a model text the report schema cannot carry."""
-    return not model and str(raw or "").strip() != ""
-
-
 class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 3
@@ -2351,6 +2399,14 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         self._scan_results: list[ModbusTcpHost] = []
         self._discovered_host: str | None = None
         self._discovered_hostname: str | None = None
+        self._web_heatpump_model: str | None = None
+        # Heat-pump model selection: the family being completed, the model
+        # stored so far, and what the setup review waits for.
+        self._plant_family = ""
+        self._plant_stored: object = ""
+        self._plant_model_reconfigure = False
+        self._plant_setup_pending: tuple[str, str] | None = None
+        self._plant_review_input: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let the user choose between manual entry and a network scan.
@@ -2535,20 +2591,47 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         if user_input is not None:
             profile = str(user_input.get(_SETUP_PROFILE, _SETUP_PROFILE_RECOMMENDED))
             self._data[CONF_MODEL_OVERRIDE] = _normalize_model_override(user_input)
-            if profile in _GUIDED_LEVELS:
-                self._options = _apply_detected_plant(_default_options(), self._detected_plant)
-                self._guided_level = profile
-                return await self.async_step_guided_choose()
-            if profile == _SETUP_PROFILE_CUSTOM:
-                self._options = _apply_detected_plant(_default_options(), self._detected_plant)
-                return await self.async_step_options()
-            self._options = _apply_detected_plant(_options_for_profile(profile), self._detected_plant)
-            return await self._async_finish_options()
+            known = canonical_plant_model(self._web_heatpump_model) or canonical_plant_model(
+                self._options.get(CONF_PLANT_MODEL, "")
+            )
+            family = str(user_input.get(_PLANT_FAMILY, _plant_family_default(known)))
+            if family not in (*PLANT_MODEL_FAMILIES, PLANT_MODEL_OTHER):
+                family = PLANT_MODEL_UNSPECIFIED
+            # A family other than the one already known asks for the exact model.
+            if family != PLANT_MODEL_UNSPECIFIED and plant_model_family(known) != family:
+                self._plant_setup_pending = (profile, family)
+                self._plant_stored = known or ""
+                self._plant_review_input = user_input
+                self._plant_model_reconfigure = False
+                self._plant_family = family
+                return await self.async_step_plant_model()
+            return await self._finish_setup_review(profile, (known or "") if family != PLANT_MODEL_UNSPECIFIED else "")
 
+        return self._show_setup_review({})
+
+    async def _finish_setup_review(self, profile: str, model: str) -> ConfigFlowResult:
+        """Continue the setup with the chosen plant model and setup profile."""
+
+        def with_model(options: dict[str, Any]) -> dict[str, Any]:
+            options[CONF_PLANT_MODEL] = model
+            return options
+
+        if profile in _GUIDED_LEVELS:
+            self._options = with_model(_apply_detected_plant(_default_options(), self._detected_plant))
+            self._guided_level = profile
+            return await self.async_step_guided_choose()
+        if profile == _SETUP_PROFILE_CUSTOM:
+            self._options = with_model(_apply_detected_plant(_default_options(), self._detected_plant))
+            return await self.async_step_options()
+        self._options = with_model(_apply_detected_plant(_options_for_profile(profile), self._detected_plant))
+        return await self._async_finish_options()
+
+    def _show_setup_review(self, errors: dict[str, str]) -> ConfigFlowResult:
+        """Show the detected endpoints and offer the plant model and a setup profile."""
         web_enabled = web_pin_configured(_clean_pin(self._data.get(CONF_WEB_PIN)))
         return self.async_show_form(
             step_id="setup_review",
-            data_schema=_build_setup_review_schema(self._data),
+            data_schema=_build_setup_review_schema(self._data, self._web_heatpump_model),
             description_placeholders={
                 "host": str(self._data.get(CONF_HOST, "")),
                 "port": str(self._data.get(CONF_PORT, DEFAULT_PORT)),
@@ -2558,16 +2641,72 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                 "web": "connected" if web_enabled else "not configured",
                 "plant": _detected_plant_summary(self._detected_plant),
             },
-            errors={},
+            errors=errors,
+        )
+
+    async def async_step_plant_model(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Pick the heat-pump model inside the chosen family, or type an unlisted one."""
+        family = self._plant_family
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            model, usable = _resolve_plant_model({_PLANT_FAMILY: family, **user_input}, self._plant_stored)
+            if not usable:
+                errors[CONF_PLANT_MODEL] = "plant_model_invalid"
+            elif self._plant_model_reconfigure:
+                entry = self._get_reconfigure_entry()
+                return self.async_update_and_abort(entry, options={**entry.options, CONF_PLANT_MODEL: model})
+            else:
+                assert self._plant_setup_pending is not None
+                return await self._finish_setup_review(self._plant_setup_pending[0], model)
+        if family == PLANT_MODEL_OTHER:
+            schema: vol.Schema = vol.Schema(
+                {vol.Required(_PLANT_MODEL_TEXT, default=_plant_free_text(self._plant_stored)): str}
+            )
+        else:
+            schema = vol.Schema(
+                {
+                    vol.Required(CONF_PLANT_MODEL, default=_plant_model_default(self._plant_stored, family)): (
+                        _PLANT_MODEL_SELECTORS.get(family, _PLANT_FAMILY_SELECTOR)
+                    )
+                }
+            )
+        return self.async_show_form(
+            step_id="plant_model_other" if family == PLANT_MODEL_OTHER else "plant_model",
+            data_schema=schema,
+            description_placeholders={"family": family},
+            errors=errors,
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show connection editing and non-destructive diagnostics choices."""
         if user_input is not None:
+            if user_input.get("next_step_id") == "plant_model_family":
+                return await self.async_step_plant_model_family(user_input)
             return await self.async_step_connection(user_input)
         return self.async_show_menu(
             step_id="reconfigure",
-            menu_options=["connection", "features", "diagnostics", "telemetry", "firmware"],
+            menu_options=["connection", "features", "plant_model_family", "diagnostics", "telemetry", "firmware"],
+        )
+
+    async def async_step_plant_model_family(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Choose the family of the heat pump for an existing config entry."""
+        entry = self._get_reconfigure_entry()
+        stored = entry.options.get(CONF_PLANT_MODEL, "")
+        if user_input is not None and _PLANT_FAMILY in user_input:
+            family = str(user_input.get(_PLANT_FAMILY))
+            if family not in (*PLANT_MODEL_FAMILIES, PLANT_MODEL_OTHER, PLANT_MODEL_UNSPECIFIED):
+                family = PLANT_MODEL_UNSPECIFIED
+            if family == PLANT_MODEL_UNSPECIFIED:
+                return self.async_update_and_abort(entry, options={**entry.options, CONF_PLANT_MODEL: ""})
+            self._plant_family = family
+            self._plant_stored = stored
+            self._plant_model_reconfigure = True
+            return await self.async_step_plant_model()
+        return self.async_show_form(
+            step_id="plant_model_family",
+            data_schema=vol.Schema(
+                {vol.Required(_PLANT_FAMILY, default=_plant_family_default(stored)): _PLANT_FAMILY_SELECTOR}
+            ),
         )
 
     async def async_step_telemetry(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -2590,13 +2729,8 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         if user_input is not None:
             enabled = user_input.get(CONF_TELEMETRY) is True
             myidm = user_input.get(CONF_TELEMETRY_MYIDM, known_myidm)
-            raw_model, model = _plant_model_input(user_input, entry)
-            # An unusable model must never keep a user from withdrawing consent;
-            # it is simply dropped. It only blocks while consent is being given.
             if enabled and not valid_myidm(myidm):
                 errors[CONF_TELEMETRY_MYIDM] = "telemetry_myidm_required"
-            elif enabled and _plant_model_unusable(raw_model, model):
-                errors[CONF_PLANT_MODEL] = "plant_model_invalid"
             else:
                 # Resubmitting the same switch under the same notice is not a new
                 # consent: the collected window and the next slot stay as they are.
@@ -2607,7 +2741,6 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                     and bool(entry.options.get(CONF_TELEMETRY_CONSENT_AT))
                 )
                 options = dict(entry.options)
-                options[CONF_PLANT_MODEL] = model
                 options[CONF_TELEMETRY] = enabled
                 options[CONF_TELEMETRY_MYIDM] = myidm if enabled else ""
                 options[CONF_TELEMETRY_CONSENT_AT] = (
@@ -2619,7 +2752,10 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                 return self.async_update_and_abort(entry, options=options)
         return self.async_show_form(
             step_id="telemetry",
-            description_placeholders={"privacy_url": TELEMETRY_PRIVACY_URL},
+            description_placeholders={
+                "privacy_url": TELEMETRY_PRIVACY_URL,
+                "plant_model": str(entry.options.get(CONF_PLANT_MODEL) or "—"),
+            },
             data_schema=vol.Schema(
                 {
                     vol.Required(
@@ -2628,7 +2764,6 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                         and entry.options.get(CONF_TELEMETRY_POLICY) == TELEMETRY_POLICY,
                     ): BooleanSelector(BooleanSelectorConfig()),
                     vol.Optional(CONF_TELEMETRY_MYIDM, default=known_myidm): str,
-                    vol.Optional(CONF_PLANT_MODEL, default=entry.options.get(CONF_PLANT_MODEL, "")): str,
                 }
             ),
             errors=errors,
@@ -2646,19 +2781,17 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         errors: dict[str, str] = {}
         if user_input is not None:
             enabled = user_input.get(CONF_FIRMWARE_CHECK) is True
-            raw_model, model = _plant_model_input(user_input, entry)
-            if enabled and _plant_model_unusable(raw_model, model):
-                errors[CONF_PLANT_MODEL] = "plant_model_invalid"
-            else:
-                options = dict(entry.options)
-                options[CONF_PLANT_MODEL] = model
-                options[CONF_FIRMWARE_CHECK] = enabled
-                options[CONF_FIRMWARE_CONSENT_AT] = datetime.now(UTC).isoformat() if enabled else ""
-                options[CONF_FIRMWARE_POLICY] = FIRMWARE_POLICY if enabled else ""
-                return self.async_update_and_abort(entry, options=options)
+            options = dict(entry.options)
+            options[CONF_FIRMWARE_CHECK] = enabled
+            options[CONF_FIRMWARE_CONSENT_AT] = datetime.now(UTC).isoformat() if enabled else ""
+            options[CONF_FIRMWARE_POLICY] = FIRMWARE_POLICY if enabled else ""
+            return self.async_update_and_abort(entry, options=options)
         return self.async_show_form(
             step_id="firmware",
-            description_placeholders={"privacy_url": TELEMETRY_PRIVACY_URL + "#firmware"},
+            description_placeholders={
+                "privacy_url": TELEMETRY_PRIVACY_URL + "#firmware",
+                "plant_model": str(entry.options.get(CONF_PLANT_MODEL) or "—"),
+            },
             data_schema=vol.Schema(
                 {
                     vol.Required(
@@ -2666,7 +2799,6 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                         default=entry.options.get(CONF_FIRMWARE_CHECK) is True
                         and entry.options.get(CONF_FIRMWARE_POLICY) == FIRMWARE_POLICY,
                     ): BooleanSelector(BooleanSelectorConfig()),
-                    vol.Optional(CONF_PLANT_MODEL, default=entry.options.get(CONF_PLANT_MODEL, "")): str,
                 }
             ),
             errors=errors,
@@ -3313,6 +3445,7 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
             return {}
 
         detected: dict[str, str] = {}
+        self._web_heatpump_model = getattr(web_supplement, "heatpump_model", None)
         if web_supplement.navigator_version:
             detected[CONF_DETECTED_NAVIGATOR_VERSION] = web_supplement.navigator_version
         if web_supplement.software_version:

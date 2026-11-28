@@ -8,13 +8,14 @@
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
         "custom_components/idm_heatpump/network_scan.py",
-        "custom_components/idm_heatpump/strings.json"
+        "custom_components/idm_heatpump/strings.json",
+        "custom_components/idm_heatpump/plant_models.py"
       ],
       "pages": [
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "602ff144987dc6b6df658f744d385c3f883b93a2b2d54a11aef8b97db902dee7"
+      "reviewed_source_sha256": "803bac7e5451ff9597547f68804dfd63538b5d8ebaf0840d19e70c6c9606594a"
     },
     {
       "feature": "Model and register semantics",
@@ -199,7 +200,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "4ff07e429941bca10495ef0a5c0270971afd9769a195178cef00a932911fe4ad"
+      "reviewed_source_sha256": "9312b3b9e8237a5fe23049d454181854c3e77e84431d382ebeed48246f04776f"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -227,7 +228,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "1f387693567310f63a98ec1012f94f6c3fdc05983ee2f5636c3c6c17ecad513a"
+      "reviewed_source_sha256": "9de56919b016101ecaccc65619d48eaf013e5912283ef91b8f3d3f1f26495d84"
     },
     {
       "feature": "Actions and dashboard export",

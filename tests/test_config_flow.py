@@ -1540,7 +1540,14 @@ class TestAsyncStepReconfigure:
             result = await flow.async_step_reconfigure(None)
         assert result["type"] == "menu"
         assert result["step_id"] == "reconfigure"
-        assert result["menu_options"] == ["connection", "features", "diagnostics", "telemetry", "firmware"]
+        assert result["menu_options"] == [
+            "connection",
+            "features",
+            "plant_model_family",
+            "diagnostics",
+            "telemetry",
+            "firmware",
+        ]
 
     async def test_features_menu_updates_options_and_preserves_connection(self):
         flow = _make_flow()
@@ -3596,6 +3603,184 @@ class TestPlantTopologyDetection:
         assert flow._options[CONF_ZONE_COUNT] == 1
 
 
+class TestPlantModelSelection:
+    """The heat-pump model is picked as series, then model; reports take it over."""
+
+    @staticmethod
+    def _review_flow(web_model=None):
+        flow = _make_flow()
+        flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
+        flow._web_heatpump_model = web_model
+        return flow
+
+    @staticmethod
+    def _form(step_id):
+        return {"type": "form", "step_id": step_id, "errors": {}}
+
+    async def test_review_offers_the_series_and_nothing_is_forced(self):
+        flow = self._review_flow()
+        with patch.object(flow, "async_show_form", return_value=self._form("setup_review")) as form:
+            await flow.async_step_setup_review()
+        schema = form.call_args.kwargs["data_schema"]
+        assert _marker_defaults(schema)["plant_model_family"] == "none"
+        assert "plant_model" not in _marker_defaults(schema)
+
+    async def test_a_series_without_a_known_model_asks_for_the_model_first(self):
+        flow = self._review_flow()
+        with patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form:
+            result = await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "AERO ALM"})
+        assert result["step_id"] == "plant_model"
+        assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "AERO ALM 2-8"}
+        flow._options = {}
+
+        async def options_step():
+            return self._form("options")
+
+        with patch.object(flow, "async_step_options", side_effect=options_step) as options:
+            result = await flow.async_step_plant_model({"plant_model": "AERO ALM 6-15"})
+        options.assert_awaited_once()
+        assert result["step_id"] == "options"
+        assert flow._options["plant_model"] == "AERO ALM 6-15"
+        assert flow._data[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_AUTO
+
+    async def test_a_reported_model_of_the_same_series_needs_no_extra_step(self):
+        flow = self._review_flow(web_model="aero alm6-15")
+        with patch.object(flow, "async_show_form", return_value=self._form("setup_review")) as form:
+            await flow.async_step_setup_review()
+        assert _marker_defaults(form.call_args.kwargs["data_schema"])["plant_model_family"] == "AERO ALM"
+        with patch.object(flow, "async_step_options", side_effect=AsyncMock()) as options_step:
+            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "AERO ALM"})
+        options_step.assert_awaited_once()
+        assert flow._options["plant_model"] == "AERO ALM 6-15"
+
+    @pytest.mark.parametrize("family", ["none", "bogus"])
+    async def test_no_series_stores_no_model(self, family):
+        flow = self._review_flow(web_model="AERO ALM 6-15")
+        with patch.object(flow, "async_step_options", side_effect=AsyncMock()):
+            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": family})
+        # An unknown value is not a series either, so nothing is forced.
+        assert flow._options["plant_model"] == ""
+
+    async def test_another_series_still_asks_for_the_model(self):
+        flow = self._review_flow(web_model="aero alm6-15")
+        with (
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form,
+            patch.object(flow, "async_step_options", side_effect=AsyncMock()) as options_step,
+        ):
+            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "TERRA SWM"})
+            await flow.async_step_plant_model({"plant_model": "TERRA SWM 6-17"})
+        assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "TERRA SWM 3-13"}
+        options_step.assert_awaited_once()
+        assert flow._options["plant_model"] == "TERRA SWM 6-17"
+
+    async def test_another_model_asks_for_text_and_rejects_what_the_report_cannot_carry(self):
+        flow = self._review_flow()
+        with patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form:
+            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "other"})
+        assert form.call_args.kwargs["step_id"] == "plant_model_other"
+        assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_other": ""}
+
+        async def options_step():
+            return self._form("options")
+
+        with (
+            patch.object(flow, "async_step_options", side_effect=options_step) as options,
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
+        ):
+            await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
+            assert form.call_args.kwargs["errors"] == {"plant_model": "plant_model_invalid"}
+            options.assert_not_awaited()
+            await flow.async_step_plant_model({"plant_model_other": "  IDM   Custom 9 "})
+        assert flow._options["plant_model"] == "IDM Custom 9"
+
+    async def test_the_same_series_preselects_the_stored_model_and_keeping_it_changes_nothing(self):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "TERRA SWM 3-13"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form,
+            patch.object(flow, "async_update_and_abort", return_value={"type": "abort"}) as save,
+        ):
+            await flow.async_step_plant_model_family({"plant_model_family": "TERRA SWM"})
+            assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "TERRA SWM 3-13"}
+            await flow.async_step_plant_model({"plant_model": "terra swm 3-13"})
+        assert save.call_args.kwargs["options"] == {"plant_model": "TERRA SWM 3-13"}
+
+    async def test_an_unlisted_model_is_saved_again_when_no_new_text_comes(self):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "My old IDM 2011"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")),
+            patch.object(flow, "async_update_and_abort", return_value={"type": "abort"}) as save,
+        ):
+            await flow.async_step_plant_model_family({"plant_model_family": "other"})
+            await flow.async_step_plant_model({})
+        assert save.call_args.kwargs["options"] == {"plant_model": "My old IDM 2011"}
+
+    async def test_reconfigure_menu_lists_the_model_and_dispatches_to_its_series_step(self):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "TERRA SWM 3-13", "unrelated": 1})
+        with patch.object(flow, "_get_reconfigure_entry", return_value=entry):
+            result = await flow.async_step_reconfigure()
+            assert "plant_model_family" in result["menu_options"]
+            with patch.object(flow, "async_show_form", return_value=self._form("plant_model_family")) as form:
+                await flow.async_step_reconfigure({"next_step_id": "plant_model_family"})
+        assert form.call_args.kwargs["step_id"] == "plant_model_family"
+        assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_family": "TERRA SWM"}
+
+    async def test_reconfigure_saves_the_picked_model_and_keeps_every_other_option(self):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "TERRA SWM 3-13", "unrelated": 1})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form,
+            patch.object(flow, "async_update_and_abort", return_value={"type": "abort"}) as save,
+        ):
+            await flow.async_step_plant_model_family({"plant_model_family": "AERO SLM"})
+            assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "AERO SLM 3-11"}
+            await flow.async_step_plant_model({"plant_model": "AERO SLM 6-17"})
+        assert save.call_args.kwargs["options"] == {"plant_model": "AERO SLM 6-17", "unrelated": 1}
+
+    async def test_reconfigure_clears_or_types_the_model(self):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "AERO SLM 6-17"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", side_effect=lambda: entry),
+            patch.object(flow, "async_update_and_abort", return_value={"type": "abort"}) as save,
+            patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
+        ):
+            await flow.async_step_plant_model_family({"plant_model_family": "none"})
+            assert save.call_args.kwargs["options"] == {"plant_model": ""}
+            entry = MagicMock(options={"plant_model": "My old IDM 2011"})
+            await flow.async_step_plant_model_family({"plant_model_family": "bogus"})
+            assert save.call_args.kwargs["options"] == {"plant_model": ""}
+            await flow.async_step_plant_model_family({"plant_model_family": "other"})
+            assert form.call_args.kwargs["step_id"] == "plant_model_other"
+            assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_other": "My old IDM 2011"}
+            result = await flow.async_step_plant_model({"plant_model_other": "  "})
+        assert result["type"] == "abort"
+        assert save.call_args.kwargs["options"] == {"plant_model": ""}
+
+    @pytest.mark.parametrize("step", ["telemetry", "firmware"])
+    async def test_consent_forms_show_the_model_on_file_and_keep_it(self, step):
+        flow = _make_flow()
+        entry = MagicMock(options={"plant_model": "AERO ALM 6-15"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_show_form") as form,
+        ):
+            await getattr(flow, f"async_step_{step}")()
+        assert form.call_args.kwargs["description_placeholders"]["plant_model"] == "AERO ALM 6-15"
+        assert "plant_model" not in _marker_defaults(form.call_args.kwargs["data_schema"])
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_update_and_abort") as save,
+        ):
+            await getattr(flow, f"async_step_{step}")({"telemetry": False, "firmware_check": False})
+        assert save.call_args.kwargs["options"]["plant_model"] == "AERO ALM 6-15"
+
+
 class TestTelemetryConsent:
     async def test_form_is_off_by_default(self):
         flow = _make_flow()
@@ -3607,9 +3792,12 @@ class TestTelemetryConsent:
             await flow.async_step_telemetry()
         assert form.call_args.kwargs["step_id"] == "telemetry"
         assert form.call_args.kwargs["description_placeholders"] == {
-            "privacy_url": "https://idmtools.xerolux.de/telemetry.html"
+            "privacy_url": "https://idmtools.xerolux.de/telemetry.html",
+            "plant_model": "—",
         }
         assert _marker_defaults(form.call_args.kwargs["data_schema"])["telemetry"] is False
+        # The model is chosen in its own steps, not in the consent form.
+        assert "plant_model" not in _marker_defaults(form.call_args.kwargs["data_schema"])
 
     async def test_myidm_required_only_when_enabled(self):
         flow = _make_flow()
@@ -3633,73 +3821,6 @@ class TestTelemetryConsent:
         assert options["telemetry_myidm_id"] == ("TEST-Serial-123" if enabled else "")
         assert bool(options["telemetry_consent_at"]) is enabled
 
-    @pytest.mark.parametrize("step", ["telemetry", "firmware"])
-    async def test_entered_plant_model_is_normalized_and_offered_again(self, step):
-        flow = _make_flow()
-        entry = MagicMock(options={})
-        with (
-            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
-            patch.object(flow, "async_update_and_abort") as save,
-        ):
-            await getattr(flow, f"async_step_{step}")({"plant_model": "  AERO   ALM 6-15 "})
-        assert save.call_args.kwargs["options"]["plant_model"] == "AERO ALM 6-15"
-
-        entry = MagicMock(options={"plant_model": "AERO ALM 6-15"})
-        with (
-            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
-            patch.object(flow, "async_show_form") as form,
-        ):
-            await getattr(flow, f"async_step_{step}")()
-        assert _marker_defaults(form.call_args.kwargs["data_schema"])["plant_model"] == "AERO ALM 6-15"
-
-    @pytest.mark.parametrize("step", ["telemetry", "firmware"])
-    @pytest.mark.parametrize("model", ["x" * 81, "bad\x00char"])
-    async def test_plant_model_outside_the_schema_bounds_is_rejected_while_consent_is_given(self, step, model):
-        flow = _make_flow()
-        entry = MagicMock(options={})
-        with (
-            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
-            patch.object(flow, "async_update_and_abort") as save,
-        ):
-            result = await getattr(flow, f"async_step_{step}")(
-                {
-                    "telemetry": True,
-                    "telemetry_myidm_id": "TEST-Serial-123",
-                    "firmware_check": True,
-                    "plant_model": model,
-                }
-            )
-        save.assert_not_called()
-        assert result["errors"] == {"plant_model": "plant_model_invalid"}
-
-    @pytest.mark.parametrize("step", ["telemetry", "firmware"])
-    async def test_withdrawing_consent_is_not_blocked_by_an_unusable_model(self, step):
-        flow = _make_flow()
-        entry = MagicMock(options={"plant_model": "x" * 81, "telemetry": True, "firmware_check": True})
-        switch = {"telemetry": "telemetry", "firmware": "firmware_check"}[step]
-        with (
-            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
-            patch.object(flow, "async_update_and_abort") as save,
-        ):
-            await getattr(flow, f"async_step_{step}")(
-                {"telemetry": False, "firmware_check": False, "plant_model": "x" * 81}
-            )
-        options = save.call_args.kwargs["options"]
-        # The withdrawal goes through; text the schema cannot carry is dropped.
-        assert options[switch] is False
-        assert options["plant_model"] == ""
-
-    @pytest.mark.parametrize("step", ["telemetry", "firmware"])
-    async def test_an_omitted_model_keeps_the_stored_one(self, step):
-        flow = _make_flow()
-        entry = MagicMock(options={"plant_model": "AERO ALM 6-15"})
-        with (
-            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
-            patch.object(flow, "async_update_and_abort") as save,
-        ):
-            await getattr(flow, f"async_step_{step}")({"telemetry": False, "firmware_check": False})
-        assert save.call_args.kwargs["options"]["plant_model"] == "AERO ALM 6-15"
-
     async def test_resubmitting_an_unchanged_consent_keeps_its_stamp(self):
         flow = _make_flow()
         stamp = "2026-11-05T10:00:00+00:00"
@@ -3715,14 +3836,11 @@ class TestTelemetryConsent:
             patch.object(flow, "_get_reconfigure_entry", return_value=entry),
             patch.object(flow, "async_update_and_abort") as save,
         ):
-            # Adding a model must not read as a new consent: that would discard
+            # Resubmitting the same consent is not a new one: that would discard
             # the window collected since the last report and delay the next one.
-            await flow.async_step_telemetry(
-                {"telemetry": True, "telemetry_myidm_id": "TEST-Serial-123", "plant_model": "AERO ALM 6-15"}
-            )
+            await flow.async_step_telemetry({"telemetry": True, "telemetry_myidm_id": "TEST-Serial-123"})
         options = save.call_args.kwargs["options"]
         assert options["telemetry_consent_at"] == stamp
-        assert options["plant_model"] == "AERO ALM 6-15"
 
     @pytest.mark.parametrize(
         "stored",

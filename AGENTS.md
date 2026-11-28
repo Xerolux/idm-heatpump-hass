@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.29.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.30.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -84,6 +84,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── internal_messages.py          # Human-readable labels for internal message codes
 │   ├── log_filter.py                 # Filters repeated idm-heatpump-api register-failure warnings
 │   ├── error_messages.py             # Classifies communication/write errors into repair issues and translation keys
+│   ├── plant_models.py               # Heat-pump model catalogue (series → model) offered in the config flow
 │   ├── polling_plan.py               # Entity-aware polling: narrows the poll to what enabled entities and declared consumers need
 │   ├── calculated_sensors.py         # Derived sensors computed from one snapshot (COP, deltas, flow deviation)
 │   ├── differential_circuits.py      # Opt-in differential circuit semantics and description filtering
@@ -199,6 +200,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_predictive_advisor.py
 │   ├── test_pages_seo.py
 │   ├── test_platforms.py
+│   ├── test_plant_models.py
 │   ├── test_platforms_climate.py
 │   ├── test_platforms_navigator17.py
 │   ├── test_polling_manager.py
@@ -249,6 +251,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── generate_entity_translations.py # Writes the entity blocks in strings.json + translations
 │   ├── generate_solaredge_glt_templates.py # Explicit-source SolarEdge GLT YAML and mapping generator
 │   ├── idm_web_capture.py            # User-facing read-only web evidence capture (ZIP for issue reports)
+│   ├── generate_heat_pump_model_page.py # Writes the bilingual wiki page listing every catalogue model (--check in tests)
 │   └── (further generators)          # Register reference, KNX group addresses/export parity, guided-flow
 │                                      # translations, metadata catalog, social card, pages build, release
 │                                      # discussion publishing — see the scripts/ directory

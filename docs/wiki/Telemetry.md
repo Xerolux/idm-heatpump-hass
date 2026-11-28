@@ -4,14 +4,21 @@ Telemetry is **off by default**. Under **Reconfigure → Telemetry**, one explic
 switch consents to the complete plant-only schema. Enter the actual heat-pump
 myIDM ID once; it is transmitted unchanged. The controller myIDM ID is used automatically when available. No anonymization is claimed.
 
-Both consent forms also offer an optional **Heat pump model** field (for
-example `AERO ALM 6-15`). It fills the model field the schemas already carry
-only when the controller reports no model of its own. Letters in any script,
-digits and the separators space, dot, plus, slash, hyphen and underscore are
-accepted; any other character makes the entry unusable while consent is given
-and is left out of a report. Saving the telemetry form again with the switch
-and the notice unchanged keeps the consent time, so the window collected since
-the last report and its next slot stay as they are.
+The heat-pump model is chosen once, outside the consent forms: the setup
+review after the connection test offers a **Heat pump series** list, and an
+existing entry changes it under **Reconfigure → Heat pump model**. The
+catalogue holds 168 models in 14 series — the iDM price list 2026 (AERO ALM,
+AERO SLM, AERO ALM, TERRA SWM, TERRA SW, iPUMP A/T, Booster) and the earlier
+series from the iDM model lists for 2011–2026 (AERO ILM, TERRA AL, CL, D, IL,
+ML, MAX SW). A model outside the list is typed in as *Another model*. The
+choice fills the model field the schemas already carry only when the
+controller reports no model of its own, and a controller label that names a
+catalogue model is reported under the catalogue spelling, so one plant is
+never split by case or spacing. Free text accepts letters in any script,
+digits and the separators space, dot, plus, slash, hyphen and underscore; any
+other character makes the entry unusable and is left out of a report. Saving
+the telemetry form again with the switch and the notice unchanged keeps the
+consent time, so the window collected since the last report is not lost.
 
 Only the connected IDM plant, its controller and its connection through this
 integration are in scope. No other HA devices, entity IDs, room names, people,

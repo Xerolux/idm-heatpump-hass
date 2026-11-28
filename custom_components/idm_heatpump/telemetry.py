@@ -35,6 +35,7 @@ from .const import (
 )
 from .coordinator import IdmCoordinator, navigator_family
 from .error_messages import scoped_issue_id
+from .plant_models import canonical_plant_model, stored_plant_model
 
 _LOGGER = logging.getLogger(__name__)
 TELEMETRY_URL = "https://idmtools.xerolux.de/api/telemetry"
@@ -128,12 +129,12 @@ def plant_model_text(value: object) -> str | None:
 
 
 def _plant_model(coordinator: IdmCoordinator, options: Mapping[str, Any]) -> str | None:
-    """Prefer the controller's own model label; else use the model the user entered."""
+    """Prefer the controller's own model label; else the model the user selected."""
     supplement = coordinator.web_supplement
     reported = _label(getattr(supplement, "heatpump_model", None)) if supplement else None
     if reported is not None:
-        return reported
-    return plant_model_text(options.get(CONF_PLANT_MODEL))
+        return canonical_plant_model(reported) or reported
+    return stored_plant_model(options.get(CONF_PLANT_MODEL))
 
 
 def _number(value: object) -> float | None:
