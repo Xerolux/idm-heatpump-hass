@@ -36,7 +36,8 @@ def test_notice_issue_parameters() -> None:
     assert kwargs["is_persistent"] is True
     assert kwargs["severity"] is whats_new.ir.IssueSeverity.WARNING
     assert kwargs["translation_key"] == WHATS_NEW_ISSUE_ID
-    assert kwargs["learn_more_url"] == WHATS_NEW_LEARN_MORE_URL
+    # The fix flow replaces learn_more_url; the link lives in the text.
+    assert "learn_more_url" not in kwargs
 
 
 def test_superseded_notices_are_removed(monkeypatch: pytest.MonkeyPatch) -> None:

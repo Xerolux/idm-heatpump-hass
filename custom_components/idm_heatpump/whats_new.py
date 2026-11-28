@@ -68,8 +68,9 @@ def ensure_whats_new_issue(hass: HomeAssistant) -> None:
         is_persistent=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=WHATS_NEW_ISSUE_ID,
+        # The wiki link lives in the text: an issue with a fix flow may not
+        # also carry learn_more_url (hassfest exclusion group "fixable").
         translation_placeholders={"activation_url": WHATS_NEW_LEARN_MORE_URL},
-        learn_more_url=WHATS_NEW_LEARN_MORE_URL,
     )
     _LOGGER.debug("IDM what's-new notice ensured (%s)", WHATS_NEW_ISSUE_ID)
 
