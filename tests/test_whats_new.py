@@ -14,7 +14,6 @@ from custom_components.idm_heatpump import async_setup_entry, whats_new
 from custom_components.idm_heatpump.whats_new import (
     LAST_RUN_VERSION_DATA_KEY,
     WHATS_NEW_ISSUE_ID,
-    WHATS_NEW_LEARN_MORE_URL,
     async_note_release,
     ensure_whats_new_issue,
 )
