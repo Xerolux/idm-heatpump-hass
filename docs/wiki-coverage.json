@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "803bac7e5451ff9597547f68804dfd63538b5d8ebaf0840d19e70c6c9606594a"
+      "reviewed_source_sha256": "c492fa2ffb977bb2f7a331f89f400a914f4b570aa2d7694d278dee0678b65820"
     },
     {
       "feature": "Model and register semantics",
@@ -228,7 +228,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "9de56919b016101ecaccc65619d48eaf013e5912283ef91b8f3d3f1f26495d84"
+      "reviewed_source_sha256": "1285172cab158fa85b01ae98b782575c6c7d81e05af02ce8bbff2e8db988b5c6"
     },
     {
       "feature": "Actions and dashboard export",

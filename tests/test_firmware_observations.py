@@ -19,6 +19,7 @@ from custom_components.idm_heatpump.const import (
     CONF_TELEMETRY,
 )
 from custom_components.idm_heatpump.firmware_observations import (
+    FIRMWARE_CHECK_DATA_KEY,
     FIRMWARE_POLICY,
     FIRMWARE_RESULT_DATA_KEY,
     FirmwareObservations,
@@ -676,3 +677,133 @@ async def test_firmware_query_falls_back_to_the_entered_plant_model():
         await firmware.async_refresh_firmware()
     assert session.post.call_args.kwargs["json"] == query
     assert set(session.post.call_args.kwargs["json"]) == {"navigator", "navigator_model", "heatpump_model", "firmware"}
+
+
+async def _check_with(answer_session):
+    firmware, entry, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    with patch(
+        "custom_components.idm_heatpump.firmware_observations.async_get_clientsession", return_value=answer_session
+    ):
+        outcome = await firmware.async_refresh_firmware()
+    firmware.stop()
+    return outcome, entry, coordinator
+
+
+def _offline_session():
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(side_effect=OSError("down"))
+    context.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.post.return_value = context
+    return session
+
+
+async def test_check_outcome_and_time_survive_a_restart():
+    """The status sensor keeps completed (or unavailable) and its real time."""
+    query = {
+        "navigator": "navigator_10",
+        "navigator_model": "Navigator 10",
+        "heatpump_model": "AERO ALM",
+        "firmware": "NAV10_20.24-9",
+    }
+    outcome, entry, coordinator = await _check_with(_session_with_answer(query, "NAV10_20.24-11", True))
+    assert outcome == "completed"
+    first_time = entry.data[FIRMWARE_CHECK_DATA_KEY]["checked_at"]
+    assert entry.data[FIRMWARE_CHECK_DATA_KEY]["outcome"] == "completed"
+
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval"),
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession") as session,
+    ):
+        firmware = FirmwareObservations(MagicMock(), entry, coordinator)
+        assert await firmware.async_start()
+        session.assert_not_called()
+    assert firmware.check_state == "completed"
+    assert firmware.check_status()["last_outcome"] == "completed"
+    assert firmware.check_status()["last_check"] == first_time
+    # The firmware known at startup is not a change: the startup slot stays.
+    slot = firmware._next_firmware_check
+    firmware.observe_firmware()
+    assert firmware._next_firmware_check == slot
+    firmware.stop()
+
+
+async def test_an_unavailable_outcome_survives_a_restart_too():
+    outcome, entry, coordinator = await _check_with(_offline_session())
+    assert outcome == "unavailable"
+    offline_time = entry.data[FIRMWARE_CHECK_DATA_KEY]["checked_at"]
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval"),
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession") as session,
+    ):
+        firmware = FirmwareObservations(MagicMock(), entry, coordinator)
+        assert await firmware.async_start()
+        session.assert_not_called()
+    assert firmware.check_state == "unavailable"
+    assert firmware.check_status()["last_check"] == offline_time
+    firmware.stop()
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"outcome": "completed", "checked_at": "2999-01-01T00:00:00+00:00"},
+        {"outcome": "completed", "checked_at": "2026-11-09T12:00:00"},
+        {"outcome": "consent_required", "checked_at": "2026-11-09T12:00:00+00:00"},
+        {"outcome": "completed", "checked_at": "yesterday"},
+        {"checked_at": "2026-11-09T12:00:00+00:00"},
+        "completed",
+        None,
+    ],
+)
+async def test_only_a_known_past_check_is_restored(stored):
+    _, entry, coordinator = make_firmware()
+    entry.data[FIRMWARE_CHECK_DATA_KEY] = stored
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval"),
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession") as session,
+    ):
+        firmware = FirmwareObservations(MagicMock(), entry, coordinator)
+        assert await firmware.async_start()
+        session.assert_not_called()
+    assert firmware.check_state == "not_checked"
+    assert firmware.check_status()["last_check"] is None
+    firmware.stop()
+
+
+async def test_persisting_the_check_never_reloads_the_entry_and_withdrawal_removes_it():
+    from custom_components.idm_heatpump import _entry_reload_fingerprint
+
+    outcome, entry, coordinator = await _check_with(_offline_session())
+    assert outcome == "unavailable"
+    assert FIRMWARE_CHECK_DATA_KEY in entry.data
+    assert _entry_reload_fingerprint(entry) is not None
+    entry.options[CONF_FIRMWARE_CHECK] = False
+    # The test double whose async_update_entry really writes entry.data.
+    firmware, _, _ = make_firmware()
+    hass = firmware._hass
+    firmware = FirmwareObservations(hass, entry, coordinator)
+    del coordinator
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval") as timer,
+        patch("custom_components.idm_heatpump.firmware_notice.ir.async_get"),
+        patch("custom_components.idm_heatpump.firmware_notice.clear_notices"),
+    ):
+        assert not await firmware.async_start()
+        timer.assert_not_called()
+    assert FIRMWARE_CHECK_DATA_KEY not in entry.data
+
+
+async def test_withdrawing_consent_drops_the_stored_check():
+    firmware, entry, coordinator = make_firmware()
+    entry.data[FIRMWARE_CHECK_DATA_KEY] = {"outcome": "completed", "checked_at": "2026-11-09T12:00:00+00:00"}
+    entry.options[CONF_FIRMWARE_CHECK] = False
+    entry.options.pop(CONF_FIRMWARE_CONSENT_AT, None)
+    with (
+        patch("custom_components.idm_heatpump.firmware_notice.ir.async_get"),
+        patch("custom_components.idm_heatpump.firmware_notice.clear_notices"),
+    ):
+        await firmware.async_options_updated(None, entry)
+    assert FIRMWARE_CHECK_DATA_KEY not in entry.data
+    del coordinator

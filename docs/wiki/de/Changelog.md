@@ -5,7 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
-## v0.30.1 — 2026-11-28
+## v0.30.2 — 2026-11-28
+
+Der Sensor *Firmware-Prüfstatus* startet nach einem Neustart nicht mehr von vorn: Ergebnis und Zeitpunkt der letzten Katalogprüfung werden mit dem Eintrag gespeichert und beim Start wiederhergestellt. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.2)
+
 
 Der Release-Hinweis von 0.30.0 erschien in Repairs ohne Schaltfläche *Beheben*. Der Hinweis ist jetzt behebbar, die Schaltfläche öffnet direkt die Baureihen- und Modellauswahl. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
 
