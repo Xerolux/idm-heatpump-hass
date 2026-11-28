@@ -568,6 +568,11 @@ konfigurieren**.
      ausgewählte Kategorien anzutasten.
    - **Verbindungseinstellungen ändern** aktualisiert nach Prüfung Host, Port,
      Slave-ID, lokalen Web-PIN und Proxy-Einstellungen.
+   - **Wärmepumpen-Modell** wählt zunächst die Baureihe und dann das Modell aus
+     dem IDM-Katalog (168 Modelle, 14 Baureihen) oder nimmt ein eingetragenes
+     Modell für nicht gelistete Anlagen. Die Auswahl speist den optionalen
+     Firmware-Vergleich und die Anlagen-Telemetrie; sie erreicht die
+     Wärmepumpe nie.
    - **Aktuelle Verbindung testen** führt eine schreibgeschützte Prüfung mit
      den gespeicherten Einstellungen durch. Es wird nichts gespeichert und
      niemals in Modbus-Register geschrieben.

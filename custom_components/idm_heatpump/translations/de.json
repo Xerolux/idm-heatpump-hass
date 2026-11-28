@@ -55,6 +55,7 @@
         "menu_options": {
           "connection": "Verbindungseinstellungen ändern",
           "features": "Funktionen konfigurieren",
+          "plant_model_family": "Wärmepumpen-Modell",
           "diagnostics": "Aktuelle Verbindung testen",
           "telemetry": "Telemetrie",
           "firmware": "Firmware teilen und vergleichen (optional)"
@@ -62,7 +63,8 @@
         "menu_option_descriptions": {
           "connection": "Modbus-Host, Port, Slave-ID, lokale Web-PIN und Proxy-Einstellungen bearbeiten.",
           "features": "Smart Energy & Comfort, Analysen, Überwachung, Weitergabe und automatische Steuerungen bearbeiten.",
-          "diagnostics": "Schreibgeschützter Test von DNS/TCP, einem bekannten IDM-Modbus-Register und optionalem Navigator-Webzugriff."
+          "diagnostics": "Schreibgeschützter Test von DNS/TCP, einem bekannten IDM-Modbus-Register und optionalem Navigator-Webzugriff.",
+          "plant_model_family": "Baureihe und Modell der Wärmepumpe für Firmware-Check und Telemetrie ändern."
         }
       },
       "connection": {
@@ -456,14 +458,16 @@
       },
       "setup_review": {
         "title": "IDM-Anlage erkannt",
-        "description": "Modbus und der gewünschte lokale Webzugriff wurden geprüft.\n\n- Endpunkt: **{host}:{port}**\n- Slave-ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Lokaler Webzugriff: **{web}**\n- Erkannte Anlage: **{plant}**\n\nPrüfe das automatisch erkannte Modell. Übersteuere es nur, wenn die Erkennung nachweislich falsch ist. Wähle danach ein Profil für den schnellen Abschluss oder „Benutzerdefiniert“ für alle Optionen.",
+        "description": "Modbus und der gewünschte lokale Webzugriff wurden geprüft.\n\n- Endpunkt: **{host}:{port}**\n- Slave-ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Lokaler Webzugriff: **{web}**\n- Erkannte Anlage: **{plant}**\n\nPrüfe das automatisch erkannte Modell. Übersteuere es nur, wenn die Erkennung nachweislich falsch ist.\n\nWähle dann deine Wärmepumpen-Baureihe und ein Profil für den schnellen Abschluss oder „Benutzerdefiniert“ für alle Optionen.",
         "data": {
           "profile": "Konfigurationsprofil",
-          "model_override": "Navigator-Modell bestätigen"
+          "model_override": "Navigator-Modell bestätigen",
+          "plant_model_family": "Wärmepumpen-Baureihe"
         },
         "data_description": {
           "profile": "Alle drei Stufen bieten jede Funktion. Standard nutzt passende Vorgaben, Erweitert ergänzt häufige Anpassungen und Experte zeigt alle Parameter. Beim Wechsel bleiben gespeicherte Werte erhalten.",
-          "model_override": "„Automatisch“ verwendet die Erkennung. Wähle ein konkretes Modell nur bei einer falschen oder fehlenden Erkennung; eine falsche Wahl kann Entitäten ausblenden."
+          "model_override": "„Automatisch“ verwendet die Erkennung. Wähle ein konkretes Modell nur bei einer falschen oder fehlenden Erkennung; eine falsche Wahl kann Entitäten ausblenden.",
+          "plant_model_family": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell. Das Modell wird für den optionalen Firmware-Check und die Telemetrie genutzt; gesendet wird nur, was du aktivierst."
         }
       },
       "knx_bridge": {
@@ -928,7 +932,7 @@
       },
       "telemetry": {
         "title": "Telemetrie",
-        "description": "**Hilf mit, die IDM-Integration zu verbessern**\n\nDeine Anlagenmeldungen helfen Xerolux, Fehler zu erkennen und mehr IDM-Anlagen zuverlässig zu unterstützen.\n\n**Geteilt werden:**\n- Deine **unveränderte myIDM-ID** zur Zuordnung deiner Anlage.\n- Technische Anlagendaten wie Modell, Firmware, Verbindung und Störungen.\n- Vorhandene Zusammenfassungen zu Starts, Laufzeiten und Energieverbrauch.\n\n**Nur deine IDM-Anlage**, keine Daten anderer HA-Geräte. Die Berichte sind **nicht anonym**.\n\nVersand etwa einmal täglich. Speicherung: **zwölf Monate im aktiven System**; Sicherungskopien können bis zu sechs Monate länger bestehen.\n\n**Freiwillig und jederzeit abschaltbar.** Ausschalten beendet Erfassung und Versand. Lokale Steuerung und die separate Firmware-Abfrage funktionieren auch ohne Telemetrie.\n\n[Datenschutz, Anbieter und Datenlöschung]({privacy_url})",
+        "description": "**Hilf mit, die IDM-Integration zu verbessern**\n\nDeine Anlagenmeldungen helfen Xerolux, Fehler zu erkennen und mehr IDM-Anlagen zuverlässig zu unterstützen.\n\n**Geteilt werden:**\n- Deine **unveränderte myIDM-ID** zur Zuordnung deiner Anlage.\n- Technische Anlagendaten wie Modell, Firmware, Verbindung und Störungen.\n- Vorhandene Zusammenfassungen zu Starts, Laufzeiten und Energieverbrauch.\n\n**Nur deine IDM-Anlage**, keine Daten anderer HA-Geräte. Die Berichte sind **nicht anonym**.\n\nVersand etwa einmal täglich. Speicherung: **zwölf Monate im aktiven System**; Sicherungskopien können bis zu sechs Monate länger bestehen.\n\n**Freiwillig und jederzeit abschaltbar.** Ausschalten beendet Erfassung und Versand. Lokale Steuerung und die separate Firmware-Abfrage funktionieren auch ohne Telemetrie.\n\n[Datenschutz, Anbieter und Datenlöschung]({privacy_url})\n\nHinterlegtes Wärmepumpen-Modell: **{plant_model}** (ändern unter „Neu konfigurieren“ → „Wärmepumpen-Modell“).",
         "data": {
           "telemetry": "Anlagenmeldungen teilen",
           "telemetry_myidm_id": "myIDM-ID (automatisch erkannt, soweit verfügbar)",
@@ -940,13 +944,33 @@
       },
       "firmware": {
         "title": "Firmware teilen und vergleichen",
-        "description": "**Neuere Firmware bei vergleichbaren Anlagen gesichtet?**\n\nDer Sensor „Neueste gemeldete Firmware“ zeigt Community-Beobachtungen derselben passenden Regler-/Firmware-Reihe.\n\n**Xerolux erhält nur Reglertyp, Anlagenmodell und installierte Firmware**, etwa alle sechs Stunden. Keine myIDM-ID, Seriennummer oder Messwerte; Telemetrie ist nicht erforderlich. Die Versionsmeldungen werden ohne Anlagenkennung nach Version, Vergleichsgruppe und Tag zusammengefasst, verschlüsselt gespeichert und nach zwölf Monaten automatisch gelöscht. Mengen sind Sichtungen, keine Anzahl unterschiedlicher Anlagen. Bestehende Zustimmungen bleiben gültig; eine erneute Bestätigung ist nicht erforderlich.\n\nNAVIGATOR Pro ist die Einzelraumregelung. Unklare Pro-Meldungen werden gespeichert, aber nicht für einen Firmwarehinweis der Wärmepumpe verwendet. NAV10_ und T_NAV10_ bleiben getrennt.\n\n**Freiwillig, standardmäßig aus und jederzeit abschaltbar.** Ausschalten stoppt weitere Meldungen/Abfragen und entfernt den Sensor. Bereits gespeicherte technische Sammelmeldungen bleiben bis zum Ablauf; sie enthalten keine Anlagenkennung. Die lokale Steuerung läuft weiter.\n\n[Datenschutz, Anbieter und Rechte]({privacy_url})\n\nNur IDM oder der Fachbetrieb kann Eignung prüfen und Firmware installieren. Ein neuerer passender Community-Hinweis kann in Reparaturen einmalig als gesehen bestätigt werden; das installiert kein Update.",
+        "description": "**Neuere Firmware bei vergleichbaren Anlagen gesichtet?**\n\nDer Sensor „Neueste gemeldete Firmware“ zeigt Community-Beobachtungen derselben passenden Regler-/Firmware-Reihe.\n\n**Xerolux erhält nur Reglertyp, Anlagenmodell und installierte Firmware**, etwa alle sechs Stunden. Keine myIDM-ID, Seriennummer oder Messwerte; Telemetrie ist nicht erforderlich. Die Versionsmeldungen werden ohne Anlagenkennung nach Version, Vergleichsgruppe und Tag zusammengefasst, verschlüsselt gespeichert und nach zwölf Monaten automatisch gelöscht. Mengen sind Sichtungen, keine Anzahl unterschiedlicher Anlagen. Bestehende Zustimmungen bleiben gültig; eine erneute Bestätigung ist nicht erforderlich.\n\nNAVIGATOR Pro ist die Einzelraumregelung. Unklare Pro-Meldungen werden gespeichert, aber nicht für einen Firmwarehinweis der Wärmepumpe verwendet. NAV10_ und T_NAV10_ bleiben getrennt.\n\n**Freiwillig, standardmäßig aus und jederzeit abschaltbar.** Ausschalten stoppt weitere Meldungen/Abfragen und entfernt den Sensor. Bereits gespeicherte technische Sammelmeldungen bleiben bis zum Ablauf; sie enthalten keine Anlagenkennung. Die lokale Steuerung läuft weiter.\n\n[Datenschutz, Anbieter und Rechte]({privacy_url})\n\nNur IDM oder der Fachbetrieb kann Eignung prüfen und Firmware installieren. Ein neuerer passender Community-Hinweis kann in Reparaturen einmalig als gesehen bestätigt werden; das installiert kein Update.\n\nHinterlegtes Wärmepumpen-Modell: **{plant_model}** (ändern unter „Neu konfigurieren“ → „Wärmepumpen-Modell“).",
         "data": {
           "firmware_check": "Firmware-Metadaten teilen und Abfrage erlauben",
           "plant_model": "Wärmepumpen-Modell (optional)"
         },
         "data_description": {
           "plant_model": "Wird nur gesendet, wenn der Regler selbst kein Modell meldet, zum Beispiel `AERO ALM 6-15`."
+        }
+      },
+      "plant_model_family": {
+        "title": "Wärmepumpen-Baureihe",
+        "description": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell. Das Modell wird für den optionalen Firmware-Check und die Telemetrie genutzt; gesendet wird nur, was du aktivierst.",
+        "data": {
+          "plant_model_family": "Wärmepumpen-Baureihe"
+        },
+        "data_description": {
+          "plant_model_family": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell. Das Modell wird für den optionalen Firmware-Check und die Telemetrie genutzt; gesendet wird nur, was du aktivierst."
+        }
+      },
+      "plant_model_other": {
+        "title": "Anderes Modell",
+        "description": "Trage dein Modell ein, wenn es in keiner Baureihe gelistet ist, zum Beispiel `AERO ALM 6-15`. Nur Buchstaben, Ziffern und einfache Trennzeichen.",
+        "data": {
+          "plant_model_other": "Modellname"
+        },
+        "data_description": {
+          "plant_model_other": "Trage dein Modell ein, wenn es in keiner Baureihe gelistet ist, zum Beispiel `AERO ALM 6-15`. Nur Buchstaben, Ziffern und einfache Trennzeichen."
         }
       }
     },
@@ -3364,6 +3388,15 @@
         "web_only": "Nur Weboberfläche",
         "modbus_only": "Nur Modbus"
       }
+    },
+    "plant_model_family": {
+      "options": {
+        "none": "Nicht angegeben",
+        "other": "Anderes Modell (Freitext)"
+      }
+    },
+    "plant_model": {
+      "options": {}
     }
   },
   "exceptions": {
@@ -3733,9 +3766,46 @@
       "title": "Telemetrieberichte werden nicht zugestellt",
       "description": "{failed_attempts} aufeinanderfolgende tägliche Telemetrieberichte konnten nicht an IDM Tools zugestellt werden. Der lokale Wärmepumpenbetrieb ist nicht betroffen. Prüfe die Internetverbindung; die Integration versucht es automatisch im nächsten täglichen Zeitfenster erneut, und dieser Hinweis verschwindet, sobald ein Bericht angenommen wurde."
     },
-    "whats_new_0_26_12": {
-      "title": "Firmwaremeldungen verbessern den Community-Vergleich",
-      "description": "Freigegebene Firmwaremeldungen werden unabhängig von Telemetrie gespeichert und für den Community-Vergleich genutzt. Technische Versionsmeldungen enthalten keine Anlagenkennung, werden je Version/Gruppe/Tag zusammengefasst und automatisch nach zwölf Monaten gelöscht.\n\nBestehende Zustimmungen bleiben gültig; es ist keine erneute Bestätigung nötig. Ausgeschaltete Funktionen bleiben aus. Unter **Neu konfigurieren → Firmware teilen und vergleichen** lassen sich die Funktion und Hinweise ansehen. Lokale Steuerung und Telemetrie-Einstellungen bleiben unverändert. NAVIGATOR Pro und Wärmepumpenregelung sowie NAV10_/T_NAV10_ bleiben getrennt. Eine Sichtung ist keine Herstellerfreigabe und installiert nichts.\n\n[Einrichtung und Datenschutzhinweise]({activation_url})"
+    "whats_new_0_30_0": {
+      "title": "Wärmepumpen-Modell aus der Liste wählen",
+      "description": "Die Wahl deiner Wärmepumpe ist jetzt eine Liste: 168 IDM-Modelle in 14 Baureihen, von der Preisliste 2026 zurück bis zu den früheren Baureihen ab 2011. Der optionale Firmware-Vergleich und die Anlagen-Telemetrie übernehmen die Wahl; in die Wärmepumpe wird nichts geschrieben, und gesendet wird nichts, bevor du eines von beiden aktivierst.\n\nBestehende Einwilligungen bleiben gültig. Die Einwilligungsformulare fragen nicht mehr nach dem Modell: Trage es einmal unter **Neu konfigurieren → Wärmepumpen-Modell** ein. Ein in einer früheren Version eingetragenes Modell bleibt erhalten.\n\n[Alle Modelle und wo du deins wählst]({activation_url})",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wärmepumpen-Modell",
+            "description": "Wähle die Baureihe deiner IDM-Wärmepumpe. Das Modell wird für den optionalen Firmware-Vergleich und die Anlagen-Telemetrie genutzt; in die Wärmepumpe wird nichts geschrieben.",
+            "data": {
+              "plant_model_family": "Wärmepumpen-Baureihe"
+            },
+            "data_description": {
+              "plant_model_family": "Wähle dein Modell aus der Baureihe **{family}**. Es ersetzt das hinterlegte Modell."
+            }
+          },
+          "plant_model": {
+            "title": "Wärmepumpen-Modell – {family}",
+            "description": "Wähle dein Modell aus der Baureihe **{family}**. Es ersetzt das hinterlegte Modell.",
+            "data": {
+              "plant_model": "Wärmepumpen-Modell"
+            }
+          },
+          "plant_model_other": {
+            "title": "Anderes Modell",
+            "description": "Trage dein Modell ein, wenn es in keiner Baureihe gelistet ist. Nur Buchstaben, Ziffern und einfache Trennzeichen.",
+            "data": {
+              "plant_model_other": "Modellname"
+            },
+            "data_description": {
+              "plant_model_other": "Trage dein Modell ein, wenn es in keiner Baureihe gelistet ist. Nur Buchstaben, Ziffern und einfache Trennzeichen."
+            }
+          }
+        },
+        "error": {
+          "plant_model_invalid": "Bitte das Wärmepumpen-Modell nur mit Buchstaben, Ziffern und einfachen Trennzeichen eingeben (höchstens 80 Zeichen)."
+        },
+        "abort": {
+          "entry_not_found": "Der Konfigurationseintrag der IDM-Wärmepumpe wurde nicht gefunden."
+        }
+      }
     }
   },
   "services": {

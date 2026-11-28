@@ -13,6 +13,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.0] - 2026-11-28
+
+Choosing your heat pump is now a list instead of a text field. The setup review and a new **Reconfigure → Heat pump model** entry offer every IDM heat pump of the price list 2026 and of the earlier series from 2011 on, and the firmware comparison and the plant telemetry take the choice over.
+
+### ⚠️ Upgrade notes
+
+- **Nothing is sent anew.** The model list fills the field both reports already carry, and the notice revisions `idm-telemetry-v3` and `idm-firmware-v1` stay, so no renewed confirmation is needed. A model typed in 0.29.0 stays and is offered again as *Another model*. Rolling back to 0.29.0 is safe.
+- **The consent forms no longer ask for the model.** They show the model on file and point to **Reconfigure → Heat pump model** for changes. Setting a model is optional and changes nothing until one of the two consents is enabled.
+
+### ✨ New
+
+- **Pick your heat pump from the catalogue.** 168 models in 14 series: AERO ALM, SLM and ILM, TERRA AL, CL, D, IL, ML, MAX SW, SW, SW Twin, SW Max and SWM, iPUMP and Booster. The setup review asks for the series, then the exact model; a reported model is preselected and an unlisted plant takes a typed name.
+- **One notice, one tap.** After the update, Settings → Repairs shows a dismissible notice about the model list. Its *Fix* button opens the selection right there, and its link leads to the full model list in the wiki, so the model is entered where the user reads about it.
+- **One spelling per plant.** A controller label that names a catalogue model is reported under the catalogue spelling, so `AERO ALM6-15` and `AERO ALM 6-15` land in one comparison group. An unlisted label is sent exactly as the controller spells it.
+
 ## [0.29.0] - 2026-11-27
 
 Telemetry and the firmware comparison now report what really happened: services name the true outcome, consented data never outlives its consent, a changed firmware is compared within a minute, and you can tell the integration which heat-pump model you own.

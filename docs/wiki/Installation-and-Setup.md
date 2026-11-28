@@ -122,6 +122,7 @@ Modbus communication in its [technical PV/GLT documentation](https://www.idm-ene
    - **Connection**: Enter a name, the heat pump IP/hostname, port 502, and slave ID 1
    - **Automatic plant detection**: after a successful connection test the wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and shows it on the review step; the following steps open with these values instead of safe defaults. A failed detection silently keeps the defaults.
    - **Optional web access**: Enter the local Navigator web PIN; when using a Modbus proxy, also enable the proxy option and enter the original heat pump address as web host
+   - **Heat pump series**: pick the series of your IDM heat pump on the review step. A series the controller did not report asks for the exact model next; **Another model** takes a typed name. The model is used by the optional firmware comparison and telemetry only
    - **Setup depth**: Choose Standard, Advanced or Expert; these control detail, not which features are available
    - **Features**: Select the categories you want to configure, such as plant, Smart/Vanilla profile, energy, Health Monitor or comfort
    - **Feature pages**: Supply the requested sensors, circuit mappings and optional settings; review the ownership confirmation before enabling an automatic write feature
@@ -149,7 +150,7 @@ flowchart TD
     validate -- "Modbus unreachable,<br/>web PIN works" --> fallback{"Use web-only mode?"}
     fallback -- "yes" --> webonly["Web-only entry:<br/>read + limited control,<br/>Modbus options preserved"]
     fallback -- "retry Modbus" --> conn
-    validate -- "ok" --> review["Detection review: confirm the Navigator model,<br/>detected plant (circuits, zones, cascade),<br/>choose the setup depth"]
+    validate -- "ok" --> review["Detection review: confirm the Navigator model,<br/>detected plant (circuits, zones, cascade),<br/>choose the heat pump series and the setup depth"]
     review -- "Standard / Advanced / Expert" --> features["Feature categories:<br/>plant, profile, energy, health,<br/>comfort, forwarding, KNX"]
     features --> pages["Feature pages: requested sensors,<br/>circuit mappings, ownership<br/>confirmation for write features"]
     pages --> zones{"Zone modules<br/>selected?"}

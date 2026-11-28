@@ -26,6 +26,7 @@ from .const import (
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_DETECTED_WEB_VARIANT,
+    CONF_PLANT_MODEL,
     CONF_SCAN_INTERVAL,
     CONF_SOLAR_THERMAL,
     CONF_WEB_ENABLED,
@@ -41,6 +42,7 @@ from .error_messages import scoped_issue_id
 from .firmware_notice import ACK_KEY, fingerprint
 from .ha_compat import vol
 from .web_data import IdmWebAuthenticationFailed, async_read_web_supplement, web_pin_configured
+from .whats_new import WHATS_NEW_ISSUE_ID
 
 if TYPE_CHECKING:
     # The canonical repairs-step return type; typed as Any by the
@@ -72,7 +74,104 @@ async def async_create_fix_flow(
         return IdmSolarUnusedRepairFlow(hass, data or {})
     if issue_id.startswith(_ISSUE_SCAN_INTERVAL_TOO_LOW):
         return IdmScanIntervalRepairFlow(hass, data or {})
+    if issue_id == WHATS_NEW_ISSUE_ID:
+        return IdmPlantModelRepairFlow(hass, data or {})
     return IdmWebPinMissingRepairFlow(hass, data or {})
+
+
+class IdmPlantModelRepairFlow(repairs.RepairsFlow):
+    """Pick the heat-pump model straight from the release notice.
+
+    The notice's *Fix* button leads here, so the model is entered where the
+    user reads about it: series, then model, or a typed name. The form logic
+    is the config flow's, so both paths validate and store identically.
+    """
+
+    def __init__(self, hass: HomeAssistant, data: dict[str, Any]) -> None:
+        self.hass = hass
+        self._issue_data = data
+        self._family = ""
+
+    def _get_entry(self) -> ConfigEntry | None:
+        entry_id = self._issue_data.get("entry_id")
+        entries = list(self.hass.config_entries.async_entries(DOMAIN))
+        if entry_id:
+            return next((entry for entry in entries if entry.entry_id == entry_id), None)
+        if len(entries) == 1:
+            return entries[0]
+        return None
+
+    def _stored(self) -> object:
+        entry = self._get_entry()
+        return entry.options.get(CONF_PLANT_MODEL, "") if entry is not None else ""
+
+    def _save(self, model: str) -> RepairsFlowResult:
+        entry = self._get_entry()
+        if entry is None:
+            return self.async_abort(reason="entry_not_found")
+        self.hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_PLANT_MODEL: model})
+        ir.async_delete_issue(self.hass, DOMAIN, WHATS_NEW_ISSUE_ID)
+        return self.async_create_entry(title="", data={})
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Choose the series of the heat pump."""
+        # Imported here: the config flow owns the shared form logic.
+        from .config_flow import _PLANT_FAMILY, _PLANT_FAMILY_SELECTOR, _plant_family_default
+        from .plant_models import PLANT_MODEL_FAMILIES, PLANT_MODEL_OTHER
+
+        if self._get_entry() is None:
+            return self.async_abort(reason="entry_not_found")
+        if user_input is not None and _PLANT_FAMILY in user_input:
+            family = str(user_input[_PLANT_FAMILY])
+            if family not in (*PLANT_MODEL_FAMILIES, PLANT_MODEL_OTHER):
+                return self._save("")
+            self._family = family
+            return await self.async_step_plant_model()
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {vol.Required(_PLANT_FAMILY, default=_plant_family_default(self._stored())): _PLANT_FAMILY_SELECTOR}
+            ),
+        )
+
+    async def async_step_plant_model(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Pick the model inside the series, or type an unlisted one."""
+        from .config_flow import (
+            _PLANT_FAMILY,
+            _PLANT_FAMILY_SELECTOR,
+            _PLANT_MODEL_SELECTORS,
+            _PLANT_MODEL_TEXT,
+            _plant_free_text,
+            _plant_model_default,
+            _resolve_plant_model,
+        )
+        from .plant_models import PLANT_MODEL_OTHER
+
+        stored = self._stored()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            model, usable = _resolve_plant_model({_PLANT_FAMILY: self._family, **user_input}, stored)
+            if usable:
+                return self._save(model)
+            errors[CONF_PLANT_MODEL] = "plant_model_invalid"
+        if self._family == PLANT_MODEL_OTHER:
+            step_id = "plant_model_other"
+            schema: vol.Schema = vol.Schema({vol.Required(_PLANT_MODEL_TEXT, default=_plant_free_text(stored)): str})
+        else:
+            step_id = "plant_model"
+            schema = vol.Schema(
+                {
+                    vol.Required(
+                        CONF_PLANT_MODEL, default=_plant_model_default(stored, self._family)
+                    ): _PLANT_MODEL_SELECTORS.get(self._family, _PLANT_FAMILY_SELECTOR),
+                }
+            )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=schema,
+            description_placeholders={"family": self._family},
+            errors=errors,
+        )
 
 
 class IdmFirmwareObservedRepairFlow(repairs.RepairsFlow):

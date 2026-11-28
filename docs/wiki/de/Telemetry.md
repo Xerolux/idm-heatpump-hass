@@ -5,14 +5,22 @@ gilt ein einziger Ja/Nein-Schalter für den gesamten festgelegten Umfang. Die
 myIDM-ID der Wärmepumpe wird einmal eingegeben und unverändert übertragen.
 Die Web-Anbindung liefert die myIDM-ID automatisch, soweit verfügbar. Keine Anonymisierung.
 
-Beide Einwilligungsformulare bieten zusätzlich ein optionales Feld
-**Wärmepumpen-Modell** (zum Beispiel `AERO ALM 6-15`). Es füllt das ohnehin
-vorhandene Modellfeld nur, wenn der Regler selbst kein Modell meldet.
-Zugelassen sind Buchstaben beliebiger Schrift, Ziffern und die Trennzeichen
-Leerzeichen, Punkt, Plus, Schrägstrich, Bindestrich und Unterstrich; jedes
-andere Zeichen macht die Angabe beim Erteilen der Einwilligung unbrauchbar und
-bleibt aus einem Bericht heraus. Wer das Telemetrie-Formular mit unverändertem
-Schalter und unveränderter Hinweisfassung erneut speichert, behält den
+Das Wärmepumpen-Modell wird einmal außerhalb der Einwilligungsformulare
+gewählt: Die Übersicht nach dem Verbindungstest bietet die Liste
+**Wärmepumpen-Baureihe**, ein bestehender Eintrag ändert es unter
+**Neu konfigurieren → Wärmepumpen-Modell**. Der Katalog umfasst 168 Modelle in
+14 Baureihen — die iDM-Preisliste 2026 (AERO ALM, AERO SLM, AERO ALM, TERRA
+SWM, TERRA SW, iPUMP A/T, Booster) und die früheren Baureihen aus den
+iDM-Modelllisten 2011–2026 (AERO ILM, TERRA AL, CL, D, IL, ML, MAX SW). Ein
+Modell außerhalb der Liste wird als *Anderes Modell* eingetragen. Die Auswahl
+füllt das ohnehin vorhandene Modellfeld nur, wenn der Regler selbst kein
+Modell meldet; meldet der Regler ein Modell des Katalogs, wird es in der
+Katalogschreibweise übermittelt, damit eine Anlage nicht durch Groß- oder
+Kleinschreibung getrennt wird. Zugelassen sind Buchstaben beliebiger Schrift,
+Ziffern und die Trennzeichen Leerzeichen, Punkt, Plus, Schrägstrich,
+Bindestrich und Unterstrich; jedes andere Zeichen bleibt aus einem Bericht
+heraus. Wer das Telemetrie-Formular mit unverändertem Schalter und
+unveränderter Hinweisfassung erneut speichert, behält den
 Einwilligungszeitpunkt; das seit dem letzten Bericht gesammelte Fenster und
 sein nächster Termin bleiben erhalten.
 

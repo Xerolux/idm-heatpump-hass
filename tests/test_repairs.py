@@ -442,3 +442,53 @@ async def test_scan_interval_repair_aborts_without_its_entry(mock_hass) -> None:
 
     assert result["type"] == "abort"
     assert result["reason"] == "entry_not_found"
+
+
+@pytest.mark.asyncio
+async def test_release_notice_fix_flow_picks_series_and_model(mock_hass, repair_entry) -> None:
+    repair_entry.options = {**repair_entry.options, "plant_model": "TERRA SWM 3-13", "kept": 1}
+    mock_hass.config_entries.async_entries.return_value = [repair_entry]
+    flow = await async_create_fix_flow(mock_hass, "whats_new_0_30_0", {"entry_id": repair_entry.entry_id})
+
+    result = await flow.async_step_init()
+    assert result["type"] == "form" and result["step_id"] == "init"
+
+    result = await flow.async_step_init({"plant_model_family": "AERO ALM"})
+    assert result["step_id"] == "plant_model"
+
+    result = await flow.async_step_plant_model({"plant_model": "bad\x00char"})
+    assert result["errors"] == {"plant_model": "plant_model_invalid"}
+
+    result = await flow.async_step_plant_model({"plant_model": "aero alm 6-15"})
+    assert result["type"] == "create_entry"
+    saved = mock_hass.config_entries.async_update_entry.call_args
+    assert saved.args[0] is repair_entry
+    assert saved.kwargs["options"] == {
+        "plant_model": "AERO ALM 6-15",
+        "kept": 1,
+        **{key: value for key, value in repair_entry.options.items() if key != "plant_model"},
+    }
+
+
+@pytest.mark.asyncio
+async def test_release_notice_fix_flow_types_or_clears_the_model(mock_hass, repair_entry) -> None:
+    repair_entry.options = {**repair_entry.options, "plant_model": "My old IDM"}
+    mock_hass.config_entries.async_entries.return_value = [repair_entry]
+    flow = await async_create_fix_flow(mock_hass, "whats_new_0_30_0", {})
+    assert flow.async_step_init  # the notice alone (no entry id) resolves the single entry
+
+    result = await flow.async_step_init({"plant_model_family": "other"})
+    assert result["step_id"] == "plant_model_other"
+    await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
+    result = await flow.async_step_plant_model({"plant_model_other": "  my   idm "})
+    assert result["type"] == "create_entry"
+    assert mock_hass.config_entries.async_update_entry.call_args.kwargs["options"]["plant_model"] == "my idm"
+
+    mock_hass.config_entries.async_update_entry.reset_mock()
+    result = await flow.async_step_init({"plant_model_family": "none"})
+    assert result["type"] == "create_entry"
+    assert mock_hass.config_entries.async_update_entry.call_args.kwargs["options"]["plant_model"] == ""
+
+    mock_hass.config_entries.async_entries.return_value = []
+    result = await flow.async_step_init()
+    assert result["type"] == "abort" and result["reason"] == "entry_not_found"
