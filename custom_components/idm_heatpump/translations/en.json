@@ -3661,7 +3661,37 @@
     },
     "web_authentication_failed": {
       "title": "IDM Navigator web PIN rejected",
-      "description": "The local Navigator web interface at **{host}** rejected the configured PIN.\n\nOpen the integration's **Reconfigure** flow and enter the current local web PIN, or clear the PIN to use Modbus only. Modbus polling continues unaffected."
+      "description": "The local Navigator web interface at **{host}** rejected the configured PIN.\n\nOpen the integration's **Reconfigure** flow and enter the current local web PIN, or clear the PIN to use Modbus only. Modbus polling continues unaffected.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolve IDM Navigator web access",
+            "description": "Choose whether to enter or replace the local Navigator web PIN now, or intentionally disable optional web supplement data.",
+            "data": {
+              "action": "Action"
+            }
+          },
+          "set_pin": {
+            "title": "Set local Navigator web PIN",
+            "description": "Enter the Local network code configured on the Navigator under Settings → General settings → Network settings. Do not use cloud/app credentials or a two-factor code. Empty or `0` disables local web access.",
+            "data": {
+              "web_pin": "Local network PIN (Navigator web)"
+            }
+          },
+          "disable_web": {
+            "title": "Disable optional web supplement data",
+            "description": "Confirm that this heat pump should stay in Modbus-only mode. You can enable web supplement data later from the integration reconfiguration flow."
+          }
+        },
+        "error": {
+          "web_pin_required": "Enter a PIN or choose Modbus-only mode.",
+          "invalid_web_pin": "The local Navigator web interface rejected this PIN.",
+          "web_cannot_connect": "The local Navigator web interface could not be read. Check the configured web host and network access, then retry."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "IDM Navigator web address not found",
@@ -3721,6 +3751,9 @@
         },
         "error": {
           "invalid_scan_interval": "Choose a scan interval between 5 and 300 s."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
         }
       }
     },
@@ -3777,7 +3810,7 @@
               "plant_model_family": "Heat pump series"
             },
             "data_description": {
-              "plant_model_family": "Pick your model from the **{family}** series. It replaces the model on file."
+              "plant_model_family": "Pick the series of your IDM heat pump. The next step asks for the exact model, which replaces the model on file."
             }
           },
           "plant_model": {

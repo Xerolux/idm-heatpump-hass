@@ -501,7 +501,37 @@
     },
     "web_authentication_failed": {
       "title": "PIN web del IDM Navigator rifiutato",
-      "description": "L'interfaccia web locale del Navigator su **{host}** ha rifiutato il PIN configurato.\n\nApri il flusso **Riconfigura** dell'integrazione e inserisci il PIN web locale attuale, oppure cancella il PIN per usare solo Modbus. Il polling Modbus continua senza problemi."
+      "description": "L'interfaccia web locale del Navigator su **{host}** ha rifiutato il PIN configurato.\n\nApri il flusso **Riconfigura** dell'integrazione e inserisci il PIN web locale attuale, oppure cancella il PIN per usare solo Modbus. Il polling Modbus continua senza problemi.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Risolvi l'accesso web del IDM Navigator",
+            "description": "Scegli se inserire o sostituire ora il PIN web locale del Navigator, oppure disattivare deliberatamente i dati facoltativi del supplemento web.",
+            "data": {
+              "action": "Azione"
+            }
+          },
+          "set_pin": {
+            "title": "Imposta PIN web locale del Navigator",
+            "description": "Inserisci il codice di rete locale configurato sul Navigator in Impostazioni → Impostazioni generali → Impostazioni di rete. Non usare credenziali cloud/app né un codice a due fattori. Vuoto o `0` disattiva l'accesso web locale.",
+            "data": {
+              "web_pin": "PIN di rete locale (web Navigator)"
+            }
+          },
+          "disable_web": {
+            "title": "Disattiva i dati facoltativi del supplemento web",
+            "description": "Conferma che questa pompa di calore deve rimanere in modalità solo Modbus. Puoi attivare i dati del supplemento web in seguito dal flusso di riconfigurazione dell'integrazione."
+          }
+        },
+        "error": {
+          "web_pin_required": "Inserisci un PIN oppure scegli la modalità solo Modbus.",
+          "invalid_web_pin": "L'interfaccia web locale del Navigator ha rifiutato questo PIN.",
+          "web_cannot_connect": "Impossibile leggere l'interfaccia web locale del Navigator. Controlla l'host web configurato e l'accesso di rete, poi riprova."
+        },
+        "abort": {
+          "entry_not_found": "La voce di configurazione di IDM Heatpump non è stata trovata."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "Indirizzo web del IDM Navigator non trovato",
