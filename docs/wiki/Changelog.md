@@ -5,16 +5,23 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.30.3 — 2026-11-28
+
+The *Fix* dialogs in Repairs show their texts again: the series field of the release notice no longer prints a `format.js` placeholder error, the notice about a rejected web PIN gets the dialog texts it never had, and the scan-interval notice ends with a sentence instead of a raw reason. Only translations and documentation change. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
+
 ## v0.30.2 — 2026-11-28
 
 The *Firmware check status* sensor no longer starts over after a restart: the outcome and time of the last catalog check are stored with the entry and restored at startup. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.2)
 
+## v0.30.1 — 2026-11-28
 
 The release notice of 0.30.0 reached Repairs without its *Fix* button. The notice is now fixable, so the button opens the series and model selection directly. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
 
+## v0.30.0 — 2026-11-28
 
 Choosing your heat pump is a list now: the setup review and the new **Reconfigure → Heat pump model** entry offer 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The firmware comparison and the plant telemetry take the choice over, and a controller label that names a catalogue model is reported under one spelling. The consent forms show the model on file instead of asking for it. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.0)
 
+## v0.29.0 — 2026-11-27
 
 Telemetry and the firmware comparison report what really happened: `send_telemetry` and `check_firmware` return the true outcome, data collected under a void consent is deleted, a changed firmware is compared within a minute, and the new **Firmware check status** sensor shows each check. An optional heat-pump model field closes the model gap in plant reports and firmware queries. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.29.0)
 

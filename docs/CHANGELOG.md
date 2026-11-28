@@ -13,6 +13,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.3] - 2026-11-28
+
+The *Fix* dialogs in Settings → Repairs show their texts again. The series field of the release notice printed a `format.js` placeholder error instead of its help text, the notice about a rejected web PIN opened a dialog without any texts of its own, and one dialog ended in a raw abort reason.
+
+### ⚠️ Upgrade notes
+
+- **Rolling back to 0.30.2 is safe.** Only dialog texts change: no entity, option or stored data is touched, and nothing is written to the heat pump. The release notice keeps its dismissal state.
+
+### 🐛 Bugfixes
+
+- **The series field of the release notice has its help text back.** Under *Heat pump series* the form showed `Translation [format.js Error: MISSING_VALUE]`, because the text asked for a series name that this first step cannot know. It now says that the next step asks for the exact model.
+- **The rejected-PIN notice gets its *Fix* dialog.** *IDM Navigator web PIN rejected* always offered *Fix*, but the dialog had no texts of its own, so its field labels and error messages appeared as raw lookup paths. It now shows the same steps as *IDM web PIN not configured*, in every shipped language.
+- **The scan-interval notice ends with a sentence, not a code.** When its config entry had been removed while the notice was still listed, the dialog ended with the raw reason `entry_not_found`. It now says that the config entry was not found, in English and German.
+
+### 💼 Maintenance
+
+- **The wiki changelog and the stability page have a heading for every release again.** The 0.29.0, 0.30.0 and 0.30.1 entries had lost theirs when the next release replaced the heading instead of standing above it. Tests now fail on a lost heading and render every repair dialog against its texts.
+
 ## [0.30.2] - 2026-11-28
 
 The *Firmware check status* sensor no longer starts over after a restart. The outcome of the last catalog check and its time are now stored with the entry, next to the answer that was already kept.

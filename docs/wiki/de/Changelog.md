@@ -5,16 +5,23 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.30.3 — 2026-11-28
+
+Die *Beheben*-Dialoge in Repairs zeigen wieder ihre Texte: Das Baureihen-Feld des Release-Hinweises gibt keinen `format.js`-Platzhalterfehler mehr aus, der Hinweis auf die abgelehnte Web-PIN bekommt die Dialogtexte, die es bisher nie gab, und der Hinweis zum Abfrageintervall endet mit einem Satz statt mit einem rohen Grund. Es ändern sich nur Übersetzungen und Dokumentation. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
+
 ## v0.30.2 — 2026-11-28
 
 Der Sensor *Firmware-Prüfstatus* startet nach einem Neustart nicht mehr von vorn: Ergebnis und Zeitpunkt der letzten Katalogprüfung werden mit dem Eintrag gespeichert und beim Start wiederhergestellt. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.2)
 
+## v0.30.1 — 2026-11-28
 
 Der Release-Hinweis von 0.30.0 erschien in Repairs ohne Schaltfläche *Beheben*. Der Hinweis ist jetzt behebbar, die Schaltfläche öffnet direkt die Baureihen- und Modellauswahl. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
 
+## v0.30.0 — 2026-11-28
 
 Die Wahl der Wärmepumpe ist jetzt eine Liste: Die Übersicht nach dem Verbindungstest und der neue Eintrag **Neu konfigurieren → Wärmepumpen-Modell** bieten 168 IDM-Modelle in 14 Baureihen, von der Preisliste 2026 zurück bis zu den früheren Baureihen ab 2011. Der Firmware-Vergleich und die Anlagen-Telemetrie übernehmen die Wahl, und eine Reglerbezeichnung, die ein Katalogmodell nennt, wird unter einer Schreibweise gemeldet. Die Einwilligungsformulare zeigen das hinterlegte Modell, statt danach zu fragen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.0)
 
+## v0.29.0 — 2026-11-27
 
 Telemetrie und Firmware-Vergleich melden, was wirklich passiert ist: `send_telemetry` und `check_firmware` liefern das echte Ergebnis, unter einer nicht mehr gültigen Einwilligung gesammelte Daten werden gelöscht, eine geänderte Firmware wird innerhalb einer Minute verglichen, und der neue Sensor **Firmware-Prüfstatus** zeigt jede Prüfung. Ein optionales Feld für das Wärmepumpen-Modell schließt die Modelllücke in Anlagenberichten und Firmware-Abfragen. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.29.0)
 
