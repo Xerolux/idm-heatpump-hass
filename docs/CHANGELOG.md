@@ -13,6 +13,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.2] - 2026-11-28
+
+The *Firmware check status* sensor no longer starts over after a restart. The outcome of the last catalog check and its time are now stored with the entry, next to the answer that was already kept.
+
+### ⚠️ Upgrade notes
+
+- **The status starts over one last time.** Checks made before this version did not store their outcome, so the sensor reads `not_checked` until the next check after the update. Rolling back to 0.30.1 is safe; the stored outcome is simply ignored.
+
+### 🐛 Bugfixes
+
+- **Firmware check status survives a restart.** `completed` or `unavailable` and the time of the last check are restored at startup, so the sensor keeps its value and the *last attempt* attribute keeps the real time instead of resetting to `not_checked`. Withdrawing the consent deletes the stored outcome together with the stored answer.
+
 ## [0.30.1] - 2026-11-28
 
 The release notice of 0.30.0 reached Repairs without its *Fix* button, so the model selection it announces could only be reached through Reconfigure.

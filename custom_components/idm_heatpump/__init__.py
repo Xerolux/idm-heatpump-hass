@@ -197,7 +197,7 @@ from .error_messages import (
 )
 from .external_power_forwarding import ExternalPowerForwarder, ExternalPowerForwardingConfig
 from .firmware_notice import ACK_KEY as FIRMWARE_ACK_DATA_KEY
-from .firmware_observations import FIRMWARE_RESULT_DATA_KEY, FirmwareObservations
+from .firmware_observations import FIRMWARE_CHECK_DATA_KEY, FIRMWARE_RESULT_DATA_KEY, FirmwareObservations
 from .internal_messages import warm_error_code_database
 from .knx_bridge import KnxBridge, KnxBridgeConfig
 from .knx_catalog import OBJECT_GROUPS, InvalidGroupAddressError
@@ -279,6 +279,9 @@ _DETECTION_ONLY_DATA_KEYS = frozenset(
         # The last firmware-observation answer: cached display data, not a
         # setting — writing it must never reload the entry.
         FIRMWARE_RESULT_DATA_KEY,
+        # The outcome and time of the last catalog check: the same kind of
+        # cached display data for the *Firmware check status* sensor.
+        FIRMWARE_CHECK_DATA_KEY,
     }
 )
 

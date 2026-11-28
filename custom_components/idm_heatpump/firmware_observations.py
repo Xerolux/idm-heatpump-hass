@@ -25,7 +25,31 @@ FIRMWARE_POLICY = "idm-firmware-v1"
 #: entities survive a restart. Must stay listed in ``_DETECTION_ONLY_DATA_KEYS``
 #: (see ``__init__``) so persisting it never reloads the entry.
 FIRMWARE_RESULT_DATA_KEY = "firmware_observation_result"
+
+#: entry.data key holding the outcome and time of the last catalog check, so
+#: the *Firmware check status* sensor survives a restart too. Same exemption
+#: as the answer above.
+FIRMWARE_CHECK_DATA_KEY = "firmware_check_outcome"
 _LOGGER = logging.getLogger(__name__)
+
+
+def _restorable_check(stored: Any, now: float) -> tuple[str, float] | None:
+    """Return ``(outcome, timestamp)`` of a stored check, or ``None``.
+
+    Only a known outcome with a past, timezone-aware time is trusted; a
+    future time would hold the re-check throttle closed.
+    """
+    if not isinstance(stored, Mapping) or stored.get("outcome") not in _CHECK_OUTCOMES:
+        return None
+    try:
+        checked_at = datetime.fromisoformat(str(stored.get("checked_at") or ""))
+    except ValueError:
+        return None
+    if checked_at.tzinfo is None:
+        return None
+    timestamp = checked_at.timestamp()
+    return (str(stored["outcome"]), timestamp) if 0 < timestamp <= now else None
+
 
 #: Result keys that are worth restoring; scheduling keys are re-derived.
 _PERSISTED_RESULT_KEYS = (
@@ -50,6 +74,8 @@ CHECK_COMPLETED = "completed"
 CHECK_UNAVAILABLE = "unavailable"
 CHECK_IN_PROGRESS = "in_progress"
 CHECK_WITHDRAWN = "consent_required"
+#: Outcomes that are worth restoring after a restart.
+_CHECK_OUTCOMES = frozenset({CHECK_COMPLETED, CHECK_UNAVAILABLE})
 #: A changed firmware is checked at the next tick instead of after six hours,
 #: but never more often than this, so a flickering source cannot hammer the catalog.
 _RECHECK_SECONDS = 900.0
@@ -136,6 +162,14 @@ class FirmwareObservations:
         # last_checked time) while the delayed first check runs, and a failed
         # check keeps it until the next one succeeds.
         self.firmware_result = self._restored_result() or {"status": "scheduled"}
+        # The outcome of the last check survives the restart as well, so the
+        # status sensor does not start over as "not_checked" after every start.
+        data = getattr(self._entry, "data", None)
+        stored_check = _restorable_check(
+            data.get(FIRMWARE_CHECK_DATA_KEY) if isinstance(data, Mapping) else None, time.time()
+        )
+        if stored_check is not None:
+            self._last_check_outcome, self._last_firmware_check = stored_check
         self.firmware_result["next_check"] = datetime.fromtimestamp(self._next_firmware_check, UTC).isoformat()
         for listener in tuple(self._firmware_listeners):
             listener()
@@ -148,6 +182,22 @@ class FirmwareObservations:
         if not isinstance(data, Mapping):
             return None
         return _restorable_result(data.get(FIRMWARE_RESULT_DATA_KEY))
+
+    def _persist_check(self) -> None:
+        """Store the outcome and time of the last check so a restart keeps the status."""
+        entry = self._entry
+        data = getattr(entry, "data", None)
+        update = getattr(getattr(self._hass, "config_entries", None), "async_update_entry", None)
+        if not isinstance(data, Mapping) or not callable(update):
+            return
+        payload = {
+            "outcome": self._last_check_outcome,
+            "checked_at": datetime.fromtimestamp(self._last_firmware_check, UTC).isoformat(),
+        }
+        try:
+            update(entry, data={**data, FIRMWARE_CHECK_DATA_KEY: payload})
+        except Exception:
+            _LOGGER.debug("Failed to persist the IDM firmware check outcome", exc_info=True)
 
     def _persist_result(self) -> None:
         """Store the last validated answer so a restart does not blank it."""
@@ -168,13 +218,22 @@ class FirmwareObservations:
         """Drop the persisted answer together with its consent."""
         entry = self._entry
         data = getattr(entry, "data", None)
-        if not isinstance(data, Mapping) or FIRMWARE_RESULT_DATA_KEY not in data:
+        if not isinstance(data, Mapping) or not any(
+            key in data for key in (FIRMWARE_RESULT_DATA_KEY, FIRMWARE_CHECK_DATA_KEY)
+        ):
             return
         update = getattr(getattr(self._hass, "config_entries", None), "async_update_entry", None)
         if not callable(update):
             return
         try:
-            update(entry, data={key: value for key, value in data.items() if key != FIRMWARE_RESULT_DATA_KEY})
+            update(
+                entry,
+                data={
+                    key: value
+                    for key, value in data.items()
+                    if key not in (FIRMWARE_RESULT_DATA_KEY, FIRMWARE_CHECK_DATA_KEY)
+                },
+            )
         except Exception:
             _LOGGER.debug("Failed to remove the stored IDM firmware observation result", exc_info=True)
 
@@ -198,7 +257,7 @@ class FirmwareObservations:
 
     @property
     def check_state(self) -> str:
-        """Local outcome of the last check since startup; never transmitted."""
+        """Local outcome of the last check, restored after a restart; never transmitted."""
         return self._last_check_outcome or "not_checked"
 
     def check_status(self) -> dict[str, Any]:
@@ -343,6 +402,7 @@ class FirmwareObservations:
             self._last_check_outcome = outcome
             if self.enabled:
                 self.firmware_result["next_check"] = datetime.fromtimestamp(self._next_firmware_check, UTC).isoformat()
+                self._persist_check()
                 for listener in tuple(self._firmware_listeners):
                     listener()
         return outcome
