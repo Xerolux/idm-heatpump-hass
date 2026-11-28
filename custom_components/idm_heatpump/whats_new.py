@@ -64,7 +64,8 @@ def ensure_whats_new_issue(hass: HomeAssistant) -> None:
         hass,
         DOMAIN,
         WHATS_NEW_ISSUE_ID,
-        is_fixable=False,
+        # The *Fix* button is the direct way into the model selection.
+        is_fixable=True,
         is_persistent=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=WHATS_NEW_ISSUE_ID,

@@ -13,6 +13,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.1] - 2026-11-28
+
+The release notice of 0.30.0 reached Repairs without its *Fix* button, so the model selection it announces could only be reached through Reconfigure.
+
+### ⚠️ Upgrade notes
+
+- **Rolling back to 0.30.0 is safe.** No entity, option or stored data changes; only the notice in Repairs gains its button.
+
+### 🐛 Bugfixes
+
+- **The notice about the model list has its *Fix* button.** The issue is now created as fixable, so Settings → Repairs offers the button that opens the series and model selection directly. An existing notice is updated in place on the next start and keeps its dismissal state.
+
+
 ## [0.30.0] - 2026-11-28
 
 Choosing your heat pump is now a list instead of a text field. The setup review and a new **Reconfigure → Heat pump model** entry offer every IDM heat pump of the price list 2026 and of the earlier series from 2011 on, and the firmware comparison and the plant telemetry take the choice over.

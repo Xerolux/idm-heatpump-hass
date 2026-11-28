@@ -5,7 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
-## v0.30.0 — 2026-11-28
+## v0.30.1 — 2026-11-28
+
+The release notice of 0.30.0 reached Repairs without its *Fix* button. The notice is now fixable, so the button opens the series and model selection directly. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
+
 
 Choosing your heat pump is a list now: the setup review and the new **Reconfigure → Heat pump model** entry offer 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The firmware comparison and the plant telemetry take the choice over, and a controller label that names a catalogue model is reported under one spelling. The consent forms show the model on file instead of asking for it. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.0)
 
