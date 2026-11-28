@@ -10,8 +10,11 @@ from __future__ import annotations
 
 import asyncio
 
+from homeassistant.components import repairs
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+
+from custom_components.idm_heatpump.repairs import async_create_fix_flow
 
 
 async def test_differential_circuit_reload_preserves_temperature_ids(
@@ -257,10 +260,21 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     issue = registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID)
     assert issue is not None, "the what's-new notice never reached the issue registry"
     assert issue.is_persistent is True
-    assert issue.is_fixable is False
+    assert issue.is_fixable is True  # the Fix button opens the model selection
+    assert issue.learn_more_url is None  # hassfest: a fix flow replaces the link
     assert issue.severity is ir.IssueSeverity.WARNING
     assert issue.translation_key == WHATS_NEW_ISSUE_ID
     assert issue.dismissed_version is None  # visible in the Repairs card
+
+    # The Fix button leads to the series form with the single entry preselected.
+    fix_flow = await async_create_fix_flow(smoke_hass, WHATS_NEW_ISSUE_ID, {})
+    assert isinstance(fix_flow, repairs.RepairsFlow)
+    fix_step = await fix_flow.async_step_init()
+    assert fix_step["type"] == "form"
+    assert fix_step["step_id"] == "init"
+    fix_schema = fix_step["data_schema"].schema
+    assert "none" in fix_schema["plant_model_family"].config["options"]
+    assert "AERO ALM" in fix_schema["plant_model_family"].config["options"]
 
     # The user dismisses the notice once …
     registry.async_ignore(DOMAIN, WHATS_NEW_ISSUE_ID, True)
