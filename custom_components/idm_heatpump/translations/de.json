@@ -3768,12 +3768,11 @@
     },
     "whats_new_0_30_0": {
       "title": "Wärmepumpen-Modell aus der Liste wählen",
-      "description": "Die Wahl deiner Wärmepumpe ist jetzt eine Liste: 168 IDM-Modelle in 14 Baureihen, von der Preisliste 2026 zurück bis zu den früheren Baureihen ab 2011. Der optionale Firmware-Vergleich und die Anlagen-Telemetrie übernehmen die Wahl; in die Wärmepumpe wird nichts geschrieben, und gesendet wird nichts, bevor du eines von beiden aktivierst.\n\nBestehende Einwilligungen bleiben gültig. Die Einwilligungsformulare fragen nicht mehr nach dem Modell: Trage es einmal unter **Neu konfigurieren → Wärmepumpen-Modell** ein. Ein in einer früheren Version eingetragenes Modell bleibt erhalten.\n\n[Alle Modelle und wo du deins wählst]({activation_url})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Wärmepumpen-Modell",
-            "description": "Wähle die Baureihe deiner IDM-Wärmepumpe. Das Modell wird für den optionalen Firmware-Vergleich und die Anlagen-Telemetrie genutzt; in die Wärmepumpe wird nichts geschrieben.",
+            "description": "Die Wahl deiner Wärmepumpe ist jetzt eine Liste: 168 IDM-Modelle in 14 Baureihen, von der Preisliste 2026 zurück bis zu den früheren Baureihen ab 2011. Der optionale Firmware-Vergleich und die Anlagen-Telemetrie übernehmen die Wahl; in die Wärmepumpe wird nichts geschrieben, und gesendet wird nichts, bevor du eines von beiden aktivierst.\n\nBestehende Einwilligungen bleiben gültig. Die Einwilligungsformulare fragen nicht mehr nach dem Modell: Trage es einmal unter **Neu konfigurieren → Wärmepumpen-Modell** ein. Ein in einer früheren Version eingetragenes Modell bleibt erhalten.\n\n[Alle Modelle und wo du deins wählst]({activation_url})",
             "data": {
               "plant_model_family": "Wärmepumpen-Baureihe"
             },

@@ -3768,12 +3768,11 @@
     },
     "whats_new_0_30_0": {
       "title": "Pick your heat pump model from the list",
-      "description": "Choosing your heat pump is a list now: 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The optional firmware comparison and the plant telemetry take the choice over; nothing is written to the heat pump and nothing is sent unless you enable one of the two.\n\nExisting consents stay valid. The consent forms no longer ask for the model: set it once under **Reconfigure → Heat pump model**. A model you typed in an earlier version is kept.\n\n[All models and where to choose yours]({activation_url})",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Heat pump model",
-            "description": "Choose the series of your IDM heat pump. The model is used by the optional firmware comparison and the plant telemetry; nothing is written to the heat pump.",
+            "description": "Choosing your heat pump is a list now: 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The optional firmware comparison and the plant telemetry take the choice over; nothing is written to the heat pump and nothing is sent unless you enable one of the two.\n\nExisting consents stay valid. The consent forms no longer ask for the model: set it once under **Reconfigure → Heat pump model**. A model you typed in an earlier version is kept.\n\n[All models and where to choose yours]({activation_url})",
             "data": {
               "plant_model_family": "Heat pump series"
             },
