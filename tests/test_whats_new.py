@@ -31,7 +31,8 @@ def test_notice_issue_parameters() -> None:
     assert call.args[1] == "idm_heatpump"
     assert call.args[2] == WHATS_NEW_ISSUE_ID
     kwargs = call.kwargs
-    assert kwargs["is_fixable"] is False
+    # The fix flow is the direct way into the model selection.
+    assert kwargs["is_fixable"] is True
     assert kwargs["is_persistent"] is True
     assert kwargs["severity"] is whats_new.ir.IssueSeverity.WARNING
     assert kwargs["translation_key"] == WHATS_NEW_ISSUE_ID
