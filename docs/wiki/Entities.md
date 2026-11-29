@@ -795,23 +795,20 @@ Derived from observed compressor, defrost and operating-mode transitions.
 Restart-safe: the counters persist across Home Assistant restarts, and
 communication gaps are never counted as operating events.
 
-A defrost is its own event, not a compressor cycle
-([#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)). The
-controller stops the compressor for the defrost reversal and runs it again
-for the defrost itself; a compressor run that begins while the operating mode
-is *Defrost* is neither a compressor start nor a cycle duration. The cycle
-before the defrost ends when the compressor stops, and the restart after the
-defrost begins a new cycle because the motor starts again. The current cycle
-runtime is 0 during a defrost run.
+The tracker treats the heat pump as running when at least one observed compressor is on. It counts a start when the combined state changes from off to on and ends the cycle when the combined state returns to off. A second compressor joining an active run or a change in operating mode during a run adds no start. The same counters cover heating, cooling and domestic hot water. The operating-share sensors measure time spent in each mode.
+
+Since 0.28.10, a compressor run that starts while the reported mode is *Defrost* is excluded from the start counters and cycle runtimes. Defrost events have their own counters. A compressor stop before defrost ends the preceding cycle, and an observed restart after defrost counts as a new start. If a run that started in defrost continues beyond the restart delay after leaving that mode, its cycle runtime is measured from the first sample outside defrost, without adding a start. If the mode is unavailable at the start, the tracker counts the observed start as usual. See [issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+
+The average uses the durations of up to 100 completed cycles. Its divisor is the number of durations in that history. The last-cycle runtime and short-cycle indicator use the most recently completed duration. When upgrading from a version before 0.28.10, the stored durations are discarded once and these values return after the first completed cycle. The cumulative start count retains earlier starts, including any defrost starts previously counted. Those starts can also appear in the daily and rolling counters until their respective time windows move on.
 
 | Entity | Description |
 |--------|-------------|
-| Heat pump cycles recorded (`analysis_heat_pump_cycles_recorded`) | Total observed compressor cycles since installation of the profile; defrost runs are not cycles |
-| Heat pump cycles today (`analysis_heat_pump_cycles_today`) | Compressor cycles since midnight |
-| Heat pump cycles last 2 hours (`analysis_heat_pump_cycles_2h`) | Rolling 2-hour cycle count |
-| Heat pump cycles last 4 hours (`analysis_heat_pump_cycles_4h`) | Rolling 4-hour cycle count |
+| Heat pump cycles recorded (`analysis_heat_pump_cycles_recorded`) | Total observed starts since operation analysis began |
+| Heat pump cycles today (`analysis_heat_pump_cycles_today`) | Observed starts since local midnight |
+| Heat pump cycles last 2 hours (`analysis_heat_pump_cycles_2h`) | Observed starts in the past 2 hours |
+| Heat pump cycles last 4 hours (`analysis_heat_pump_cycles_4h`) | Observed starts in the past 4 hours |
 | Current cycle runtime (`analysis_current_cycle_duration`) | Runtime of the currently running compressor cycle; 0 during a defrost run |
-| Average cycle runtime (`analysis_average_cycle_duration`) | Mean runtime over the retained cycle history, without defrost runs |
+| Average cycle runtime (`analysis_average_cycle_duration`) | Mean duration of up to 100 completed cycles |
 | Last compressor start (`analysis_last_compressor_start`) | Timestamp of the last observed start |
 | Last cycle runtime (`analysis_last_cycle_duration`) | Runtime of the last finished cycle |
 | Last compressor cycle too short (`analysis_last_cycle_short`) | Binary: the last cycle stayed below the configured short-cycle threshold |

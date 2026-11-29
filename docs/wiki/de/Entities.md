@@ -640,16 +640,20 @@ Die optionalen Funktionspakete ergänzen die folgenden Entitäten. Die Tabellen 
 
 Abgeleitet aus beobachteten Verdichter-, Abtau- und Betriebsart-Übergängen. Restart-sicher: Die Zähler überleben Home-Assistant-Neustarts, und Kommunikationslücken werden nie als Betriebsereignisse gewertet.
 
-Eine Abtauung ist ein eigenes Ereignis, kein Verdichtertakt ([#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)). Der Regler stoppt den Verdichter für den Umschaltvorgang der Abtauung und lässt ihn für die Abtauung selbst wieder laufen; ein Verdichterlauf, der beginnt, während die Betriebsart *Abtauung* ist, ist weder ein Verdichterstart noch eine Taktlaufzeit. Der Takt vor der Abtauung endet, wenn der Verdichter stoppt, und der Neustart nach der Abtauung beginnt einen neuen Takt, weil der Motor wieder anläuft. Während eines Abtaulaufs ist die aktuelle Taktlaufzeit 0.
+Die Wärmepumpe gilt als aktiv, sobald mindestens einer der erfassten Verdichter läuft. Der Zähler steigt, wenn aus dem Zustand „alle aus“ mindestens ein Verdichter anläuft. Der Takt endet, sobald alle erfassten Verdichter wieder aus sind. Das Zuschalten eines weiteren Verdichters oder ein Betriebsartwechsel bei laufendem Verdichter erzeugt keinen zusätzlichen Start. Die Zähler erfassen Heizen, Kühlen und Warmwasser gemeinsam. Die Betriebsanteile zeigen, wie viel Zeit auf die einzelnen Betriebsarten entfällt.
+
+Seit 0.28.10 bleiben Verdichterläufe, die in der gemeldeten Betriebsart *Abtauung* beginnen, bei Startzählern und Taktlaufzeiten außen vor. Abtauvorgänge haben eigene Zähler. Ein Verdichterstopp vor der Abtauung beendet den vorherigen Takt. Ein beobachteter Neustart nach der Abtauung zählt als neuer Start. Läuft ein während der Abtauung gestarteter Verdichter nach dem Betriebsartwechsel über das Fenster für die Neustartverzögerung hinaus weiter, beginnt die erfasste Taktlaufzeit beim ersten Messwert nach dem Verlassen der Abtauung. Der Startzähler bleibt dabei auf seinem bisherigen Stand. Fehlt beim Start die Betriebsart, zählt die Auswertung den beobachteten Start wie üblich. Siehe [Issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+
+Die durchschnittliche Taktlaufzeit verwendet bis zu 100 abgeschlossene Taktlaufzeiten. Die Summe dieser Laufzeiten wird durch die Anzahl der gespeicherten Laufzeiten geteilt. Die letzte Taktlaufzeit und der Kurztakt-Indikator verwenden die zuletzt abgeschlossene Laufzeit. Beim Upgrade von einer Version vor 0.28.10 werden die gespeicherten Laufzeiten einmalig verworfen. Die Werte stehen nach dem ersten abgeschlossenen Takt wieder zur Verfügung. Der Gesamtzähler behält die zuvor erfassten Starts einschließlich früher mitgezählter Abtaustarts. Auch im Tageszähler und in den rollierenden Zeitfenstern können diese Starts noch erscheinen, bis sie aus dem jeweiligen Zeitraum fallen.
 
 | Entität | Beschreibung |
 |---------|--------------|
-| Wärmepumpentakte erfasst (`analysis_heat_pump_cycles_recorded`) | Insgesamt beobachtete Verdichtertakte seit Aktivierung des Profils; Abtauläufe zählen nicht als Takt |
-| Wärmepumpentakte heute (`analysis_heat_pump_cycles_today`) | Verdichtertakte seit Mitternacht |
-| Wärmepumpentakte letzte 2 Stunden (`analysis_heat_pump_cycles_2h`) | Rollierende 2-Stunden-Taktzahl |
-| Wärmepumpentakte letzte 4 Stunden (`analysis_heat_pump_cycles_4h`) | Rollierende 4-Stunden-Taktzahl |
+| Wärmepumpentakte erfasst (`analysis_heat_pump_cycles_recorded`) | Beobachtete Starts seit Beginn der Betriebsanalyse |
+| Wärmepumpentakte heute (`analysis_heat_pump_cycles_today`) | Beobachtete Starts seit Mitternacht (Ortszeit) |
+| Wärmepumpentakte letzte 2 Stunden (`analysis_heat_pump_cycles_2h`) | Beobachtete Starts in den letzten 2 Stunden |
+| Wärmepumpentakte letzte 4 Stunden (`analysis_heat_pump_cycles_4h`) | Beobachtete Starts in den letzten 4 Stunden |
 | Aktuelle Taktlaufzeit (`analysis_current_cycle_duration`) | Laufzeit des laufenden Verdichtertakts; während eines Abtaulaufs 0 |
-| Durchschnittliche Taktlaufzeit (`analysis_average_cycle_duration`) | Mittlere Laufzeit über die vorgehaltene Takt-Historie, ohne Abtauläufe |
+| Durchschnittliche Taktlaufzeit (`analysis_average_cycle_duration`) | Mittlere Laufzeit aus bis zu 100 abgeschlossenen Takten |
 | Letzter Verdichterstart (`analysis_last_compressor_start`) | Zeitstempel des zuletzt beobachteten Starts |
 | Letzte Taktlaufzeit (`analysis_last_cycle_duration`) | Laufzeit des letzten abgeschlossenen Takts |
 | Letzter Verdichtertakt zu kurz (`analysis_last_cycle_short`) | Binär: Der letzte Takt blieb unter der konfigurierten Kurzzyklus-Schwelle |
