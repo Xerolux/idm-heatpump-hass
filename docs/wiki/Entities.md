@@ -236,7 +236,7 @@ module off (or keep it, which dismisses that round of the suggestion).
 | `hc_{x}_flow_temp` | Flow temperature |
 | `hc_{x}_room_temp` | Room temperature; unavailable when no room sensor is wired (see [Findings](Findings-and-Documentation)) |
 | `hc_{x}_setpoint_flow_temp` | Current setpoint flow temp |
-| `hc_{x}_active_mode` | Active operating mode |
+| `hc_{x}_active_mode` | Active operating mode: `off`, `heating`, `cooling` (`not_configured` when unused) — the read-only status registers 1498–1504 carry this value set, distinct from the selected `hc_{x}_mode` (1393–1399) |
 
 ### Find and interpret an entity
 

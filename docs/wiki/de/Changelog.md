@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.30.4 — 2026-11-30
+
+Die aktive Betriebsart eines Heizkreises sagt, was der Kreis gerade tut: Während er heizt, zeigt der Sensor *Heizen* statt der gewählten Betriebsart *Zeitprogramm* — entsprechend der Wertemenge, die die Navigator-Handbücher für die Nur-Lese-Statusregister 1498–1504 definieren (#772). Die Zustände dieses Sensors ändern sich; `off` und `not_configured` behalten ihre Bedeutung. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.4)
+
 ## v0.30.3 — 2026-11-28
 
 Die *Beheben*-Dialoge in Repairs zeigen wieder ihre Texte: Das Baureihen-Feld des Release-Hinweises gibt keinen `format.js`-Platzhalterfehler mehr aus, der Hinweis auf die abgelehnte Web-PIN erklärt sich jetzt in seinem Dialog statt auf seiner Karte, und der Hinweis zum Abfrageintervall endet mit einem Satz statt mit einem rohen Grund. Es ändern sich nur Übersetzungen und Dokumentation. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)

@@ -4,6 +4,11 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.30.4 release decision
+
+The active-mode slug table was a wrong mapping, not a controller change: the reporter's nine-day history (issue #772, Navigator 2.0) showed the sensor tracking the selected mode while the manuals and `idm-heatpump-api` define their own value set for the read-only registers 1498–1504. The sensor now translates that set; the entity, its register and the raw values stay. Tests pin the separate table, its equality with the shipped state translations in both languages and the sensor's 0/1/2/255 output against the real API register; the climate card and advisors, which read raw values, are untouched. Value 2 (cooling) has no field observation yet. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.4.md)
+
+
 ## 0.30.3 release decision
 
 The *Fix* dialogs of three Repairs notices could not be read: the release notice printed a `format.js` placeholder error under its series field (owner's screenshot, German interface), the rejected-PIN notice never had dialog texts, so it showed raw lookup paths as labels (its explanation now opens in that dialog, as Home Assistant requires of a fixable notice), and the scan-interval notice ended in its raw abort reason once its config entry was gone. All three are translation-only changes; no Python module, entity, option, register access or stored data changes, and nothing is written to the heat pump. The unit suite renders every repair flow against its texts in three files, a static check ties every fixable issue to dialog texts, and the real-Home-Assistant suite renders the two textless dialogs against the loaded translations; each failed before the fix. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.3.md)
@@ -688,7 +693,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.30.3` and `idm-heatpump-api` `2.18.0` form the current
+Source-tree integration `0.30.4` and `idm-heatpump-api` `2.18.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

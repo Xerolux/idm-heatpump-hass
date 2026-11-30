@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.30.4 — 2026-11-30
+
+The active mode of a heating circuit says what the circuit is doing: while it heats, the sensor reads *Heating* instead of the selected mode *Time Program*, following the value set the Navigator manuals define for the read-only status registers 1498–1504 (#772). The states of that sensor change; `off` and `not_configured` keep their meaning. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.4)
+
 ## v0.30.3 — 2026-11-28
 
 The *Fix* dialogs in Repairs show their texts again: the series field of the release notice no longer prints a `format.js` placeholder error, the notice about a rejected web PIN explains itself in its dialog instead of on its card, and the scan-interval notice ends with a sentence instead of a raw reason. Only translations and documentation change. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)

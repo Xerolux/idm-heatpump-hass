@@ -13,6 +13,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.4] - 2026-11-30
+
+The active mode of a heating circuit now says what the circuit is doing. While it heats, the sensor reports *Heating* instead of the selected mode *Time Program* — the value set the Navigator manuals define for the read-only status registers 1498–1504.
+
+### ⚠️ Upgrade notes
+
+- **The states of *Heating circuit X active mode* change.** The sensor now reads `heating` and `cooling` where it showed `timed_program` and `normal`; `off` and `not_configured` keep their meaning. Automations, dashboards or statistics comparing against the old slugs need adjusting; the entity ID does not change. Rolling back to 0.30.3 is safe.
+
+### 🐛 Bugfixes
+
+- **Active mode reports the running mode, not the selected one.** The status registers 1498–1504 carry their own value set (0 Off, 1 Heating, 2 Cooling), but the sensor translated them through the selected-mode table of 1393–1399, so a heating circuit showed *Time Program* and a cooling one *Normal* (#772). Climate and advisor read the raw values and never changed.
+
+### ❤️ Thanks
+
+- **@sheffman reported the mismatch with field evidence.** Nine days of recorder history comparing the sensor with the heat pump operating mode showed `timed_program` coinciding with heating, and the manual references pinned the intended value set (#772).
+
 ## [0.30.3] - 2026-11-28
 
 The *Fix* dialogs in Settings → Repairs show their texts again. The series field of the release notice printed a `format.js` placeholder error instead of its help text, the notice about a rejected web PIN opened a dialog without any texts of its own, and one dialog ended in a raw abort reason.

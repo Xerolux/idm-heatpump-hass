@@ -25,6 +25,19 @@ _CIRCUIT_MODE_SLUGS: dict[int, str] = {
     255: "not_configured",
 }
 
+#: Read-only active-mode status of a heating circuit (1498–1504). The official
+#: tables give this block its own value set — 0 Off / 1 Heating / 2 Cooling /
+#: 255 not configured — which is *not* the selected-mode table of 1393–1399:
+#: reusing it made a heating circuit report "Time Program" and a cooling one
+#: "Normal" (issue #772). The climate platform has always read the raw values
+#: with this meaning; this table makes the sensor say the same.
+_CIRCUIT_ACTIVE_MODE_SLUGS: dict[int, str] = {
+    0: "off",
+    1: "heating",
+    2: "cooling",
+    255: "not_configured",
+}
+
 _ROOM_MODE_SLUGS: dict[int, str] = {
     0: "off",
     1: "automatic",
@@ -100,7 +113,9 @@ def _slug_map(name: str) -> dict[int, str] | None:
         return _SYSTEM_MODE_SLUGS
     if name == "system_mode_17":
         return _SYSTEM_MODE_17_SLUGS
-    if _CIRCUIT_MODE_RE.match(name) or _CIRCUIT_ACTIVE_MODE_RE.match(name):
+    if _CIRCUIT_ACTIVE_MODE_RE.match(name):
+        return _CIRCUIT_ACTIVE_MODE_SLUGS
+    if _CIRCUIT_MODE_RE.match(name):
         return _CIRCUIT_MODE_SLUGS
     if _CIRCUIT_OPERATING_MODE_17_RE.match(name):
         return _HC_OPERATING_MODE_17_SLUGS

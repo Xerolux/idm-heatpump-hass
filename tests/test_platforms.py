@@ -204,6 +204,25 @@ class TestIdmSensor:
         sensor = IdmSensor(coord, reg, _make_desc("mode"))
         assert sensor.native_value == "Automatic"
 
+    def test_native_value_hc_active_mode_uses_the_status_value_set(self):
+        """Active mode reports what the circuit runs, not the selected mode.
+
+        The read-only registers 1498–1504 carry their own value set
+        (0 off / 1 heating / 2 cooling / 255 not configured). Mapping them
+        through the selected-mode table made a heating circuit report
+        "timed_program" and a cooling one "normal" (issue #772).
+        """
+        from idm_heatpump import get_heating_circuit_registers
+
+        from custom_components.idm_heatpump.sensor import IdmSensor
+
+        reg = get_heating_circuit_registers("b")["hc_b_active_mode"]
+        for raw, expected in ((0, "off"), (1, "heating"), (2, "cooling"), (255, "not_configured")):
+            coord = _make_coordinator(data={"hc_b_active_mode": raw})
+            sensor = IdmSensor(coord, reg, _make_desc("hc_b_active_mode"))
+            assert sensor.native_value == expected, raw
+        assert "timed_program" not in sensor._enum_slug_map.values()
+
     def test_native_value_enum_unknown(self):
         """An undocumented enum value is unknown, not an invented label.
 
