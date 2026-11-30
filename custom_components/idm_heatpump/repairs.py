@@ -42,7 +42,7 @@ from .error_messages import scoped_issue_id
 from .firmware_notice import ACK_KEY, fingerprint
 from .ha_compat import vol
 from .web_data import IdmWebAuthenticationFailed, async_read_web_supplement, web_pin_configured
-from .whats_new import WHATS_NEW_ISSUE_ID
+from .whats_new import NOTICE_SHOWN_DATA_KEY, WHATS_NEW_ISSUE_ID
 
 if TYPE_CHECKING:
     # The canonical repairs-step return type; typed as Any by the
@@ -109,7 +109,13 @@ class IdmPlantModelRepairFlow(repairs.RepairsFlow):
         entry = self._get_entry()
         if entry is None:
             return self.async_abort(reason="entry_not_found")
-        self.hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_PLANT_MODEL: model})
+        # One call: the model, and the stamp that keeps the notice away for
+        # good — even when the model is cleared again.
+        self.hass.config_entries.async_update_entry(
+            entry,
+            options={**entry.options, CONF_PLANT_MODEL: model},
+            data={**entry.data, NOTICE_SHOWN_DATA_KEY: WHATS_NEW_ISSUE_ID},
+        )
         ir.async_delete_issue(self.hass, DOMAIN, WHATS_NEW_ISSUE_ID)
         return self.async_create_entry(title="", data={})
 

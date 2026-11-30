@@ -4,6 +4,11 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.30.5 release decision
+
+The release notice *Choose the heat pump model from the list* returned after every update on the owner's installation (0.30.4, German interface, model already chosen in the notice). The cause is in the integration, not in Home Assistant: the notice id `whats_new_0_30_0` stays the same across patch releases, every version change re-created the issue, and Home Assistant deletes an issue — and with it its dismissal — the moment a repair flow completes, so the *Fix* path was never covered by "persistent keeps the dismissal". The entry now stores which notice it has seen; a stored heat-pump model counts as handled too, and an update removes a leftover notice. Nothing else changes: no entity, option, register access or report field, and nothing is written to the heat pump. The real-Home-Assistant suite walks the fix flow through the genuine repairs flow manager and two further updates; it failed before the fix. Not verified before the release: the owner's installation after the update — the live check is recorded below. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.5.md)
+
+
 ## 0.30.4 release decision
 
 The active-mode slug table was a wrong mapping, not a controller change: the reporter's nine-day history (issue #772, Navigator 2.0) showed the sensor tracking the selected mode while the manuals and `idm-heatpump-api` define their own value set for the read-only registers 1498–1504. The sensor now translates that set; the entity, its register and the raw values stay. Tests pin the separate table, its equality with the shipped state translations in both languages and the sensor's 0/1/2/255 output against the real API register; the climate card and advisors, which read raw values, are untouched. Value 2 (cooling) has no field observation yet. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.4.md)
@@ -693,7 +698,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.30.4` and `idm-heatpump-api` `2.18.0` form the current
+Source-tree integration `0.30.5` and `idm-heatpump-api` `2.18.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

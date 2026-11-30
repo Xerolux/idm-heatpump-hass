@@ -11,8 +11,10 @@ from __future__ import annotations
 import asyncio
 
 from homeassistant.components import repairs
+from homeassistant.components.repairs import issue_handler, repairs_flow_manager
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.idm_heatpump.repairs import async_create_fix_flow
 
@@ -313,6 +315,147 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     assert fresh_issue is None or fresh_issue.dismissed_version is not None
     await smoke_hass.config_entries.async_unload(fresh.entry_id)
     await smoke_hass.async_block_till_done()
+
+
+async def test_whats_new_notice_stays_away_after_its_fix_flow_and_later_updates(
+    smoke_hass, patched_client, smoke_entry
+) -> None:
+    """The notice the user handled must not return on the next update.
+
+    Field report on 0.30.4: *Choose the heat pump model from the list* came
+    back after every update although the model had been chosen in the notice.
+    Home Assistant deletes an issue — and with it its dismissal — the moment a
+    repair flow completes, so the old "persistent keeps the dismissal" idea
+    never covered the *Fix* path. This walks that path on a real registry:
+    update, notice, fix flow, then two more updates.
+    """
+    from homeassistant.config_entries import SOURCE_USER, ConfigEntry
+
+    from custom_components.idm_heatpump.const import CONF_PLANT_MODEL, DOMAIN
+    from custom_components.idm_heatpump.whats_new import (
+        LAST_RUN_VERSION_DATA_KEY,
+        NOTICE_SHOWN_DATA_KEY,
+        WHATS_NEW_ISSUE_ID,
+    )
+
+    updated_entry = ConfigEntry(
+        version=1,
+        minor_version=1,
+        domain=DOMAIN,
+        title="IDM Update",
+        data={
+            "host": "192.0.2.1",
+            "port": 502,
+            "slave_id": 1,
+            "name": "IDM Update",
+            LAST_RUN_VERSION_DATA_KEY: "0.19.0",
+        },
+        options={},
+        unique_id="idm-heatpump-notice-once-smoke",
+        source="user",
+        state=ConfigEntryState.NOT_LOADED,
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(updated_entry)
+    await smoke_hass.async_block_till_done()
+    assert updated_entry.state is ConfigEntryState.LOADED
+
+    registry = ir.async_get(smoke_hass)
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is not None
+
+    # The user picks a model through the notice's own *Fix* dialog, the way
+    # the frontend starts it: the repairs flow manager builds the integration's
+    # flow from the issue and removes the issue when the flow completes.
+    # (the component's own setup also registers its HTTP views, which this
+    # bare instance without the http component cannot host).
+    smoke_hass.data[repairs.DOMAIN] = {}
+    issue_handler.async_setup(smoke_hass)
+    flow_manager = repairs_flow_manager(smoke_hass)
+    assert flow_manager is not None
+    flow_result = await flow_manager.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER, "issue_id": WHATS_NEW_ISSUE_ID},
+    )
+    assert flow_result["step_id"] == "init"
+    flow_id = flow_result["flow_id"]
+    flow_result = await flow_manager.async_configure(flow_id, {"plant_model_family": "AERO ALM"})
+    assert flow_result["step_id"] == "plant_model"
+    flow_result = await flow_manager.async_configure(flow_id, {"plant_model": "AERO ALM 6-15"})
+    assert flow_result["type"] == "create_entry"
+    await smoke_hass.async_block_till_done()
+
+    # Home Assistant removed the issue and with it any dismissal record …
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None
+    assert updated_entry.options[CONF_PLANT_MODEL] == "AERO ALM 6-15"
+    # … which is why the entry has to remember the notice itself.
+    assert updated_entry.data[NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
+
+    # Two more updates of the same notice line (0.30.1 → 0.30.2 → 0.30.4).
+    for previous in ("0.30.1", "0.30.2"):
+        smoke_hass.config_entries.async_update_entry(
+            updated_entry, data={**updated_entry.data, LAST_RUN_VERSION_DATA_KEY: previous}
+        )
+        await smoke_hass.config_entries.async_reload(updated_entry.entry_id)
+        await smoke_hass.async_block_till_done()
+        assert updated_entry.state is ConfigEntryState.LOADED
+        assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None, f"notice returned after {previous}"
+
+
+async def test_update_retires_a_leftover_notice_once_a_model_is_stored(smoke_hass, patched_client, smoke_entry) -> None:
+    """A model chosen elsewhere (options, setup) ends the notice as well.
+
+    Entries that chose the model under *Reconfigure* kept the notice on
+    screen because nothing removed it. The next update now takes it away.
+    """
+    from homeassistant.config_entries import ConfigEntry
+
+    from custom_components.idm_heatpump.const import CONF_PLANT_MODEL, DOMAIN
+    from custom_components.idm_heatpump.whats_new import LAST_RUN_VERSION_DATA_KEY, WHATS_NEW_ISSUE_ID
+
+    updated_entry = ConfigEntry(
+        version=1,
+        minor_version=1,
+        domain=DOMAIN,
+        title="IDM Chosen",
+        data={
+            "host": "192.0.2.3",
+            "port": 502,
+            "slave_id": 1,
+            "name": "IDM Chosen",
+            LAST_RUN_VERSION_DATA_KEY: "0.19.0",
+        },
+        options={CONF_PLANT_MODEL: "TERRA SWM 3-13"},
+        unique_id="idm-heatpump-notice-chosen-smoke",
+        source="user",
+        state=ConfigEntryState.NOT_LOADED,
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(updated_entry)
+    await smoke_hass.async_block_till_done()
+    assert updated_entry.state is ConfigEntryState.LOADED
+
+    registry = ir.async_get(smoke_hass)
+    # Left over from an earlier release that showed the notice regardless.
+    registry.async_get_or_create(
+        DOMAIN,
+        WHATS_NEW_ISSUE_ID,
+        data=None,
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=WHATS_NEW_ISSUE_ID,
+    )
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is not None
+
+    # The next update (0.30.3 → the running release) takes it away.
+    smoke_hass.config_entries.async_update_entry(
+        updated_entry, data={**updated_entry.data, LAST_RUN_VERSION_DATA_KEY: "0.30.3"}
+    )
+    await smoke_hass.config_entries.async_reload(updated_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None
 
 
 async def test_repair_dialogs_render_their_texts(smoke_hass, patched_client, smoke_entry) -> None:

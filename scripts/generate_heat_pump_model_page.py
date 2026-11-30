@@ -52,7 +52,9 @@ and nothing is sent until you enable one of the two.
 - **Existing setup**: **Reconfigure → Heat pump model**. The consent forms
   show the model on file and no longer ask for it.
 - **Right after the update**: Settings → Repairs shows a dismissible notice
-  whose *Fix* button opens the same selection.
+  whose *Fix* button opens the same selection. It appears once per notice:
+  completing the dialog, dismissing it or having a model on file ends it for
+  good; later updates do not bring it back.
 
 The list below is generated from the integration's catalogue: {count} models
 in {series} series. A plant that is not listed keeps the free-text entry.
@@ -79,6 +81,9 @@ geschrieben, und gesendet wird nichts, bevor du eines von beiden aktivierst.
   danach.
 - **Direkt nach dem Update**: Unter Einstellungen → Repairs erscheint ein
   verwerfbarer Hinweis, dessen Schaltfläche *Beheben* dieselbe Auswahl öffnet.
+  Er erscheint einmal pro Hinweis: Der abgeschlossene Dialog, das Verwerfen
+  oder ein hinterlegtes Modell beenden ihn endgültig; spätere Updates holen
+  ihn nicht zurück.
 
 Die Liste unten wird aus dem Katalog der Integration erzeugt: {count} Modelle
 in {series} Baureihen. Eine nicht gelistete Anlage bleibt beim Freitext.

@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.30.5 — 2026-11-30
+
+The release notice *Choose the heat pump model from the list* no longer returns after every update: it had reappeared on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed. A handled notice now stays gone; an entry with a model on file never sees it again. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.5)
+
 ## v0.30.4 — 2026-11-30
 
 The active mode of a heating circuit says what the circuit is doing: while it heats, the sensor reads *Heating* instead of the selected mode *Time Program*, following the value set the Navigator manuals define for the read-only status registers 1498–1504 (#772). The states of that sensor change; `off` and `not_configured` keep their meaning. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.4)

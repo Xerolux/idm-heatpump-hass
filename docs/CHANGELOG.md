@@ -13,6 +13,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.30.5] - 2026-11-30
+
+The release notice *Choose the heat pump model from the list* no longer returns after every update. It showed the same 0.30.0 notice on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed.
+
+### ⚠️ Upgrade notes
+
+- **The notice is gone for good once it is handled.** After this update it disappears on its own for every entry that already chose a model or completed the notice dialog. An entry with no model yet sees it one last time. Rolling back to 0.30.4 is safe.
+
+### 🐛 Bugfixes
+
+- **The release notice repeated on every update.** Its id stays `whats_new_0_30_0` across patch releases, and Home Assistant deletes an issue — with its dismissal — once a *Fix* flow completes, so each version change re-created it. The entry now records that it saw the notice; a stored model counts as handled, and an update removes a leftover.
+
 ## [0.30.4] - 2026-11-30
 
 The active mode of a heating circuit now says what the circuit is doing. While it heats, the sensor reports *Heating* instead of the selected mode *Time Program* — the value set the Navigator manuals define for the read-only status registers 1498–1504.

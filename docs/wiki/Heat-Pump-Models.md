@@ -14,7 +14,9 @@ and nothing is sent until you enable one of the two.
 - **Existing setup**: **Reconfigure → Heat pump model**. The consent forms
   show the model on file and no longer ask for it.
 - **Right after the update**: Settings → Repairs shows a dismissible notice
-  whose *Fix* button opens the same selection.
+  whose *Fix* button opens the same selection. It appears once per notice:
+  completing the dialog, dismissing it or having a model on file ends it for
+  good; later updates do not bring it back.
 
 The list below is generated from the integration's catalogue: 168 models
 in 15 series. A plant that is not listed keeps the free-text entry.
