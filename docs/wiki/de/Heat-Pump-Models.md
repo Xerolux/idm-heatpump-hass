@@ -17,6 +17,9 @@ geschrieben, und gesendet wird nichts, bevor du eines von beiden aktivierst.
   danach.
 - **Direkt nach dem Update**: Unter Einstellungen → Repairs erscheint ein
   verwerfbarer Hinweis, dessen Schaltfläche *Beheben* dieselbe Auswahl öffnet.
+  Er erscheint einmal pro Hinweis: Der abgeschlossene Dialog, das Verwerfen
+  oder ein hinterlegtes Modell beenden ihn endgültig; spätere Updates holen
+  ihn nicht zurück.
 
 Die Liste unten wird aus dem Katalog der Integration erzeugt: 168 Modelle
 in 15 Baureihen. Eine nicht gelistete Anlage bleibt beim Freitext.

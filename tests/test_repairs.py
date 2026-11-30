@@ -485,6 +485,10 @@ async def test_release_notice_fix_flow_picks_series_and_model(mock_hass, repair_
         "kept": 1,
         **{key: value for key, value in repair_entry.options.items() if key != "plant_model"},
     }
+    # Completing the dialog counts as having seen the notice: no later update brings it back.
+    assert saved.kwargs["data"]["whats_new_shown"] == "whats_new_0_30_0"
+    mock_hass.config_entries.async_update_entry.assert_called_once()
+    ir.async_delete_issue.assert_called_with(mock_hass, "idm_heatpump", "whats_new_0_30_0")
 
 
 @pytest.mark.asyncio

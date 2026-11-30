@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.30.5
+
+Der Release-Hinweis *Wärmepumpen-Modell aus der Liste wählen* kam auf der Anlage des Betreibers nach jedem Update zurück (0.30.4, deutsche Oberfläche, Modell im Hinweis bereits gewählt). Die Ursache liegt in der Integration, nicht in Home Assistant: Die Hinweis-ID `whats_new_0_30_0` bleibt über Patch-Releases gleich, jede Versionsänderung legte das Issue neu an, und Home Assistant löscht ein Issue — samt Verwerfen — sobald ein Reparatur-Flow abgeschlossen ist; der *Beheben*-Weg war also nie von „persistent bewahrt das Verwerfen“ gedeckt. Der Eintrag merkt sich jetzt, welchen Hinweis er gesehen hat; ein hinterlegtes Wärmepumpen-Modell gilt ebenfalls als erledigt, und ein Update entfernt einen zurückgebliebenen Hinweis. Sonst ändert sich nichts: keine Entität, Option, kein Registerzugriff, kein Berichtsfeld, und in die Wärmepumpe wird nichts geschrieben. Die Echt-Home-Assistant-Suite durchläuft den Beheben-Dialog mit dem echten Repairs-Flow-Manager und zwei weitere Updates; vor dem Fix fiel sie. Vor dem Release nicht geprüft: die Anlage des Betreibers nach dem Update — die Live-Kontrolle wird unten festgehalten. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.5.md)
+
 ## Release-Entscheidung zu 0.30.4
 
 Die Slug-Tabelle der aktiven Betriebsart war eine falsche Zuordnung, keine Controller-Änderung: Die neuntägige Historie des Melchers (Issue #772, Navigator 2.0) zeigte den Sensor auf der gewählten Betriebsart, während Handbücher und `idm-heatpump-api` für die Nur-Lese-Register 1498–1504 eine eigene Wertemenge definieren. Der Sensor übersetzt jetzt diese Menge; Entität, Register und Rohwerte bleiben. Tests pinnen die eigene Tabelle, ihre Gleichheit mit den ausgelieferten Zustandsübersetzungen beider Sprachen und die Sensorausgabe für 0/1/2/255 gegen das echte API-Register; Klimakarte und Advisor, die Rohwerte lesen, bleiben unberührt. Für den Wert 2 (Kühlen) fehlt noch der Feldnachweis. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.4.md)
@@ -738,7 +742,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.30.4` und `idm-heatpump-api` `2.18.0` bilden das aktuelle exakt
+Integration im Quellstand `0.30.5` und `idm-heatpump-api` `2.18.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

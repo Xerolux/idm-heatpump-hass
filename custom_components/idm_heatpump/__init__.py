@@ -242,7 +242,7 @@ from .web_data import (
     async_read_web_supplement,
     web_pin_configured,
 )
-from .whats_new import LAST_RUN_VERSION_DATA_KEY, async_note_release
+from .whats_new import LAST_RUN_VERSION_DATA_KEY, NOTICE_SHOWN_DATA_KEY, async_note_release
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -275,6 +275,7 @@ _DETECTION_ONLY_DATA_KEYS = frozenset(
         CONF_DETECTED_WEB_VARIANT,
         # The what's-new stamp: bookkeeping, not a setting.
         LAST_RUN_VERSION_DATA_KEY,
+        NOTICE_SHOWN_DATA_KEY,
         FIRMWARE_ACK_DATA_KEY,
         # The last firmware-observation answer: cached display data, not a
         # setting — writing it must never reload the entry.
