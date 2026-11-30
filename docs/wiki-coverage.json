@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "2a7f1ffeaf8f142aa667023bc3f35572f29462e83d3088ade4abb85a3345cbc5"
+      "reviewed_source_sha256": "311330edff2b8291d7264a67ed2f95de4a4e3b2f997eb4b0e5a939a0746732d9"
     },
     {
       "feature": "Model and register semantics",
@@ -39,7 +39,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "940ae22134b7dc7f675597e7d7a263ffbc15b3f02ae2f920e0e5e99f657e7be1"
+      "reviewed_source_sha256": "5b13f567c18ab6d25f9e9499471960e3c61408c9ef236eb449bc6add77c1763d"
     },
     {
       "feature": "Polling, transport and recovery",

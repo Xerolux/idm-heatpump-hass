@@ -185,7 +185,7 @@ Die Integration bemerkt es auch von selbst: Wenn jedes Solarregister einen ganze
 | `hc_{x}_flow_temp` | Vorlauftemperatur |
 | `hc_{x}_room_temp` | Raumtemperatur; nicht verfügbar, wenn kein Raumfühler angeschlossen ist (siehe [Erkenntnisse](Findings-and-Documentation)) |
 | `hc_{x}_setpoint_flow_temp` | Aktueller Vorlauf-Sollwert |
-| `hc_{x}_active_mode` | Aktiver Betriebsmodus |
+| `hc_{x}_active_mode` | Aktiver Betriebsmodus: `off`, `heating`, `cooling` (`not_configured`, wenn nicht belegt) — die Nur-Lese-Statusregister 1498–1504 tragen diese Wertemenge, abweichend von der gewählten Betriebsart `hc_{x}_mode` (1393–1399) |
 
 ### Entität finden und Wert einordnen
 

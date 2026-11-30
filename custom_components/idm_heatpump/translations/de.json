@@ -2719,11 +2719,8 @@
         "name": "Aktive Betriebsart HK {circuit}",
         "state": {
           "off": "Aus",
-          "timed_program": "Zeitprogramm",
-          "normal": "Normal",
-          "eco": "Eco",
-          "manual_heating": "Manuell Heizen",
-          "manual_cooling": "Manuell Kühlen",
+          "heating": "Heizen",
+          "cooling": "Kühlen",
           "not_configured": "Nicht konfiguriert"
         }
       },

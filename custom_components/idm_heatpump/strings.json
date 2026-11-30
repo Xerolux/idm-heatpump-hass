@@ -2719,11 +2719,8 @@
         "name": "Heating circuit {circuit} active mode",
         "state": {
           "off": "Off",
-          "timed_program": "Time Program",
-          "normal": "Normal",
-          "eco": "Eco",
-          "manual_heating": "Manual Heating",
-          "manual_cooling": "Manual Cooling",
+          "heating": "Heating",
+          "cooling": "Cooling",
           "not_configured": "Not Configured"
         }
       },
