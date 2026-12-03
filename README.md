@@ -49,7 +49,7 @@ Optional and separately enabled — your local plant analyst. By default, daily,
   <img src="docs/images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional model explanations behind explicit consent" width="860">
 </p>
 
-Free-form AI explanations require an additional explicit switch. They can misinterpret facts even when their numbers match; the numeric guard cannot verify meaning. For this optional mode, an existing **Home Assistant AI Task entity** reuses provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
+AI-selected highlights require an additional explicit switch. The model ranks fixed topics; the integration renders the report from measured facts. An existing **Home Assistant AI Task entity** can reuse provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
 
 <p align="center">
   <img src="docs/images/ai-adviser-report-example.svg" alt="Example of the German measured-data report: window, coverage, observed energy, COP, health checks, learning progress" width="560">

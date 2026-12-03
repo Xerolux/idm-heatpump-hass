@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.30.5` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.30.6` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -105,7 +105,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── energy_statistics_entities.py  # Home Assistant entities for energy statistics
 │   ├── health_monitor.py              # Optional read-only health checks and report
 │   ├── service_report.py              # Redacted installer report in diagnostics
-│   ├── ai_cloud.py                   # HA AI Task and opt-in cloud reports with a privacy boundary
+│   ├── ai_cloud.py                   # HA AI Task and opt-in cloud topic ranking with a privacy boundary
 │   ├── ai_learning.py                # Bounded local statistical baselines
 │   ├── ai_advisor.py                # Experimental read-only report generation and bounded history
 │   ├── ai_advisor_entities.py       # AI report sensor and explicit report buttons
@@ -616,7 +616,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | PV surplus operation | `calculated_sensors.py`, `web_demand_reason.py`, `web_demand_reason_entities.py` | Derived diagnostic binary sensor (issue #353): `on` when surplus is signalled (`pv_surplus` ≥ 0.05 kW or SG-Ready *Supergreen*) **and** the heat pump draws power (`power_consumption_hp` ≥ 0.05 kW, fallback `hp_operating_mode` ≠ Off). Base profile; only created when both source halves exist. OR-shaped source registers must stay listed in `polling_plan.py`. Navigator 10 web supplement additionally exposes the controller's own demand reason (`web_demand_reason`, `web_demand_reason_pv`) from the WebSocket `home/detail` frame |
 | Smart Energy & Comfort | `energy_statistics.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, read-only health checks, comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
 | Predictive advisor | `predictive_advisor.py`, `predictive_advisor_entities.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_operation_reason.py` | Strictly read-only recommendation layer (`docs/dev/predictive-advisor-roadmap.md`): lifecycle/history/confidence/capabilities/data-quality, anomaly detection vs. own baselines, health and efficiency scores, COP map, building model, heating-curve recommendations, PV/price hot-water windows and the 24 h plan, `idm_advisor_recommendation` events. Smart profile; PV forecast sensor optionable (`advisor_pv_forecast_entity`). The advisor never writes to the heat pump |
-| AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional free-form explanations via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, numeric allowlist and persisted daily reservations |
+| AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional ranking of fixed report topics via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, a fact allowlist and persisted daily reservations. No model prose is displayed or stored |
 | Plant telemetry | `telemetry.py`, `telemetry_entities.py`, `cloud_scheduler.py` | Opt-in, off by default. One plant-only report per day to the fixed IDM Tools endpoint with the unchanged myIDM ID. The server accepts exactly the seventeen known fields (`idm-telemetry-v3`): a new field needs a new notice revision, renewed consent and a server release first. `send_telemetry` returns the real outcome; a consent that no longer holds deletes the stored aggregate at the next start |
 | Firmware observations | `firmware_observations.py`, `firmware_notice.py`, `telemetry_entities.py` | Opt-in, independent of telemetry. Four-field query every six hours and again within a minute of a changed firmware (at most every 15 minutes); local **Firmware check status** sensor; persistent acknowledgement of a newer observation in Repairs. Never installs firmware |
 

@@ -504,9 +504,9 @@ automation:
 **Aktion:** `idm_heatpump.generate_ai_report`
 
 Benötigt einen ausdrücklich aktivierten KI-Berater am geladenen Eintrag.
-Ohne freiformulierte Erklärungen entsteht ein lokaler Messdatenbericht ohne
-Modellaufruf. Andernfalls gelten Anbieterwahl, Einwilligung, Zeitlimit und
-Anfragebudget. Anlageneinstellungen werden nie geschrieben. Die Antwort enthält
+Die Integration erstellt immer einen lokalen Messwertbericht. Sind KI-Schwerpunkte
+aktiviert, priorisiert der Anbieter Themen im Rahmen von Einwilligung, Zeitlimit
+und Anfragebudget. Anlageneinstellungen werden nie geschrieben. Die Antwort enthält
 Bericht, Zeitstempel und Eingabefakten. Gleichzeitige Anfragen und Anfragen
 innerhalb der Sperrzeit von 60 Sekunden werden abgelehnt.
 Siehe [KI-Berater](Experimental-AI-Adviser).

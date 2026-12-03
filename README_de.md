@@ -44,7 +44,7 @@ Optional und separat zu aktivieren – dein lokaler Anlagen-Analyst. Tages-, Woc
   <img src="docs/images/ai-adviser-overview.svg" alt="KI-Anlagenberater im Überblick: lokale Historie, Lernen, Messwertberichte als Standard, optionale Modellerklärungen nach ausdrücklicher Freigabe" width="860">
 </p>
 
-Freie KI-Erklärungen benötigen einen zusätzlichen ausdrücklichen Schalter. Sie können Messwerte trotz passender Zahlen falsch deuten; der Zahlencheck prüft keine Bedeutung. Für diesen optionalen Modus kann eine bestehende **Home-Assistant-KI-Task** verwendet werden. Lokales Ollama sowie direkte OpenAI-/Z.ai-Anbindungen bleiben wählbar. Cloud-/Task-Datenübertragung benötigt eine weitere Freigabe und ist pro UTC-Tag begrenzt (Standard 2, einstellbar 1–24). Lernen bleibt lokal. Kein Modus erhält Anlagensteuerung oder Sprachfreigaben.
+KI-Schwerpunkte benötigen eine zusätzliche ausdrückliche Freigabe. Das Modell priorisiert feste Themen; die Integration schreibt den Bericht aus Messwerten. Dafür kann eine bestehende **Home-Assistant-KI-Task** verwendet werden. Lokales Ollama sowie direkte OpenAI-/Z.ai-Anbindungen bleiben wählbar. Cloud-/Task-Datenübertragung benötigt eine weitere Freigabe und ist pro UTC-Tag begrenzt (Standard 2, einstellbar 1–24). Lernen bleibt lokal. Kein Modus erhält Anlagensteuerung oder Sprachfreigaben.
 
 <p align="center">
   <img src="docs/images/ai-adviser-report-example.svg" alt="Beispiel eines deutschen Messwertberichts: Fenster, Abdeckung, beobachtete Energie, COP, Zustandsprüfungen, Lernfortschritt" width="560">

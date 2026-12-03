@@ -100,6 +100,35 @@ def test_snapshot_has_numeric_allowlist_and_no_private_data():
     assert ai.capture_sample(coord, 200)["total_electrical_kwh"] is None
 
 
+@pytest.mark.parametrize(("failures", "expected"), [(1, None), (3, True)])
+def test_health_report_distinguishes_poll_failure_from_stale_measurements(failures, expected):
+    obj = manager()
+    obj._coordinator.last_update_success = False
+    obj._coordinator.poll_statistics.consecutive_failures = failures
+    checks = obj.build_facts("health", time.time())["health_checks_current"]
+    assert checks.pop("health_communication") is expected
+    assert all(value is None for value in checks.values())
+
+
+def test_learning_breaks_interval_on_poll_failure_inside_sample_throttle():
+    obj = manager()
+    obj._options[ai.CONF_AI_LEARNING] = True
+    coord = obj._coordinator
+    coord.data["hp_operating_mode"] = 1
+    start = time.time()
+    obj.observe(start)
+    coord.last_update_success = False
+    obj.observe(start + 60)
+    assert len(obj.records) == 1
+    coord.last_update_success = True
+    for offset in (300, 600):
+        coord.poll_statistics.last_success = datetime.fromtimestamp(start + offset, UTC)
+        coord.energy_statistics.total_electrical_kwh += 0.1
+        coord.energy_statistics.total_thermal_kwh += 0.3
+        obj.observe(start + offset)
+        assert sum(row[2] for row in obj.learning.buckets.values()) == offset - 300
+
+
 def test_period_integrates_only_valid_counter_intervals():
     coord = coordinator()
     coord.poll_statistics.last_success = datetime.fromtimestamp(100, UTC)
@@ -155,9 +184,10 @@ async def test_history_storage_errors_are_nonfatal(caplog):
 
 async def test_generate_is_opt_in_bounded_and_preserves_last_success():
     obj = manager()
-    with patch.object(ai, "async_local_report", AsyncMock(return_value="Report")) as generate:
+    with patch.object(ai, "async_local_report", AsyncMock(return_value='["health"]')) as generate:
         result = await obj.async_generate()
-        assert result["report"] == "Report"
+        assert result["quality"]["model_highlights"] == ["health"]
+        assert "Messwertbericht – mit KI-Schwerpunkten" in result["report"]
         assert obj.status == "ready"
         assert "SECRET" not in json.dumps(generate.call_args.args[3])
         with pytest.raises(ai.AdvisorError, match="ai_cooldown"):
@@ -166,7 +196,7 @@ async def test_generate_is_opt_in_bounded_and_preserves_last_success():
         generate.side_effect = ai.AdvisorError("ai_unavailable")
         with pytest.raises(ai.AdvisorError, match="ai_unavailable"):
             await obj.async_generate("efficiency")
-        assert obj.report == "Report" and obj.status == "error"
+        assert obj.report == result["report"] and obj.status == "error"
     obj._options[ai.CONF_AI_ADVISOR] = False
     with pytest.raises(ai.AdvisorError, match="ai_disabled"):
         await obj.async_generate()
@@ -204,12 +234,16 @@ VALID_RESPONSE = {"done": True, "done_reason": "stop", "message": {"content": "L
 @pytest.mark.parametrize("language", ["de", "en"])
 async def test_local_request_has_no_tools_or_device_identifiers(language):
     with patch.object(ai, "_post", AsyncMock(side_effect=[LOCAL_MODEL, VALID_RESPONSE])) as post:
-        assert await ai.async_local_report("http://127.0.0.1", "gemma3:4b", language, {"n": 1}) == "Local report"
+        facts = {"current": {"outdoor_temp": 1, "host": "SECRET", "total_electrical_kwh": 99999}}
+        assert await ai.async_local_report("http://127.0.0.1", "gemma3:4b", language, facts) == "Local report"
     assert post.call_args_list[0].args[1].endswith("/api/show")
     body = post.call_args.args[2]
     assert "tools" not in body
     assert body["stream"] is False
-    assert json.loads(body["messages"][1]["content"]) == {"n": 1}
+    assert "JSON array" in body["messages"][0]["content"]
+    content = body["messages"][1]["content"]
+    assert json.loads(content)["current"]["outdoor_temp"] == 1
+    assert "SECRET" not in content and "99999" not in content
 
 
 @pytest.mark.parametrize(

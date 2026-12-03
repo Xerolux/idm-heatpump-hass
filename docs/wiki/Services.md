@@ -395,9 +395,9 @@ objects:
 
 **Action:** `idm_heatpump.generate_ai_report`
 
-Requires an explicitly enabled AI adviser on the loaded entry. With free-form
-explanations off, generates a local measured-data report without a model call.
-Otherwise uses the configured provider and its consent, timeout and request
+Requires an explicitly enabled AI adviser on the loaded entry. The integration
+always generates a local measured-data report. If AI-selected highlights are on,
+the chosen provider ranks report topics within its consent, timeout and request
 budget. It never writes plant settings. The response contains the report,
 timestamp and input facts. Concurrent requests and requests within the
 sixty-second cooldown are rejected. See [AI adviser](Experimental-AI-Adviser).

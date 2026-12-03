@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "9e8fbd653b11d1a1f6f361708637cdfdf5a2c9726da643623a23c81802dd367e"
+      "reviewed_source_sha256": "e292ee8ec73a71d2c5120a303eab91a28662fe1689e2ee463f636a06389a5ce9"
     },
     {
       "feature": "Model and register semantics",
@@ -165,7 +165,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "46c9f92cc3261eb7ff62d9433851cbb2d9a5776e6269c973ed314bb56d43d274"
+      "reviewed_source_sha256": "e3298be25def6da579ade1623ed2ad791e9f4260d259b2e892b94ab9cd6aad28"
     },
     {
       "feature": "Experimental reports and providers",
@@ -179,7 +179,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "a6263e3a7f2065c71a2fae8761d61a64662a57a64981d7577ed47d0828d933fd"
+      "reviewed_source_sha256": "1fba3df16f4fe6abee587d4762fae2e3d5fc5360914d1d4bbd5720292e4ff4dd"
     },
     {
       "feature": "Diagnostics, health and repairs",
