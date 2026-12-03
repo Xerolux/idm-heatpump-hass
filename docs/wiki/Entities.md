@@ -897,7 +897,7 @@ observation levels and the `idm_advisor_recommendation` event.
 
 ### AI plant adviser (experimental, off by default)
 
-Deterministic measured-data reports with optional free-form explanations via
+Deterministic measured-data reports with optional AI-selected highlights via
 local Ollama, an HA AI Task entity or explicitly consented cloud requests.
 See [Experimental AI Adviser](Experimental-AI-Adviser) and [Local
 Ollama](Local-Ollama) for the privacy boundary.

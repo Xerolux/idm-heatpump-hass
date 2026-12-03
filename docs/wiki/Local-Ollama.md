@@ -110,8 +110,8 @@ Proxmox or a NAS package. Two things to check:
 The integration default is `gemma3:4b`. The model name you enter must exactly
 match the installed tag from `/api/tags`. Any GGUF model with the `completion`
 capability works; embedding-only models are rejected with
-`ai_local_model_required`. A larger model does not guarantee more accurate
-explanations — the numeric guard checks values, not meaning.
+`ai_local_model_required`. The model only ranks fixed topics; the integration
+renders the report. Choose a model that reliably returns a JSON array of IDs.
 
 ## Connect the integration
 
@@ -119,7 +119,7 @@ explanations — the numeric guard checks values, not meaning.
 2. Select **Experimental AI adviser (read-only)** and enable it.
 3. Set **Report provider** to `Ollama`, the **Local Ollama base URL** to your
    server and **Installed local model** to the exact model tag.
-4. Enable **free-form, not fully verifiable AI explanations** — without this
+4. Enable **AI-selected highlights** — without this
    switch the adviser stays in measured-data mode and never calls the model.
 5. Save and press a report button on the *iDM KI-Anlagenberater* device.
 
@@ -148,7 +148,7 @@ endpoint differs. Everything the model receives stays inside your LAN.
 | First report much slower than later ones | Model load time; with the default keep-alive Ollama unloads idle models after five minutes. |
 | Connection refused from HA, works from another machine | Ollama listens on `127.0.0.1` only — set `OLLAMA_HOST=0.0.0.0` (Docker: publish the port). |
 | A report button shows `unknown` | Button entities have no state until they are pressed once — that is not an error, and the button works regardless. |
-| Reports are generated but without an AI interpretation section (measured-data mode) | The adviser stays in measured-data mode: the provider or base URL does not reach the model, or **free-form, not fully verifiable AI explanations** is off. Check the provider, the URL and the switch; the report attributes show the active `provider` and `model` per report type. |
+| A report has no highlights | **AI-selected highlights** is off, or the model returned invalid topics. Check the report quality for `invalid_highlights` and the saved report for the `provider` and `model`. |
 
 ## Privacy summary
 

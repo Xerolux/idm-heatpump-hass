@@ -733,7 +733,7 @@ Strikt schreibgeschütztes Empfehlungs-Framework — der Advisor schreibt niemal
 
 ### KI-Anlagenberater (experimentell, standardmäßig aus)
 
-Deterministische Berichte aus Messwerten mit optionalen freien Erklärungen über lokales Ollama, eine HA-AI-Task-Entität oder ausdrücklich genehmigte Cloud-Anfragen. Siehe [Experimenteller KI-Berater](Experimental-AI-Adviser) und [Lokales Ollama](Local-Ollama) für die Datenschutzgrenze.
+Deterministische Berichte aus Messwerten mit optionalen KI-Schwerpunkten über lokales Ollama, eine HA-AI-Task-Entität oder ausdrücklich genehmigte Cloud-Anfragen. Siehe [Experimenteller KI-Berater](Experimental-AI-Adviser) und [Lokales Ollama](Local-Ollama) für die Datenschutzgrenze.
 
 | Entität | Beschreibung |
 |---------|--------------|

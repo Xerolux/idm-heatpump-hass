@@ -699,7 +699,11 @@ class IdmAdvisorEvidenceSensor(IdmCoordinatorEntityBase, SensorEntity):
         if analysis is None:
             return None
         if self.entity_description.key == "advisor_changes":
-            return len(analysis["changes"]) if analysis["comparison"].get("status") == "observed_comparison" else None
+            return (
+                len(analysis["changes"])
+                if analysis["changes"] or analysis["comparison"].get("status") == "observed_comparison"
+                else None
+            )
         return str(analysis["optimization_review"]["status"])
 
     @property

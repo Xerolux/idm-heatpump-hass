@@ -734,6 +734,6 @@ Registers 1696 and 1698 (BMS temperature requests) must be written cyclically ev
 
 The optional, read-only adviser creates daily and weekly reports, plant checks
 and efficiency reviews. Local measured-data reports without model calls are the
-default. Free-form explanations through Ollama, an HA AI Task entity or a
+default. AI-selected highlights through Ollama, an HA AI Task entity or a
 separately consented cloud provider can be enabled additionally. Reports never
 control the plant. See [setup, actions, data coverage and limits](Experimental-AI-Adviser).

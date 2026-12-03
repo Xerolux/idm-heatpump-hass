@@ -814,7 +814,7 @@ Die Register 1696 und 1698 (GLT-Temperaturanforderungen) müssen zyklisch alle 1
 
 Der optionale, nur lesende Berater erstellt tägliche und wöchentliche Berichte
 sowie Anlagen- und Effizienzprüfungen. Standardmäßig entstehen lokale
-Messdatenberichte ohne Modellaufruf. Freiformulierte Erklärungen über Ollama,
+Messdatenberichte ohne Modellaufruf. KI-Schwerpunkte über Ollama,
 eine HA-AI-Task-Entität oder einen separat bestätigten Cloud-Anbieter sind
 zusätzlich aktivierbar. Kein Bericht steuert die Anlage.
 Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Adviser).

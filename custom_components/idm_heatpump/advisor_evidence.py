@@ -40,6 +40,18 @@ def _number(value: Any) -> float | None:
     return float(value) if math.isfinite(value) else None
 
 
+def _coverage_percent(observed: float, requested: float) -> float:
+    """Reserve 100% for fully observed windows, including weekly windows."""
+    if requested <= 0:
+        return 0.0
+    percent = round(100 * observed / requested, 1)
+    return min(percent, 99.9) if observed < requested else 100.0
+
+
+def _comparable_coverage(current: float, previous: float) -> bool:
+    return min(current, previous) >= 90 and round(abs(current - previous), 1) <= 2
+
+
 def summarize_period(records: list[dict[str, Any]], start: float, end: float) -> dict[str, Any]:
     """Sum only bounded, observed counter intervals; never extrapolate gaps."""
     # Persisted histories and a freshly appended snapshot may share a timestamp.
@@ -53,28 +65,34 @@ def summarize_period(records: list[dict[str, Any]], start: float, end: float) ->
     starts = 0.0
     starts_covered = 0.0
     heating = dhw = mode_covered = 0.0
+    connected_seconds = 0.0
     comfort_sum = comfort_seconds = 0.0
     for before, after in pairwise(points):
         gap = after["at"] - before["at"]
-        values = [before.get(key) for key in _COUNTERS] + [after.get(key) for key in _COUNTERS]
         if not 0 < gap <= 900 or not before["connected"] or not after["connected"]:
             continue
-        if any(_number(value) is None for value in values):
-            continue
-        electric_delta = after[_COUNTERS[0]] - before[_COUNTERS[0]]
-        thermal_delta = after[_COUNTERS[1]] - before[_COUNTERS[1]]
-        if electric_delta < 0 or thermal_delta < 0:
-            continue
-        electrical += electric_delta
-        thermal += thermal_delta
-        covered += gap
-        intervals += 1
-        if before.get("mode") == after.get("mode") == 1:
-            heating += gap
-        elif before.get("mode") == after.get("mode") == 4:
-            dhw += gap
-        if before.get("mode") in (0, 1, 2, 4, 8) and after.get("mode") in (0, 1, 2, 4, 8):
+        connected_seconds += gap
+        values = [_number(row.get(key)) for row in (before, after) for key in _COUNTERS]
+        old_electric, old_thermal, new_electric, new_thermal = values
+        if (
+            old_electric is not None
+            and new_electric is not None
+            and old_thermal is not None
+            and new_thermal is not None
+            and new_electric >= old_electric
+            and new_thermal >= old_thermal
+        ):
+            electrical += new_electric - old_electric
+            thermal += new_thermal - old_thermal
+            covered += gap
+            intervals += 1
+        mode = after.get("mode")
+        if mode in (0, 1, 2, 4, 8) and before.get("mode") == mode:
             mode_covered += gap
+            if mode == 1:
+                heating += gap
+            elif mode == 4:
+                dhw += gap
         old_starts, new_starts = (
             _number(before.get("compressor_starts_total")),
             _number(after.get("compressor_starts_total")),
@@ -101,7 +119,7 @@ def summarize_period(records: list[dict[str, Any]], start: float, end: float) ->
         "unobserved_energy_hours": round(max(0.0, end - start - covered) / 3600, 2),
         "first_observation_utc": datetime.fromtimestamp(points[0]["at"], UTC).isoformat() if points else None,
         "last_observation_utc": datetime.fromtimestamp(points[-1]["at"], UTC).isoformat() if points else None,
-        "energy_counter_coverage_percent": round(100 * covered / (end - start), 1) if end > start else 0.0,
+        "energy_counter_coverage_percent": _coverage_percent(covered, end - start),
         "electrical_kwh_observed": round(electrical, 3) if intervals else None,
         "thermal_kwh_observed": round(thermal, 3) if intervals else None,
         "cop_observed": round(thermal / electrical, 2) if electrical > 0 else None,
@@ -109,16 +127,17 @@ def summarize_period(records: list[dict[str, Any]], start: float, end: float) ->
         "outdoor_c_max": max(outdoor) if outdoor else None,
         "outdoor_c_mean": round(sum(outdoor) / len(outdoor), 2) if outdoor else None,
         "compressor_starts_observed": int(starts) if starts_covered else None,
-        "starts_coverage_percent": round(100 * starts_covered / (end - start), 1) if end > start else 0.0,
+        "starts_coverage_percent": _coverage_percent(starts_covered, end - start),
         "heating_hours_observed": round(heating / 3600, 2),
         "dhw_hours_observed": round(dhw / 3600, 2),
-        "dhw_share_observed_percent": round(100 * dhw / covered, 1)
-        if covered and mode_covered >= covered * 0.9
+        "dhw_share_observed_percent": _coverage_percent(dhw, mode_covered)
+        if mode_covered and mode_covered >= connected_seconds * 0.9
         else None,
-        "mode_coverage_percent": round(100 * mode_covered / covered, 1) if covered else 0.0,
+        "mode_coverage_percent": _coverage_percent(mode_covered, end - start),
         "room_deviation_abs_k": round(comfort_sum / comfort_seconds, 2)
-        if covered and comfort_seconds >= covered * 0.8
+        if comfort_seconds and comfort_seconds >= connected_seconds * 0.8
         else None,
+        "room_coverage_percent": _coverage_percent(comfort_seconds, end - start),
     }
 
 
@@ -132,7 +151,7 @@ def compare_periods(period: dict[str, Any], previous: dict[str, Any]) -> dict[st
             return result
     if period.get("requested_hours") != previous.get("requested_hours"):
         return {"status": "different_windows"}
-    if abs(period["energy_counter_coverage_percent"] - previous["energy_counter_coverage_percent"]) > 2:
+    if not _comparable_coverage(period["energy_counter_coverage_percent"], previous["energy_counter_coverage_percent"]):
         return {"status": "different_coverage"}
     result = {"status": "observed_comparison"}
     for key in ("electrical_kwh_observed", "thermal_kwh_observed", "cop_observed"):
@@ -450,21 +469,21 @@ class AnalysisHistory:
                             "previous": previous[metric],
                         }
                     )
-            for metric, coverage_key in (
-                ("compressor_starts_observed", "starts_coverage_percent"),
-                ("dhw_share_observed_percent", None),
-                ("room_deviation_abs_k", None),
+        for metric, coverage_key in (
+            ("compressor_starts_observed", "starts_coverage_percent"),
+            ("dhw_share_observed_percent", "mode_coverage_percent"),
+            ("room_deviation_abs_k", "room_coverage_percent"),
+        ):
+            old, new = _number(previous.get(metric)), _number(period.get(metric))
+            if (
+                old is not None
+                and new is not None
+                and abs(new - old) >= 0.05
+                and _comparable_coverage(period[coverage_key], previous[coverage_key])
             ):
-                old, new = _number(previous.get(metric)), _number(period.get(metric))
-                if (
-                    old is not None
-                    and new is not None
-                    and abs(new - old) >= 0.05
-                    and (coverage_key is None or min(period[coverage_key], previous[coverage_key]) >= 90)
-                ):
-                    changes.append(
-                        {"metric": metric, "change_absolute": round(new - old, 2), "current": new, "previous": old}
-                    )
+                changes.append(
+                    {"metric": metric, "change_absolute": round(new - old, 2), "current": new, "previous": old}
+                )
         missing = []
         if period["energy_counter_coverage_percent"] < 90:
             missing.append("energy_history")
@@ -757,10 +776,8 @@ def render_analysis(analysis: Mapping[str, Any], language: str = "en", *, topic:
             + text(" % Zeitabdeckung. ", "% time coverage. ")
         )
         previous = analysis.get("previous_period", {})
-        if (
-            analysis.get("comparison", {}).get("status") == "observed_comparison"
-            and previous.get("compressor_starts_observed") is not None
-            and min(period.get("starts_coverage_percent", 0), previous.get("starts_coverage_percent", 0)) >= 90
+        if previous.get("compressor_starts_observed") is not None and _comparable_coverage(
+            period.get("starts_coverage_percent", 0), previous.get("starts_coverage_percent", 0)
         ):
             answer += (
                 text("Im vorherigen Fenster: ", "Previous window: ")
@@ -792,6 +809,8 @@ def render_analysis(analysis: Mapping[str, Any], language: str = "en", *, topic:
         "room_deviation_abs_k": ("Absolute Raumabweichung", "Absolute room deviation"),
     }
     lines = [text("Änderungen zum vorherigen Fenster:", "Changes from the previous window:")]
+    if analysis.get("comparison", {}).get("status") != "observed_comparison":
+        lines.append(text("Kein belastbarer Energievergleich.", "No reliable energy comparison."))
     for change in changes:
         metric = change["metric"]
         unit = (
