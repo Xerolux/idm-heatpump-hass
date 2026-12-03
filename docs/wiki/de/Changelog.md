@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.30.6 — 2026-12-03
+
+Der KI-Berater schreibt Berichte aus Messwerten; Modelle wählen nur noch Schwerpunkte. Bestätigte Ausfälle bleiben sichtbar, fehlgeschlagene Abrufe unterbrechen das COP-Lernen und jeder Messwert hat seine eigene Abdeckung. Warmwasserempfehlungen überspringen bereits begonnene Prognosestunden. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.6)
+
 ## v0.30.5 — 2026-11-30
 
 Der Release-Hinweis *Wärmepumpen-Modell aus der Liste wählen* kommt nicht mehr nach jedem Update zurück: Er erschien ab 0.30.1 bis 0.30.4 immer wieder, auch nach der Modellwahl oder dem Verwerfen. Ein erledigter Hinweis bleibt jetzt weg; ein Eintrag mit hinterlegtem Modell sieht ihn nicht mehr. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.5)
