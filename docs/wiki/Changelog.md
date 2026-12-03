@@ -5,10 +5,6 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
-## v0.30.6-b1 — 2026-12-03
-
-The AI adviser renders measured facts and lets models choose highlights only. Confirmed outages stay visible, failed polls break COP learning intervals, and each metric has its own coverage. Hot-water recommendations skip forecast hours that have already started. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.6-b1)
-
 ## v0.30.5 — 2026-11-30
 
 The release notice *Choose the heat pump model from the list* no longer returns after every update: it had reappeared on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed. A handled notice now stays gone; an entry with a model on file never sees it again. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.5)

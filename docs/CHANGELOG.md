@@ -13,19 +13,6 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.30.6-b1] - 2026-12-03
-
-### ⚠️ Upgrade notes
-
-- **AI-selected highlights replace free-form explanations.** The existing opt-in and provider settings are retained. The integration rebuilds saved free-form reports from their original facts and timestamps when loaded; old model text is not retained by that conversion. Existing numerical observations and learned baselines are not recalculated.
-
-### 🐛 Bugfixes
-
-- **The integration writes the report.** A model can rank supported topics but cannot supply measurements, diagnoses or prose. Invalid topic selections fall back to a measured-data report. This closes a gap where correct numbers in model text could be assigned to the wrong measurement.
-- **Communication outages and learning gaps stay visible.** The health report flags a confirmed communication outage without reusing stale measurements for other checks. A failed poll, even between scheduled samples, or a restart breaks the next COP learning interval.
-- **Each measurement has its own coverage.** Observed compressor starts, hot-water time share and room deviation remain available without energy counters when their inputs suffice. Counter gaps no longer round up to 100% in weekly reports.
-- **Only unstarted forecast hours are recommended.** Hot-water windows based on PV or tariffs, and expensive tariff windows in the plan, use consecutive full forecast hours that have not already begun at evaluation.
-
 ## [0.30.5] - 2026-11-30
 
 The release notice *Choose the heat pump model from the list* no longer returns after every update. It showed the same 0.30.0 notice on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed.
