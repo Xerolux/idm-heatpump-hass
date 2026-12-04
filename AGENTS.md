@@ -13,7 +13,7 @@ This file provides guidance for AI assistants working on this codebase.
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
 - **Python**: 3.14+ (Home Assistant 2026.11 requires `>=3.14.2`)
 - **Direct Modbus Runtime**: `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-- **Device Logic**: `idm-heatpump-api[web]==2.18.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
+- **Device Logic**: `idm-heatpump-api[web]==2.19.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
 - **Completed audit**: `docs/dev/code-audit-2026-09.md` — the September 2026 full-read audit.
   Every work package shipped (D5 was attempted and closed as won't-fix); the document stays as
   the historical record of what was reviewed and why each change was made. The 0.20.0 web-first
@@ -115,6 +115,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── dhw_boost_services.py         # start_dhw_boost / cancel_dhw_boost handlers
 │   ├── web_binary_sensors.py         # Binary sensors from the web supplement
 │   ├── web_status_entities.py        # Controller-clock sensor from the web status/overview frame
+│   ├── web_history.py             # Response shapes of the two read-only history services (logged history, statistic history)
 │   ├── web_control_entities.py       # Web-only controls: mode select, DHW setpoint, acknowledge (Phase 4)
 │   ├── web_climate_entities.py       # Web-only climate and water-heater cards + register-named write routing
 │   ├── binary_semantics.py           # Maps register semantics onto binary sensor device classes
@@ -232,6 +233,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_web_data.py
 │   ├── test_web_demand_reason.py
 │   ├── test_web_status_entities.py
+│   ├── test_web_history.py
 │   ├── test_web_system_entities.py
 │   ├── test_web_control_entities.py
 │   ├── test_web_climate_entities.py
@@ -284,7 +286,7 @@ Home Assistant
     ├── IdmCoordinator (DataUpdateCoordinator) [coordinator.py]
     │       │
     │       ├── IdmModbusConnectionClient (modbus_client.py)
-    │       │       ├── idm-heatpump-api 2.18.0 (device logic)
+    │       │       ├── idm-heatpump-api 2.19.0 (device logic)
     │       │       ├── SharedModbusUnitTransport (HA shared connection)
     │       │       └── ModbusConnectionTransport (modbus-connection + tmodbus socket, fallback/probe)
     │       │
@@ -306,6 +308,7 @@ Home Assistant
     │       ├── write_register
     │       ├── set_external_climate
     │       ├── set_external_power
+    │       ├── get_logged_history / get_statistic_history
     │       ├── start_dhw_boost / cancel_dhw_boost
     │       ├── export_knx_group_addresses
     │       ├── generate_ai_report
@@ -391,7 +394,7 @@ mypy). Recreate it and check through it with:
 py -3.14 -m venv test_ha
 test_ha/Scripts/python -m pip install homeassistant==2026.11.0 \
     "modbus-connection>=4.12.7" "tmodbus[async-serial]>=1.1.0" \
-    "idm-heatpump-api[web]==2.18.0" mypy
+    "idm-heatpump-api[web]==2.19.0" mypy
 test_ha/Scripts/python -m mypy custom_components/idm_heatpump/
 ```
 
@@ -560,7 +563,7 @@ generated blocks are out of date. Heating circuits and zone rooms deliberately s
   same. Tag the API repository with the PEP 440 version (`v2.0.0b1`).
 - **The manifest pins the exact published API version** in PEP 440 form,
   because that is what pip resolves. The manifest currently pins
-  `idm-heatpump-api[web]==2.18.0`.
+  `idm-heatpump-api[web]==2.19.0`.
 
 #### Release notes
 

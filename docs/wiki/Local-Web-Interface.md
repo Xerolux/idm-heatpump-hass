@@ -184,16 +184,38 @@ the requests every web poll already makes; see
 See [Troubleshooting](Troubleshooting) for categorized errors and
 [Configuration](Configuration) for all web options.
 
+## Logged history and statistic history
+
+A Navigator 10 also serves its own logged history and its statistic history
+over the same WebSocket — no SD card is needed. Two read-only services
+return them as a response on demand; the integration does not poll them and
+creates no entity for them, because the controller answers with an excerpt:
+a window of at most 1,000,000 seconds (about 11.6 days) decimated to roughly
+100–120 points per channel.
+
+- **`get_logged_history`** reads one graph template's channels for a window
+  ending at the controller's now: `40 min`, `2 h`, `30 h`, `4 d`, `8 d` or
+  `max`.
+- **`get_statistic_history`** reads 31 daily rows or the weekly rows back to
+  the first recorded week of one statistic block.
+
+Both reuse the session of the last successful web poll, so they need the
+web PIN and a running web connection, and they answer only for a Navigator
+10. The point times follow the controller clock. Fields, responses and
+examples are in [Services](Services#get-logged-history); the frames are in
+[Navigator Protocol Analysis](Navigator-Protocol-Analysis#logged-history-and-statistics-without-the-sd-card-live-verified-december-2026).
+The full 16-second resolution is only on the SD card.
+
 ## Version pairing
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.18.0` web clients, which additionally expose
+`idm-heatpump-api[web]==2.19.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.18.0`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.19.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

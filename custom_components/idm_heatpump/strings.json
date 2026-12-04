@@ -3439,6 +3439,15 @@
     "write_invalid_value": {
       "message": "The requested value for register {register} has an invalid format or data type."
     },
+    "web_history_no_session": {
+      "message": "The local web interface has no active session yet. Wait for the first successful web poll, or configure the web PIN."
+    },
+    "web_history_not_navigator10": {
+      "message": "The logged history and statistic history are served by the Navigator 10 web interface only."
+    },
+    "web_history_statistic_unavailable": {
+      "message": "The controller did not answer the statistic block {block}: {reason}"
+    },
     "entry_not_loaded": {
       "message": "The selected IDM integration entry is not loaded."
     },
@@ -3960,6 +3969,38 @@
         "knx_groups": {
           "name": "Object groups",
           "description": "Limit the export to these catalogue groups."
+        }
+      }
+    },
+    "get_logged_history": {
+      "name": "Get logged history",
+      "description": "Return the controller's own logged history as a graph excerpt over the local web interface of a Navigator 10. At most 1,000,000 seconds back, about 100 to 120 points per channel: an excerpt of the 16-second log, not the log itself. Read-only.",
+      "fields": {
+        "window": {
+          "name": "Window",
+          "description": "How far back to read, counted from the controller's now."
+        },
+        "graph_id": {
+          "name": "Graph",
+          "description": "Id of a graph template saved on the controller. The answer contains the channels of that graph; the response lists the other templates."
+        },
+        "channels": {
+          "name": "Channels",
+          "description": "Limit the answer to these channel numbers. Leave empty for every channel of the graph."
+        }
+      }
+    },
+    "get_statistic_history": {
+      "name": "Get statistic history",
+      "description": "Return the controller's statistic history as dated rows over the local web interface of a Navigator 10: 31 daily rows or the weekly rows back to the first recorded week, oldest first. Read-only.",
+      "fields": {
+        "block": {
+          "name": "Statistic block",
+          "description": "Which statistic to read."
+        },
+        "period": {
+          "name": "Period",
+          "description": "Daily or weekly rows."
         }
       }
     },
