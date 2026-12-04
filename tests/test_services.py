@@ -3,7 +3,16 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from idm_heatpump import (
+    IdmWebGraph,
+    IdmWebGraphChannel,
+    IdmWebGraphPoint,
+    IdmWebStatisticRow,
+    IdmWebStatisticSeries,
+    IdmWebWebSocketError,
+)
 
 from custom_components.idm_heatpump.const import DOMAIN
 from custom_components.idm_heatpump.services import (
@@ -13,6 +22,8 @@ from custom_components.idm_heatpump.services import (
     _handle_export_ai_dashboard,
     _handle_export_knx_group_addresses,
     _handle_generate_ai_report,
+    _handle_get_logged_history,
+    _handle_get_statistic_history,
     _handle_set_controller_clock,
     _handle_set_external_climate,
     _handle_set_external_power,
@@ -64,8 +75,9 @@ class TestSetupServices:
     async def test_registers_services(self, mock_hass):
         await async_setup_services(mock_hass)
         # Core services, two DHW boost actions, the read-only AI action, the
-        # two advisor-anomaly snooze actions and the dashboard generator.
-        assert mock_hass.services.async_register.call_count == 16
+        # two advisor-anomaly snooze actions, the dashboard generator and the
+        # two read-only history services.
+        assert mock_hass.services.async_register.call_count == 18
 
     async def test_skips_if_already_registered(self, mock_hass):
         mock_hass.services.has_service = MagicMock(return_value=True)
@@ -88,6 +100,8 @@ class TestServiceLifecycleInvariants:
             (DOMAIN, "set_external_climate"),
             (DOMAIN, "set_external_power"),
             (DOMAIN, "export_knx_group_addresses"),
+            (DOMAIN, "get_logged_history"),
+            (DOMAIN, "get_statistic_history"),
             (DOMAIN, "start_dhw_boost"),
             (DOMAIN, "cancel_dhw_boost"),
             (DOMAIN, "generate_ai_report"),
@@ -931,6 +945,87 @@ class TestExportKnxGroupAddresses:
         assert response["base_address"] == "8/0/0"
 
 
+class TestHistoryServices:
+    """The read-only history services answer only with a response."""
+
+    def _coordinator(self, mock_hass):
+        coordinator = _make_coordinator_in_hass(mock_hass)
+        coordinator.async_web_graph = AsyncMock(
+            return_value=IdmWebGraph(
+                name="System",
+                time_from=849712800,
+                time_to=849720000,
+                channels=(
+                    IdmWebGraphChannel(
+                        1, "T25x_AIN_TAUS", "line", "N2_GRAD", "B32", "1", None, (IdmWebGraphPoint(849720000, -0.5),)
+                    ),
+                ),
+            )
+        )
+        coordinator.async_web_statistic_series = AsyncMock(
+            return_value=IdmWebStatisticSeries(
+                "N2_RUNTIMEHEATPUMP",
+                0,
+                3,
+                (IdmWebStatisticRow("2026-11-29", {"heating": 135.58}),),
+                {"heating": "N2_HEATING"},
+            )
+        )
+        return coordinator
+
+    def _call(self, data=None):
+        call = MagicMock()
+        call.data = data or {}
+        return call
+
+    async def test_history_services_are_registered_as_response_only(self, mock_hass):
+        await async_setup_services(mock_hass)
+        supports = {
+            call.args[1]: call.kwargs.get("supports_response")
+            for call in mock_hass.services.async_register.call_args_list
+        }
+
+        assert supports["get_logged_history"] == SupportsResponse.ONLY
+        assert supports["get_statistic_history"] == SupportsResponse.ONLY
+
+    async def test_logged_history_reads_through_the_coordinator(self, mock_hass):
+        coordinator = self._coordinator(mock_hass)
+
+        response = await _handle_get_logged_history(
+            mock_hass, self._call({"window": "4 d", "graph_id": 100, "channels": [1]})
+        )
+
+        coordinator.async_web_graph.assert_awaited_once_with(seconds=345_600, graph_id=100)
+        assert response["window"] == "4 d"
+        assert response["graph"] == {"id": 100, "name": "System"}
+        assert response["channels"][0]["points"] == [{"time": "2026-12-04T17:20:00+00:00", "value": -0.5}]
+
+    async def test_logged_history_without_a_filter_reads_every_channel(self, mock_hass):
+        self._coordinator(mock_hass)
+
+        response = await _handle_get_logged_history(mock_hass, self._call({"window": "2 h", "graph_id": 1}))
+
+        assert len(response["channels"]) == 1
+
+    async def test_statistic_history_reads_through_the_coordinator(self, mock_hass):
+        coordinator = self._coordinator(mock_hass)
+
+        response = await _handle_get_statistic_history(
+            mock_hass, self._call({"block": "heat_quantities", "period": "weekly"})
+        )
+
+        coordinator.async_web_statistic_series.assert_awaited_once_with(6, 3)
+        assert response["rows"] == [{"date": "2026-11-29", "heating": 135.58}]
+        assert response["labels"] == {"heating": "N2_HEATING"}
+
+    async def test_a_failing_web_read_is_not_swallowed(self, mock_hass):
+        coordinator = self._coordinator(mock_hass)
+        coordinator.async_web_graph = AsyncMock(side_effect=IdmWebWebSocketError("Navigator 10 websocket is closed"))
+
+        with pytest.raises(IdmWebWebSocketError):
+            await _handle_get_logged_history(mock_hass, self._call({"window": "2 h", "graph_id": 1}))
+
+
 class TestServiceSchemas:
     """The schemas must accept every documented call and reject bad shapes.
 
@@ -1007,6 +1102,8 @@ class TestServiceSchemas:
             "set_external_climate": services_module._SET_EXTERNAL_CLIMATE_SCHEMA,
             "set_external_power": services_module._SET_EXTERNAL_POWER_SCHEMA,
             "export_knx_group_addresses": services_module._EXPORT_KNX_SCHEMA,
+            "get_logged_history": services_module._GET_LOGGED_HISTORY_SCHEMA,
+            "get_statistic_history": services_module._GET_STATISTIC_HISTORY_SCHEMA,
         }
         for service, schema in schemas.items():
             fields = set(documented[service].get("fields", {}))

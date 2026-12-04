@@ -2041,6 +2041,41 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         client, _variant = pooled
         return client
 
+    def _web_history_client(self) -> Any:
+        """Return the pooled web client when it speaks the Navigator 10 protocol.
+
+        The logged-history and statistic-history reads exist on the Navigator
+        10 WebSocket only. Like :meth:`_web_write_client` this reuses the
+        session of the last successful web poll instead of opening a second
+        connection; a Navigator 2.0 pool or no session at all is an error.
+        """
+        pooled = self._web_client_pool.get() if self._web_client_pool is not None else None
+        if pooled is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="web_history_no_session",
+            )
+        client, variant = pooled
+        if variant != "nav10":
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="web_history_not_navigator10",
+            )
+        return client
+
+    async def async_web_graph(self, seconds: int, graph_id: int) -> Any:
+        """Read the logged history of one graph (``graph/detail``), read-only.
+
+        The window ends at the controller's now and is ``seconds`` long; the
+        controller caps it at 1,000,000 seconds and decimates it to roughly
+        100-120 points per channel, an excerpt of the 16-second raw log.
+        """
+        return await self._web_history_client().read_graph(graph_id=graph_id, from_secs=seconds)
+
+    async def async_web_statistic_series(self, statistic_type: int, period_type: int) -> Any:
+        """Read one statistic history series (``statistic/detail``), read-only."""
+        return await self._web_history_client().read_statistic_series(statistic_type, period_type)
+
     async def async_web_set_system_mode(self, mode: int) -> None:
         """Set the operating mode through the local web interface.
 

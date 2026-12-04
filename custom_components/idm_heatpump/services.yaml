@@ -302,6 +302,89 @@ export_knx_group_addresses:
             - "booster"
             - "pv"
 
+get_logged_history:
+  name: "Get logged history"
+  description: >-
+    Return the controller's own logged history as a graph excerpt, read over
+    the local web interface of a Navigator 10. The window ends at the
+    controller's now; the controller serves at most 1,000,000 seconds
+    (about 11.6 days) and about 100 to 120 points per channel, so this is an
+    excerpt of the 16-second log, not the log itself. Read-only. Needs the
+    web PIN and a running web connection; returns a response.
+  target:
+    entity:
+      integration: idm_heatpump
+  fields:
+    window:
+      name: "Window"
+      description: "How far back to read, counted from now."
+      required: false
+      default: "2 h"
+      selector:
+        select:
+          options:
+            - "40 min"
+            - "2 h"
+            - "30 h"
+            - "4 d"
+            - "8 d"
+            - "max"
+    graph_id:
+      name: "Graph"
+      description: >-
+        Id of a graph template saved on the controller. The answer contains
+        the channels of that graph; the response lists the other templates.
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 0
+          step: 1
+          mode: box
+    channels:
+      name: "Channels"
+      description: >-
+        Limit the answer to these channel numbers, as a list such as
+        [1, 2]. Leave empty for every channel of the graph.
+      required: false
+      selector:
+        object:
+
+get_statistic_history:
+  name: "Get statistic history"
+  description: >-
+    Return the controller's statistic history as dated rows, read over the
+    local web interface of a Navigator 10: 31 daily rows or the weekly rows
+    back to the first recorded week, oldest first. Read-only. Needs the web
+    PIN and a running web connection; returns a response.
+  target:
+    entity:
+      integration: idm_heatpump
+  fields:
+    block:
+      name: "Statistic block"
+      description: "Which statistic to read."
+      required: false
+      default: "runtime_heat_pump"
+      selector:
+        select:
+          options:
+            - "runtime_heat_pump"
+            - "runtime_bivalence"
+            - "energy_management_heat_pump"
+            - "energy_management_heating_element"
+            - "heat_quantities"
+    period:
+      name: "Period"
+      description: "Daily or weekly rows."
+      required: false
+      default: "daily"
+      selector:
+        select:
+          options:
+            - "daily"
+            - "weekly"
+
 generate_ai_report:
   name: "Generate experimental AI report"
   description: "Send an allowlisted numeric report to the configured local Ollama model. Read-only; requires explicit feature activation. May take up to 180 seconds."

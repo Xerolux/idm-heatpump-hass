@@ -272,7 +272,7 @@ structures:
 
 ```
 /
-├── log/raw/<controller_id>/<YYMMDD>.mal   # binary daily logs, proprietary
+├── log/raw/<controller_id>/<YYMMDD>.mal   # binary daily logs, decoded (see below)
 ├── recovery/
 │   ├── Backup/config/<YYYY-MM-DD_HHMM>/   # daily 02:00 snapshots
 │   └── autosaveconfig_<controller_id>--<id>/config/<YYYY-MM-DD_HHMM>/
@@ -300,6 +300,68 @@ This integration does not read the SD card. The structure above is documented fo
 support purposes only; when users want to compare values, they can check the
 corresponding CSV files manually against their HA sensors.
 
+### Raw log format (`.mal`)
+
+The daily files under `log/raw/<controller_id>/` are the controller's own
+logger, sampled every 16 seconds. The following was reverse-engineered from
+one card (327 consecutive days, firmware `NAV10_20.24-880`); iDM does not
+document the format. It is **not** an official specification.
+
+- **Segments.** A file is a chain of 8 KiB segments. Each starts with the
+  header `01 0A 00`, followed by blocks. Unused space is `0xFF`; the last
+  512 bytes hold a `u16` table that is not a usable block directory.
+- **Blocks.** A block is a `u32` little-endian timestamp (seconds since
+  2000-01-01, *controller clock*) followed by records. The first block of a
+  segment is a full dump of all channels (about 260 records, sorted by id
+  with a short unsorted tail). Every later block carries only the channels
+  that changed since the previous one.
+- **Records.** `[channel id u16 LE][value]`. The value is 1, 2 or 4 bytes,
+  fixed per id, with no length field: the width has to be learned from the
+  full dumps.
+- **Channel id** = `channel number << 5 | format code`. Codes seen with
+  4-byte floats: 1, 3, 5, 7, 9, 17, 19, 24; with one byte: 2, 4, 6, 18; with
+  a signed 16-bit integer: 11. One exception exists (channel 11, code 7, two
+  bytes), so treat the code as a descriptor rather than a guaranteed width.
+  Many `int16` channels are scaled fixed-point: temperatures in hundredths
+  of a kelvin, for example 4540 = 45.4 °C.
+- **Names.** Channel numbers and aliases come from the controller's
+  `channels.json` (served by the local web interface), for example channel 1
+  = `T_A` (outdoor temperature), 2 = `T_HP_FLOW`, 112 = `Qdot_ACT` (thermal
+  power, the same id as the *Leistung* graph template). That file names only
+  a part of the logged channels and is plant-specific; unnamed ids stay
+  `CH<number>`. There is no arithmetic link between log channel numbers and
+  the `B…` web sensor codes.
+- **Channel set.** The set of logged channels can change within one day:
+  seven ids occurred in exactly three segments of one file, between two
+  ordinary segments. A decoder must therefore learn widths per file instead
+  of shipping a fixed table. The card carries 292 channel ids, most of them
+  without a name in `channels.json`.
+- **Decoders.** The same learning algorithm is implemented three times with
+  identical per-day results on the reference card: `idm-heatpump-api`
+  (`python -m idm_heatpump.sdlog <log/raw/<controller_id>>`, optional
+  `--channels channels.json` and `--csv <dir>`), the IDM Heatpump Client
+  (*SD card* view) and the Heatpump Service Tool (Android, settings →
+  *SD-card raw log*). All of them read only.
+
+Open points:
+
+- **Clock.** The timestamps follow the controller clock, which is corrected
+  in jumps after resets, backwards by up to hours. Day files roll at about
+  23:50 controller time. The absolute offset to real time is unresolved;
+  calibrate against a known event before comparing with Home Assistant
+  history.
+- **Coverage.** Validated on one controller and one firmware only: 67.2
+  million records in 1.80 million blocks across 292 channel ids, every file
+  parsed end to end. Other firmware versions may log other channels or codes.
+- **`.iup` packages.** The files under `update/backup/` are encrypted, have
+  no header and are a multiple of 16 bytes long. The key lives on the
+  controller: the Windows *IDM Smart Navigator* only uploads the file, and
+  the local web interface has no update or backup function. They cannot be
+  read from the card alone.
+
+This integration does not read or import these logs; use the decoders
+above.
+
 ## Navigator 10 WebSocket – controller catalog
 
 The Navigator 10 web interface speaks a WebSocket protocol on port `61220`. Every
@@ -322,6 +384,7 @@ picture from the static EXE analysis.
 | `system.freshwater` | `overview` | DHW detail (circulation, StatusInfo, SystemMode, temperatures) |
 | `setting` | `detail`, `save`, `execute` | read settings (`detail`), write them (`save`), trigger actions (`execute`) |
 | `statistic` | `overview`, `detail` | statistics blocks |
+| `graph` | `overview`, `detail`, `traverse`, `save` | logged history as a decimated graph excerpt (`detail`, `traverse` read; see below), saved graph templates (`save`) |
 | `cascade` | `overview` | cascade information (empty response on a single-unit installation) |
 | `notification` | `overview`, `save` | message overview, message change |
 | `authentication` | `overview`, `save` | system information (buffer.systemMode, temperatures, energyflow); level login through `save` with `userlevel` and code |
@@ -346,10 +409,63 @@ A strictly read-only frame-by-frame sweep on a live Navigator 10
 
 `periodType` selects the aggregation: `0` daily history rows (`data.daily`
 with `date`/`idx` per row), `1` today (`data.today` plus `data.typeDict`),
-`7` lifetime totals (`data.total`). `statisticSubType` stays `null`. The
+`7` lifetime totals (`data.total`), `3` weekly history rows
+(`data.weekly`). `statisticSubType` stays `null`. The
 `statistic/overview` response enumerates the whole catalog with today's
 values and weekly averages per block — including a `N2_WEATHER` category
 with four forecast days.
+
+### Logged history and statistics without the SD card (live-verified December 2026)
+
+The SD-card files themselves are not reachable over the web interface —
+the shipped frontend bundle has no file, folder or download command. The
+controller does, however, serve the logged history and the statistic
+history through read commands that answer at userlevel 0 with only the
+web PIN. Probed strictly read-only on one Navigator 10 (jsonVersion 11,
+firmware `T_NAV10_20.24-1580`).
+
+**`graph/detail {id, fromSecs, stepSecs}`** returns the graph page's
+history as `graphDetail.channels[]` with `id`, `info` and a `data` map
+keyed by time:
+
+- The window always ends at the controller's *now*; `fromSecs` is its
+  length, there is no absolute end time. The frontend asks 40 minutes,
+  2 hours, 30 hours, 4 days and 8 days.
+- Depth is capped at exactly **1,000,000 seconds (about 11.6 days)**:
+  windows of 30, 120 and 300 days all return the same oldest point.
+- The answer is **decimated to roughly 100–120 points per channel**
+  (gaps of up to 8.5 hours on the long windows), an excerpt of the
+  16-second log and not the log itself. `stepSecs` `0`, `15` and `60`
+  made no visible difference; how the controller picks the points is
+  unknown.
+- Point times are raw-log seconds since 2000-01-01 (controller clock),
+  the same epoch as the `.mal` day files. `graph/overview` returns the
+  same shape under the key `graph` for the default graph and lists the
+  saved graph templates (`graphs`: 1 "System", 100 and 101 "Leistung" on
+  the reference plant).
+
+**`graph/traverse`** returns `graphTraverse.group[]`, the catalog of 39
+graph channels in 9 groups: `id`, `name`, `type` (`line`, `step`,
+`binary`), `unit` and — where one exists — `bm`, the `B…`/`M…` web
+sensor code. Examples: 1 = `T25x_AIN_TAUS` = `B32`, 2 =
+`T25x_AIN_THP_FLOW` = `B33`, 112 = `T20x_QACT`, 53 = compressor = `M1`.
+The `id` is the raw-log channel number; ids from 10000 on (`N2_STAGES`,
+`N2_HEATING`, `N2_HOTWATER`, `N2_DEFROSTING`) are virtual graph channels.
+This gives names and units for part of the raw-log channels and the link
+to the web sensor codes for those; the rest of the card's 292 channels is
+not covered.
+
+**`statistic/detail`** with `periodType` `0` returns 31 daily rows and
+with `3` weekly rows back to the first recorded week (February 2025 on
+the reference plant), each `{date, idx, …values}`. Heat-pump runtimes,
+heat quantities and energy management answer; the energy-flow block nests
+its values by origin and usage group. Weekly values reach back further
+than the reference card's backup (September 2025); where the controller
+keeps the older weeks was not investigated.
+
+`idm-heatpump-api` (from 2.19.0) wraps the read side: `read_graph()`,
+`read_graph_catalog()` and `read_statistic_series()`. This integration
+does not use them yet.
 
 ### `status/overview` and `system.freshwater/overview` (live-verified)
 

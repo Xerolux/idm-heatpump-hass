@@ -199,7 +199,7 @@ infinite values and applies library limits automatically if a future tested API
 release supplies them.
 
 The table was rechecked against the published
-`idm-heatpump-api[web]==2.18.0` artifact. Those GLT power registers still do not
+`idm-heatpump-api[web]==2.19.0` artifact. Those GLT power registers still do not
 declare universal minimum or maximum values; the integration therefore keeps
 the finite-number validation described above.
 
@@ -390,6 +390,138 @@ objects:
     writable: false
     unit: "°C"
 ```
+
+## get_logged_history
+
+Returns the controller's own logged history as a graph excerpt, read over
+the local web interface of a Navigator 10. No SD card is needed. Read-only:
+the service sends the `graph/detail` frame the vendor web interface uses for
+its graph page and nothing else.
+
+The window ends at the controller's *now*; `window` is its length. The
+controller serves at most 1,000,000 seconds (about 11.6 days) however long a
+window is asked for, and it decimates the window to roughly 100–120 points
+per channel. The answer is therefore an excerpt of the 16-second raw log,
+not the log itself. The point times follow the controller clock, which is
+corrected in jumps after restarts. The full resolution is only on the SD
+card — see [Raw log format](Navigator-Protocol-Analysis#raw-log-format-mal).
+
+The answer contains the channels of the chosen graph template. The response
+lists the other saved templates under `graphs`; `graph_id` picks one.
+`channels` limits the answer to the listed channel numbers. The channel
+numbers, names and units are the controller's graph catalog: the
+`graph/traverse` frame is described in
+[Logged history without the SD card](Navigator-Protocol-Analysis#logged-history-and-statistics-without-the-sd-card-live-verified-december-2026).
+
+**Service:** `idm_heatpump.get_logged_history`
+
+**Target:** Entity or device of the integration
+
+**Fields:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `window` | no | `40 min`, `2 h` (default), `30 h`, `4 d`, `8 d` or `max` — the longest window the controller serves. |
+| `graph_id` | no | Id of a graph template saved on the controller, default `1`. |
+| `channels` | no | Channel numbers to keep. Empty for every channel of the graph. |
+
+The service answers only with a response: a script has to set
+`response_variable`.
+
+**Example:**
+```yaml
+action: idm_heatpump.get_logged_history
+target:
+  entity_id: sensor.idm_heatpump_outdoor_temperature
+data:
+  window: "8 d"
+  channels: [1, 2]
+response_variable: history
+```
+
+**Response:**
+```yaml
+graph:
+  id: 1
+  name: "System"
+graphs:
+  - id: 1
+    name: "System"
+  - id: 100
+    name: "Leistung"
+window: "8 d"
+window_seconds: 691200
+window_start: "2026-11-26T14:20:00+00:00"
+window_end: "2026-12-04T15:40:00+00:00"
+channels:
+  - id: 1
+    name: "T25x_AIN_TAUS"
+    label: "Außentemperatur"
+    type: "line"
+    unit: "N2_GRAD"
+    code: "B32"
+    points:
+      - time: "2026-11-26T14:23:55+00:00"
+        value: 0.75
+      - time: "2026-11-26T21:58:29+00:00"
+        value: 0.89
+```
+
+A channel that the chosen graph does not plot is missing from the answer.
+`window_start` and `window_end` are `null` when the controller sends no
+navigation block.
+
+## get_statistic_history
+
+Returns the controller's statistic history as dated rows, read over the
+local web interface of a Navigator 10. Read-only: the service sends the
+`statistic/detail` frame and nothing else.
+
+`period` `daily` answers 31 daily rows, `weekly` the weekly rows back to the
+first week the controller recorded, oldest first in both cases.
+
+**Service:** `idm_heatpump.get_statistic_history`
+
+**Target:** Entity or device of the integration
+
+**Fields:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `block` | no | `runtime_heat_pump` (default), `runtime_bivalence`, `energy_management_heat_pump`, `energy_management_heating_element` or `heat_quantities`. |
+| `period` | no | `daily` (default) or `weekly`. |
+
+**Example:**
+```yaml
+action: idm_heatpump.get_statistic_history
+target:
+  entity_id: sensor.idm_heatpump_outdoor_temperature
+data:
+  block: heat_quantities
+  period: weekly
+response_variable: statistic
+```
+
+**Response:**
+```yaml
+block: "heat_quantities"
+period: "weekly"
+name: "N2_HEATQUANTITIES"
+labels:
+  heating: "N2_HEATING"
+  priority: "N2_HOTWATER"
+rows:
+  - date: "2025-02-09"
+    heating: 833.88
+    priority: 8.57
+  - date: "2026-12-04"
+    heating: 134.84
+    priority: 4.43
+```
+
+The energy-flow block is not offered because it nests its values by origin
+and usage group instead of listing them. A block the firmware does not serve
+answers with an error carrying the controller's note.
 
 ## generate_ai_report
 

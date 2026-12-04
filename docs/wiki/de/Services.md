@@ -201,7 +201,7 @@ Bibliotheksgrenzen automatisch an, falls eine künftige getestete API-Version
 sie liefert.
 
 Die Tabelle wurde erneut mit dem veröffentlichten Artefakt
-`idm-heatpump-api[web]==2.18.0` abgeglichen. Diese GLT-Leistungsregister
+`idm-heatpump-api[web]==2.19.0` abgeglichen. Diese GLT-Leistungsregister
 deklarieren weiterhin keine universellen Mindest- oder Höchstwerte; die
 Integration behält daher die oben beschriebene Validierung auf endliche
 Zahlen bei.
@@ -407,6 +407,141 @@ objects:
     writable: false
     unit: "°C"
 ```
+
+## get_logged_history
+
+Liefert die eigene Historie des Reglers als Graph-Auszug, gelesen über die
+lokale Weboberfläche eines Navigator 10. Eine SD-Karte wird nicht benötigt.
+Nur lesend: Der Dienst sendet den `graph/detail`-Frame, den auch die
+Weboberfläche des Herstellers für ihre Graphenseite verwendet, und sonst
+nichts.
+
+Das Fenster endet am *Jetzt* des Reglers; `window` ist seine Länge. Der
+Regler liefert höchstens 1.000.000 Sekunden (rund 11,6 Tage), egal wie lang
+ein Fenster angefragt wird, und dünnt es auf rund 100–120 Punkte je Kanal
+aus. Die Antwort ist daher ein Auszug des 16-Sekunden-Logs, nicht das Log
+selbst. Die Punktzeiten folgen der Regleruhr, die nach Neustarts in Sprüngen
+korrigiert wird. Die volle Auflösung steht nur auf der SD-Karte — siehe
+[Rohlogformat](Navigator-Protocol-Analysis#rohlogformat-mal).
+
+Die Antwort enthält die Kanäle der gewählten Graph-Vorlage. Unter `graphs`
+listet sie die übrigen gespeicherten Vorlagen; `graph_id` wählt eine davon.
+`channels` beschränkt die Antwort auf die aufgeführten Kanalnummern. Die
+Kanalnummern, Namen und Einheiten sind der Graph-Katalog des Reglers: Der
+Frame `graph/traverse` ist unter
+[Verlauf und Statistik ohne SD-Karte](Navigator-Protocol-Analysis#verlauf-und-statistik-ohne-sd-karte-live-verifiziert-dezember-2026)
+beschrieben.
+
+**Dienst:** `idm_heatpump.get_logged_history`
+
+**Ziel:** Entität oder Gerät der Integration
+
+**Felder:**
+
+| Feld | Pflicht | Beschreibung |
+|-------|---------|--------------|
+| `window` | nein | `40 min`, `2 h` (Standard), `30 h`, `4 d`, `8 d` oder `max` — das längste Fenster, das der Regler liefert. |
+| `graph_id` | nein | Kennung einer auf dem Regler gespeicherten Graph-Vorlage, Standard `1`. |
+| `channels` | nein | Zu übernehmende Kanalnummern. Leer für jeden Kanal des Graphen. |
+
+Der Dienst antwortet nur mit einer Antwort: Ein Skript muss
+`response_variable` setzen.
+
+**Beispiel:**
+```yaml
+action: idm_heatpump.get_logged_history
+target:
+  entity_id: sensor.idm_heatpump_outdoor_temperature
+data:
+  window: "8 d"
+  channels: [1, 2]
+response_variable: history
+```
+
+**Antwort:**
+```yaml
+graph:
+  id: 1
+  name: "System"
+graphs:
+  - id: 1
+    name: "System"
+  - id: 100
+    name: "Leistung"
+window: "8 d"
+window_seconds: 691200
+window_start: "2026-11-26T14:20:00+00:00"
+window_end: "2026-12-04T15:40:00+00:00"
+channels:
+  - id: 1
+    name: "T25x_AIN_TAUS"
+    label: "Außentemperatur"
+    type: "line"
+    unit: "N2_GRAD"
+    code: "B32"
+    points:
+      - time: "2026-11-26T14:23:55+00:00"
+        value: 0.75
+      - time: "2026-11-26T21:58:29+00:00"
+        value: 0.89
+```
+
+Ein Kanal, den die gewählte Vorlage nicht darstellt, fehlt in der Antwort.
+`window_start` und `window_end` sind `null`, wenn der Regler keinen
+Navigationsblock sendet.
+
+## get_statistic_history
+
+Liefert die Statistikhistorie des Reglers als datierte Zeilen, gelesen über
+die lokale Weboberfläche eines Navigator 10. Nur lesend: Der Dienst sendet
+den `statistic/detail`-Frame und sonst nichts.
+
+`period` `daily` liefert 31 Tageszeilen, `weekly` die Wochenzeilen bis zur
+ersten vom Regler aufgezeichneten Woche, beides älteste Zeile zuerst.
+
+**Dienst:** `idm_heatpump.get_statistic_history`
+
+**Ziel:** Entität oder Gerät der Integration
+
+**Felder:**
+
+| Feld | Pflicht | Beschreibung |
+|-------|---------|--------------|
+| `block` | nein | `runtime_heat_pump` (Standard), `runtime_bivalence`, `energy_management_heat_pump`, `energy_management_heating_element` oder `heat_quantities`. |
+| `period` | nein | `daily` (Standard) oder `weekly`. |
+
+**Beispiel:**
+```yaml
+action: idm_heatpump.get_statistic_history
+target:
+  entity_id: sensor.idm_heatpump_outdoor_temperature
+data:
+  block: heat_quantities
+  period: weekly
+response_variable: statistic
+```
+
+**Antwort:**
+```yaml
+block: "heat_quantities"
+period: "weekly"
+name: "N2_HEATQUANTITIES"
+labels:
+  heating: "N2_HEATING"
+  priority: "N2_HOTWATER"
+rows:
+  - date: "2025-02-09"
+    heating: 833.88
+    priority: 8.57
+  - date: "2026-12-04"
+    heating: 134.84
+    priority: 4.43
+```
+
+Der Energiefluss-Block wird nicht angeboten, weil er seine Werte nach
+Herkunfts- und Nutzungsgruppe schachtelt, statt sie aufzulisten. Einen Block,
+den die Firmware nicht liefert, beantwortet der Dienst mit einem Fehler, der
+den Hinweis des Reglers enthält.
 
 ## Automation-Beispiele (Werte schreiben)
 

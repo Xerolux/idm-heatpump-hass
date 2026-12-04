@@ -122,7 +122,10 @@ def test_learning_breaks_interval_on_poll_failure_inside_sample_throttle():
     assert len(obj.records) == 1
     coord.last_update_success = True
     for offset in (300, 600):
-        coord.poll_statistics.last_success = datetime.fromtimestamp(start + offset, UTC)
+        # A whole second before the sample: converting a float timestamp to a
+        # datetime and back can round it a microsecond into the sample's
+        # future, which would read as a stale poll.
+        coord.poll_statistics.last_success = datetime.fromtimestamp(int(start) + offset - 1, UTC)
         coord.energy_statistics.total_electrical_kwh += 0.1
         coord.energy_statistics.total_thermal_kwh += 0.3
         obj.observe(start + offset)

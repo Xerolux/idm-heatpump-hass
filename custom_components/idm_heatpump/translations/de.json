@@ -3403,6 +3403,15 @@
     "no_device_configured": {
       "message": "Keine IDM-Wärmepumpe ist aktuell konfiguriert oder geladen."
     },
+    "web_history_no_session": {
+      "message": "Die lokale Weboberfläche hat noch keine aktive Sitzung. Warte auf die erste erfolgreiche Web-Abfrage oder konfiguriere die Web-PIN."
+    },
+    "web_history_not_navigator10": {
+      "message": "Verlauf und Statistikverlauf liefert nur die Weboberfläche des Navigator 10."
+    },
+    "web_history_statistic_unavailable": {
+      "message": "Der Regler hat den Statistikblock {block} nicht beantwortet: {reason}"
+    },
     "entry_not_loaded": {
       "message": "Der ausgewählte IDM-Integrationseintrag ist nicht geladen."
     },
@@ -3960,6 +3969,38 @@
         "knx_groups": {
           "name": "Objektgruppen",
           "description": "Export auf diese Katalogruppen beschränken."
+        }
+      }
+    },
+    "get_logged_history": {
+      "name": "Verlauf abrufen",
+      "description": "Liefert die eigene Historie des Reglers als Graph-Auszug über die lokale Weboberfläche eines Navigator 10. Höchstens 1.000.000 Sekunden zurück, rund 100 bis 120 Punkte je Kanal: ein Auszug des 16-Sekunden-Logs, nicht das Log selbst. Nur lesend.",
+      "fields": {
+        "window": {
+          "name": "Zeitfenster",
+          "description": "Wie weit zurück gelesen wird, gezählt vom Jetzt des Reglers."
+        },
+        "graph_id": {
+          "name": "Graph",
+          "description": "Kennung einer auf dem Regler gespeicherten Graph-Vorlage. Die Antwort enthält die Kanäle dieses Graphen; die Antwort listet die übrigen Vorlagen."
+        },
+        "channels": {
+          "name": "Kanäle",
+          "description": "Beschränkt die Antwort auf diese Kanalnummern. Leer lassen für jeden Kanal des Graphen."
+        }
+      }
+    },
+    "get_statistic_history": {
+      "name": "Statistikverlauf abrufen",
+      "description": "Liefert die Statistikhistorie des Reglers als datierte Zeilen über die lokale Weboberfläche eines Navigator 10: 31 Tageszeilen oder die Wochenzeilen bis zur ersten aufgezeichneten Woche, älteste zuerst. Nur lesend.",
+      "fields": {
+        "block": {
+          "name": "Statistikblock",
+          "description": "Welche Statistik gelesen wird."
+        },
+        "period": {
+          "name": "Zeitraum",
+          "description": "Tages- oder Wochenzeilen."
         }
       }
     },

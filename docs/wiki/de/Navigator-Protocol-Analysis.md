@@ -271,7 +271,7 @@ nutzbaren Strukturen:
 
 ```
 /
-├── log/raw/<controller_id>/<YYMMDD>.mal   # binary daily logs, proprietary
+├── log/raw/<controller_id>/<YYMMDD>.mal   # binäre Tageslogs, decodiert (siehe unten)
 ├── recovery/
 │   ├── Backup/config/<YYYY-MM-DD_HHMM>/   # daily 02:00 snapshots
 │   └── autosaveconfig_<controller_id>--<id>/config/<YYYY-MM-DD_HHMM>/
@@ -299,6 +299,71 @@ Diese Integration liest die SD-Karte nicht. Die obige Struktur ist nur zu
 Support-Zwecken dokumentiert; wenn du Werte vergleichen möchtest, kannst du die
 entsprechenden CSV-Dateien manuell mit deinen HA-Sensoren abgleichen.
 
+### Rohlogformat (`.mal`)
+
+Die Tagesdateien unter `log/raw/<controller_id>/` stammen vom eigenen Logger
+des Reglers, der alle 16 Sekunden abtastet. Das Folgende wurde aus einer
+Karte zurückentwickelt (327 aufeinanderfolgende Tage, Firmware
+`NAV10_20.24-880`); iDM dokumentiert das Format nicht. Es ist **keine**
+offizielle Spezifikation.
+
+- **Segmente.** Eine Datei ist eine Kette aus 8-KiB-Segmenten. Jedes beginnt
+  mit dem Header `01 0A 00`, danach folgen Blöcke. Unbenutzter Platz ist
+  `0xFF`; die letzten 512 Bytes enthalten eine `u16`-Tabelle, die sich
+  nicht als Blockverzeichnis nutzen lässt.
+- **Blöcke.** Ein Block ist ein `u32`-Zeitstempel little-endian (Sekunden
+  seit 2000-01-01, *Regleruhr*), gefolgt von Datensätzen. Der erste Block
+  eines Segments ist ein Volldump aller Kanäle (rund 260 Datensätze, nach
+  ID sortiert mit einem kurzen unsortierten Schwanz). Jeder weitere Block
+  enthält nur die Kanäle, die sich seit dem vorherigen geändert haben.
+- **Datensätze.** `[Kanal-ID u16 LE][Wert]`. Der Wert ist 1, 2 oder 4 Bytes
+  lang, fest je ID, ohne Längenfeld: Die Breite muss aus den Volldumps
+  gelernt werden.
+- **Kanal-ID** = `Kanalnummer << 5 | Formatcode`. Mit 4-Byte-Floats
+  beobachtete Codes: 1, 3, 5, 7, 9, 17, 19, 24; mit einem Byte: 2, 4, 6, 18;
+  mit vorzeichenbehafteter 16-Bit-Ganzzahl: 11. Eine Ausnahme existiert
+  (Kanal 11, Code 7, zwei Bytes), der Code ist also ein Hinweis und keine
+  garantierte Breite. Viele `int16`-Kanäle sind skaliert: Temperaturen etwa
+  in Hundertstel Kelvin, 4540 = 45,4 °C.
+- **Namen.** Kanalnummern und Aliase stammen aus der `channels.json` des
+  Reglers (ausgeliefert von der lokalen Weboberfläche), zum Beispiel Kanal 1
+  = `T_A` (Außentemperatur), 2 = `T_HP_FLOW`, 112 = `Qdot_ACT` (thermische
+  Leistung, dieselbe ID wie die Graph-Vorlage *Leistung*). Diese Datei
+  benennt nur einen Teil der geloggten Kanäle und ist anlagenspezifisch;
+  unbenannte IDs bleiben `CH<nummer>`. Einen arithmetischen Zusammenhang
+  zwischen Log-Kanalnummern und den `B…`-Codes der Web-Sensoren gibt es
+  nicht.
+- **Kanalsatz.** Die Menge der geloggten Kanäle kann sich innerhalb eines
+  Tages ändern: Sieben IDs traten in genau drei Segmenten einer Datei auf,
+  zwischen zwei gewöhnlichen Segmenten. Ein Dekoder muss Breiten je Datei
+  lernen, statt eine feste Tabelle mitzuliefern. Auf der Karte treten 292
+  Kanal-IDs auf, die meisten ohne Namen in der `channels.json`.
+- **Dekoder.** Derselbe Lernalgorithmus ist dreimal implementiert und liefert
+  auf der Referenzkarte je Tag gleiche Ergebnisse: `idm-heatpump-api`
+  (`python -m idm_heatpump.sdlog <log/raw/<controller_id>>`, optional
+  `--channels channels.json` und `--csv <dir>`), der IDM Heatpump Client
+  (Ansicht *SD-Karte*) und das Heatpump Service Tool (Android, Einstellungen
+  → *SD-Karten-Rohlog*). Alle lesen nur.
+
+Offene Punkte:
+
+- **Uhr.** Die Zeitstempel folgen der Regleruhr, die nach Neustarts in
+  Sprüngen korrigiert wird, auch rückwärts um bis zu Stunden. Die
+  Tagesdateien wechseln gegen 23:50 Reglerzeit. Der absolute Offset zur
+  Echtzeit ist ungeklärt; vor einem Vergleich mit der Home-Assistant-
+  Historie an einem bekannten Ereignis kalibrieren.
+- **Abdeckung.** Nur an einem Regler und einer Firmware validiert: 67,2
+  Millionen Datensätze in 1,80 Millionen Blöcken über 292 Kanal-IDs, jede
+  Datei bis zum Ende gelesen. Andere Firmware-Versionen können andere Kanäle oder Codes loggen.
+- **`.iup`-Pakete.** Die Dateien unter `update/backup/` sind verschlüsselt,
+  haben keinen Header und sind ein Vielfaches von 16 Bytes lang. Der Schlüssel
+  liegt im Regler: Der Windows-*IDM Smart Navigator* lädt die Datei nur
+  hoch, und die lokale Weboberfläche hat keine Update- oder Backup-Funktion.
+  Von der Karte allein sind sie nicht lesbar.
+
+Diese Integration liest oder importiert diese Logs nicht; nutze die oben
+genannten Dekoder.
+
 ## Navigator-10-WebSocket – Controller-Katalog
 
 Die Weboberfläche des Navigator 10 spricht ein WebSocket-Protokoll auf Port
@@ -321,6 +386,7 @@ unvollständige Bild aus der statischen EXE-Analyse.
 | `system.freshwater` | `overview` | Warmwasser-Detail (Zirkulation, StatusInfo, SystemMode, temperatures) |
 | `setting` | `detail`, `save`, `execute` | Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
 | `statistic` | `overview`, `detail` | Statistikblöcke |
+| `graph` | `overview`, `detail`, `traverse`, `save` | geloggte Historie als ausgedünnter Graph-Auszug (lesen: `detail`, `traverse`; siehe unten), gespeicherte Graph-Vorlagen (`save`) |
 | `cascade` | `overview` | Kaskaden-Information (leere Antwort auf einer Einzelgeräte-Anlage) |
 | `notification` | `overview`, `save` | Nachrichtenübersicht, Nachrichtenänderung |
 | `authentication` | `overview`, `save` | Systeminformationen (buffer.systemMode, temperatures, energyflow); Ebenen-Login über `save` mit `userlevel` und Code |
@@ -345,10 +411,65 @@ Ein strikt read-only Rahmen-für-Rahmen-Sweep auf einer realen Navigator 10
 
 `periodType` wählt die Aggregation: `0` Tagesverlaufszeilen (`data.daily` mit
 `date`/`idx` je Zeile), `1` heute (`data.today` plus `data.typeDict`), `7`
-Gesamtwerte (`data.total`). `statisticSubType` bleibt `null`. Die Antwort von
+Gesamtwerte (`data.total`), `3` Wochenverlaufszeilen (`data.weekly`).
+`statisticSubType` bleibt `null`. Die Antwort von
 `statistic/overview` zählt den gesamten Katalog mit den heutigen Werten und
 Wochendurchschnitten je Block auf — einschließlich einer Kategorie
 `N2_WEATHER` mit vier Prognosetagen.
+
+### Verlauf und Statistik ohne SD-Karte (live verifiziert, Dezember 2026)
+
+Die Dateien der SD-Karte selbst sind über die Weboberfläche nicht
+erreichbar — das ausgelieferte Frontend-Bundle kennt keinen Datei-,
+Ordner- oder Download-Befehl. Die geloggte Historie und die
+Statistikhistorie gibt der Regler aber über Lesebefehle heraus, die auf
+Stufe 0 nur mit der Web-PIN antworten. Strikt lesend an einem Navigator 10
+geprüft (jsonVersion 11, Firmware `T_NAV10_20.24-1580`).
+
+**`graph/detail {id, fromSecs, stepSecs}`** liefert die Historie der
+Graphenseite als `graphDetail.channels[]` mit `id`, `info` und einer nach
+Zeit geschlüsselten `data`-Map:
+
+- Das Fenster endet immer am *Jetzt* des Reglers; `fromSecs` ist seine
+  Länge, einen absoluten Endzeitpunkt gibt es nicht. Das Frontend fragt
+  40 Minuten, 2 Stunden, 30 Stunden, 4 Tage und 8 Tage an.
+- Die Tiefe ist auf genau **1.000.000 Sekunden (rund 11,6 Tage)**
+  begrenzt: Fenster über 30, 120 und 300 Tage liefern denselben ältesten
+  Punkt.
+- Die Antwort ist **auf rund 100–120 Punkte je Kanal ausgedünnt** (Lücken
+  von bis zu 8,5 Stunden in den langen Fenstern), also ein Auszug des
+  16-Sekunden-Logs und nicht das Log selbst. `stepSecs` `0`, `15` und
+  `60` machten keinen sichtbaren Unterschied; wie der Regler die Punkte
+  auswählt, ist unbekannt.
+- Die Punktzeiten sind Rohlog-Sekunden seit 2000-01-01 (Regleruhr),
+  dieselbe Epoche wie die `.mal`-Tagesdateien. `graph/overview` liefert
+  dieselbe Form unter dem Schlüssel `graph` für den Standardgraph und
+  listet die gespeicherten Graph-Vorlagen (`graphs`: 1 „System", 100 und
+  101 „Leistung" auf der Referenzanlage).
+
+**`graph/traverse`** liefert `graphTraverse.group[]`, den Katalog der 39
+Graph-Kanäle in 9 Gruppen: `id`, `name`, `type` (`line`, `step`,
+`binary`), `unit` und — wo es ihn gibt — `bm`, den `B…`/`M…`-Code des
+Websensors. Beispiele: 1 = `T25x_AIN_TAUS` = `B32`, 2 =
+`T25x_AIN_THP_FLOW` = `B33`, 112 = `T20x_QACT`, 53 = Verdichter = `M1`.
+Die `id` ist die Kanalnummer des Rohlogs; IDs ab 10000 (`N2_STAGES`,
+`N2_HEATING`, `N2_HOTWATER`, `N2_DEFROSTING`) sind virtuelle
+Graph-Kanäle. Das liefert Namen und Einheiten für einen Teil der
+Rohlog-Kanäle und für diese den Zusammenhang zu den Websensor-Codes; für
+den Rest der 292 Kanäle der Karte liefert er nichts.
+
+**`statistic/detail`** liefert mit `periodType` `0` 31 Tageszeilen und
+mit `3` Wochenzeilen bis zur ersten aufgezeichneten Woche (Februar 2025
+auf der Referenzanlage), jeweils `{date, idx, …Werte}`. Laufzeiten,
+Wärmemengen und Energiemanagement antworten; der Energiefluss-Block
+schachtelt seine Werte nach Herkunfts- und Nutzungsgruppe. Die
+Wochenwerte reichen weiter zurück als das Backup der Referenzkarte
+(September 2025); wo der Regler die älteren Wochen vorhält, wurde nicht
+untersucht.
+
+`idm-heatpump-api` (ab 2.19.0) kapselt die Leseseite: `read_graph()`,
+`read_graph_catalog()` und `read_statistic_series()`. Diese Integration
+nutzt sie noch nicht.
 
 ### `status/overview` und `system.freshwater/overview` (live verifiziert)
 

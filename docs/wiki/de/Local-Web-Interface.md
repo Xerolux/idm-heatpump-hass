@@ -192,16 +192,39 @@ M88-Signal), das HGL-Mischer-Steuersignal (M71) und das Ventil Heizen/Kühlen
 Siehe [Fehlerbehebung](Troubleshooting) für kategorisierte Fehler und
 [Konfiguration](Configuration) für alle Web-Optionen.
 
+## Verlauf und Statistikverlauf
+
+Ein Navigator 10 liefert über denselben WebSocket auch seine eigene
+geloggte Historie und seine Statistikhistorie — eine SD-Karte wird nicht
+benötigt. Zwei nur lesende Dienste geben sie auf Abruf als Antwort zurück;
+die Integration fragt sie nicht zyklisch ab und legt keine Entität dafür an,
+weil der Regler nur einen Auszug liefert: ein Fenster von höchstens
+1.000.000 Sekunden (rund 11,6 Tage), ausgedünnt auf rund 100–120 Punkte je
+Kanal.
+
+- **`get_logged_history`** liest die Kanäle einer Graph-Vorlage für ein
+  Fenster, das am Jetzt des Reglers endet: `40 min`, `2 h`, `30 h`, `4 d`,
+  `8 d` oder `max`.
+- **`get_statistic_history`** liest 31 Tageszeilen oder die Wochenzeilen
+  bis zur ersten aufgezeichneten Woche eines Statistikblocks.
+
+Beide nutzen die Sitzung der letzten erfolgreichen Web-Abfrage, brauchen
+also die Web-PIN und eine laufende Web-Verbindung, und antworten nur bei
+einem Navigator 10. Die Punktzeiten folgen der Regleruhr. Felder, Antworten
+und Beispiele stehen in [Dienste](Services#get-logged-history); die Frames
+in der [Navigator-Protokollanalyse](Navigator-Protocol-Analysis#verlauf-und-statistik-ohne-sd-karte-live-verifiziert-dezember-2026).
+Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
+
 ## Versionpaarung
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.18.0`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.19.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.18.0`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.19.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.
