@@ -344,15 +344,11 @@ get_logged_history:
     channels:
       name: "Channels"
       description: >-
-        Limit the answer to these channel numbers. Leave empty for every
-        channel of the graph.
+        Limit the answer to these channel numbers, as a list such as
+        [1, 2]. Leave empty for every channel of the graph.
       required: false
       selector:
-        number:
-          multiple: true
-          min: 0
-          step: 1
-          mode: box
+        object:
 
 get_statistic_history:
   name: "Get statistic history"
