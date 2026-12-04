@@ -272,7 +272,7 @@ structures:
 
 ```
 /
-├── log/raw/<controller_id>/<YYMMDD>.mal   # binary daily logs, proprietary
+├── log/raw/<controller_id>/<YYMMDD>.mal   # binary daily logs, decoded (see below)
 ├── recovery/
 │   ├── Backup/config/<YYYY-MM-DD_HHMM>/   # daily 02:00 snapshots
 │   └── autosaveconfig_<controller_id>--<id>/config/<YYYY-MM-DD_HHMM>/
@@ -299,6 +299,68 @@ The snapshot of a configuration backup contains, among other things:
 This integration does not read the SD card. The structure above is documented for
 support purposes only; when users want to compare values, they can check the
 corresponding CSV files manually against their HA sensors.
+
+### Raw log format (`.mal`)
+
+The daily files under `log/raw/<controller_id>/` are the controller's own
+logger, sampled every 16 seconds. The following was reverse-engineered from
+one card (327 consecutive days, firmware `NAV10_20.24-880`); iDM does not
+document the format. It is **not** an official specification.
+
+- **Segments.** A file is a chain of 8 KiB segments. Each starts with the
+  header `01 0A 00`, followed by blocks. Unused space is `0xFF`; the last
+  512 bytes hold a `u16` table that is not a usable block directory.
+- **Blocks.** A block is a `u32` little-endian timestamp (seconds since
+  2000-01-01, *controller clock*) followed by records. The first block of a
+  segment is a full dump of all channels (about 260 records, sorted by id
+  with a short unsorted tail). Every later block carries only the channels
+  that changed since the previous one.
+- **Records.** `[channel id u16 LE][value]`. The value is 1, 2 or 4 bytes,
+  fixed per id, with no length field: the width has to be learned from the
+  full dumps.
+- **Channel id** = `channel number << 5 | format code`. Codes seen with
+  4-byte floats: 1, 3, 5, 7, 9, 17, 19, 24; with one byte: 2, 4, 6, 18; with
+  a signed 16-bit integer: 11. One exception exists (channel 11, code 7, two
+  bytes), so treat the code as a descriptor rather than a guaranteed width.
+  Many `int16` channels are scaled fixed-point: temperatures in hundredths
+  of a kelvin, for example 4540 = 45.4 °C.
+- **Names.** Channel numbers and aliases come from the controller's
+  `channels.json` (served by the local web interface), for example channel 1
+  = `T_A` (outdoor temperature), 2 = `T_HP_FLOW`, 112 = `Qdot_ACT` (thermal
+  power, the same id as the *Leistung* graph template). That file names only
+  a part of the logged channels and is plant-specific; unnamed ids stay
+  `CH<number>`. There is no arithmetic link between log channel numbers and
+  the `B…` web sensor codes.
+- **Channel set.** The set of logged channels can change within one day:
+  seven ids occurred in exactly three segments of one file, between two
+  ordinary segments. A decoder must therefore learn widths per file instead
+  of shipping a fixed table. The card carries 292 channel ids, most of them
+  without a name in `channels.json`.
+- **Decoders.** The same learning algorithm is implemented three times with
+  identical per-day results on the reference card: `idm-heatpump-api`
+  (`python -m idm_heatpump.sdlog <log/raw/<controller_id>>`, optional
+  `--channels channels.json` and `--csv <dir>`), the IDM Heatpump Client
+  (*SD card* view) and the Heatpump Service Tool (Android, settings →
+  *SD-card raw log*). All of them read only.
+
+Open points:
+
+- **Clock.** The timestamps follow the controller clock, which is corrected
+  in jumps after resets, backwards by up to hours. Day files roll at about
+  23:50 controller time. The absolute offset to real time is unresolved;
+  calibrate against a known event before comparing with Home Assistant
+  history.
+- **Coverage.** Validated on one controller and one firmware only: 67.2
+  million records in 1.80 million blocks across 292 channel ids, every file
+  parsed end to end. Other firmware versions may log other channels or codes.
+- **`.iup` packages.** The files under `update/backup/` are encrypted, have
+  no header and are a multiple of 16 bytes long. The key lives on the
+  controller: the Windows *IDM Smart Navigator* only uploads the file, and
+  the local web interface has no update or backup function. They cannot be
+  read from the card alone.
+
+This integration does not read or import these logs; use the decoders
+above.
 
 ## Navigator 10 WebSocket – controller catalog
 
