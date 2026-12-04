@@ -13,19 +13,26 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.31.0-b1] - 2026-12-04
+## [0.31.0] - 2026-12-04
 
-Two services read the controller's own logged history and statistic history over the local web interface of a Navigator 10 — without an SD card.
+Two services read the controller's own logged history and statistic history over the local web interface of a Navigator 10 — without an SD card. The first live run on a Navigator 10 was made with 0.31.0-b1; this release adds the two corrections it turned up.
 
 ### ⚠️ Upgrade notes
 
 - **The two new services need the web PIN and a Navigator 10.** They answer only with a response and create no entity; nothing changes for installations without the local web interface. Rolling back to 0.30.6 is safe: that release pins its own `idm-heatpump-api` 2.18.0.
+- **Scripts written against 0.31.0-b1 must read local time.** `get_logged_history` now answers plant local time with the Home Assistant time zone instead of UTC, and rounds its values. 0.31.0-b1 was a one-day prerelease; a script that converted the old times itself should drop that conversion.
 
 ### ✨ New
 
 - **`idm_heatpump.get_logged_history` reads the controller's logged history without an SD card.** It returns one graph template's channels as a response: a window of `40 min` to `8 d` or `max`, ending at the controller's now, capped at 1,000,000 seconds and about 100–120 points per channel — an excerpt of the 16-second log, not the log itself. Read-only.
-- **`idm_heatpump.get_statistic_history` reads the controller's statistic history.** It returns 31 daily rows or the weekly rows back to the first recorded week of one block, oldest first. Both services reuse the session of the last successful web poll; measured on a live controller, each answer took as long as an ordinary poll frame.
+- **`idm_heatpump.get_statistic_history` reads the controller's statistic history.** It returns 31 daily rows or the weekly rows back to the first recorded week of one block, oldest first. Both services reuse the session of the last successful web poll; measured on a live controller and on a live Home Assistant, each answer took as long as an ordinary poll frame.
 - **The pinned device library is `idm-heatpump-api` 2.19.0.** It wraps the two read frames and adds a decoder for the Navigator 10 SD-card raw logs, which this integration does not use; the format and the three decoders are documented in the wiki.
+
+### 🐛 Bugfixes
+
+- **History times carry the right zone.** The controller clock shows plant local time; 0.31.0-b1 labelled its points as UTC, one hour off next to the other entities in winter. Points and window edges now keep the controller's wall time, stamped with the Home Assistant time zone.
+- **History values are rounded.** The controller answers 32-bit floats whose binary remainder reached the response (`95.96000000000001` kWh). Graph values now have three decimals, statistic values two.
+- **No deprecation warning on Home Assistant 2026.12.** The device info is built in one step instead of assigning `sw_version` and `serial_number` afterwards.
 
 ### 💼 Maintenance
 
