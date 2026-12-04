@@ -386,6 +386,7 @@ unvollständige Bild aus der statischen EXE-Analyse.
 | `system.freshwater` | `overview` | Warmwasser-Detail (Zirkulation, StatusInfo, SystemMode, temperatures) |
 | `setting` | `detail`, `save`, `execute` | Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
 | `statistic` | `overview`, `detail` | Statistikblöcke |
+| `graph` | `overview`, `detail`, `traverse`, `save` | geloggte Historie als ausgedünnter Graph-Auszug (lesen: `detail`, `traverse`; siehe unten), gespeicherte Graph-Vorlagen (`save`) |
 | `cascade` | `overview` | Kaskaden-Information (leere Antwort auf einer Einzelgeräte-Anlage) |
 | `notification` | `overview`, `save` | Nachrichtenübersicht, Nachrichtenänderung |
 | `authentication` | `overview`, `save` | Systeminformationen (buffer.systemMode, temperatures, energyflow); Ebenen-Login über `save` mit `userlevel` und Code |
@@ -410,10 +411,65 @@ Ein strikt read-only Rahmen-für-Rahmen-Sweep auf einer realen Navigator 10
 
 `periodType` wählt die Aggregation: `0` Tagesverlaufszeilen (`data.daily` mit
 `date`/`idx` je Zeile), `1` heute (`data.today` plus `data.typeDict`), `7`
-Gesamtwerte (`data.total`). `statisticSubType` bleibt `null`. Die Antwort von
+Gesamtwerte (`data.total`), `3` Wochenverlaufszeilen (`data.weekly`).
+`statisticSubType` bleibt `null`. Die Antwort von
 `statistic/overview` zählt den gesamten Katalog mit den heutigen Werten und
 Wochendurchschnitten je Block auf — einschließlich einer Kategorie
 `N2_WEATHER` mit vier Prognosetagen.
+
+### Verlauf und Statistik ohne SD-Karte (live verifiziert, Dezember 2026)
+
+Die Dateien der SD-Karte selbst sind über die Weboberfläche nicht
+erreichbar — das ausgelieferte Frontend-Bundle kennt keinen Datei-,
+Ordner- oder Download-Befehl. Die geloggte Historie und die
+Statistikhistorie gibt der Regler aber über Lesebefehle heraus, die auf
+Stufe 0 nur mit der Web-PIN antworten. Strikt lesend an einem Navigator 10
+geprüft (jsonVersion 11, Firmware `T_NAV10_20.24-1580`).
+
+**`graph/detail {id, fromSecs, stepSecs}`** liefert die Historie der
+Graphenseite als `graphDetail.channels[]` mit `id`, `info` und einer nach
+Zeit geschlüsselten `data`-Map:
+
+- Das Fenster endet immer am *Jetzt* des Reglers; `fromSecs` ist seine
+  Länge, einen absoluten Endzeitpunkt gibt es nicht. Das Frontend fragt
+  40 Minuten, 2 Stunden, 30 Stunden, 4 Tage und 8 Tage an.
+- Die Tiefe ist auf genau **1.000.000 Sekunden (rund 11,6 Tage)**
+  begrenzt: Fenster über 30, 120 und 300 Tage liefern denselben ältesten
+  Punkt.
+- Die Antwort ist **auf rund 100–120 Punkte je Kanal ausgedünnt** (Lücken
+  von bis zu 8,5 Stunden in den langen Fenstern), also ein Auszug des
+  16-Sekunden-Logs und nicht das Log selbst. `stepSecs` `0`, `15` und
+  `60` machten keinen sichtbaren Unterschied; wie der Regler die Punkte
+  auswählt, ist unbekannt.
+- Die Punktzeiten sind Rohlog-Sekunden seit 2000-01-01 (Regleruhr),
+  dieselbe Epoche wie die `.mal`-Tagesdateien. `graph/overview` liefert
+  dieselbe Form unter dem Schlüssel `graph` für den Standardgraph und
+  listet die gespeicherten Graph-Vorlagen (`graphs`: 1 „System", 100 und
+  101 „Leistung" auf der Referenzanlage).
+
+**`graph/traverse`** liefert `graphTraverse.group[]`, den Katalog der 39
+Graph-Kanäle in 9 Gruppen: `id`, `name`, `type` (`line`, `step`,
+`binary`), `unit` und — wo es ihn gibt — `bm`, den `B…`/`M…`-Code des
+Websensors. Beispiele: 1 = `T25x_AIN_TAUS` = `B32`, 2 =
+`T25x_AIN_THP_FLOW` = `B33`, 112 = `T20x_QACT`, 53 = Verdichter = `M1`.
+Die `id` ist die Kanalnummer des Rohlogs; IDs ab 10000 (`N2_STAGES`,
+`N2_HEATING`, `N2_HOTWATER`, `N2_DEFROSTING`) sind virtuelle
+Graph-Kanäle. Das liefert Namen und Einheiten für einen Teil der
+Rohlog-Kanäle und für diese den Zusammenhang zu den Websensor-Codes; für
+den Rest der 292 Kanäle der Karte liefert er nichts.
+
+**`statistic/detail`** liefert mit `periodType` `0` 31 Tageszeilen und
+mit `3` Wochenzeilen bis zur ersten aufgezeichneten Woche (Februar 2025
+auf der Referenzanlage), jeweils `{date, idx, …Werte}`. Laufzeiten,
+Wärmemengen und Energiemanagement antworten; der Energiefluss-Block
+schachtelt seine Werte nach Herkunfts- und Nutzungsgruppe. Die
+Wochenwerte reichen weiter zurück als das Backup der Referenzkarte
+(September 2025); wo der Regler die älteren Wochen vorhält, wurde nicht
+untersucht.
+
+`idm-heatpump-api` (ab 2.19.0) kapselt die Leseseite: `read_graph()`,
+`read_graph_catalog()` und `read_statistic_series()`. Diese Integration
+nutzt sie noch nicht.
 
 ### `status/overview` und `system.freshwater/overview` (live verifiziert)
 
