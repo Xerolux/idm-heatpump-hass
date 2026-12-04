@@ -201,8 +201,8 @@ a window of at most 1,000,000 seconds (about 11.6 days) decimated to roughly
 
 Both reuse the session of the last successful web poll, so they need the
 web PIN and a running web connection, and they answer only for a Navigator
-10. The point times follow the controller clock. Fields, responses and
-examples are in [Services](Services#get-logged-history); the frames are in
+10. The point times follow the controller clock — plant local time, stamped
+with the Home Assistant time zone. Fields, responses and examples are in [Services](Services#get-logged-history); the frames are in
 [Navigator Protocol Analysis](Navigator-Protocol-Analysis#logged-history-and-statistics-without-the-sd-card-live-verified-december-2026).
 The full 16-second resolution is only on the SD card.
 

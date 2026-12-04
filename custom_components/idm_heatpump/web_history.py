@@ -9,10 +9,11 @@ or to an SD card.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 from homeassistant.util.json import JsonValueType
 
 from idm_heatpump import (
@@ -36,8 +37,15 @@ if TYPE_CHECKING:
     from .coordinator import IdmCoordinator
 
 # Seconds since 2000-01-01 on the controller clock: the epoch of the SD-card
-# raw log and of every graph point the controller answers.
+# raw log and of every graph point the controller answers. The controller clock
+# shows plant local time (see ``set_controller_clock``), so a point is rendered
+# as that wall time in Home Assistant's time zone, not as UTC.
 RAW_LOG_EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
+
+# The controller answers float32 values; their binary artefacts (95.96000000000001)
+# carry no information beyond these precisions.
+GRAPH_VALUE_DECIMALS = 3
+STATISTIC_VALUE_DECIMALS = 2
 
 # The windows the vendor web interface offers, plus the longest window the
 # controller serves. A longer request returns the same shortened window, so
@@ -71,9 +79,16 @@ STATISTIC_PERIODS: dict[str, int] = {
 DEFAULT_STATISTIC_PERIOD = "daily"
 
 
-def raw_log_iso(raw_seconds: int) -> str:
-    """Render controller-clock seconds since 2000-01-01 as an ISO timestamp."""
-    return (RAW_LOG_EPOCH + timedelta(seconds=raw_seconds)).isoformat()
+def raw_log_iso(raw_seconds: int, time_zone: tzinfo | None = None) -> str:
+    """Render controller-clock seconds since 2000-01-01 as an ISO timestamp.
+
+    The wall time is the controller clock's, i.e. plant local time; it is
+    stamped with ``time_zone`` (default: Home Assistant's configured zone).
+    """
+    moment = RAW_LOG_EPOCH + timedelta(seconds=raw_seconds)
+    if time_zone is None:
+        time_zone = dt_util.as_local(moment).tzinfo
+    return moment.replace(tzinfo=time_zone).isoformat()
 
 
 def logged_history_response(
@@ -84,16 +99,20 @@ def logged_history_response(
 ) -> dict[str, JsonValueType]:
     """Render a graph frame as the ``get_logged_history`` response.
 
-    ``points`` are ISO timestamps on the controller clock, oldest first. A
-    channel filter keeps only the listed channel ids; a listed id that is
-    missing from the answer means the chosen graph does not plot it.
+    ``points`` are ISO timestamps on the controller clock (plant local time in
+    Home Assistant's time zone), oldest first, with values rounded to
+    ``GRAPH_VALUE_DECIMALS``. A channel filter keeps only the listed channel
+    ids; a listed id that is missing from the answer means the chosen graph
+    does not plot it.
     """
+    time_zone = dt_util.get_default_time_zone()
     channels: list[JsonValueType] = []
     for channel in graph.channels:
         if channel_ids is not None and channel.id not in channel_ids:
             continue
         points: list[JsonValueType] = [
-            {"time": raw_log_iso(point.time), "value": point.value} for point in channel.points
+            {"time": raw_log_iso(point.time, time_zone), "value": round(point.value, GRAPH_VALUE_DECIMALS)}
+            for point in channel.points
         ]
         channels.append(
             {
@@ -111,15 +130,21 @@ def logged_history_response(
         "graphs": [{"id": entry_id, "name": name} for entry_id, name in graph.graphs],
         "window": window,
         "window_seconds": LOGGED_HISTORY_WINDOWS[window],
-        "window_start": raw_log_iso(graph.time_from) if graph.time_from is not None else None,
-        "window_end": raw_log_iso(graph.time_to) if graph.time_to is not None else None,
+        "window_start": raw_log_iso(graph.time_from, time_zone) if graph.time_from is not None else None,
+        "window_end": raw_log_iso(graph.time_to, time_zone) if graph.time_to is not None else None,
         "channels": channels,
     }
 
 
 def statistic_history_response(series: IdmWebStatisticSeries, block: str, period: str) -> dict[str, JsonValueType]:
-    """Render a statistic series as the ``get_statistic_history`` response."""
-    rows: list[JsonValueType] = [{"date": row.date, **dict(sorted(row.values.items()))} for row in series.rows]
+    """Render a statistic series as the ``get_statistic_history`` response.
+
+    Values (hours, kWh) are rounded to ``STATISTIC_VALUE_DECIMALS``.
+    """
+    rows: list[JsonValueType] = [
+        {"date": row.date, **{key: round(value, STATISTIC_VALUE_DECIMALS) for key, value in sorted(row.values.items())}}
+        for row in series.rows
+    ]
     return {
         "block": block,
         "period": period,

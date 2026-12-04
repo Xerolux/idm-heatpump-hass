@@ -403,8 +403,12 @@ controller serves at most 1,000,000 seconds (about 11.6 days) however long a
 window is asked for, and it decimates the window to roughly 100–120 points
 per channel. The answer is therefore an excerpt of the 16-second raw log,
 not the log itself. The point times follow the controller clock, which is
-corrected in jumps after restarts. The full resolution is only on the SD
-card — see [Raw log format](Navigator-Protocol-Analysis#raw-log-format-mal).
+corrected in jumps after restarts. The controller clock shows plant local
+time, so every time in the response is that wall time stamped with the
+Home Assistant time zone (a point logged at 21:55 reads `21:55:00+01:00` in
+winter), not UTC. Values are rounded to three decimals. The full
+resolution is only on the SD card — see
+[Raw log format](Navigator-Protocol-Analysis#raw-log-format-mal).
 
 The answer contains the channels of the chosen graph template. The response
 lists the other saved templates under `graphs`; `graph_id` picks one.
@@ -451,8 +455,8 @@ graphs:
     name: "Leistung"
 window: "8 d"
 window_seconds: 691200
-window_start: "2026-11-26T14:20:00+00:00"
-window_end: "2026-12-04T15:40:00+00:00"
+window_start: "2026-11-26T15:20:00+01:00"
+window_end: "2026-12-04T16:40:00+01:00"
 channels:
   - id: 1
     name: "T25x_AIN_TAUS"
@@ -461,13 +465,15 @@ channels:
     unit: "N2_GRAD"
     code: "B32"
     points:
-      - time: "2026-11-26T14:23:55+00:00"
+      - time: "2026-11-26T15:23:55+01:00"
         value: 0.75
-      - time: "2026-11-26T21:58:29+00:00"
+      - time: "2026-11-26T22:58:29+01:00"
         value: 0.89
 ```
 
 A channel that the chosen graph does not plot is missing from the answer.
+The times are plant local time (the controller clock) with the Home
+Assistant time zone.
 `window_start` and `window_end` are `null` when the controller sends no
 navigation block.
 
@@ -478,7 +484,8 @@ local web interface of a Navigator 10. Read-only: the service sends the
 `statistic/detail` frame and nothing else.
 
 `period` `daily` answers 31 daily rows, `weekly` the weekly rows back to the
-first week the controller recorded, oldest first in both cases.
+first week the controller recorded, oldest first in both cases. Hours and kWh
+are rounded to two decimals.
 
 **Service:** `idm_heatpump.get_statistic_history`
 

@@ -337,6 +337,7 @@ def _stub_homeassistant() -> None:
     ha.util.json = _make_module("homeassistant.util.json")
     ha.util.dt = _make_module("homeassistant.util.dt")
     ha.util.dt.DEFAULT_TIME_ZONE = None
+    ha.util.dt.get_default_time_zone = lambda: ha.util.dt.DEFAULT_TIME_ZONE
     ha.util.dt.as_utc = lambda value: (
         value.replace(tzinfo=UTC).astimezone(UTC) if value.tzinfo is None else value.astimezone(UTC)
     )
