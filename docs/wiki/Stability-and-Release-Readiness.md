@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.31.0 release decision
+
+Two services read a Navigator 10's own logged history and statistic history over its local web interface; both answer only with a response and write nothing. The owner's Home Assistant ran 0.31.0-b1 against a Navigator 10: both services answered with the plant's own data in 24–52 ms, and that run exposed two flaws — times labelled UTC although the controller clock shows plant local time, and unrounded 32-bit floats. The stable carries both corrections and the device-info change that Home Assistant 2026.12 asks for. Not verified before the release: the corrections on a running installation and a multi-day soak. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.31.0.md)
+
 ## 0.30.6 release decision
 
 The adviser patch renders measured facts locally, fixes communication and learning gaps, computes coverage per measurement, and drops started forecast hours. No controller writes or runtime dependency changes are introduced. The maintainer approved a stable patch without a prerelease soak or fresh installation on physical hardware. Local regression and Home Assistant lifecycle tests used simulated plant data; neither live model behavior nor a field soak was verified. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.30.6.md)
@@ -702,7 +706,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.31.0-b1` and `idm-heatpump-api` `2.19.0` form the current
+Source-tree integration `0.31.0` and `idm-heatpump-api` `2.19.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

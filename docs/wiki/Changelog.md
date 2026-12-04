@@ -5,9 +5,9 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
-## v0.31.0-b1 — 2026-12-04
+## v0.31.0 — 2026-12-04
 
-Two read-only services read a Navigator 10's own history over its local web interface, without an SD card: `get_logged_history` returns a graph excerpt of up to 11.6 days (about 100–120 points per channel), `get_statistic_history` returns the daily or weekly statistic rows. Neither polls the heat pump or creates an entity. The pinned `idm-heatpump-api` moves to 2.19.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.0-b1)
+Two read-only services read a Navigator 10's own history over its local web interface, without an SD card: `get_logged_history` returns a graph excerpt of up to 11.6 days (about 100–120 points per channel), `get_statistic_history` returns the daily or weekly statistic rows. Neither polls the heat pump or creates an entity. Times are plant local time with the Home Assistant time zone. The pinned `idm-heatpump-api` moves to 2.19.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.0)
 
 ## v0.30.6 — 2026-12-03
 

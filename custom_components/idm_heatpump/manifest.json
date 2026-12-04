@@ -19,5 +19,5 @@
     "tmodbus[async-serial]>=1.1.0",
     "idm-heatpump-api[web]==2.19.0"
   ],
-  "version": "0.31.0-b1"
+  "version": "0.31.0"
 }
