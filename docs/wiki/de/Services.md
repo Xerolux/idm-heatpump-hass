@@ -421,7 +421,11 @@ Regler liefert höchstens 1.000.000 Sekunden (rund 11,6 Tage), egal wie lang
 ein Fenster angefragt wird, und dünnt es auf rund 100–120 Punkte je Kanal
 aus. Die Antwort ist daher ein Auszug des 16-Sekunden-Logs, nicht das Log
 selbst. Die Punktzeiten folgen der Regleruhr, die nach Neustarts in Sprüngen
-korrigiert wird. Die volle Auflösung steht nur auf der SD-Karte — siehe
+korrigiert wird. Die Regleruhr zeigt die Ortszeit der Anlage; jede Zeit der
+Antwort ist daher diese Wandzeit mit der Zeitzone von Home Assistant
+stempelt (ein um 21:55 geloggter Punkt lautet im Winter `21:55:00+01:00`),
+nicht UTC. Werte sind auf drei Nachkommastellen gerundet. Die volle
+Auflösung steht nur auf der SD-Karte — siehe
 [Rohlogformat](Navigator-Protocol-Analysis#rohlogformat-mal).
 
 Die Antwort enthält die Kanäle der gewählten Graph-Vorlage. Unter `graphs`
@@ -470,8 +474,8 @@ graphs:
     name: "Leistung"
 window: "8 d"
 window_seconds: 691200
-window_start: "2026-11-26T14:20:00+00:00"
-window_end: "2026-12-04T15:40:00+00:00"
+window_start: "2026-11-26T15:20:00+01:00"
+window_end: "2026-12-04T16:40:00+01:00"
 channels:
   - id: 1
     name: "T25x_AIN_TAUS"
@@ -480,13 +484,15 @@ channels:
     unit: "N2_GRAD"
     code: "B32"
     points:
-      - time: "2026-11-26T14:23:55+00:00"
+      - time: "2026-11-26T15:23:55+01:00"
         value: 0.75
-      - time: "2026-11-26T21:58:29+00:00"
+      - time: "2026-11-26T22:58:29+01:00"
         value: 0.89
 ```
 
 Ein Kanal, den die gewählte Vorlage nicht darstellt, fehlt in der Antwort.
+Die Zeiten sind die Ortszeit der Anlage (Regleruhr) mit der Zeitzone von Home
+Assistant.
 `window_start` und `window_end` sind `null`, wenn der Regler keinen
 Navigationsblock sendet.
 
@@ -497,7 +503,8 @@ die lokale Weboberfläche eines Navigator 10. Nur lesend: Der Dienst sendet
 den `statistic/detail`-Frame und sonst nichts.
 
 `period` `daily` liefert 31 Tageszeilen, `weekly` die Wochenzeilen bis zur
-ersten vom Regler aufgezeichneten Woche, beides älteste Zeile zuerst.
+ersten vom Regler aufgezeichneten Woche, beides älteste Zeile zuerst. Stunden
+und kWh sind auf zwei Nachkommastellen gerundet.
 
 **Dienst:** `idm_heatpump.get_statistic_history`
 

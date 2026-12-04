@@ -210,7 +210,8 @@ Kanal.
 
 Beide nutzen die Sitzung der letzten erfolgreichen Web-Abfrage, brauchen
 also die Web-PIN und eine laufende Web-Verbindung, und antworten nur bei
-einem Navigator 10. Die Punktzeiten folgen der Regleruhr. Felder, Antworten
+einem Navigator 10. Die Punktzeiten folgen der Regleruhr — Ortszeit der Anlage,
+stempelt mit der Zeitzone von Home Assistant. Felder, Antworten
 und Beispiele stehen in [Dienste](Services#get-logged-history); die Frames
 in der [Navigator-Protokollanalyse](Navigator-Protocol-Analysis#verlauf-und-statistik-ohne-sd-karte-live-verifiziert-dezember-2026).
 Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.

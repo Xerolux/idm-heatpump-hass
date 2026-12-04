@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from datetime import UTC
 from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
@@ -93,6 +96,14 @@ def _graph() -> IdmWebGraph:
     return parse_navigator_graph_response(GRAPH_DETAIL)
 
 
+@pytest.fixture(autouse=True)
+def _utc_home_assistant(monkeypatch):
+    """The response builders stamp with HA's zone; pin it so the machine zone cannot leak in."""
+    from homeassistant.util import dt
+
+    monkeypatch.setattr(dt, "DEFAULT_TIME_ZONE", UTC)
+
+
 def _series() -> IdmWebStatisticSeries:
     return parse_navigator_statistic_series_response(STATISTIC_WEEKLY, period_type=NAVIGATOR10_STATISTIC_PERIOD_WEEKLY)
 
@@ -123,9 +134,20 @@ class TestWindowsAndBlocks:
         assert STATISTIC_BLOCKS["heat_quantities"] == NAVIGATOR10_STATISTIC_HEAT_QUANTITIES
         assert STATISTIC_PERIODS == {"daily": 0, "weekly": 3}
 
-    def test_raw_log_seconds_render_as_utc_iso_time(self):
-        assert raw_log_iso(0) == "2000-01-01T00:00:00+00:00"
-        assert raw_log_iso(849720000) == "2026-12-04T17:20:00+00:00"
+    def test_raw_log_seconds_render_as_plant_local_time(self):
+        # The controller clock shows local time; it is stamped, not converted.
+        berlin = ZoneInfo("Europe/Berlin")
+        assert raw_log_iso(0, UTC) == "2000-01-01T00:00:00+00:00"
+        assert raw_log_iso(849720000, UTC) == "2026-12-04T17:20:00+00:00"
+        assert raw_log_iso(849720000, berlin) == "2026-12-04T17:20:00+01:00"
+        assert raw_log_iso(843_991_200, berlin) == "2026-09-29T10:00:00+02:00"
+
+    def test_the_live_zone_comes_from_home_assistant(self, monkeypatch):
+        from homeassistant.util import dt
+
+        monkeypatch.setattr(dt, "DEFAULT_TIME_ZONE", ZoneInfo("Europe/Berlin"))
+        # The window end of the first live call on 2026-12-04 (21:55:59 CET).
+        assert raw_log_iso(849_736_559) == "2026-12-04T21:55:59+01:00"
 
 
 class TestResponseShapes:
@@ -177,6 +199,35 @@ class TestResponseShapes:
         assert response["labels"] == {"heating": "N2_HEATING", "priority": "N2_HOTWATER"}
         assert [row["date"] for row in response["rows"]] == ["2026-11-29", "2026-12-04"]
         assert response["rows"][1] == {"date": "2026-12-04", "heating": 97.17, "priority": 0.85}
+
+    def test_float32_artefacts_are_rounded_away(self):
+        rows = (
+            IdmWebStatisticRow("2025-03-02", {"heating": 424.07, "priority": 95.96000000000001}),
+            IdmWebStatisticRow("2025-03-09", {"heating": 424.72, "priority": 0.35000000000000003}),
+        )
+        response = statistic_history_response(
+            IdmWebStatisticSeries(None, None, 0, rows, {}), "heat_quantities", "daily"
+        )
+
+        assert [row["priority"] for row in response["rows"]] == [95.96, 0.35]
+
+    def test_graph_values_are_rounded_to_three_decimals(self):
+        graph = parse_navigator_graph_response(GRAPH_DETAIL)
+        outdoor = graph.channels[0]
+        noisy = replace(
+            graph,
+            channels=(
+                replace(
+                    outdoor,
+                    points=tuple(replace(point, value=0.027489008381962776) for point in outdoor.points),
+                ),
+                *graph.channels[1:],
+            ),
+        )
+
+        response = logged_history_response(noisy, 1, "2 h", [outdoor.id])
+
+        assert [point["value"] for point in response["channels"][0]["points"]] == [0.027, 0.027]
 
     def test_a_series_without_a_name_answers_with_an_empty_one(self):
         series = IdmWebStatisticSeries(None, None, 0, (IdmWebStatisticRow("2026-12-04", {"heating": 1.0}),), {})

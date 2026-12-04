@@ -1,5 +1,6 @@
 """Tests for service handlers."""
 
+from datetime import UTC
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -947,6 +948,13 @@ class TestExportKnxGroupAddresses:
 
 class TestHistoryServices:
     """The read-only history services answer only with a response."""
+
+    @pytest.fixture(autouse=True)
+    def _utc_home_assistant(self, monkeypatch):
+        """History times are stamped with HA's zone; pin it to UTC for these tests."""
+        from homeassistant.util import dt
+
+        monkeypatch.setattr(dt, "DEFAULT_TIME_ZONE", UTC)
 
     def _coordinator(self, mock_hass):
         coordinator = _make_coordinator_in_hass(mock_hass)
