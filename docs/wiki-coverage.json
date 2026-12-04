@@ -58,7 +58,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "c140085f9bd1264b76eeb1f8be9b8e0c1b396351d2c1380076757c6916d944d4"
+      "reviewed_source_sha256": "310d3bac76b6beeed56059884664c668db47c0aba18c2e27347d37152034a601"
     },
     {
       "feature": "Core entities and device placement",

@@ -2369,16 +2369,16 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         cache = self._device_info_cache
         if cache is not None and cache[0] == cache_key:
             return cast("DeviceInfo", cache[1])
+        # Set every field at construction: assigning DeviceInfo["…"] afterwards
+        # is deprecated since Home Assistant 2026.12.
         device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer=MANUFACTURER,
             model=self.model_name,
+            **cast("DeviceInfo", {"sw_version": self.firmware_version} if self.firmware_version else {}),
+            **cast("DeviceInfo", {"serial_number": self.myidm_id} if self.myidm_id else {}),
         )
-        if self.firmware_version:
-            device_info["sw_version"] = self.firmware_version
-        if self.myidm_id:
-            device_info["serial_number"] = self.myidm_id
         self._device_info_cache = (cache_key, device_info)
         return device_info
 
