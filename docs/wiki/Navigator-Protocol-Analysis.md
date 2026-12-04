@@ -384,6 +384,7 @@ picture from the static EXE analysis.
 | `system.freshwater` | `overview` | DHW detail (circulation, StatusInfo, SystemMode, temperatures) |
 | `setting` | `detail`, `save`, `execute` | read settings (`detail`), write them (`save`), trigger actions (`execute`) |
 | `statistic` | `overview`, `detail` | statistics blocks |
+| `graph` | `overview`, `detail`, `traverse`, `save` | logged history as a decimated graph excerpt (`detail`, `traverse` read; see below), saved graph templates (`save`) |
 | `cascade` | `overview` | cascade information (empty response on a single-unit installation) |
 | `notification` | `overview`, `save` | message overview, message change |
 | `authentication` | `overview`, `save` | system information (buffer.systemMode, temperatures, energyflow); level login through `save` with `userlevel` and code |
@@ -408,10 +409,63 @@ A strictly read-only frame-by-frame sweep on a live Navigator 10
 
 `periodType` selects the aggregation: `0` daily history rows (`data.daily`
 with `date`/`idx` per row), `1` today (`data.today` plus `data.typeDict`),
-`7` lifetime totals (`data.total`). `statisticSubType` stays `null`. The
+`7` lifetime totals (`data.total`), `3` weekly history rows
+(`data.weekly`). `statisticSubType` stays `null`. The
 `statistic/overview` response enumerates the whole catalog with today's
 values and weekly averages per block — including a `N2_WEATHER` category
 with four forecast days.
+
+### Logged history and statistics without the SD card (live-verified December 2026)
+
+The SD-card files themselves are not reachable over the web interface —
+the shipped frontend bundle has no file, folder or download command. The
+controller does, however, serve the logged history and the statistic
+history through read commands that answer at userlevel 0 with only the
+web PIN. Probed strictly read-only on one Navigator 10 (jsonVersion 11,
+firmware `T_NAV10_20.24-1580`).
+
+**`graph/detail {id, fromSecs, stepSecs}`** returns the graph page's
+history as `graphDetail.channels[]` with `id`, `info` and a `data` map
+keyed by time:
+
+- The window always ends at the controller's *now*; `fromSecs` is its
+  length, there is no absolute end time. The frontend asks 40 minutes,
+  2 hours, 30 hours, 4 days and 8 days.
+- Depth is capped at exactly **1,000,000 seconds (about 11.6 days)**:
+  windows of 30, 120 and 300 days all return the same oldest point.
+- The answer is **decimated to roughly 100–120 points per channel**
+  (gaps of up to 8.5 hours on the long windows), an excerpt of the
+  16-second log and not the log itself. `stepSecs` `0`, `15` and `60`
+  made no visible difference; how the controller picks the points is
+  unknown.
+- Point times are raw-log seconds since 2000-01-01 (controller clock),
+  the same epoch as the `.mal` day files. `graph/overview` returns the
+  same shape under the key `graph` for the default graph and lists the
+  saved graph templates (`graphs`: 1 "System", 100 and 101 "Leistung" on
+  the reference plant).
+
+**`graph/traverse`** returns `graphTraverse.group[]`, the catalog of 39
+graph channels in 9 groups: `id`, `name`, `type` (`line`, `step`,
+`binary`), `unit` and — where one exists — `bm`, the `B…`/`M…` web
+sensor code. Examples: 1 = `T25x_AIN_TAUS` = `B32`, 2 =
+`T25x_AIN_THP_FLOW` = `B33`, 112 = `T20x_QACT`, 53 = compressor = `M1`.
+The `id` is the raw-log channel number; ids from 10000 on (`N2_STAGES`,
+`N2_HEATING`, `N2_HOTWATER`, `N2_DEFROSTING`) are virtual graph channels.
+This gives names and units for part of the raw-log channels and the link
+to the web sensor codes for those; the rest of the card's 292 channels is
+not covered.
+
+**`statistic/detail`** with `periodType` `0` returns 31 daily rows and
+with `3` weekly rows back to the first recorded week (February 2025 on
+the reference plant), each `{date, idx, …values}`. Heat-pump runtimes,
+heat quantities and energy management answer; the energy-flow block nests
+its values by origin and usage group. Weekly values reach back further
+than the reference card's backup (September 2025); where the controller
+keeps the older weeks was not investigated.
+
+`idm-heatpump-api` (from 2.19.0) wraps the read side: `read_graph()`,
+`read_graph_catalog()` and `read_statistic_series()`. This integration
+does not use them yet.
 
 ### `status/overview` and `system.freshwater/overview` (live-verified)
 
