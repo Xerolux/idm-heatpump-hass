@@ -13,6 +13,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.31.0-b1] - 2026-12-04
+
+Two services read the controller's own logged history and statistic history over the local web interface of a Navigator 10 — without an SD card.
+
+### ⚠️ Upgrade notes
+
+- **The two new services need the web PIN and a Navigator 10.** They answer only with a response and create no entity; nothing changes for installations without the local web interface. Rolling back to 0.30.6 is safe: that release pins its own `idm-heatpump-api` 2.18.0.
+
+### ✨ New
+
+- **`idm_heatpump.get_logged_history` reads the controller's logged history without an SD card.** It returns one graph template's channels as a response: a window of `40 min` to `8 d` or `max`, ending at the controller's now, capped at 1,000,000 seconds and about 100–120 points per channel — an excerpt of the 16-second log, not the log itself. Read-only.
+- **`idm_heatpump.get_statistic_history` reads the controller's statistic history.** It returns 31 daily rows or the weekly rows back to the first recorded week of one block, oldest first. Both services reuse the session of the last successful web poll; measured on a live controller, each answer took as long as an ordinary poll frame.
+- **The pinned device library is `idm-heatpump-api` 2.19.0.** It wraps the two read frames and adds a decoder for the Navigator 10 SD-card raw logs, which this integration does not use; the format and the three decoders are documented in the wiki.
+
+### 💼 Maintenance
+
+- **One test no longer depends on timestamp rounding.** The adviser learning-interval test could fail in about 45 % of runs because a float timestamp, converted to a datetime and back, landed a microsecond in the sample's future.
+
 ## [0.30.6] - 2026-12-03
 
 ### ⚠️ Upgrade notes
