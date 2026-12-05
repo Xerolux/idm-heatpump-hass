@@ -13,6 +13,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.31.1] - 2026-12-05
+
+The device library now strips the binary remainder of the controller's 32-bit floats where the values originate.
+
+### ⚠️ Upgrade notes
+
+- **A pure dependency patch.** No entity, option, register access or response field changes; rolling back to 0.31.0 is safe, that release pins its own `idm-heatpump-api` 2.19.0.
+
+### ✨ New
+
+- **The pinned device library is `idm-heatpump-api` 2.19.1.** Its history reads return every value as the shortest decimal that is the same 32-bit float the controller sent: `95.96000000000001` kWh becomes `95.96` before this integration rounds it for the response.
+
 ## [0.31.0] - 2026-12-04
 
 Two services read the controller's own logged history and statistic history over the local web interface of a Navigator 10 — without an SD card. The first live run on a Navigator 10 was made with 0.31.0-b1; this release adds the two corrections it turned up.
