@@ -248,6 +248,18 @@ bereitstellt — eine nützliche Referenz beim Einstellen der PV-Schwellen, denn
 das Laden beginnt, sobald der Überschuss den Eigenverbrauch der Wärmepumpe
 übersteigt.
 
+Der Regler hat eine eigene PV-Logik für Warmwasser. Für den Navigator 10
+beschreibt die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung,
+S. 50–51) unter Photovoltaik einen Schalter (*Trinkwarmwasserbereitung*), der
+das PV-gesteuerte Anheben der Temperatur des Trinkwarmwassererwärmers freigibt:
+Bei ausreichender PV-Leistung arbeitet der Regler dann bis
+*Trinkwarmwassererwärmer Maximaltemperatur* (25–67 °C, Standard 50 °C) und
+beachtet die Ausschalttemperatur des Ladens nicht. iDM empfiehlt für dieses
+Maximum 52 °C, weil Werte nahe dem Maximum Maximaltemperatur- oder
+Hochdruckstörungen auslösen können. Ist diese Logik aktiv, beeinflussen der
+Regler und diese Automation beide die Warmwassertemperatur; wie sie
+zusammenspielen, ist nicht getestet.
+
 ### Bidirektionaler Netzzähler als Überschussquelle
 
 Statt eines dedizierten Überschusssensors kann ein einzelner bidirektionaler

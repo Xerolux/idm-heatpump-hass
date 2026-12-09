@@ -93,6 +93,13 @@ Navigator Pro and firmware versions. If **Gebäudeleittechnik** or **Modbus TCP*
 is missing, read-only, or locked, ask your heating installer or iDM service to
 enable the interface. Do not change unrelated heating or safety parameters.
 
+On a Navigator 10 the **Gebäudeleittechnik** menu (installer level) lists
+**Modbus TCP**, **KNX** and **BACnet IP** as separate switches. Below them the
+same menu releases, one by one, the values the controller may take from the
+building management system; see
+[IDM Navigator preparation](#idm-navigator-preparation). iDM operating manual
+`ba_de_812650` Rev 0, a preliminary revision, p. 68.
+
 The required setting belongs to the **IDM heat pump/Navigator**. A Modbus TCP
 option on a PV inverter is a separate interface and does not enable Home
 Assistant access to the heat pump.
@@ -279,3 +286,41 @@ Only one system should actively write a given IDM GLT/PV register. Do not enable
 5. Configure the Home Assistant options and verify the values in the Navigator GLT/energy-manager monitor, if available.
 
 If the menu is missing or locked, ask the heating installer or iDM service to enable the GLT/Modbus-TCP function. SMARTFOX and openWB documentation confirms that these values are intended for an energy-manager/GLT interface, but the exact activation path is installation- and firmware-dependent.
+
+**Release each value on the controller (Navigator 10).** The
+**Gebäudeleittechnik** menu does more than switch Modbus TCP on. It holds a
+separate **Yes/No** switch for every value the controller may take from the
+building management system, and iDM's manual shows all of them set to **No**:
+**GLT Außentemperatur** (outdoor temperature), **GLT Feuchtewert**
+(humidity), **GLT Wärmespeichertemperatur** (heat storage temperature) and
+**GLT Kältespeichertemperatur** (cold storage temperature). The manual states
+that the controller uses such a value for its regulation only when its switch
+is set to **Yes**. Have your installer set the switches for the values you
+forward: **GLT Feuchtewert** for the humidity forwarding and for the humidity
+written by `set_external_climate`, and the two storage switches for the
+storage temperature forwarding. **GLT Außentemperatur** belongs to the library
+register `ext_outdoor_temp`, which none of the forwarding options writes. The
+PV and battery values are not in this list, and the manual does not say how
+they are released. Not tested on a plant: whether a value written with its
+switch at *No* is ignored without any error. iDM operating manual
+`ba_de_812650` Rev 0, p. 68.
+
+**Controller-side PV settings (Navigator 10, documented by iDM).** The same
+manual (pp. 50–54) describes how the controller handles PV values:
+
+- *Mindest-Batterieladestand* (minimum battery state of charge, 10–100 %,
+  default 60 %): the heat pump uses PV power only above this value. The
+  setting exists only on PV systems that also transmit battery values, and
+  iDM recommends 60–80 %. This is a likely controller-side explanation for
+  the register 84 requirement above, which iDM stated without giving a
+  reason.
+- *Zeitkonstante Mittelwert PV-Leistung* (installer level): the time interval
+  over which the controller averages the PV power.
+- The **PV Leistung** page shows the PV values the controller has received,
+  depending on the configured PV signal, next to the power it expects for
+  heating, cooling and hot water. It is the place to confirm that forwarding
+  arrives.
+
+The manual names digital inputs, 0–10 V, S0 and the network as signal sources
+but does not say which settings act on values written over Modbus; that has
+not been tested with this integration.

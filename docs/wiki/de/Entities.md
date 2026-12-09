@@ -447,6 +447,15 @@ Verfügbar sind nur Werte, die der aktuelle lokale Web-Schnappschuss zurücklief
 
 Der Diagnosesensor `internal_message` gibt die aktive IDM-interne Meldung als lesbaren Text aus, zum Beispiel einen Code plus Meldungsbeschreibung. Er stellt zusätzlich die strukturierten Attribute `message_code` und `message_text` bereit, sodass Automationen sowohl auf den numerischen Code als auch auf die lesbare Beschreibung reagieren können.
 
+Die Codes **996–999** sind Ereigniseinträge, keine Störungen: Die
+Navigator-10-Bedienungsanleitung von iDM (`ba_de_812650` Rev 0, Vorab-Fassung,
+S. 74) führt sie als ausgeschalteten Regler, Neustart, gelöschten
+Fehlerspeicher und quittierte Störung und warnt davor, sie mit einer
+Störungsmeldung zu verwechseln. Der Sensor zeigt sie mit dem Text des Reglers.
+Die Anleitung stellt außerdem fest, dass sich eine
+Störung beim erstmaligen Auftreten quittieren lässt und beim wiederholten
+Auftreten der Heizungsinstallateur oder Service zu kontaktieren ist.
+
 ---
 
 ## Binärsensoren
@@ -862,6 +871,13 @@ belegt nicht dessen Bedeutung als Schwellwert. Diese Parameter werden daher
 nicht unter vermuteten Namen angezeigt. Es kommen keine neuen Schreibzugriffe
 hinzu. Die Zuordnung basiert auf dem Navigator-10-Bericht in #429 und muss
 noch an der Anlage des Melders bestätigt werden.
+
+Die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung, S. 41 und 69)
+nennt die reglerseitigen Einstellungen, die eine bestätigte Zuordnung abbilden
+müsste — Schwellwert, Maximalwert und Hysterese der Differenzregelung —, und
+führt die Heizsystemtypen in der Reihenfolge auf, die die Weberkennung annimmt.
+Sie enthält keine Registeradressen; die Parameter werden deshalb weiterhin nicht
+angeboten. Siehe [Konfiguration](Configuration#differenztemperaturgeregelte-heizkreise).
 
 
 ## Unabhängige Firmware-Beobachtungen
