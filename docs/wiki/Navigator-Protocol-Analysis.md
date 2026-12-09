@@ -300,6 +300,13 @@ This integration does not read the SD card. The structure above is documented fo
 support purposes only; when users want to compare values, they can check the
 corresponding CSV files manually against their HA sensors.
 
+iDM documents an export without removing the card only for the Navigator 2.0:
+once a USB stick is plugged in, the settings menu offers a command that
+writes the complete log files and an archive of the configuration, error and
+parameter logs to the stick (operating manual `ba_de_812650` Rev 0, a
+preliminary revision, p. 28). Whether a Navigator 10 offers the same function
+is untested.
+
 ### Raw log format (`.mal`)
 
 The daily files under `log/raw/<controller_id>/` are the controller's own
@@ -685,6 +692,14 @@ from rejected login attempts:
   accepted for userlevel 4. The WebSocket technician code is a separate,
   per-installation code (display menu `CODE_ENTRY_EXPERT`), which IDM
   distributes only through its service partners.
+
+Which display menus iDM places behind the technician code is listed in iDM's
+operating manual for the Navigator 10 (`ba_de_812650` Rev 0, a preliminary
+revision): *Wärmepumpe*, *Gebäudeleittechnik*, *Energiemonitoring*,
+*Differenztemperaturregelung* and *Relaistest*, the bus connection and log
+history pages under *Informationen*, and individual parameters such as the PV
+averaging time constant and the S0 settings. This describes the display, not
+the WebSocket.
 
 Access-relevant controller parameters (from the decoded parameter table):
 

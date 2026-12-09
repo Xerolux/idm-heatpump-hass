@@ -223,6 +223,17 @@ which it exposes read-only as register 4122 — a useful reference when tuning
 the PV thresholds, because charging starts once the surplus exceeds what the
 heat pump itself consumes.
 
+The controller has PV hot-water logic of its own. For the Navigator 10, iDM's
+operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 50–51)
+describes, under Photovoltaik, a switch (*Trinkwarmwasserbereitung*) that
+enables PV-driven raising of the fresh-water station's temperature: with
+sufficient PV power the controller then works up to *Trinkwarmwassererwärmer
+Maximaltemperatur* (25–67 °C, default 50 °C) and ignores the charging
+switch-off temperature. iDM recommends 52 °C for that maximum, because values
+near the maximum can cause maximum-temperature or high-pressure faults. With
+that logic enabled, the controller and this automation both influence the
+hot-water temperature; how they interact has not been tested.
+
 ### Bidirectional grid meter as the surplus source
 
 A single bidirectional grid meter at the grid connection point can feed the

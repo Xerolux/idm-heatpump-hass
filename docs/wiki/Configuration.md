@@ -81,6 +81,17 @@ setpoint; an equal observed value does not prove it is the differential threshol
 issue #429 and still needs confirmation on differential-control hardware.
 See [entities, status meanings and migration details](Entities#differential-temperature-controlled-heating-circuits).
 
+iDM's operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 41
+and 69) names the controller-side settings that a confirmed mapping would have
+to reproduce: for a circuit set to *Differenztemperaturgeregelt* a threshold, a
+maximum and a hysteresis — *DeltaT Regelung Schwellwert*, *Maximalwert*,
+*Hysterese* for the internal regulation that drives the pump through a PWM or
+0–10 V signal, and the same three kinds for a circuit whose pump is switched
+with 230 V. The manual lists the heating system types as *Ungeregelt*,
+*Geregelt*, *Konstant* and *Differenztemperaturgeregelt* — the order the
+automatic detection assumes — but no register addresses, so nothing is exposed
+yet.
+
 ### Feature profile
 
 The **Feature profile** controls optional IDM-specific entities:
@@ -346,6 +357,20 @@ Important behavior:
 - This feature writes Modbus values. Use sensors that represent the actual room
   temperature you want the heat pump to see.
 
+Controller-side setting (Navigator 10, documented by iDM): the heating
+circuit has a room-temperature source that decides where its room temperature
+comes from. iDM's operating manual `ba_de_812650` Rev 0 (a preliminary
+revision, p. 42) lists *Nein*, *Ja*, *Thermostat*, *GLT Raumsensor*,
+*Summensignal Zonenventile* and *Navigator 2.0* as the options of
+**Raumtemperaturfassung**; *GLT Raumsensor* stands for a room temperature
+supplied over Modbus TCP, BACnet IP or KNX. Whether a room temperature
+changes the flow temperature at all depends on the circuit's room influence
+factor (*Raumeinflussfaktor*, 0.0–4.0): at 0.0 it causes no correction of the
+flow setpoint (p. 40). **Raumtemperaturfassung** is an installer-level setting;
+the integration changes neither of them, and there is no field report of
+forwarding with another source selected — if a forwarded value is written but
+not used, ask your installer to check them.
+
 #### Runtime controls
 
 Two kinds of switch entities exist while forwarding is configured. They act on
@@ -387,6 +412,15 @@ The same behavior notes as room temperature forwarding apply: values are
 written on state changes and refreshed periodically, invalid or out-of-range
 values are skipped, and leaving the sensor field empty disables forwarding.
 
+Controller-side release and use (Navigator 10, documented by iDM): the
+controller uses a humidity value from the building management system only
+when **GLT Feuchtewert** is set to **Yes** in the **Gebäudeleittechnik** menu
+(see [external power setup](Installation-and-Setup#idm-navigator-preparation)).
+The same manual describes a dew-point guard that raises the cooling flow
+setpoint when the dew point calculated from the room humidity approaches it
+(operating manual `ba_de_812650` Rev 0, a preliminary revision, pp. 40, 68).
+Whether the GLT humidity value feeds that calculation has not been tested.
+
 ### External Storage Temperature Forwarding
 
 External storage temperature forwarding is optional and disabled by default.
@@ -405,6 +439,15 @@ storage bottom/top (`glt_dhw_temp_bottom` / `glt_dhw_temp_top`).
 The same behavior notes as room temperature forwarding apply: values are
 written on state changes and refreshed periodically, invalid or out-of-range
 values are skipped, and leaving a register's field empty keeps it untouched.
+
+Controller-side release (Navigator 10, documented by iDM): the controller
+uses a heat or cold storage temperature from the building management system
+only when **GLT Wärmespeichertemperatur** or **GLT Kältespeichertemperatur**
+is set to **Yes** in the **Gebäudeleittechnik** menu (operating manual
+`ba_de_812650` Rev 0, a preliminary revision, p. 68; see
+[external power setup](Installation-and-Setup#idm-navigator-preparation)).
+The manual lists no building-management source for the DHW storage
+temperatures.
 
 ### External Power Forwarding
 
@@ -438,6 +481,12 @@ Important behavior:
   that write; see
   [external power setup](Installation-and-Setup#automatic-external-power-forwarding-from-home-assistant)
   and [#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493).
+- iDM documents two controller-side PV settings for the Navigator 10: the
+  heat pump uses PV power only above a minimum battery state of charge
+  (*Mindest-Batterieladestand*, present only when battery values are
+  transmitted), and the controller averages the PV power over an
+  installer-level time constant. See
+  [external power setup](Installation-and-Setup#idm-navigator-preparation).
 - Forwarded values are written to the controller's GLT input registers (for
   example register 74 `pv_surplus` and register 82 `house_consumption`). In Home
   Assistant, the writable GLT input registers appear as `number` entities with

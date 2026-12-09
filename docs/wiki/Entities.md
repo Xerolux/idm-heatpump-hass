@@ -564,6 +564,14 @@ provides the structured attributes `message_code` and `message_text` so
 automations can react either to the numeric code or to the human-readable
 description.
 
+Codes **996–999** are event entries, not faults: iDM's operating manual for
+the Navigator 10 (`ba_de_812650` Rev 0, a preliminary revision, p. 74) lists
+them as controller switched off, restart, fault memory deleted and fault
+acknowledged, and warns not to mistake them for a fault. The sensor shows them
+with the controller's own text. The
+manual also states that a fault can be acknowledged the first time it occurs
+and that the heating installer or service has to be contacted when it recurs.
+
 ---
 
 ## Binary Sensors
@@ -1041,6 +1049,13 @@ registers. In particular, the reported 60 °C at `hc_d_setpoint_flow_constant`
 parameters are deliberately not exposed under guessed names and no new
 writes are added. This mapping is based on the Navigator 10 report in #429;
 it still needs confirmation on the reporter's hardware.
+
+iDM's operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 41
+and 69) names the controller-side settings a confirmed mapping would
+reproduce — threshold, maximum and hysteresis of the differential regulation
+— and lists the heating system types in the order the web detection assumes.
+It contains no register addresses, so the parameters stay unexposed; see
+[Configuration](Configuration#differential-temperature-controlled-circuits).
 
 
 ## Independent firmware observations

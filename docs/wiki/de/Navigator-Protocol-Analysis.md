@@ -299,6 +299,13 @@ Diese Integration liest die SD-Karte nicht. Die obige Struktur ist nur zu
 Support-Zwecken dokumentiert; wenn du Werte vergleichen möchtest, kannst du die
 entsprechenden CSV-Dateien manuell mit deinen HA-Sensoren abgleichen.
 
+Einen Export ohne Entnehmen der Karte dokumentiert iDM nur für den Navigator
+2.0: *Daten kopieren auf USB* erscheint im Einstellungsmenü, sobald ein
+USB-Stick eingesteckt ist, und schreibt sämtliche Logdateien sowie ein Archiv
+der Konfigurations-, Fehler- und Parameter-Logs auf den Stick
+(iDM-Bedienungsanleitung `ba_de_812650` Rev 0, Vorab-Fassung, S. 28). Ob ein
+Navigator 10 dieselbe Funktion bietet, ist ungetestet.
+
 ### Rohlogformat (`.mal`)
 
 Die Tagesdateien unter `log/raw/<controller_id>/` stammen vom eigenen Logger
@@ -696,6 +703,14 @@ abgewiesenen Login-Versuchen:
   userlevel 4 akzeptiert. Der Fachmann-Code für den WebSocket ist ein eigener,
   anlagenspezifischer Code (Display-Menü `CODE_ENTRY_EXPERT`), den IDM nur über
   seine Servicepartner verteilt.
+
+Welche Display-Menüs iDM hinter den Fachmann-Code legt, listet die
+Navigator-10-Bedienungsanleitung von iDM (`ba_de_812650` Rev 0, Vorab-Fassung):
+*Wärmepumpe*, *Gebäudeleittechnik*, *Energiemonitoring*,
+*Differenztemperaturregelung* und *Relaistest*, die Seiten zu Busverbindung und
+Log-Historie unter *Informationen* sowie einzelne Parameter wie die
+Zeitkonstante der PV-Mittelung und die S0-Einstellungen. Das beschreibt das
+Display, nicht das WebSocket.
 
 Zugangsrelevante Regler-Parameter (aus der dekodierten Parameter-Tabelle):
 
