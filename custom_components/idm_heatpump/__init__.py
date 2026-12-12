@@ -197,7 +197,7 @@ from .error_messages import (
 )
 from .external_power_forwarding import ExternalPowerForwarder, ExternalPowerForwardingConfig
 from .firmware_notice import ACK_KEY as FIRMWARE_ACK_DATA_KEY
-from .firmware_observations import FIRMWARE_RESULT_DATA_KEY, FirmwareObservations
+from .firmware_observations import FIRMWARE_CHECK_DATA_KEY, FIRMWARE_RESULT_DATA_KEY, FirmwareObservations
 from .internal_messages import warm_error_code_database
 from .knx_bridge import KnxBridge, KnxBridgeConfig
 from .knx_catalog import OBJECT_GROUPS, InvalidGroupAddressError
@@ -242,7 +242,7 @@ from .web_data import (
     async_read_web_supplement,
     web_pin_configured,
 )
-from .whats_new import LAST_RUN_VERSION_DATA_KEY, async_note_release
+from .whats_new import LAST_RUN_VERSION_DATA_KEY, NOTICE_SHOWN_DATA_KEY, async_note_release
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -275,10 +275,14 @@ _DETECTION_ONLY_DATA_KEYS = frozenset(
         CONF_DETECTED_WEB_VARIANT,
         # The what's-new stamp: bookkeeping, not a setting.
         LAST_RUN_VERSION_DATA_KEY,
+        NOTICE_SHOWN_DATA_KEY,
         FIRMWARE_ACK_DATA_KEY,
         # The last firmware-observation answer: cached display data, not a
         # setting — writing it must never reload the entry.
         FIRMWARE_RESULT_DATA_KEY,
+        # The outcome and time of the last catalog check: the same kind of
+        # cached display data for the *Firmware check status* sensor.
+        FIRMWARE_CHECK_DATA_KEY,
     }
 )
 

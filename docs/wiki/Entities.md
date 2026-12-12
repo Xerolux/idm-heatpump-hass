@@ -236,7 +236,7 @@ module off (or keep it, which dismisses that round of the suggestion).
 | `hc_{x}_flow_temp` | Flow temperature |
 | `hc_{x}_room_temp` | Room temperature; unavailable when no room sensor is wired (see [Findings](Findings-and-Documentation)) |
 | `hc_{x}_setpoint_flow_temp` | Current setpoint flow temp |
-| `hc_{x}_active_mode` | Active operating mode |
+| `hc_{x}_active_mode` | Active operating mode: `off`, `heating`, `cooling` (`not_configured` when unused) — the read-only status registers 1498–1504 carry this value set, distinct from the selected `hc_{x}_mode` (1393–1399) |
 
 ### Find and interpret an entity
 
@@ -358,6 +358,38 @@ With the **device hierarchy** enabled, all PV entities — the PV registers
 (`pv_surplus`, `pv_production`, `pv_target_value`), `smart_grid_status`, the
 derived diagnostic and the two web entities — share the dedicated
 **Photovoltaik** subdevice instead of the main device.
+
+#### Hydraulic visualization values (Navigator 10 only)
+
+For a live hydraulic scheme, six read-only web entities expose outputs the
+Modbus map does not carry (issue #750, verified against a capture of an
+SLM 6-17 on firmware `NAV10_20.24-1124`):
+
+- **Differential temp. control sensor (B84, Web)** (`web_diff_temp_buffer_temp`)
+  and **Differential temp. control reference (Web)**
+  (`web_diff_temp_reference_temp`): the two sides of the regulated delta,
+  read from the structured `system.diffTempControl` block of the
+  `system/overview` frame — no extra request.
+- **Differential temp. control pump (Web)** (`web_diff_temp_pump_active`):
+  binary running state from the same block.
+- **Differential temp. control pump signal (M88, Web)**
+  (`web_diff_temp_pump_signal`): the pump's analogue control signal in %;
+  the controller reports `-1` while the pump is off and the sensor then
+  stays unavailable.
+- **HGL mixer control signal (M71, Web)** (`web_hgl_mixer_signal`): the
+  mixer actuator's control voltage in V, from the analogue-outputs setting
+  page.
+- **Heating/cooling valve (Web)** (`web_valve_heating_cooling`): the M61
+  valve position as the controller words it (for example *Heizen*), from
+  the digital-outputs setting page. The sibling M63 valve exists as
+  *Heating/hot water valve (Web)*; on Modbus plants both valves are also
+  exposed as the register-backed `valve_hc_heat_cool` and `valve_heat_dhw`
+  entities.
+
+All six ride the web requests every poll already makes. Entities appear on
+Navigator 10 plants with the web supplement enabled and stay unavailable on
+plants where the controller does not deliver the row.
+
 | Info system notifications (Web) | Summary of active Navigator 10 infosystem notifications |
 | Hot gas temperature (Web) | Web-only diagnostic temperature when available |
 | Evaporator pressure (Web) | Web-only refrigerant pressure when available |
@@ -387,7 +419,11 @@ Three further read-only WebSocket controllers are evaluated on every web poll
   controller's own `statistic/detail` heat-quantity block — the lifetime
   totals and today's values in kWh. They are an independent cross-check for
   the integration's own [energy statistics](Smart-Energy-and-Comfort) and work
-  without any Modbus access.
+  without any Modbus access. Between 23:55 and 00:05 the integration checks an
+  increase in the lifetime total against the heat added to its daily counter.
+  If the daily reading cannot explain the increase, the sensor holds its last
+  value. On startup in this window the lifetime total stays unavailable until
+  00:05. The daily sensor can still reset to zero at midnight.
 - **Hot water circulation (Web)** (`web_dhw_circulation_active`): binary
   sensor for the domestic-hot-water circulation pump from the
   `system.freshwater/overview` frame — a state the Modbus map does not expose.
@@ -527,6 +563,14 @@ message as readable text, for example a code plus message description. It also
 provides the structured attributes `message_code` and `message_text` so
 automations can react either to the numeric code or to the human-readable
 description.
+
+Codes **996–999** are event entries, not faults: iDM's operating manual for
+the Navigator 10 (`ba_de_812650` Rev 0, a preliminary revision, p. 74) lists
+them as controller switched off, restart, fault memory deleted and fault
+acknowledged, and warns not to mistake them for a fault. The sensor shows them
+with the controller's own text. The
+manual also states that a fault can be acknowledged the first time it occurs
+and that the heating installer or service has to be contacted when it recurs.
 
 ---
 
@@ -759,14 +803,20 @@ Derived from observed compressor, defrost and operating-mode transitions.
 Restart-safe: the counters persist across Home Assistant restarts, and
 communication gaps are never counted as operating events.
 
+The tracker treats the heat pump as running when at least one observed compressor is on. It counts a start when the combined state changes from off to on and ends the cycle when the combined state returns to off. A second compressor joining an active run or a change in operating mode during a run adds no start. The same counters cover heating, cooling and domestic hot water. The operating-share sensors measure time spent in each mode.
+
+Since 0.28.10, a compressor run that starts while the reported mode is *Defrost* is excluded from the start counters and cycle runtimes. Defrost events have their own counters. A compressor stop before defrost ends the preceding cycle, and an observed restart after defrost counts as a new start. If a run that started in defrost continues beyond the restart delay after leaving that mode, its cycle runtime is measured from the first sample outside defrost, without adding a start. If the mode is unavailable at the start, the tracker counts the observed start as usual. See [issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+
+The average uses the durations of up to 100 completed cycles. Its divisor is the number of durations in that history. The last-cycle runtime and short-cycle indicator use the most recently completed duration. When upgrading from a version before 0.28.10, the stored durations are discarded once and these values return after the first completed cycle. The cumulative start count retains earlier starts, including any defrost starts previously counted. Those starts can also appear in the daily and rolling counters until their respective time windows move on.
+
 | Entity | Description |
 |--------|-------------|
-| Heat pump cycles recorded (`analysis_heat_pump_cycles_recorded`) | Total observed compressor cycles since installation of the profile |
-| Heat pump cycles today (`analysis_heat_pump_cycles_today`) | Compressor cycles since midnight |
-| Heat pump cycles last 2 hours (`analysis_heat_pump_cycles_2h`) | Rolling 2-hour cycle count |
-| Heat pump cycles last 4 hours (`analysis_heat_pump_cycles_4h`) | Rolling 4-hour cycle count |
-| Current cycle runtime (`analysis_current_cycle_duration`) | Runtime of the currently running compressor cycle |
-| Average cycle runtime (`analysis_average_cycle_duration`) | Mean runtime over the retained cycle history |
+| Heat pump cycles recorded (`analysis_heat_pump_cycles_recorded`) | Total observed starts since operation analysis began |
+| Heat pump cycles today (`analysis_heat_pump_cycles_today`) | Observed starts since local midnight |
+| Heat pump cycles last 2 hours (`analysis_heat_pump_cycles_2h`) | Observed starts in the past 2 hours |
+| Heat pump cycles last 4 hours (`analysis_heat_pump_cycles_4h`) | Observed starts in the past 4 hours |
+| Current cycle runtime (`analysis_current_cycle_duration`) | Runtime of the currently running compressor cycle; 0 during a defrost run |
+| Average cycle runtime (`analysis_average_cycle_duration`) | Mean duration of up to 100 completed cycles |
 | Last compressor start (`analysis_last_compressor_start`) | Timestamp of the last observed start |
 | Last cycle runtime (`analysis_last_cycle_duration`) | Runtime of the last finished cycle |
 | Last compressor cycle too short (`analysis_last_cycle_short`) | Binary: the last cycle stayed below the configured short-cycle threshold |
@@ -855,7 +905,7 @@ observation levels and the `idm_advisor_recommendation` event.
 
 ### AI plant adviser (experimental, off by default)
 
-Deterministic measured-data reports with optional free-form explanations via
+Deterministic measured-data reports with optional AI-selected highlights via
 local Ollama, an HA AI Task entity or explicitly consented cloud requests.
 See [Experimental AI Adviser](Experimental-AI-Adviser) and [Local
 Ollama](Local-Ollama) for the privacy boundary.
@@ -1000,19 +1050,29 @@ parameters are deliberately not exposed under guessed names and no new
 writes are added. This mapping is based on the Navigator 10 report in #429;
 it still needs confirmation on the reporter's hardware.
 
+iDM's operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 41
+and 69) names the controller-side settings a confirmed mapping would
+reproduce — threshold, maximum and hysteresis of the differential regulation
+— and lists the heating system types in the order the web detection assumes.
+It contains no register addresses, so the parameters stay unexposed; see
+[Configuration](Configuration#differential-temperature-controlled-circuits).
+
 
 ## Independent firmware observations
 
-Under **Reconfigure → Firmware query**, a separate explicit switch enables
-**Latest reported firmware**. It is off by default and never inherits consent
+Under **Reconfigure → Share and compare firmware**, a separate explicit switch
+enables **Latest reported firmware**, **Newer firmware observed (unconfirmed)**
+and **Firmware check status**. It is off by default and never inherits consent
 from telemetry. Firmware-only operation works without a myIDM ID or telemetry.
 Disabling telemetry does not disable separately authorized firmware queries.
-Disabling firmware queries cancels the request and removes the sensor and its
-registry entry immediately. Without firmware consent there is no catalog contact.
+Disabling firmware queries cancels the request and removes the sensors and their
+registry entries immediately. Without firmware consent there is no catalog contact.
 
 The query sends only Navigator family, controller/plant model and installed
-firmware, after a random startup delay of up to 30 minutes, then every six hours
-plus up to 30 minutes of random delay. It sends no myIDM ID, operating counters,
+firmware, after a random startup delay of up to 15 minutes, then every six hours
+plus up to 30 minutes of random delay. A changed installed firmware is compared
+at the next per-minute check instead, but never more often than every 15 minutes.
+It sends no myIDM ID, operating counters,
 temperatures, credentials or other HA data. There is no persistent firmware queue;
 the integration keeps only the current result. HA may retain sensor states
 according to the local Recorder/backup configuration. The server uses metadata transiently and does not
@@ -1020,8 +1080,9 @@ save a plant report. The connection IP is technically visible; short-lived rate
 identifiers expire within two hours at the next hourly cleanup. Both features
 have a prominent link to the full privacy notice before their consent switch.
 
-The catalog uses community telemetry observations only, never old diagnostic
-ZIPs. Matching requires the same Navigator/controller and known plant model,
+The catalog combines consented telemetry observations, independent firmware
+sightings and explicit firmware metadata from private diagnostic ZIPs. Matching
+requires the same Navigator/controller and known plant model,
 firmware prefix/channel and major line. Missing plant types match only other
 missing-type reports in that same known controller/software series. Test and
 stable channels remain separate. Ordering includes numeric build numbers.
@@ -1036,10 +1097,15 @@ firmware queries. Only telemetry uploads carry their own identity and consent.
 
 [Privacy and delivery details](Telemetry).
 
-With device hierarchy enabled, **Latest reported firmware** and the unconfirmed
-newer-version indicator belong to the logical **Diagnostics** device alongside
-the installed software version. Without hierarchy they remain diagnostic
-entities on the plant device. Existing unique IDs and entity history are
+**Firmware check status** is a local diagnostic: `not_checked` until the first
+check, then `completed` or `unavailable`, with the catalog's answer status and
+the check times as attributes. A failed check keeps the previous observation
+and is logged with the HTTP status or the exception type only.
+
+With device hierarchy enabled, the firmware entities and **Telemetry report
+status** belong to the **Telemetry** subdevice beneath the plant; the installed
+software version stays in **Diagnostics**. Without hierarchy they remain
+diagnostic entities on the plant device. Existing unique IDs and entity history are
 preserved. A newer matching observation can create a Repairs notice;
 acknowledgement is persisted per device/version. See
 [activation and interpretation](Telemetry#firmware-orientation).
@@ -1053,6 +1119,7 @@ This index lists the name templates defined for integration-specific entities. `
 | --- | --- | --- |
 | `sensor` | `telemetry_latest_firmware` | Latest reported firmware |
 | `sensor` | `telemetry_report_status` | Telemetry report status |
+| `sensor` | `firmware_check_status` | Firmware check status |
 | `sensor` | `hc_storage_temp` | Storage temperature HC {circuit} |
 | `sensor` | `hc_reference_temp` | Reference temperature HC {circuit} |
 | `sensor` | `hc_temperature_difference` | Temperature difference HC {circuit} |
@@ -1111,6 +1178,11 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_controller_clock` | Controller clock (Web) |
 | `sensor` | `web_last_success` | Last web update (Web) |
 | `sensor` | `web_dhw_status_info` | Hot water status info (Web) |
+| `sensor` | `web_diff_temp_buffer_temp` | Differential temp. control sensor (B84, Web) |
+| `sensor` | `web_diff_temp_pump_signal` | Differential temp. control pump signal (M88, Web) |
+| `sensor` | `web_diff_temp_reference_temp` | Differential temp. control reference (Web) |
+| `sensor` | `web_hgl_mixer_signal` | HGL mixer control signal (M71, Web) |
+| `sensor` | `web_valve_heating_cooling` | Heating/cooling valve (Web) |
 | `sensor` | `connection_mode` | Connection mode |
 | `sensor` | `web_energyflow_grid` | Grid power (Web) |
 | `sensor` | `web_energyflow_pv` | PV power (Web) |
@@ -1203,6 +1275,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `binary_sensor` | `calculated_pv_surplus_operation` | PV surplus operation |
 | `binary_sensor` | `web_demand_reason_pv` | PV demand reason (Web) |
 | `binary_sensor` | `web_dhw_circulation_active` | Hot water circulation (Web) |
+| `binary_sensor` | `web_diff_temp_pump_active` | Differential temp. control pump (Web) |
 | `binary_sensor` | `web_compressor_1` | Compressor 1 (Web) |
 | `binary_sensor` | `web_compressor_heating` | Compressor heater (Web) |
 | `binary_sensor` | `web_dewpoint_humidity_alarm` | Dew point humidity alarm (Web) |

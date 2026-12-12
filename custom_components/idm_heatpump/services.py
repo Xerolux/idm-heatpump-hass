@@ -54,6 +54,18 @@ from .knx_catalog import (
     resolve_group_addresses,
 )
 from .predictive_advisor import ANOMALY_REASONS, PredictiveAdvisor
+from .telemetry import RESULT_ACCEPTED
+from .web_history import (
+    DEFAULT_LOGGED_HISTORY_GRAPH_ID,
+    DEFAULT_LOGGED_HISTORY_WINDOW,
+    DEFAULT_STATISTIC_BLOCK,
+    DEFAULT_STATISTIC_PERIOD,
+    LOGGED_HISTORY_WINDOWS,
+    STATISTIC_BLOCKS,
+    STATISTIC_PERIODS,
+    read_logged_history,
+    read_statistic_history,
+)
 
 if TYPE_CHECKING:
     from homeassistant.helpers.typing import VolDictType
@@ -103,6 +115,23 @@ _EXPORT_KNX_SCHEMA = vol.Schema(
         **_TARGET,
         vol.Optional(CONF_KNX_BASE_ADDRESS): cv.string,
         vol.Optional(CONF_KNX_GROUPS): vol.All(cv.ensure_list, [cv.string]),
+    }
+)
+
+_CHANNEL_ID = vol.All(vol.Coerce(int), vol.Range(min=0))
+_GET_LOGGED_HISTORY_SCHEMA = vol.Schema(
+    {
+        **_TARGET,
+        vol.Optional("window", default=DEFAULT_LOGGED_HISTORY_WINDOW): vol.In(LOGGED_HISTORY_WINDOWS),
+        vol.Optional("graph_id", default=DEFAULT_LOGGED_HISTORY_GRAPH_ID): _CHANNEL_ID,
+        vol.Optional("channels"): vol.All(cv.ensure_list, [_CHANNEL_ID]),
+    }
+)
+_GET_STATISTIC_HISTORY_SCHEMA = vol.Schema(
+    {
+        **_TARGET,
+        vol.Optional("block", default=DEFAULT_STATISTIC_BLOCK): vol.In(STATISTIC_BLOCKS),
+        vol.Optional("period", default=DEFAULT_STATISTIC_PERIOD): vol.In(STATISTIC_PERIODS),
     }
 )
 
@@ -183,6 +212,19 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=_EXPORT_KNX_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
+    # Read-only history reads over the Navigator 10 WebSocket; they answer
+    # only with a response, so a call without `return_response` is a misuse.
+    for action, handler, schema in (
+        ("get_logged_history", _handle_get_logged_history, _GET_LOGGED_HISTORY_SCHEMA),
+        ("get_statistic_history", _handle_get_statistic_history, _GET_STATISTIC_HISTORY_SCHEMA),
+    ):
+        hass.services.async_register(
+            DOMAIN,
+            action,
+            partial(handler, hass),
+            schema=schema,
+            supports_response=SupportsResponse.ONLY,
+        )
     # Registered here rather than from the button platform: the action-setup
     # rule wants every action available as soon as the domain loads, and the
     # handlers resolve their config entry per call anyway.
@@ -808,6 +850,39 @@ async def _handle_export_knx_group_addresses(hass: HomeAssistant, call: ServiceC
     }
 
 
+async def _handle_get_logged_history(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return the controller's logged history as a decimated graph excerpt.
+
+    Reads ``graph/detail`` over the Navigator 10 WebSocket the web supplement
+    already holds open. The window ends at the controller's now and is at
+    most 1,000,000 seconds long; the controller decimates it to roughly
+    100-120 points per channel, so the answer is an excerpt of the 16-second
+    raw log and not the log itself.
+    """
+    coordinator = await _get_coordinator(hass, call)
+    channels = call.data.get("channels")
+    return await read_logged_history(
+        coordinator,
+        window=str(call.data["window"]),
+        graph_id=int(call.data["graph_id"]),
+        channel_ids=[int(channel) for channel in channels] if isinstance(channels, list) else None,
+    )
+
+
+async def _handle_get_statistic_history(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return the controller's statistic history as dated rows.
+
+    Reads ``statistic/detail``: 31 daily rows or the weekly rows back to the
+    first recorded week, oldest first. Read-only like every web read.
+    """
+    coordinator = await _get_coordinator(hass, call)
+    return await read_statistic_history(
+        coordinator,
+        block=str(call.data["block"]),
+        period=str(call.data["period"]),
+    )
+
+
 async def _get_advisor(hass: HomeAssistant, call: ServiceCall) -> PredictiveAdvisor:
     """Resolve the predictive advisor of an explicitly selected, loaded entry."""
     entry = hass.config_entries.async_get_entry(call.data["entry_id"])
@@ -947,7 +1022,7 @@ async def _handle_plant_cloud_action(hass: HomeAssistant, call: ServiceCall) -> 
         return {"accepted": False, "status": "entry_not_loaded"}
     runtime = entry.runtime_data
     if call.service == "send_telemetry":
-        if runtime.telemetry is None:
+        if runtime.telemetry is None or not runtime.telemetry.consent_active:
             return {"accepted": False, "status": "consent_required"}
         if (cooldown := runtime.telemetry.manual_cooldown) > 0:
             raise ServiceValidationError(
@@ -955,9 +1030,11 @@ async def _handle_plant_cloud_action(hass: HomeAssistant, call: ServiceCall) -> 
                 translation_key="telemetry_cooldown_active",
                 translation_placeholders={"seconds": str(int(cooldown) + 1)},
             )
-        accepted = await runtime.telemetry.async_send_now()
-        return {"accepted": accepted, "status": "accepted" if accepted else "not_sent"}
+        # The outcome is the delivery result of this submission; a rejected
+        # report must never reach the caller as accepted.
+        outcome = await runtime.telemetry.async_send_now()
+        return {"accepted": outcome == RESULT_ACCEPTED, "status": outcome or "not_sent"}
     if runtime.firmware is None or not runtime.firmware.enabled:
         return {"accepted": False, "status": "consent_required"}
-    await runtime.firmware.async_refresh_firmware()
-    return {"status": str(runtime.firmware.firmware_result.get("status", "unavailable"))}
+    check = await runtime.firmware.async_refresh_firmware()
+    return {"status": str(runtime.firmware.firmware_result.get("status", "unavailable")), "check": check}

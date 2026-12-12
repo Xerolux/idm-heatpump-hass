@@ -27,10 +27,10 @@ jobs:
       # skew fails the job with "Loaded a configuration file for version X, but
       # running version Y", so bump both lines together — Dependabot proposes
       # them as two separate pull requests, each of which is red on its own.
-      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066  # v4.37.7 guardrails-disable-line
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934  # v4.37.7 guardrails-disable-line
         with:
           languages: ${{ matrix.language }}
-      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066  # v4.37.7 guardrails-disable-line
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934  # v4.37.7 guardrails-disable-line
         with:
           category: "/language:${{ matrix.language }}"
 

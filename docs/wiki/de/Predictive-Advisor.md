@@ -69,6 +69,10 @@ Es gibt keinen Recorder-Nachimport; bestehende KI-Berichte bleiben separat.
   Attribute erläutern Energie, COP, Verdichterstarts, Warmwasser-Zeitanteil,
   Raumabweichung, Wetter und fehlende Daten. Unbekannt bedeutet: kein geeigneter
   Vergleich. Null bedeutet: keine deutliche Änderung bei vergleichbaren Fenstern.
+  Verdichterstarts, Warmwasser-Zeitanteil und Raumabweichung haben eine eigene
+  Zeitabdeckung und benötigen keine Energiezähler. Jeder Vergleich braucht
+  mindestens 90 % Abdeckung in beiden Fenstern und höchstens zwei Prozentpunkte
+  Unterschied für den jeweiligen Messwert.
 - **Advisor-Optimierungsbewertung** (`advisor_optimization_review`) protokolliert
   gelesene Heizkurvenänderungen und bewertet die letzte stabile Änderung. Wer
   die Änderung vorgenommen hat und ob sie manuell war, lässt sich daraus nicht
@@ -120,6 +124,8 @@ Warme Stunden heben den Heizbedarf kalter Stunden nicht auf. PV-Periodenenergie
 wird an Stundengrenzen aufgeteilt; doppelte Zeitpunkte zählen einmal.
 PV-Empfehlungen beschreiben erwartete Erzeugung, keinen bestätigten Überschuss
 nach Abzug des Hausverbrauchs.
+Warmwasser- und Hochtariffenster benötigen aufeinanderfolgende volle
+Prognosestunden, die zum Auswertungszeitpunkt noch nicht begonnen haben.
 
 Der lokale Assist verwendet die korrigierten Laufgründe. Er berücksichtigt
 negative Außentemperaturen, benennt den momentanen COP ausdrücklich und

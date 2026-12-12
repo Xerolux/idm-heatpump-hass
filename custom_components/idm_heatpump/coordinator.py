@@ -87,6 +87,7 @@ from .web_data import (
     IdmWebSupplement,
     _firmware_indicates_nav10,
     async_read_web_supplement,
+    guard_heat_quantity_rollover,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -322,7 +323,9 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._client.set_model_info(model_info)
         self._web_pin = web_pin
         self._web_host = web_host or client.host
-        self._web_supplement = web_supplement
+        self._web_supplement = (
+            guard_heat_quantity_rollover(web_supplement, None) if web_supplement is not None else None
+        )
         self._web_variant = web_variant if web_variant in ("nav10", "nav20") else None
         self._device_hierarchy_enabled = device_hierarchy_enabled
         if web_supplement is not None:
@@ -1713,6 +1716,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         previous_model_name = self._model_name
         previous_firmware_version = self._firmware_version
         previous_myidm_id = self.myidm_id
+        web_supplement = guard_heat_quantity_rollover(web_supplement, self._web_supplement)
         web_supplement = self._suppress_transient_web_counter_zeros(web_supplement)
         self._web_supplement = web_supplement
         from .differential_circuits import web_detected_differential_circuits
@@ -2037,6 +2041,41 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         client, _variant = pooled
         return client
 
+    def _web_history_client(self) -> Any:
+        """Return the pooled web client when it speaks the Navigator 10 protocol.
+
+        The logged-history and statistic-history reads exist on the Navigator
+        10 WebSocket only. Like :meth:`_web_write_client` this reuses the
+        session of the last successful web poll instead of opening a second
+        connection; a Navigator 2.0 pool or no session at all is an error.
+        """
+        pooled = self._web_client_pool.get() if self._web_client_pool is not None else None
+        if pooled is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="web_history_no_session",
+            )
+        client, variant = pooled
+        if variant != "nav10":
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="web_history_not_navigator10",
+            )
+        return client
+
+    async def async_web_graph(self, seconds: int, graph_id: int) -> Any:
+        """Read the logged history of one graph (``graph/detail``), read-only.
+
+        The window ends at the controller's now and is ``seconds`` long; the
+        controller caps it at 1,000,000 seconds and decimates it to roughly
+        100-120 points per channel, an excerpt of the 16-second raw log.
+        """
+        return await self._web_history_client().read_graph(graph_id=graph_id, from_secs=seconds)
+
+    async def async_web_statistic_series(self, statistic_type: int, period_type: int) -> Any:
+        """Read one statistic history series (``statistic/detail``), read-only."""
+        return await self._web_history_client().read_statistic_series(statistic_type, period_type)
+
     async def async_web_set_system_mode(self, mode: int) -> None:
         """Set the operating mode through the local web interface.
 
@@ -2330,16 +2369,16 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         cache = self._device_info_cache
         if cache is not None and cache[0] == cache_key:
             return cast("DeviceInfo", cache[1])
+        # Set every field at construction: assigning DeviceInfo["…"] afterwards
+        # is deprecated since Home Assistant 2026.12.
         device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer=MANUFACTURER,
             model=self.model_name,
+            **cast("DeviceInfo", {"sw_version": self.firmware_version} if self.firmware_version else {}),
+            **cast("DeviceInfo", {"serial_number": self.myidm_id} if self.myidm_id else {}),
         )
-        if self.firmware_version:
-            device_info["sw_version"] = self.firmware_version
-        if self.myidm_id:
-            device_info["serial_number"] = self.myidm_id
         self._device_info_cache = (cache_key, device_info)
         return device_info
 

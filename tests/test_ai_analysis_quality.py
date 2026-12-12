@@ -64,7 +64,9 @@ def test_unused_temperature_never_enters_ai_report() -> None:
     assert obj.build_facts("health", time.time())["current"]["dhw_temp_top"] is None
 
 
-@pytest.mark.parametrize("language,needle", [("en", "Coverage is incomplete"), ("de", "Datenbasis ist lückenhaft")])
+@pytest.mark.parametrize(
+    "language,needle", [("en", "Counter coverage is incomplete"), ("de", "Zählerdaten sind lückenhaft")]
+)
 def test_report_leads_with_limits_and_explains_observation_time(language: str, needle: str) -> None:
     facts = manager().build_facts("efficiency", time.time())
     report = ai.fact_report(facts, language)
@@ -79,14 +81,12 @@ def test_report_purposes_have_distinct_focus() -> None:
     assert len(set(texts)) == 4
 
 
-def test_cloud_comparison_remains_numeric_and_guard_understands_its_units() -> None:
+def test_cloud_comparison_remains_numeric_and_allowlisted() -> None:
     facts = manager().build_facts("daily", time.time())
     facts["comparison"] = {"electrical_kwh_observed_change_percent": -12.3, "private_text": "SECRET"}
     projected = cloud_facts(facts)
     assert "SECRET" not in str(projected)
     assert projected["comparison"]["electrical_kwh_observed_change_percent"] == -12.3
-    assert ai.report_quality("Electrical energy changed by -12.3%.", facts)["unsupported_percentages"] == []
-    assert ai.report_quality("Electrical energy changed by -12.3%.", facts)["unsupported_numbers"] == []
 
 
 @pytest.mark.parametrize(

@@ -114,7 +114,10 @@ Siehe [Protokollfähigkeiten](Protocol-Capabilities).
 
 ### „Navigator-Web-PIN abgelehnt“
 
-- Öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Neu konfigurieren → Verbindungseinstellungen ändern**
+- Unter **Einstellungen → Reparaturen** öffnet die Schaltfläche *Beheben* des Hinweises
+  direkt den PIN-Dialog: dort den aktuellen Code lokales Netzwerk eingeben oder die
+  optionalen Web-Daten deaktivieren
+- Oder öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Neu konfigurieren → Verbindungseinstellungen ändern**
 - Prüfe am Navigator-Display **Einstellungen → Allgemeine
   Einstellungen → Netzwerkeinstellungen → Code lokales Netzwerk**
   (englisch: **Settings → General settings → Network settings → Local network code**)
@@ -493,7 +496,7 @@ sofern der Besitzer nicht ausdrücklich einen bestimmten Schreibvorgang autorisi
 | Verbindung abgelehnt | Modbus TCP aktivieren und Port 502 prüfen |
 | Verbindungs-Timeout | IP, Stromversorgung, Firewall, VLAN und Routing prüfen |
 | Keine gültige Registerantwort | Slave-ID, Proxy-Ziel und Modbus-Berechtigung prüfen |
-| Web-PIN abgelehnt | Lokalen PIN unter „Neu konfigurieren“ neu eingeben oder leeren |
+| Web-PIN abgelehnt | Aktuellen lokalen PIN unter *Beheben* in Einstellungen → Reparaturen oder unter „Neu konfigurieren“ eingeben oder leeren |
 | Integration startet nicht | Die kategorisierte Protokollmeldung lesen und Diagnose herunterladen |
 | Falsche Temperaturen | Register-Zuordnung prüfen, Bug melden |
 | Schreibvorgang fehlgeschlagen | Register schreibbar? EEPROM-Warnung beachten |

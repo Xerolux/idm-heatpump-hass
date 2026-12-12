@@ -98,6 +98,12 @@ Navigator Pro und Firmware-Versionen unterscheiden. Wenn **Gebäudeleittechnik**
 oder den iDM-Service, die Schnittstelle zu aktivieren. Ändere keine unbeteiligten
 Heizungs- oder Sicherheitsparameter.
 
+Am Navigator 10 führt das Menü **Gebäudeleittechnik** (Installateur-Ebene)
+**Modbus TCP**, **KNX** und **BACnet IP** als getrennte Schalter. Darunter gibt
+daselbe Menü die Werte einzeln frei, die der Regler aus der Gebäudeleittechnik
+übernehmen darf; siehe [IDM Navigator vorbereiten](#idm-navigator-vorbereiten).
+iDM-Bedienungsanleitung `ba_de_812650` Rev 0, Vorab-Fassung, S. 68.
+
 Die erforderliche Einstellung gehört zur **IDM Wärmepumpe/dem Navigator**. Eine
 Modbus-TCP-Option an einem PV-Wechselrichter ist eine separate Schnittstelle und
 aktiviert keinen Home-Assistant-Zugriff auf die Wärmepumpe.
@@ -127,6 +133,7 @@ Navigators zusätzlich in der [technischen PV-/GLT-Dokumentation](https://www.id
    - **Verbindung**: Gib einen Namen, die IP/den Hostnamen der Wärmepumpe, Port 502 und Slave-ID 1 ein
    - **Automatische Anlagenerkennung**: Nach erfolgreichem Verbindungstest liest der Assistent die Anlagenkonfiguration nur-lesend vom Regler (Modell, aktive Heizkreise, Zonenmodule, Kaskade) und zeigt sie im Review-Schritt; die folgenden Schritte öffnen mit diesen Werten statt mit Standardwerten. Eine gescheiterte Erkennung behält stillschweigend die Standardwerte.
    - **Optionaler Webzugriff**: Gib den lokalen Navigator-Web-PIN ein; bei Verwendung eines Modbus-Proxys aktiviere zusätzlich die Proxy-Option und gib die ursprüngliche Wärmepumpen-Adresse als Web-Host ein
+   - **Wärmepumpen-Baureihe**: Wähle auf der Übersicht die Baureihe deiner IDM-Wärmepumpe. Eine Baureihe, die der Regler nicht gemeldet hat, fragt als Nächstes das genaue Modell ab; **Anderes Modell** nimmt einen eingetragenen Namen. Das Modell wird nur vom optionalen Firmware-Vergleich und der Telemetrie genutzt
    - **Einrichtungstiefe**: Wähle Standard, Erweitert oder Experte; diese steuern den Detailgrad, nicht welche Funktionen verfügbar sind
    - **Funktionen**: Wähle die Kategorien, die du konfigurieren möchtest, z. B. Anlage, Smart-/Vanilla-Profil, Energie, Health Monitor oder Komfort
    - **Funktionsseiten**: Gib die angeforderten Sensoren, Heizkreis-Zuordnungen und optionalen Einstellungen an; prüfe die Zuständigkeitsbestätigung, bevor du eine automatische Schreibfunktion aktivierst
@@ -153,7 +160,7 @@ flowchart TD
     validate -- "Modbus nicht erreichbar,<br/>Web-PIN funktioniert" --> fallback{"Web-only-Modus nutzen?"}
     fallback -- "ja" --> webonly["Web-only-Eintrag:<br/>Lesen + begrenzte Steuerung,<br/>Modbus-Optionen bleiben erhalten"]
     fallback -- "Modbus erneut versuchen" --> conn
-    validate -- "ok" --> review["Erkennungs-Review: Navigator-Modell bestätigen,<br/>erkannte Anlage (Kreise, Zonen, Kaskade),<br/>Einrichtungstiefe wählen"]
+    validate -- "ok" --> review["Erkennungs-Review: Navigator-Modell bestätigen,<br/>erkannte Anlage (Kreise, Zonen, Kaskade),<br/>Wärmepumpen-Baureihe wählen, Einrichtungstiefe wählen"]
     review -- "Standard / Erweitert / Experte" --> features["Funktionskategorien:<br/>Anlage, Profil, Energie, Health,<br/>Komfort, Weiterleitung, KNX"]
     features --> pages["Funktionsseiten: angeforderte Sensoren,<br/>Heizkreis-Zuordnungen,<br/>Zuständigkeitsbestätigung für Schreibfunktionen"]
     pages --> zones{"Zonenmodule<br/>ausgewählt?"}
@@ -296,3 +303,40 @@ iDM-Service, die GLT-/Modbus-TCP-Funktion zu aktivieren. Die SMARTFOX- und
 openWB-Dokumentation bestätigt, dass diese Werte für eine Energiemanager-/GLT-
 Schnittstelle bestimmt sind, der genaue Aktivierungsweg hängt aber von Installation
 und Firmware ab.
+
+**Jeden Wert am Regler freigeben (Navigator 10).** Das Menü **Gebäudeleittechnik**
+schaltet nicht nur Modbus TCP frei. Es enthält für jeden Wert, den der Regler aus
+der Gebäudeleittechnik übernehmen darf, einen eigenen **Ja/Nein**-Schalter, und
+die iDM-Anleitung zeigt alle auf **Nein** gestellt: **GLT Außentemperatur**
+(Außentemperatur), **GLT Feuchtewert** (Feuchtigkeit), **GLT
+Wärmespeichertemperatur** (Wärmespeichertemperatur) und **GLT
+Kältespeichertemperatur** (Kältespeichertemperatur). Laut Anleitung nutzt der
+Regler einen solchen Wert für seine Regelung nur, wenn sein Schalter auf **Ja**
+steht. Lass dir vom Installateur die Schalter für die Werte setzen, die du
+weiterleitest: **GLT Feuchtewert** für die Feuchtigkeits-Weiterleitung und die
+von `set_external_climate` geschriebene Feuchtigkeit, die beiden Speicher-Schalter
+für die Speichertemperatur-Weiterleitung. **GLT Außentemperatur** gehört zum
+Bibliotheksregister `ext_outdoor_temp`, das keine Weiterleitungsoption dieser
+Integration schreibt. Die PV- und Batteriewerte stehen nicht in dieser Liste, und
+die Anleitung sagt nicht, wie sie freigegeben werden. Nicht an einer Anlage
+getestet: ob ein Wert, der geschrieben wird, während sein Schalter auf *Nein*
+steht, ohne Fehlermeldung ignoriert wird. iDM-Bedienungsanleitung
+`ba_de_812650` Rev 0, S. 68.
+
+**Reglerseitige PV-Einstellungen (Navigator 10, von iDM dokumentiert).** Dieselbe
+Anleitung (S. 50–54) beschreibt, wie der Regler mit PV-Werten umgeht:
+
+- *Mindest-Batterieladestand* (10–100 %, Standard 60 %): Die Wärmepumpe nutzt
+  PV-Strom erst oberhalb dieses Werts. Die Einstellung gibt es nur bei PV-Anlagen,
+  die auch Batteriewerte übermitteln; iDM empfiehlt 60–80 %. Das ist eine
+  naheliegende reglerseitige Erklärung für die oben genannte Anforderung an
+  Register 84, die iDM ohne Begründung genannt hat.
+- *Zeitkonstante Mittelwert PV-Leistung* (Installateur-Ebene): das Zeitintervall,
+  über das der Regler die PV-Leistung mittelt.
+- Die Seite **PV Leistung** zeigt die vom Regler empfangenen PV-Werte — abhängig
+  vom konfigurierten PV-Signal — neben der Leistung, die er für Heizen, Kühlen und
+  Warmwasser erwartet. Dort lässt sich prüfen, ob die Weiterleitung ankommt.
+
+Die Anleitung nennt Digitaleingänge, 0–10 V, S0 und das Netzwerk als
+Signalquellen, sagt aber nicht, welche Einstellungen auf über Modbus geschriebene
+Werte wirken; das ist mit dieser Integration nicht getestet.

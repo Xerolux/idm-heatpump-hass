@@ -5,6 +5,58 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.31.1 — 2026-12-05
+
+Die gepinnte `idm-heatpump-api` wechselt auf 2.19.1: Ihre Historie-Lesevorgänge entfernen den binären Rest der 32-Bit-Fließkommawerte des Reglers direkt an der Quelle (`95.96000000000001` kWh wird `95.96`). Sonst ändert sich nichts. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.1)
+
+## v0.31.0 — 2026-12-04
+
+Zwei nur lesende Dienste lesen die eigene Historie eines Navigator 10 über seine lokale Weboberfläche, ohne SD-Karte: `get_logged_history` liefert einen Graph-Auszug von bis zu 11,6 Tagen (rund 100–120 Punkte je Kanal), `get_statistic_history` liefert die Tages- oder Wochenzeilen der Statistik. Keiner von beiden fragt die Wärmepumpe zyklisch ab oder legt eine Entität an. Die Zeiten sind Ortszeit der Anlage mit der Zeitzone von Home Assistant. Die gepinnte `idm-heatpump-api` wechselt auf 2.19.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.0)
+
+## v0.30.6 — 2026-12-03
+
+Der KI-Berater schreibt Berichte aus Messwerten; Modelle wählen nur noch Schwerpunkte. Bestätigte Ausfälle bleiben sichtbar, fehlgeschlagene Abrufe unterbrechen das COP-Lernen und jeder Messwert hat seine eigene Abdeckung. Warmwasserempfehlungen überspringen bereits begonnene Prognosestunden. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.6)
+
+## v0.30.5 — 2026-11-30
+
+Der Release-Hinweis *Wärmepumpen-Modell aus der Liste wählen* kommt nicht mehr nach jedem Update zurück: Er erschien ab 0.30.1 bis 0.30.4 immer wieder, auch nach der Modellwahl oder dem Verwerfen. Ein erledigter Hinweis bleibt jetzt weg; ein Eintrag mit hinterlegtem Modell sieht ihn nicht mehr. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.5)
+
+## v0.30.4 — 2026-11-30
+
+Die aktive Betriebsart eines Heizkreises sagt, was der Kreis gerade tut: Während er heizt, zeigt der Sensor *Heizen* statt der gewählten Betriebsart *Zeitprogramm* — entsprechend der Wertemenge, die die Navigator-Handbücher für die Nur-Lese-Statusregister 1498–1504 definieren (#772). Die Zustände dieses Sensors ändern sich; `off` und `not_configured` behalten ihre Bedeutung. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.4)
+
+## v0.30.3 — 2026-11-28
+
+Die *Beheben*-Dialoge in Repairs zeigen wieder ihre Texte: Das Baureihen-Feld des Release-Hinweises gibt keinen `format.js`-Platzhalterfehler mehr aus, der Hinweis auf die abgelehnte Web-PIN erklärt sich jetzt in seinem Dialog statt auf seiner Karte, und der Hinweis zum Abfrageintervall endet mit einem Satz statt mit einem rohen Grund. Es ändern sich nur Übersetzungen und Dokumentation. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
+
+## v0.30.2 — 2026-11-28
+
+Der Sensor *Firmware-Prüfstatus* startet nach einem Neustart nicht mehr von vorn: Ergebnis und Zeitpunkt der letzten Katalogprüfung werden mit dem Eintrag gespeichert und beim Start wiederhergestellt. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.2)
+
+## v0.30.1 — 2026-11-28
+
+Der Release-Hinweis von 0.30.0 erschien in Repairs ohne Schaltfläche *Beheben*. Der Hinweis ist jetzt behebbar, die Schaltfläche öffnet direkt die Baureihen- und Modellauswahl. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
+
+## v0.30.0 — 2026-11-28
+
+Die Wahl der Wärmepumpe ist jetzt eine Liste: Die Übersicht nach dem Verbindungstest und der neue Eintrag **Neu konfigurieren → Wärmepumpen-Modell** bieten 168 IDM-Modelle in 14 Baureihen, von der Preisliste 2026 zurück bis zu den früheren Baureihen ab 2011. Der Firmware-Vergleich und die Anlagen-Telemetrie übernehmen die Wahl, und eine Reglerbezeichnung, die ein Katalogmodell nennt, wird unter einer Schreibweise gemeldet. Die Einwilligungsformulare zeigen das hinterlegte Modell, statt danach zu fragen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.0)
+
+## v0.29.0 — 2026-11-27
+
+Telemetrie und Firmware-Vergleich melden, was wirklich passiert ist: `send_telemetry` und `check_firmware` liefern das echte Ergebnis, unter einer nicht mehr gültigen Einwilligung gesammelte Daten werden gelöscht, eine geänderte Firmware wird innerhalb einer Minute verglichen, und der neue Sensor **Firmware-Prüfstatus** zeigt jede Prüfung. Ein optionales Feld für das Wärmepumpen-Modell schließt die Modelllücke in Anlagenberichten und Firmware-Abfragen. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.29.0)
+
+## v0.28.10 — 2026-11-27
+
+Ein Abtaulauf zählt nicht mehr als kurzer Verdichtertakt oder Verdichterstart. Der Takt vor der Abtauung endet, wenn der Verdichter stoppt; der Neustart danach beginnt einen neuen Takt. Vor dieser Version erfasste Taktlaufzeiten beginnen einmal neu. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.28.10)
+
+## v0.28.9 — 2026-11-27
+
+Beim Navigator 10 prüft die Integration die Gesamtwärmemenge für Heizung und Warmwasser um Mitternacht anhand des Tageswerts. Bei einer Web-Laufzeit von −1 h bleibt der Sensor bis zum nächsten gültigen Wert unverfügbar. Die Korrekturen gelten für neue Messwerte. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.28.9)
+
+## v0.28.8 — 2026-11-27
+
+Navigator-10-Anlagen erhalten sechs rein lesende Web-Entitäten für die Hydraulik-Visualisierung: den Fühler der Differenztemperaturregelung (B84), seine Referenz, die Pumpe mit ihrem M88-Signal, das HGL-Mischer-Signal (M71) und das Ventil Heizen/Kühlen (M61). Sie reiten auf den Abrufen, die jeder Web-Poll ohnehin ausführt; die API-Pin wechselt auf 2.18.0. [Hydraulik-Visualisierung](Entities#hydraulik-visualisierung-nur-navigator-10).
+
 ## v0.28.7 — 2026-11-24
 
 Beim manuellen Abbruch nimmt der Boost seine noch anstehende Einmalanforderung zurück, auch wenn der Schreibschutz die Rückstellung des Sollwerts verzögert. Eine zuvor aktive Anforderung bleibt erhalten. Die PV-Automatik hält ihre Sperrzeit auch nach einem abgewiesenen Start ein. [Boost abbrechen](Services#cancel-dhw-boost).

@@ -12,7 +12,7 @@
   <rect width="960" height="470" fill="#f8fafc" rx="14"/>
   <rect x="24" y="20" width="912" height="52" rx="10" fill="url(#hdr)"/>
   <text x="480" y="44" text-anchor="middle" fill="#ffffff" font-size="19" font-weight="700">Experimental AI plant adviser — read-only by design</text>
-  <text x="480" y="62" text-anchor="middle" fill="#c9f2ec" font-size="12">Local collection, measured-data reports by default, optional model explanations behind explicit consent</text>
+  <text x="480" y="62" text-anchor="middle" fill="#c9f2ec" font-size="12">Local collection, measured-data reports by default, optional AI-selected highlights behind explicit consent</text>
 
   <!-- Stage 1: heat pump -->
   <g>
@@ -60,10 +60,10 @@
   <!-- Optional path -->
   <g>
     <rect x="750" y="178" width="176" height="80" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="838" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Model explanations</text>
+    <text x="838" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">AI-selected highlights</text>
     <text x="838" y="220" text-anchor="middle" font-size="11" fill="#475569">separate opt-in: local Ollama,</text>
     <text x="838" y="236" text-anchor="middle" font-size="11" fill="#475569">HA AI Task, OpenAI, Z.ai</text>
-    <text x="838" y="252" text-anchor="middle" font-size="11" fill="#475569">numeric-integrity guard</text>
+    <text x="838" y="252" text-anchor="middle" font-size="11" fill="#475569">validated topics, no prose</text>
   </g>
 
   <!-- Output -->

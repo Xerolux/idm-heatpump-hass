@@ -248,6 +248,18 @@ bereitstellt — eine nützliche Referenz beim Einstellen der PV-Schwellen, denn
 das Laden beginnt, sobald der Überschuss den Eigenverbrauch der Wärmepumpe
 übersteigt.
 
+Der Regler hat eine eigene PV-Logik für Warmwasser. Für den Navigator 10
+beschreibt die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung,
+S. 50–51) unter Photovoltaik einen Schalter (*Trinkwarmwasserbereitung*), der
+das PV-gesteuerte Anheben der Temperatur des Trinkwarmwassererwärmers freigibt:
+Bei ausreichender PV-Leistung arbeitet der Regler dann bis
+*Trinkwarmwassererwärmer Maximaltemperatur* (25–67 °C, Standard 50 °C) und
+beachtet die Ausschalttemperatur des Ladens nicht. iDM empfiehlt für dieses
+Maximum 52 °C, weil Werte nahe dem Maximum Maximaltemperatur- oder
+Hochdruckstörungen auslösen können. Ist diese Logik aktiv, beeinflussen der
+Regler und diese Automation beide die Warmwassertemperatur; wie sie
+zusammenspielen, ist nicht getestet.
+
 ### Bidirektionaler Netzzähler als Überschussquelle
 
 Statt eines dedizierten Überschusssensors kann ein einzelner bidirektionaler
@@ -512,8 +524,14 @@ für den Installateur, kein Ersatz für einen Servicebericht. Er sagt
 zukünftige Ausfälle nicht voraus. Eine konservative Trendprüfung vergleicht
 die letzten fünf abgeschlossenen Verdichterzyklen mit fünfzehn früheren
 Zyklen derselben Installation; ungewöhnlich kurze aktuelle Zyklen meldet sie
-erst nach zwanzig beobachteten Zyklen. Das ist ein lokaler Anomalie-Hinweis,
-keine Ausfallwahrscheinlichkeit. Die heruntergeladene Diagnose enthält die
+erst nach zwanzig beobachteten Zyklen. Abtauläufe sind keine Zyklen
+([#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)), siehe
+[Betriebsanalyse](Entities#betriebsanalyse-smart-profil). Vor 0.28.10
+erfasste Laufzeiten werden beim Laden einmal verworfen; nach diesem Update
+meldet die Prüfung daher bis zu zwanzig neuen Zyklen keinen Wert, und der
+Installateurbericht zeigt bis zum ersten abgeschlossenen Zyklus keine
+Zykluswerte. Das ist ein lokaler Anomalie-Hinweis, keine
+Ausfallwahrscheinlichkeit. Die heruntergeladene Diagnose enthält die
 Versionen der installierten Integration, von `idm-heatpump-api`,
 `modbus-connection`, `tmodbus`, von Home Assistant und Python. Siehe
 [Fehlerbehebung](Troubleshooting#smart-funktionen-und-beta-upgrades), falls

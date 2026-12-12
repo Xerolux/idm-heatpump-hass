@@ -337,6 +337,7 @@ def _stub_homeassistant() -> None:
     ha.util.json = _make_module("homeassistant.util.json")
     ha.util.dt = _make_module("homeassistant.util.dt")
     ha.util.dt.DEFAULT_TIME_ZONE = None
+    ha.util.dt.get_default_time_zone = lambda: ha.util.dt.DEFAULT_TIME_ZONE
     ha.util.dt.as_utc = lambda value: (
         value.replace(tzinfo=UTC).astimezone(UTC) if value.tzinfo is None else value.astimezone(UTC)
     )
@@ -1584,6 +1585,14 @@ def _stub_idm_heatpump() -> None:
         5: "Manual Cool",
         255: "Not Configured",
     }
+    # Read-only active-mode status (1498–1504): its own value set, matching
+    # ACTIVE_HC_MODE_OPTIONS of idm-heatpump-api.
+    _CIRCUIT_ACTIVE_MODE = {
+        0: "Off",
+        1: "Heating",
+        2: "Cooling",
+        255: "Not configured / Unavailable",
+    }
     _ROOM_MODE = {0: "Off", 1: "Automatic", 2: "Eco", 3: "Normal", 4: "Comfort"}
     _SOLAR_MODE = {0: "Automatic", 1: "Hot Water", 2: "Heating", 3: "Hot Water + Heating", 4: "Source/Pool"}
     _HP_STATUS = {0: "Off", 1: "Heating", 2: "Cooling", 4: "DHW", 8: "Defrost"}
@@ -1711,7 +1720,7 @@ def _stub_idm_heatpump() -> None:
         return [
             RegisterDef(base, DataType.FLOAT, f"hc_{circuit}_flow_temp", unit="°C"),
             RegisterDef(base + 2, DataType.FLOAT, f"hc_{circuit}_room_temp", unit="°C"),
-            RegisterDef(base + 4, DataType.UCHAR, f"hc_{circuit}_active_mode", enum_options=dict(_CIRCUIT_MODE)),
+            RegisterDef(base + 4, DataType.UCHAR, f"hc_{circuit}_active_mode", enum_options=dict(_CIRCUIT_ACTIVE_MODE)),
             RegisterDef(
                 base + 5,
                 DataType.UCHAR,

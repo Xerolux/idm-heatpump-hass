@@ -148,6 +148,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Freiwillige Anlagentelemetrie",
         "description": "Nutzen, Einwilligung, myIDM-Zuordnung, passende Firmware-Beobachtungen, Aufbewahrung und Löschanfragen verstehen.",
     },
+    "heat-pump-models": {
+        "title": "IDM-Wärmepumpen-Modelle",
+        "description": "Jede IDM-Wärmepumpe, die der Einrichtungsassistent anbietet: 168 Modelle in 14 Baureihen, wo du deins wählst, und wie Firmware-Vergleich und Telemetrie es nutzen.",
+    },
     "data-update": {
         "title": "Datenaktualisierung",
         "description": "Lokale Modbus-TCP-Abfrage, Update-Intervalle, robuste Lesevorgänge und Koordinator-Verhalten verstehen.",
@@ -302,6 +306,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "operation",
         "title": "Optional plant telemetry",
         "description": "Understand consent, myIDM assignment, matching firmware observations, retention and erasure requests.",
+    },
+    {
+        "slug": "heat-pump-models",
+        "file": "Heat-Pump-Models.md",
+        "group": "operation",
+        "title": "IDM heat pump models",
+        "description": "Every IDM heat pump the config flow offers: 168 models in 14 series, where to choose yours, and how the firmware comparison and telemetry use it.",
     },
     {
         "slug": "protocol-capabilities",

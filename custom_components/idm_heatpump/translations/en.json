@@ -55,6 +55,7 @@
         "menu_options": {
           "connection": "Change connection settings",
           "features": "Configure features",
+          "plant_model_family": "Heat pump model",
           "diagnostics": "Test current connection",
           "telemetry": "Telemetry",
           "firmware": "Share and compare firmware (optional)"
@@ -62,7 +63,8 @@
         "menu_option_descriptions": {
           "connection": "Edit Modbus host, port, slave ID, local web PIN, and proxy settings.",
           "features": "Edit Smart Energy & Comfort, analytics, monitoring, forwarding, and automatic controls.",
-          "diagnostics": "Read-only test of DNS/TCP, a known IDM Modbus register, and optional Navigator web access."
+          "diagnostics": "Read-only test of DNS/TCP, a known IDM Modbus register, and optional Navigator web access.",
+          "plant_model_family": "Change the series and model of the heat pump used for the firmware check and telemetry."
         }
       },
       "connection": {
@@ -190,7 +192,7 @@
               "ai_schedule_report": "Automatically generated report type",
               "ai_storage_mib": "Maximum AI data storage (MiB)",
               "ai_task_entity": "Home Assistant AI Task entity",
-              "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+              "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
               "ai_url": "Local Ollama base URL",
               "ai_zai_key": "Z.ai API key (blank: keep; -: delete)"
             },
@@ -226,12 +228,12 @@
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
               "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
-              "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+              "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
               "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-              "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+              "ai_model": "Model name requested from the local Ollama instance to select highlights.",
               "ai_language": "Language of the generated reports (de or en).",
-              "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-              "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+              "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+              "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
               "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
               "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
               "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -240,7 +242,7 @@
               "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
               "ai_notifications": "Notify when new measured health flags appear.",
               "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-              "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+              "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
               "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
               "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it."
             }
@@ -456,14 +458,16 @@
       },
       "setup_review": {
         "title": "IDM system detected",
-        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong. Then choose the setup depth. Every level offers every function through short guided steps.",
+        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong.\n\nThen pick your heat pump series and a profile, or Custom for every option.",
         "data": {
           "profile": "Configuration profile",
-          "model_override": "Confirm Navigator model"
+          "model_override": "Confirm Navigator model",
+          "plant_model_family": "Heat pump series"
         },
         "data_description": {
           "profile": "All three levels offer every function. Standard uses safe defaults, Advanced adds common adjustments, and Expert exposes all parameters. Existing values remain saved when you change levels.",
-          "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities."
+          "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
         }
       },
       "knx_bridge": {
@@ -606,7 +610,7 @@
           "ai_zai_key": "Z.ai API key (blank: keep; -: delete)",
           "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
           "ai_task_entity": "Home Assistant AI Task entity",
-          "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+          "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
           "differential_circuits": "Differential-temperature controlled circuits",
           "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
           "predictive_advisor": "Enable predictive advisor",
@@ -685,12 +689,12 @@
           "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
           "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
           "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
-          "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-          "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",
-          "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-          "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
           "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
           "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
           "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -699,7 +703,7 @@
           "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
           "ai_notifications": "Notify when new measured health flags appear.",
           "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-          "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+          "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
           "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
@@ -790,7 +794,7 @@
           "ai_zai_key": "Z.ai API key (blank: keep; -: delete)",
           "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
           "ai_task_entity": "Home Assistant AI Task entity",
-          "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+          "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
           "differential_circuits": "Differential-temperature controlled circuits",
           "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
           "predictive_advisor": "Enable predictive advisor",
@@ -865,16 +869,16 @@
           "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
           "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
           "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
-          "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
           "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
           "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
           "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
           "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-          "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",
-          "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-          "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
           "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
           "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
           "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -883,7 +887,7 @@
           "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
           "ai_notifications": "Notify when new measured health flags appear.",
           "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-          "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+          "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
           "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
@@ -928,17 +932,45 @@
       },
       "telemetry": {
         "title": "Telemetry",
-        "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})",
+        "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
           "telemetry": "Share plant reports",
-          "telemetry_myidm_id": "myIDM ID (automatically detected when available)"
+          "telemetry_myidm_id": "myIDM ID (automatically detected when available)",
+          "plant_model": "Heat pump model (optional)"
+        },
+        "data_description": {
+          "plant_model": "Sent only when the controller reports no model of its own, for example `AERO ALM 6-15`."
         }
       },
       "firmware": {
         "title": "Share and compare firmware",
-        "description": "**Has newer firmware been observed on comparable plants?**\n\nThe Latest reported firmware sensor shows community observations from the same matching controller/firmware series.\n\n**Xerolux receives only controller type, plant model and installed firmware**, roughly every six hours. No myIDM ID, serial number or measurements; telemetry is not required. Version sightings are aggregated by version, cohort and day without a plant identifier, encrypted and automatically deleted after twelve months. Counts are sightings, not distinct plants. Existing consents remain valid; no renewed confirmation is required.\n\nNAVIGATOR Pro is individual room control. Ambiguous Pro reports are stored for review but do not supply a heat-pump firmware notice. NAV10_ and T_NAV10_ stay separate.\n\n**Optional, off by default and easy to disable.** Disabling stops future reports/queries and removes the sensor. Existing technical aggregates remain until expiry and contain no plant identifier. Local control continues.\n\n[Privacy, operator and rights]({privacy_url})\n\nOnly IDM or your installer can assess and install firmware. A newer matching community observation can be acknowledged once in Repairs; this never installs an update.",
+        "description": "**Has newer firmware been observed on comparable plants?**\n\nThe Latest reported firmware sensor shows community observations from the same matching controller/firmware series.\n\n**Xerolux receives only controller type, plant model and installed firmware**, roughly every six hours. No myIDM ID, serial number or measurements; telemetry is not required. Version sightings are aggregated by version, cohort and day without a plant identifier, encrypted and automatically deleted after twelve months. Counts are sightings, not distinct plants. Existing consents remain valid; no renewed confirmation is required.\n\nNAVIGATOR Pro is individual room control. Ambiguous Pro reports are stored for review but do not supply a heat-pump firmware notice. NAV10_ and T_NAV10_ stay separate.\n\n**Optional, off by default and easy to disable.** Disabling stops future reports/queries and removes the sensor. Existing technical aggregates remain until expiry and contain no plant identifier. Local control continues.\n\n[Privacy, operator and rights]({privacy_url})\n\nOnly IDM or your installer can assess and install firmware. A newer matching community observation can be acknowledged once in Repairs; this never installs an update.\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
-          "firmware_check": "Allow firmware metadata sharing and queries"
+          "firmware_check": "Allow firmware metadata sharing and queries",
+          "plant_model": "Heat pump model (optional)"
+        },
+        "data_description": {
+          "plant_model": "Sent only when the controller reports no model of its own, for example `AERO ALM 6-15`."
+        }
+      },
+      "plant_model_family": {
+        "title": "Heat pump series",
+        "description": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
+        "data": {
+          "plant_model_family": "Heat pump series"
+        },
+        "data_description": {
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
+        }
+      },
+      "plant_model_other": {
+        "title": "Another model",
+        "description": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only.",
+        "data": {
+          "plant_model_other": "Model name"
+        },
+        "data_description": {
+          "plant_model_other": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only."
         }
       }
     },
@@ -978,7 +1010,8 @@
       "ai_task_entity_required": "Select an existing ai_task entity that supports data generation.",
       "invalid_subnet": "Not a valid IPv4 subnet, or too large (at most /22). Use a notation like `192.168.1.0/24`.",
       "no_candidates": "No device with an open Modbus TCP port was found. Check that the heat pump is reachable and Modbus TCP is enabled, verify the subnet — or enter the address manually.",
-      "telemetry_myidm_required": "Enter the myIDM ID of the IDM plant."
+      "telemetry_myidm_required": "Enter the myIDM ID of the IDM plant.",
+      "plant_model_invalid": "Enter the heat pump model with letters, digits and simple separators only, up to 80 characters."
     },
     "abort": {
       "already_configured": "This heat pump is already configured.",
@@ -1089,7 +1122,7 @@
               "ai_schedule_report": "Automatically generated report type",
               "ai_storage_mib": "Maximum AI data storage (MiB)",
               "ai_task_entity": "Home Assistant AI Task entity",
-              "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+              "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
               "ai_url": "Local Ollama base URL",
               "ai_zai_key": "Z.ai API key (blank: keep; -: delete)"
             },
@@ -1125,12 +1158,12 @@
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
               "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
-              "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+              "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
               "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-              "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+              "ai_model": "Model name requested from the local Ollama instance to select highlights.",
               "ai_language": "Language of the generated reports (de or en).",
-              "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-              "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+              "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+              "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
               "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
               "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
               "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -1139,7 +1172,7 @@
               "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
               "ai_notifications": "Notify when new measured health flags appear.",
               "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-              "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+              "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
               "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
               "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it."
             }
@@ -1470,7 +1503,7 @@
           "ai_zai_key": "Z.ai API key (blank: keep; -: delete)",
           "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
           "ai_task_entity": "Home Assistant AI Task entity",
-          "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+          "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
           "differential_circuits": "Differential-temperature controlled circuits",
           "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
           "predictive_advisor": "Enable predictive advisor",
@@ -1549,12 +1582,12 @@
           "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
           "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
           "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
-          "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-          "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",
-          "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-          "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
           "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
           "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
           "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -1563,7 +1596,7 @@
           "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
           "ai_notifications": "Notify when new measured health flags appear.",
           "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-          "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+          "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
           "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
@@ -1654,7 +1687,7 @@
           "ai_zai_key": "Z.ai API key (blank: keep; -: delete)",
           "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
           "ai_task_entity": "Home Assistant AI Task entity",
-          "ai_unverified_text": "Enable free-form, not fully verifiable AI explanations (otherwise measured-data reports without model calls)",
+          "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
           "differential_circuits": "Differential-temperature controlled circuits",
           "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
           "predictive_advisor": "Enable predictive advisor",
@@ -1729,16 +1762,16 @@
           "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
           "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
           "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
-          "ai_advisor": "Off by default. Measured-data reports without model calls. Free-form AI explanations need separate opt-in and can be wrong. No plant control or voice exposure.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
           "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
           "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
           "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
           "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
-          "ai_model": "Model name requested from the local Ollama instance; only used for local free-form explanations.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",
-          "ai_provider": "Who generates on-demand reports: deterministic without a model, the local model, a Home Assistant AI Task entity or direct cloud requests.",
-          "ai_task_entity": "Entity ID of the Home Assistant AI Task helper used to generate reports.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
           "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
           "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
           "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
@@ -1747,7 +1780,7 @@
           "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
           "ai_notifications": "Notify when new measured health flags appear.",
           "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB.",
-          "ai_unverified_text": "Free-form AI explanations cannot be fully verified against the measurements; enable only if you accept that limitation.",
+          "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
           "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
           "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
@@ -1895,6 +1928,9 @@
       },
       "web_dhw_circulation_active": {
         "name": "Hot water circulation (Web)"
+      },
+      "web_diff_temp_pump_active": {
+        "name": "Differential temp. control pump (Web)"
       },
       "web_ew_evu_lock_contact": {
         "name": "Utility lock contact (Web)"
@@ -2672,6 +2708,14 @@
       "fault_heat_source_pressure_switch": {
         "name": "Heat source pressure switch fault"
       },
+      "firmware_check_status": {
+        "name": "Firmware check status",
+        "state": {
+          "not_checked": "Not checked",
+          "completed": "Completed",
+          "unavailable": "Unavailable"
+        }
+      },
       "firmware_version": {
         "name": "Navigator firmware version"
       },
@@ -2688,11 +2732,8 @@
         "name": "Heating circuit {circuit} active mode",
         "state": {
           "off": "Off",
-          "timed_program": "Time Program",
-          "normal": "Normal",
-          "eco": "Eco",
-          "manual_heating": "Manual Heating",
-          "manual_cooling": "Manual Cooling",
+          "heating": "Heating",
+          "cooling": "Cooling",
           "not_configured": "Not Configured"
         }
       },
@@ -2973,6 +3014,18 @@
       "web_dhw_status_info": {
         "name": "Hot water status info (Web)"
       },
+      "web_diff_temp_buffer_temp": {
+        "name": "Differential temp. control sensor (B84, Web)"
+      },
+      "web_diff_temp_pump_active": {
+        "name": "Differential temp. control pump (Web)"
+      },
+      "web_diff_temp_pump_signal": {
+        "name": "Differential temp. control pump signal (M88, Web)"
+      },
+      "web_diff_temp_reference_temp": {
+        "name": "Differential temp. control reference (Web)"
+      },
       "web_energyflow_grid": {
         "name": "Grid power (Web)"
       },
@@ -3023,6 +3076,9 @@
       },
       "web_heatstore_temperature": {
         "name": "Heat storage temperature (Web)"
+      },
+      "web_hgl_mixer_signal": {
+        "name": "HGL mixer control signal (M71, Web)"
       },
       "web_hotgas_temperature": {
         "name": "Hot gas temperature (Web)"
@@ -3149,6 +3205,9 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Stage 1 switch cycles (Web)"
+      },
+      "web_valve_heating_cooling": {
+        "name": "Heating/cooling valve (Web)"
       },
       "web_valve_heating_hotwater": {
         "name": "Heating/hot water valve (Web)"
@@ -3339,6 +3398,15 @@
         "web_only": "Web only",
         "modbus_only": "Modbus only"
       }
+    },
+    "plant_model_family": {
+      "options": {
+        "none": "Not specified",
+        "other": "Another model (free text)"
+      }
+    },
+    "plant_model": {
+      "options": {}
     }
   },
   "exceptions": {
@@ -3347,6 +3415,15 @@
     },
     "no_device_configured": {
       "message": "No IDM heat pump is currently configured or loaded."
+    },
+    "web_history_no_session": {
+      "message": "The local web interface has no active session yet. Wait for the first successful web poll, or configure the web PIN."
+    },
+    "web_history_not_navigator10": {
+      "message": "The logged history and statistic history are served by the Navigator 10 web interface only."
+    },
+    "web_history_statistic_unavailable": {
+      "message": "The controller did not answer the statistic block {block}: {reason}"
     },
     "entry_not_loaded": {
       "message": "The selected IDM integration entry is not loaded."
@@ -3603,7 +3680,36 @@
     },
     "web_authentication_failed": {
       "title": "IDM Navigator web PIN rejected",
-      "description": "The local Navigator web interface at **{host}** rejected the configured PIN.\n\nOpen the integration's **Reconfigure** flow and enter the current local web PIN, or clear the PIN to use Modbus only. Modbus polling continues unaffected."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolve IDM Navigator web access",
+            "description": "The local Navigator web interface at **{host}** rejected the configured PIN. Modbus polling continues unaffected.\n\nChoose whether to enter or replace the local Navigator web PIN now, or intentionally disable optional web supplement data.",
+            "data": {
+              "action": "Action"
+            }
+          },
+          "set_pin": {
+            "title": "Set local Navigator web PIN",
+            "description": "Enter the Local network code configured on the Navigator under Settings → General settings → Network settings. Do not use cloud/app credentials or a two-factor code. Empty or `0` disables local web access.",
+            "data": {
+              "web_pin": "Local network PIN (Navigator web)"
+            }
+          },
+          "disable_web": {
+            "title": "Disable optional web supplement data",
+            "description": "Confirm that this heat pump should stay in Modbus-only mode. You can enable web supplement data later from the integration reconfiguration flow."
+          }
+        },
+        "error": {
+          "web_pin_required": "Enter a PIN or choose Modbus-only mode.",
+          "invalid_web_pin": "The local Navigator web interface rejected this PIN.",
+          "web_cannot_connect": "The local Navigator web interface could not be read. Check the configured web host and network access, then retry."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
+        }
+      }
     },
     "web_host_not_found": {
       "title": "IDM Navigator web address not found",
@@ -3663,6 +3769,9 @@
         },
         "error": {
           "invalid_scan_interval": "Choose a scan interval between 5 and 300 s."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
         }
       }
     },
@@ -3708,9 +3817,45 @@
       "title": "Telemetry reports are not being delivered",
       "description": "{failed_attempts} consecutive daily telemetry reports could not be delivered to IDM Tools. Local heat-pump operation is unaffected. Check your internet connection; the integration retries automatically in its next daily slot and this notice clears itself once a report is accepted."
     },
-    "whats_new_0_26_12": {
-      "title": "Firmware sightings improve the community comparison",
-      "description": "Authorized firmware sightings are stored independently of telemetry and contribute to the community comparison. Technical version sightings contain no plant identifier, are aggregated per version/cohort/day, and expire automatically after twelve months.\n\nExisting consents remain valid; no renewed confirmation is required. Disabled features stay disabled. Review the feature and notices under **Reconfigure → Share and compare firmware**. Local control and telemetry settings are unchanged. NAVIGATOR Pro and heat-pump control, and NAV10_/T_NAV10_ channels, stay separate. An observation is not manufacturer approval and installs nothing.\n\n[Setup and privacy notice]({activation_url})"
+    "whats_new_0_30_0": {
+      "title": "Pick your heat pump model from the list",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Heat pump model",
+            "description": "Choosing your heat pump is a list now: 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The optional firmware comparison and the plant telemetry take the choice over; nothing is written to the heat pump and nothing is sent unless you enable one of the two.\n\nExisting consents stay valid. The consent forms no longer ask for the model: set it once under **Reconfigure → Heat pump model**. A model you typed in an earlier version is kept.\n\n[All models and where to choose yours]({activation_url})",
+            "data": {
+              "plant_model_family": "Heat pump series"
+            },
+            "data_description": {
+              "plant_model_family": "Pick the series of your IDM heat pump. The next step asks for the exact model, which replaces the model on file."
+            }
+          },
+          "plant_model": {
+            "title": "Heat pump model – {family}",
+            "description": "Pick your model from the **{family}** series. It replaces the model on file.",
+            "data": {
+              "plant_model": "Heat pump model"
+            }
+          },
+          "plant_model_other": {
+            "title": "Another model",
+            "description": "Enter your model when no series lists it. Letters, digits and simple separators only.",
+            "data": {
+              "plant_model_other": "Model name"
+            },
+            "data_description": {
+              "plant_model_other": "Enter your model when no series lists it. Letters, digits and simple separators only."
+            }
+          }
+        },
+        "error": {
+          "plant_model_invalid": "Enter the heat pump model with letters, digits and simple separators only, up to 80 characters."
+        },
+        "abort": {
+          "entry_not_found": "The IDM Heatpump config entry was not found."
+        }
+      }
     }
   },
   "services": {
@@ -3837,6 +3982,38 @@
         "knx_groups": {
           "name": "Object groups",
           "description": "Limit the export to these catalogue groups."
+        }
+      }
+    },
+    "get_logged_history": {
+      "name": "Get logged history",
+      "description": "Return the controller's own logged history as a graph excerpt over the local web interface of a Navigator 10. At most 1,000,000 seconds back, about 100 to 120 points per channel: an excerpt of the 16-second log, not the log itself. Read-only.",
+      "fields": {
+        "window": {
+          "name": "Window",
+          "description": "How far back to read, counted from the controller's now."
+        },
+        "graph_id": {
+          "name": "Graph",
+          "description": "Id of a graph template saved on the controller. The answer contains the channels of that graph; the response lists the other templates."
+        },
+        "channels": {
+          "name": "Channels",
+          "description": "Limit the answer to these channel numbers. Leave empty for every channel of the graph."
+        }
+      }
+    },
+    "get_statistic_history": {
+      "name": "Get statistic history",
+      "description": "Return the controller's statistic history as dated rows over the local web interface of a Navigator 10: 31 daily rows or the weekly rows back to the first recorded week, oldest first. Read-only.",
+      "fields": {
+        "block": {
+          "name": "Statistic block",
+          "description": "Which statistic to read."
+        },
+        "period": {
+          "name": "Period",
+          "description": "Daily or weekly rows."
         }
       }
     },

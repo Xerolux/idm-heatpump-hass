@@ -71,3 +71,25 @@ def test_newest_stable_skips_unreleased_and_prereleases(tmp_path: Path, monkeypa
     changelog.write_text("## [Unreleased]\n\n## [9.0.0-b1]\n\n## [8.0.0]\n", encoding="utf-8")
     monkeypatch.setattr(f"{__name__}.CHANGELOG", changelog)
     assert _newest_stable_version() == "8.0.0"
+
+
+#: The oldest release whose decision both pages keep as a section of its own.
+#: Earlier history keeps the gaps it was published with.
+_DECIDED_FROM = "0.21.0"
+
+
+def test_every_decided_release_keeps_its_own_decision() -> None:
+    """Adding the next decision must stand above the previous heading, not replace it.
+
+    The 0.29.0, 0.30.0 and 0.30.1 decisions lost their headings the same way
+    as the wiki changelog entries: each release overwrote the heading of the
+    release before it, and only the newest decision was ever checked.
+    """
+    versions = re.findall(r"^## \[([0-9][^\]]+)\]", CHANGELOG.read_text(encoding="utf-8"), re.MULTILINE)
+    stable = [version for version in versions if "-" not in version]
+    assert _DECIDED_FROM in stable, f"docs/CHANGELOG.md has no {_DECIDED_FROM} section to stop at"
+    decided = stable[: stable.index(_DECIDED_FROM) + 1]
+    for page, template in STABILITY_PAGES.values():
+        text = page.read_text(encoding="utf-8")
+        lost = [version for version in decided if template.format(version=version) not in text]
+        assert not lost, f"{page} has no release decision for {lost}; each needs a heading of its own, newest first."

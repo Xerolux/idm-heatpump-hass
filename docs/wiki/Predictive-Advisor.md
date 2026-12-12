@@ -65,6 +65,9 @@ There is no Recorder backfill, and existing AI report history remains separate.
   attributes explain energy, COP, compressor starts, DHW operating-time share,
   room deviation, weather context and missing evidence. Unknown means a suitable
   comparison is unavailable; zero means no marked change in comparable windows.
+  Starts, DHW time share and room deviation have separate time coverage and do
+  not need energy counters. Each comparison requires at least 90% coverage in
+  both windows and at most two percentage points of difference for that metric.
 - **Advisor optimization review** (`advisor_optimization_review`) records observed
   heating-curve readback changes and evaluates the latest stable change. This
   cannot establish who made a change or whether it was manual. It never writes.
@@ -111,6 +114,8 @@ short or gapped forecasts do not produce a full-day estimate. Warm hours cannot
 cancel heating demand in cold hours. PV period energy is split at hour boundaries
 and duplicate timestamps are counted once. PV recommendations describe forecast
 generation, not confirmed surplus after household consumption.
+Hot-water and expensive-tariff windows require consecutive full forecast hours
+that have not started when the forecast is evaluated.
 
 The local Assist agent uses these corrected operation explanations. It accepts
 subzero outdoor temperatures, identifies instantaneous COP explicitly, and

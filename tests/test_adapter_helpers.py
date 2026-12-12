@@ -54,7 +54,12 @@ def test_enum_slug_helpers_keep_stable_translation_keys() -> None:
     assert circuit_slugs is not None
     assert circuit_slugs[255] == "not_configured"
     assert active_key == "hc_active_mode"
-    assert active_slugs == circuit_slugs
+    assert active_slugs is not None
+    # The read-only active-mode status (1498–1504) carries its own value set
+    # (issue #772): 1 is Heating, not the selected mode's Time Program, and
+    # 2 is Cooling, not Normal.
+    assert active_slugs == {0: "off", 1: "heating", 2: "cooling", 255: "not_configured"}
+    assert active_slugs != circuit_slugs
 
 
 def test_valve_hc_heat_cool_slug_map_matches_documented_positions() -> None:
@@ -86,6 +91,44 @@ def test_enum_translation_keys_are_present_in_english_and_german() -> None:
             states = set(payload["state"])
             assert set(english["entity"][platform][key]["state"]) == states
             assert set(german["entity"][platform][key]["state"]) == states
+
+
+def test_enum_slug_maps_match_the_shipped_state_translations() -> None:
+    """Every slug map is exactly the state block the entities translate.
+
+    A slug map and its state block can drift silently: the entity shows the
+    slug, Home Assistant rejects an enum state outside ``options``, and the
+    label comes from the translation. Issue #772 was exactly such a drift —
+    the read-only active-mode registers were mapped onto the selected-mode
+    table, so a heating circuit reported "Time Program".
+    """
+    strings = json.loads((ROOT / "custom_components" / "idm_heatpump" / "strings.json").read_text(encoding="utf-8"))
+
+    representative_registers = (
+        "system_mode",
+        "system_mode_17",
+        "hc_a_mode",
+        "hc_b_active_mode",
+        "hc_a_operating_mode",
+        "zm1_room2_mode",
+        "solar_mode",
+        "solar_operating_mode_17",
+        "valve_hc_heat_cool",
+    )
+    for name in representative_registers:
+        slug_map, key = get_slug_map_and_key(name)
+        assert slug_map is not None, name
+        assert key is not None, name
+        carriers = [
+            (platform, strings["entity"][platform][key])
+            for platform in ("sensor", "select")
+            if "state" in strings["entity"].get(platform, {}).get(key, {})
+        ]
+        assert len(carriers) == 1, f"{key} must translate states under exactly one platform"
+        _, block = carriers[0]
+        assert set(block["state"]) == set(slug_map.values()), (
+            f"states of {key} disagree with its slug map: {sorted(block['state'])} vs {sorted(slug_map.values())}"
+        )
 
 
 def test_bitflag_label_helper_returns_german_operating_mode_labels() -> None:

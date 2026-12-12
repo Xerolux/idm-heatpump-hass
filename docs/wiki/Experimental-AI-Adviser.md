@@ -4,7 +4,7 @@
 The adviser is off by default and must be activated separately, even when Smart is enabled.
 
 <p align="center">
-  <img src="../images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional model explanations behind explicit consent" width="860">
+  <img src="../images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional AI-selected highlights behind explicit consent" width="860">
 </p>
 
 It has no Home Assistant control tools, Modbus connection or plant write path.
@@ -27,9 +27,14 @@ coverage each and no more than two percentage points of coverage difference.
 These describe observed changes rather than savings: weather, hot-water demand
 and usage can differ. Missing COP data is unknown, not a passed health check;
 a flagged check is not a confirmed defect. The model receives calculated
-comparison values. Duplicate timestamps never count as extra coverage.
+comparison values. Duplicate timestamps never count as extra coverage, and gaps
+never round up to 100%. During a confirmed communication outage the health
+report still flags the connection, while checks that require fresh readings
+remain unknown.
 
 Local learning distinguishes an idle plant from missing or stale measurements.
+A failed poll interrupts learning even between scheduled samples; a restart
+also breaks the interval. This does not recalculate existing baselines.
 Older baseline records without dispersion moments still provide a mean COP,
 but cannot establish a standard deviation or deviation significance.
 
@@ -49,20 +54,21 @@ Detailed recommendation payloads remain visible but are excluded from Recorder.
   <img src="../images/ai-adviser-report-example.svg" alt="Example of the German measured-data report: window, coverage, observed energy, COP, health checks, learning progress" width="540">
 </p>
 
-Enable **free-form, not fully verifiable AI explanations** separately if desired.
-Matching numbers cannot establish that a sentence used the correct measurement,
-unit, period or causal interpretation. The numeric guard rejects some unsupported
-claims but cannot verify meaning. Neither mode provides a fault diagnosis or
-automatic optimization controller. Turning this switch off also replaces saved
-model prose with measured-data reports, preserving the original facts and timestamps.
-Upgrading to beta 11 leaves this new switch off; provider settings are retained.
+Enable **AI-selected highlights** separately if desired. The provider can rank
+up to three fixed topics: coverage, energy, efficiency and health. The integration
+validates the topic IDs and renders the whole report from the measured facts. It
+never displays or stores model prose; invalid selections produce a plain
+measured-data report. The choice of emphasis is not a diagnosis. On upgrade,
+saved free-form reports are rebuilt from their original facts and timestamps.
+Existing opt-in and provider settings are retained; switching highlights off
+also removes them from saved reports when the entry reloads.
 
 ## Setup
 
 1. Open **Settings → Devices & services → IDM Heatpump → Configure**.
 2. At any setup depth, select **AI adviser (experimental, read-only)** and enable it.
-3. Select the report language (`de` or `en`). Leave free-form explanations off for
-   reports without a model. Only when enabling explanations, configure local
+3. Select the report language (`de` or `en`). Leave AI-selected highlights off for
+   reports without a model. Only when enabling highlights, configure local
    Ollama or one of the providers described below. The integration does not
    install or download models.
 4. Optionally enable **Learn local operating baselines**, select a storage budget
@@ -90,7 +96,7 @@ hardware expectations is on the [Local Ollama setup](Local-Ollama) page.
 
 ## Home Assistant AI Task (recommended, v0.17.2-b10)
 
-With free-form explanations explicitly enabled, reuse an existing data-generation `ai_task` entity instead of entering another
+With AI-selected highlights explicitly enabled, reuse an existing data-generation `ai_task` entity instead of entering another
 API key in IDM. Configure the provider, model and output limits in that entity's
 Home Assistant integration. Then select **Home Assistant AI Task (recommended)**
 in the IDM adviser options, choose the entity explicitly, allow sending the
@@ -122,7 +128,7 @@ suitable HA task exists. No provider fallback happens automatically.
 
 ## Optional cloud reports (v0.17.2-b10)
 
-Measured-data reports remain the default. For optional free-form explanations,
+Measured-data reports remain the default. For optional AI-selected highlights,
 Ollama is the initial provider selection. OpenAI and Z.ai are experimental opt-in
 providers. Under **Configure → AI adviser**, select `openai` or `zai`, explicitly
 allow cloud data transfer, enter a model ID supported by your account, and enter
@@ -136,7 +142,7 @@ saved key; a single `-` deletes it. Saved keys are never prefilled. They are sto
 in HA configuration and may be included in HA backups, but are redacted from
 integration diagnostics. Protect configuration and backups as credentials.
 
-IDM supplies only allowlisted numerical temperatures, operating mode,
+For all providers, including Ollama, IDM supplies only allowlisted numerical temperatures, operating mode,
 period energy/COP/coverage summaries, local baseline statistics and explicit
 health-check states. No entity/device names, network addresses, serial numbers,
 web PINs, raw historical samples, lifetime energy counters or HA configuration
@@ -159,14 +165,15 @@ to 120 seconds. This bounds usage, **not an exact monetary amount**. Configure
 billing controls with the provider as well. Do not increase output budgets merely
 to hide incomplete responses: incompatible or truncated responses are rejected.
 
-When free-form explanations are enabled, manual buttons and the optional interval
+When AI-selected highlights are enabled, manual buttons and the optional interval
 use the selected provider. Otherwise they generate measured-data reports locally. The report sensor exposes `cloud_budget_day_utc`,
 `cloud_requests_reserved`, `cloud_budget_available_today` (since v0.17.2-b13,
 true once the UTC day has moved past the last reservation day), and the provider inside each saved report. Results
 appear on the same AI device and dashboard as local reports. A provider switch
 never changes plant settings. Select `ollama` again to return to local reports;
-its URL and model settings are retained. The numeric guard applies to both paths,
-but free-form explanations can still be wrong. No model executes plant actions.
+its URL and model settings are retained. Report quality lists the validated
+`model_highlights` and records `invalid_highlights` when a response cannot be
+used. No model executes plant actions.
 
 ## Available reports
 
@@ -220,7 +227,7 @@ and accepts `report_type`: `daily`, `weekly`, `health` or `efficiency` (default
 contains the report, timestamp and input facts.
 
 At most one request runs per entry, with a minimum sixty-second interval and a
-300-second timeout (since v0.17.2-b9). Automatic reporting is off by default. Model inference additionally requires the free-form explanation switch. Set the integrated interval to 1–168
+300-second timeout (since v0.17.2-b9). Automatic reporting is off by default. Model inference also requires the AI-selected highlights switch. Set the integrated interval to 1–168
 hours to enable it. The first run occurs one interval after activation. The
 next due time survives restarts; missed runs are skipped without a burst of
 catch-up requests. Intervals measure elapsed hours, not local calendar time:

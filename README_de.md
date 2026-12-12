@@ -44,7 +44,7 @@ Optional und separat zu aktivieren – dein lokaler Anlagen-Analyst. Tages-, Woc
   <img src="docs/images/ai-adviser-overview.svg" alt="KI-Anlagenberater im Überblick: lokale Historie, Lernen, Messwertberichte als Standard, optionale Modellerklärungen nach ausdrücklicher Freigabe" width="860">
 </p>
 
-Freie KI-Erklärungen benötigen einen zusätzlichen ausdrücklichen Schalter. Sie können Messwerte trotz passender Zahlen falsch deuten; der Zahlencheck prüft keine Bedeutung. Für diesen optionalen Modus kann eine bestehende **Home-Assistant-KI-Task** verwendet werden. Lokales Ollama sowie direkte OpenAI-/Z.ai-Anbindungen bleiben wählbar. Cloud-/Task-Datenübertragung benötigt eine weitere Freigabe und ist pro UTC-Tag begrenzt (Standard 2, einstellbar 1–24). Lernen bleibt lokal. Kein Modus erhält Anlagensteuerung oder Sprachfreigaben.
+KI-Schwerpunkte benötigen eine zusätzliche ausdrückliche Freigabe. Das Modell priorisiert feste Themen; die Integration schreibt den Bericht aus Messwerten. Dafür kann eine bestehende **Home-Assistant-KI-Task** verwendet werden. Lokales Ollama sowie direkte OpenAI-/Z.ai-Anbindungen bleiben wählbar. Cloud-/Task-Datenübertragung benötigt eine weitere Freigabe und ist pro UTC-Tag begrenzt (Standard 2, einstellbar 1–24). Lernen bleibt lokal. Kein Modus erhält Anlagensteuerung oder Sprachfreigaben.
 
 <p align="center">
   <img src="docs/images/ai-adviser-report-example.svg" alt="Beispiel eines deutschen Messwertberichts: Fenster, Abdeckung, beobachtete Energie, COP, Zustandsprüfungen, Lernfortschritt" width="560">
@@ -222,7 +222,7 @@ Maintainer sollten vor einem stabilen Release den
 - Lokale Navigator-Web-PIN für optionale Web-Daten und unterstützte Navigator-10/Pro-Steuerungen im reinen Web-Betrieb
 - Python 3.14+ (wird von Home Assistant bereitgestellt)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direkter Modbus-Socket)
-- `idm-heatpump-api[web]==2.17.0` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
+- `idm-heatpump-api[web]==2.19.1` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
 
 ---
 
@@ -281,7 +281,7 @@ Home Assistant
 - **Datentypen**: FLOAT (IEEE 754, zwei Register), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM-Schutz**: 88 EEPROM-sensitive Register werden erfasst und vor zu häufigem Schreiben geschützt
 - **Direkter lokaler Transport**: FC03-/FC04-Lesezugriffe und FC16-Schreibzugriffe laufen über die HA-kompatiblen Anforderungen `modbus-connection>=4.12.7` und `tmodbus[async-serial]>=1.1.0`; `4.12.7` ist die Version der Verbindungsbibliothek, nicht die IDM-Integrationsversion
-- **API-Grenze**: `idm-heatpump-api[web]==2.17.0` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz. Seit diesem Release besitzt die API ihre eigene Fehlerhierarchie, und pymodbus entfällt: die Integration installiert keinen Modbus-Stack mehr, den sie nicht spricht
+- **API-Grenze**: `idm-heatpump-api[web]==2.19.1` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz. Seit diesem Release besitzt die API ihre eigene Fehlerhierarchie, und pymodbus entfällt: die Integration installiert keinen Modbus-Stack mehr, den sie nicht spricht
 - **Auto-Recovery**: Retry-/Backoff-Strategie der API plus bedarfsgesteuerter Reconnect der tmodbus-Verbindung
 - **Bibliotheksbasiert**: Alle Registerdefinitionen stammen aus [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) und bleiben so über alle Werkzeuge hinweg konsistent
 - **Navigator-10-Unterstützung**: Trennwärmetauscher-Sensoren, Durchflussüberwachung (Sieb-Erkennung), Grundwassertemperaturen, Booster-A/B-Diagnose

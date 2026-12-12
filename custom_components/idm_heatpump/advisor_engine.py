@@ -303,16 +303,15 @@ def best_window(
     *,
     hours: int = _WINDOW_HOURS,
     highest: bool,
+    not_before: datetime | None = None,
 ) -> tuple[datetime, float, float] | None:
-    """Best consecutive window: (start, mean value, sum) or None."""
-    if len(series) < hours:
-        return None
-    ordered = sorted(series)
+    """Best consecutive full-hour window on or after the optional lower bound."""
+    ordered = sorted((at, value) for at, value in series if not_before is None or at >= not_before)
     best: tuple[datetime, float, float] | None = None
     for index in range(len(ordered) - hours + 1):
         window = ordered[index : index + hours]
         gaps = [(window[position + 1][0] - window[position][0]).total_seconds() for position in range(hours - 1)]
-        if any(gap <= 0 or gap > 3600.0 for gap in gaps):
+        if any(gap != 3600.0 for gap in gaps):
             continue  # not consecutive hours
         values = [value for _at, value in window]
         total = sum(values)
@@ -880,7 +879,7 @@ class AdvisorEngine:
         quality = self._advisor.usable_fraction
         window: dict[str, Any] | None = None
         if self._pv_hours:
-            best = best_window(self._pv_hours, highest=True)
+            best = best_window(self._pv_hours, highest=True, not_before=current)
             if best is not None and best[2] >= _PV_WINDOW_MIN_KWH:
                 window = {
                     "source": "pv_surplus_forecast",
@@ -898,7 +897,7 @@ class AdvisorEngine:
             for at, price in self._price_hours:
                 cop = observed_dhw_cop if observed_dhw_cop is not None else (self._expected_cop_for_hour(at) or 3.5)
                 scored.append((at, price / cop))
-            best = best_window(scored, highest=False)
+            best = best_window(scored, highest=False, not_before=current)
             if best is not None:
                 window = {
                     "source": "electricity_price_forecast",
@@ -976,7 +975,7 @@ class AdvisorEngine:
                 sum(value for at, value in self._pv_hours if hour <= at < hour + timedelta(hours=24)), 2
             )
         if self._price_hours:
-            expensive = best_window(self._price_hours, highest=True)
+            expensive = best_window(self._price_hours, highest=True, not_before=current)
             if expensive is not None:
                 plan["expensive_hours"] = {
                     "start": expensive[0].isoformat(),

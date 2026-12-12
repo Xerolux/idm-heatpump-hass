@@ -9,13 +9,14 @@
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
         "custom_components/idm_heatpump/network_scan.py",
-        "custom_components/idm_heatpump/strings.json"
+        "custom_components/idm_heatpump/strings.json",
+        "custom_components/idm_heatpump/plant_models.py"
       ],
       "pages": [
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1c6afc82c187a2862d6b68351e95f213c5ca795e3aff04f93f2a41798f21f6e8"
+      "reviewed_source_sha256": "039f6b19acabf4253e706f08525fc457d3d196bce826d8b1819a954189302aac"
     },
     {
       "feature": "Model and register semantics",
@@ -39,7 +40,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "fbdab1d39e093e930dd26366ef68fdd30eb88cffd74ee66bec22f5b29f3a4601"
+      "reviewed_source_sha256": "5b13f567c18ab6d25f9e9499471960e3c61408c9ef236eb449bc6add77c1763d"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -58,7 +59,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "d820d507d1913f48bad98e1ac123fc09f776446e0825ca11c9c40ef4d807eacb"
+      "reviewed_source_sha256": "310d3bac76b6beeed56059884664c668db47c0aba18c2e27347d37152034a601"
     },
     {
       "feature": "Core entities and device placement",
@@ -79,7 +80,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "01afd2be7c4980785344df6700d8d60fc5ed6b9865a188e2998c72f5be971d18"
+      "reviewed_source_sha256": "6c92501819f76c77288744b3d55cceec8ed08ff52466eac01bea27608a5eba29"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -90,15 +91,17 @@
         "custom_components/idm_heatpump/web_control_entities.py",
         "custom_components/idm_heatpump/web_demand_reason.py",
         "custom_components/idm_heatpump/web_demand_reason_entities.py",
+        "custom_components/idm_heatpump/web_history.py",
         "custom_components/idm_heatpump/web_status_entities.py",
         "custom_components/idm_heatpump/web_system_entities.py"
       ],
       "pages": [
         "Local-Web-Interface.md",
         "Navigator-Protocol-Analysis.md",
-        "Protocol-Capabilities.md"
+        "Protocol-Capabilities.md",
+        "Services.md"
       ],
-      "reviewed_source_sha256": "a2066c595bc0b11fd215126a91b1dc627cd13252a76f2f9885a2df9f5af430b3"
+      "reviewed_source_sha256": "e33802e9369e9f93974916b4d786e1bf7c8d33c6a234cd206a07f42a7d3d033a"
     },
     {
       "feature": "Energy and operating analysis",
@@ -114,7 +117,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "a562432e320c8429732a8ac31abaa81c6146a214c5a5eb7b9e9871b7ffc665dc"
+      "reviewed_source_sha256": "76ab7cefc9c0791e3b3f167f6d1a94925694aecb00b1ebc6b9544a9c78a75bca"
     },
     {
       "feature": "External climate and power forwarding",
@@ -165,7 +168,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "46c9f92cc3261eb7ff62d9433851cbb2d9a5776e6269c973ed314bb56d43d274"
+      "reviewed_source_sha256": "e3298be25def6da579ade1623ed2ad791e9f4260d259b2e892b94ab9cd6aad28"
     },
     {
       "feature": "Experimental reports and providers",
@@ -179,7 +182,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "a6263e3a7f2065c71a2fae8761d61a64662a57a64981d7577ed47d0828d933fd"
+      "reviewed_source_sha256": "1fba3df16f4fe6abee587d4762fae2e3d5fc5360914d1d4bbd5720292e4ff4dd"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -200,7 +203,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "e87b4587b6548eb0a6446304675a3b7ff10275157fa7f4b7bd245c115faaf50c"
+      "reviewed_source_sha256": "b1a8a8db807be7b3e890ef0400632265cf70eb00a9c959b6aadcc10cc3a1853e"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -228,7 +231,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "07070befb0dff044a9a7bd33e74e2925be38c48df637698028d9fdc80603b9ad"
+      "reviewed_source_sha256": "1285172cab158fa85b01ae98b782575c6c7d81e05af02ce8bbff2e8db988b5c6"
     },
     {
       "feature": "Actions and dashboard export",
@@ -241,7 +244,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "7c95810f956ef4af800b6c2296b5a4233f8744c6f8e2dfb4a238b5ef94183690"
+      "reviewed_source_sha256": "2d007e66c23d4daf811bb87be46915bcbc15ea00a79af0089dc5d7930f0c1132"
     }
   ]
 }

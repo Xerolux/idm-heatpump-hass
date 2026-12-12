@@ -223,6 +223,17 @@ which it exposes read-only as register 4122 — a useful reference when tuning
 the PV thresholds, because charging starts once the surplus exceeds what the
 heat pump itself consumes.
 
+The controller has PV hot-water logic of its own. For the Navigator 10, iDM's
+operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 50–51)
+describes, under Photovoltaik, a switch (*Trinkwarmwasserbereitung*) that
+enables PV-driven raising of the fresh-water station's temperature: with
+sufficient PV power the controller then works up to *Trinkwarmwassererwärmer
+Maximaltemperatur* (25–67 °C, default 50 °C) and ignores the charging
+switch-off temperature. iDM recommends 52 °C for that maximum, because values
+near the maximum can cause maximum-temperature or high-pressure faults. With
+that logic enabled, the controller and this automation both influence the
+hot-water temperature; how they interact has not been tested.
+
 ### Bidirectional grid meter as the surplus source
 
 A single bidirectional grid meter at the grid connection point can feed the
@@ -463,7 +474,13 @@ structured snapshot for an installer, not a replacement for a service report.
 It does not predict future failures. A conservative trend check compares the
 last five completed compressor cycles with fifteen earlier cycles on the same
 installation; it reports unusually short recent cycles only after twenty
-observed cycles. This is a local anomaly hint, not a failure probability.
+observed cycles. Defrost runs are not cycles
+([#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)), see
+[Operating analysis](Entities#operating-analysis-smart-profile). Durations
+recorded before 0.28.10 are discarded once on load, so after that update the
+check reports unknown until twenty new cycles exist and the installer report
+shows no cycle values until the first cycle completes. This is a local
+anomaly hint, not a failure probability.
 The downloaded diagnostics include the installed integration,
 `idm-heatpump-api`, `modbus-connection`, `tmodbus`, Home Assistant and Python
 versions. See [Troubleshooting](Troubleshooting#smart-features-and-beta-upgrades)

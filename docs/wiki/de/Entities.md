@@ -185,7 +185,7 @@ Die Integration bemerkt es auch von selbst: Wenn jedes Solarregister einen ganze
 | `hc_{x}_flow_temp` | Vorlauftemperatur |
 | `hc_{x}_room_temp` | Raumtemperatur; nicht verfügbar, wenn kein Raumfühler angeschlossen ist (siehe [Erkenntnisse](Findings-and-Documentation)) |
 | `hc_{x}_setpoint_flow_temp` | Aktueller Vorlauf-Sollwert |
-| `hc_{x}_active_mode` | Aktiver Betriebsmodus |
+| `hc_{x}_active_mode` | Aktiver Betriebsmodus: `off`, `heating`, `cooling` (`not_configured`, wenn nicht belegt) — die Nur-Lese-Statusregister 1498–1504 tragen diese Wertemenge, abweichend von der gewählten Betriebsart `hc_{x}_mode` (1393–1399) |
 
 ### Entität finden und Wert einordnen
 
@@ -266,6 +266,19 @@ Die Navigator-Regler legen über Modbus kein internes Statusregister für den PV
 Dies ist das vom Gerät gemeldete Gegenstück zur abgeleiteten Diagnose [`calculated_pv_surplus_operation`](#pv-uberschussbetrieb-abgeleitete-diagnose): Die Web-Entität bildet ab, was der Regler entschieden hat, die Modbus-Entität funktioniert ohne Web-PIN. Auf dem Navigator 2.0 (andere, PHP-basierte Weboberfläche) steht nur die abgeleitete Modbus-Entität zur Verfügung.
 
 Mit aktivierter **Gerätehierarchie** teilen sich alle PV-Entitäten — die PV-Register (`pv_surplus`, `pv_production`, `pv_target_value`), `smart_grid_status`, die abgeleitete Diagnose und die beiden Web-Entitäten — das dedizierte Untergerät **Photovoltaik** statt des Hauptgeräts.
+
+#### Hydraulik-Visualisierung (nur Navigator 10)
+
+Für ein hydraulisches Live-Schema stellen sechs rein lesende Web-Entitäten Ausgänge bereit, die die Modbus-Map nicht führt (Issue #750, verifiziert gegen einen Mitschnitt eines SLM 6-17 auf Firmware `NAV10_20.24-1124`):
+
+- **Fühler Differenztemperaturregelung (B84, Web)** (`web_diff_temp_buffer_temp`) und **Referenz Differenztemperaturregelung (Web)** (`web_diff_temp_reference_temp`): die beiden Seiten der geregelten Differenz, aus dem strukturierten `system.diffTempControl`-Block des Frames `system/overview` — ohne zusätzlichen Abruf.
+- **Pumpe Differenztemperaturregelung (Web)** (`web_diff_temp_pump_active`): Binärsensor für den Pumpenlaufzustand aus demselben Block.
+- **Pumpe Differenztemperaturregelung Signal (M88, Web)** (`web_diff_temp_pump_signal`): das analoge Steuersignal der Pumpe in %; der Regler meldet `-1`, während die Pumpe aus ist, und der Sensor bleibt dann nicht verfügbar.
+- **HGL-Mischer Steuersignal (M71, Web)** (`web_hgl_mixer_signal`): die Stellspannung des Mischerantriebs in V, aus der Einstellseite der analogen Ausgänge.
+- **Ventil Heizen/Kühlen (Web)** (`web_valve_heating_cooling`): die M61-Ventilstellung in der Wortwahl des Reglers (zum Beispiel *Heizen*), aus der Einstellseite der digitalen Ausgänge. Das Schwester-Ventil M63 existiert als *Ventil Heizung/Warmwasser (Web)*; auf Modbus-Anlagen sind beide Ventile zusätzlich als die registerbasierten Entitäten `valve_hc_heat_cool` und `valve_heat_dhw` verfügbar.
+
+Alle sechs Werte reiten auf den Web-Abrufen, die jeder Poll ohnehin ausführt. Die Entitäten erscheinen auf Navigator-10-Anlagen mit aktiviertem Web-Supplement und bleiben auf Anlagen, deren Regler die Zeile nicht liefert, dauerhaft nicht verfügbar.
+
 | Infosystem-Meldungen (Web) | Zusammenfassung aktiver Navigator-10-Infosystem-Meldungen |
 | Heißgastemperatur (Web) | Reine Web-Diagnosetemperatur, wenn verfügbar |
 | Verdampferdruck (Web) | Reiner Web-Wert des Kältemitteldrucks, wenn verfügbar |
@@ -289,7 +302,12 @@ ausgewertet (live verifiziert auf Firmware jsonVersion 11, September 2026):
   `statistic/detail`-Wärmemengenblock des Reglers — die Gesamtwerte und die
   Werte des heutigen Tages in kWh. Sie sind ein unabhängiger Gegencheck für
   die [eigenen Energiestatistiken](Smart-Energy-and-Comfort) der Integration
-  und funktionieren ohne jeden Modbus-Zugriff.
+  und funktionieren ohne jeden Modbus-Zugriff. Zwischen 23:55 und 00:05 Uhr
+  prüft die Integration einen Anstieg des Gesamtzählers anhand des zugehörigen
+  Tageszählers. Erklärt der Tageswert den Anstieg nicht, behält der Sensor
+  seinen letzten Stand. Bei einem Neustart in diesem Zeitraum bleibt der
+  Gesamtwert bis 00:05 Uhr unverfügbar. Der Tageszähler kann um Mitternacht
+  weiterhin auf null zurückspringen.
 - **Warmwasser-Zirkulation (Web)** (`web_dhw_circulation_active`):
   Binärsensor der Warmwasser-Zirkulationspumpe aus dem Frame
   `system.freshwater/overview` — ein Zustand, den die Modbus-Map nicht
@@ -428,6 +446,15 @@ Verfügbar sind nur Werte, die der aktuelle lokale Web-Schnappschuss zurücklief
 ### Interner Meldungs-Sensor
 
 Der Diagnosesensor `internal_message` gibt die aktive IDM-interne Meldung als lesbaren Text aus, zum Beispiel einen Code plus Meldungsbeschreibung. Er stellt zusätzlich die strukturierten Attribute `message_code` und `message_text` bereit, sodass Automationen sowohl auf den numerischen Code als auch auf die lesbare Beschreibung reagieren können.
+
+Die Codes **996–999** sind Ereigniseinträge, keine Störungen: Die
+Navigator-10-Bedienungsanleitung von iDM (`ba_de_812650` Rev 0, Vorab-Fassung,
+S. 74) führt sie als ausgeschalteten Regler, Neustart, gelöschten
+Fehlerspeicher und quittierte Störung und warnt davor, sie mit einer
+Störungsmeldung zu verwechseln. Der Sensor zeigt sie mit dem Text des Reglers.
+Die Anleitung stellt außerdem fest, dass sich eine
+Störung beim erstmaligen Auftreten quittieren lässt und beim wiederholten
+Auftreten der Heizungsinstallateur oder Service zu kontaktieren ist.
 
 ---
 
@@ -622,14 +649,20 @@ Die optionalen Funktionspakete ergänzen die folgenden Entitäten. Die Tabellen 
 
 Abgeleitet aus beobachteten Verdichter-, Abtau- und Betriebsart-Übergängen. Restart-sicher: Die Zähler überleben Home-Assistant-Neustarts, und Kommunikationslücken werden nie als Betriebsereignisse gewertet.
 
+Die Wärmepumpe gilt als aktiv, sobald mindestens einer der erfassten Verdichter läuft. Der Zähler steigt, wenn aus dem Zustand „alle aus“ mindestens ein Verdichter anläuft. Der Takt endet, sobald alle erfassten Verdichter wieder aus sind. Das Zuschalten eines weiteren Verdichters oder ein Betriebsartwechsel bei laufendem Verdichter erzeugt keinen zusätzlichen Start. Die Zähler erfassen Heizen, Kühlen und Warmwasser gemeinsam. Die Betriebsanteile zeigen, wie viel Zeit auf die einzelnen Betriebsarten entfällt.
+
+Seit 0.28.10 bleiben Verdichterläufe, die in der gemeldeten Betriebsart *Abtauung* beginnen, bei Startzählern und Taktlaufzeiten außen vor. Abtauvorgänge haben eigene Zähler. Ein Verdichterstopp vor der Abtauung beendet den vorherigen Takt. Ein beobachteter Neustart nach der Abtauung zählt als neuer Start. Läuft ein während der Abtauung gestarteter Verdichter nach dem Betriebsartwechsel über das Fenster für die Neustartverzögerung hinaus weiter, beginnt die erfasste Taktlaufzeit beim ersten Messwert nach dem Verlassen der Abtauung. Der Startzähler bleibt dabei auf seinem bisherigen Stand. Fehlt beim Start die Betriebsart, zählt die Auswertung den beobachteten Start wie üblich. Siehe [Issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+
+Die durchschnittliche Taktlaufzeit verwendet bis zu 100 abgeschlossene Taktlaufzeiten. Die Summe dieser Laufzeiten wird durch die Anzahl der gespeicherten Laufzeiten geteilt. Die letzte Taktlaufzeit und der Kurztakt-Indikator verwenden die zuletzt abgeschlossene Laufzeit. Beim Upgrade von einer Version vor 0.28.10 werden die gespeicherten Laufzeiten einmalig verworfen. Die Werte stehen nach dem ersten abgeschlossenen Takt wieder zur Verfügung. Der Gesamtzähler behält die zuvor erfassten Starts einschließlich früher mitgezählter Abtaustarts. Auch im Tageszähler und in den rollierenden Zeitfenstern können diese Starts noch erscheinen, bis sie aus dem jeweiligen Zeitraum fallen.
+
 | Entität | Beschreibung |
 |---------|--------------|
-| Wärmepumpentakte erfasst (`analysis_heat_pump_cycles_recorded`) | Insgesamt beobachtete Verdichtertakte seit Aktivierung des Profils |
-| Wärmepumpentakte heute (`analysis_heat_pump_cycles_today`) | Verdichtertakte seit Mitternacht |
-| Wärmepumpentakte letzte 2 Stunden (`analysis_heat_pump_cycles_2h`) | Rollierende 2-Stunden-Taktzahl |
-| Wärmepumpentakte letzte 4 Stunden (`analysis_heat_pump_cycles_4h`) | Rollierende 4-Stunden-Taktzahl |
-| Aktuelle Taktlaufzeit (`analysis_current_cycle_duration`) | Laufzeit des laufenden Verdichtertakts |
-| Durchschnittliche Taktlaufzeit (`analysis_average_cycle_duration`) | Mittlere Laufzeit über die vorgehaltene Takt-Historie |
+| Wärmepumpentakte erfasst (`analysis_heat_pump_cycles_recorded`) | Beobachtete Starts seit Beginn der Betriebsanalyse |
+| Wärmepumpentakte heute (`analysis_heat_pump_cycles_today`) | Beobachtete Starts seit Mitternacht (Ortszeit) |
+| Wärmepumpentakte letzte 2 Stunden (`analysis_heat_pump_cycles_2h`) | Beobachtete Starts in den letzten 2 Stunden |
+| Wärmepumpentakte letzte 4 Stunden (`analysis_heat_pump_cycles_4h`) | Beobachtete Starts in den letzten 4 Stunden |
+| Aktuelle Taktlaufzeit (`analysis_current_cycle_duration`) | Laufzeit des laufenden Verdichtertakts; während eines Abtaulaufs 0 |
+| Durchschnittliche Taktlaufzeit (`analysis_average_cycle_duration`) | Mittlere Laufzeit aus bis zu 100 abgeschlossenen Takten |
 | Letzter Verdichterstart (`analysis_last_compressor_start`) | Zeitstempel des zuletzt beobachteten Starts |
 | Letzte Taktlaufzeit (`analysis_last_cycle_duration`) | Laufzeit des letzten abgeschlossenen Takts |
 | Letzter Verdichtertakt zu kurz (`analysis_last_cycle_short`) | Binär: Der letzte Takt blieb unter der konfigurierten Kurzzyklus-Schwelle |
@@ -709,7 +742,7 @@ Strikt schreibgeschütztes Empfehlungs-Framework — der Advisor schreibt niemal
 
 ### KI-Anlagenberater (experimentell, standardmäßig aus)
 
-Deterministische Berichte aus Messwerten mit optionalen freien Erklärungen über lokales Ollama, eine HA-AI-Task-Entität oder ausdrücklich genehmigte Cloud-Anfragen. Siehe [Experimenteller KI-Berater](Experimental-AI-Adviser) und [Lokales Ollama](Local-Ollama) für die Datenschutzgrenze.
+Deterministische Berichte aus Messwerten mit optionalen KI-Schwerpunkten über lokales Ollama, eine HA-AI-Task-Entität oder ausdrücklich genehmigte Cloud-Anfragen. Siehe [Experimenteller KI-Berater](Experimental-AI-Adviser) und [Lokales Ollama](Local-Ollama) für die Datenschutzgrenze.
 
 | Entität | Beschreibung |
 |---------|--------------|
@@ -839,20 +872,30 @@ nicht unter vermuteten Namen angezeigt. Es kommen keine neuen Schreibzugriffe
 hinzu. Die Zuordnung basiert auf dem Navigator-10-Bericht in #429 und muss
 noch an der Anlage des Melders bestätigt werden.
 
+Die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung, S. 41 und 69)
+nennt die reglerseitigen Einstellungen, die eine bestätigte Zuordnung abbilden
+müsste — Schwellwert, Maximalwert und Hysterese der Differenzregelung —, und
+führt die Heizsystemtypen in der Reihenfolge auf, die die Weberkennung annimmt.
+Sie enthält keine Registeradressen; die Parameter werden deshalb weiterhin nicht
+angeboten. Siehe [Konfiguration](Configuration#differenztemperaturgeregelte-heizkreise).
+
 
 ## Unabhängige Firmware-Beobachtungen
 
-Unter **Neu konfigurieren → Firmware-Abfrage** aktiviert ein eigener freiwilliger
-Schalter den Sensor **Neueste gemeldete Firmware**. Er ist standardmäßig aus und
+Unter **Neu konfigurieren → Firmware teilen und vergleichen** aktiviert ein eigener freiwilliger
+Schalter den Sensor **Neueste gemeldete Firmware**, den Indikator **Neuere Firmware
+gesichtet (unbestätigt)** und den Sensor **Firmware-Prüfstatus**. Er ist standardmäßig aus und
 übernimmt keine Telemetrie-Einwilligung. Die Firmware-Abfrage funktioniert ohne
 myIDM-ID und ohne Telemetrie. Telemetrie auszuschalten beendet eine separat
 freigegebene Firmware-Abfrage nicht. Ausschalten der Firmware-Abfrage bricht
-laufende Anfragen ab und entfernt Sensor und Registry-Eintrag sofort. Ohne diese
+laufende Anfragen ab und entfernt die Sensoren samt Registry-Einträgen sofort. Ohne diese
 Einwilligung gibt es keinen Kontakt zum Firmware-Katalog.
 
 Übertragen werden ausschließlich Navigator-Familie, Regler-/Anlagenmodell und
-installierte Firmware, nach bis zu 30 Minuten zufälliger Startverzögerung, danach alle sechs
-Stunden zuzüglich bis zu 30 Minuten zufälliger Verzögerung. Keine myIDM-ID,
+installierte Firmware, nach bis zu 15 Minuten zufälliger Startverzögerung, danach alle sechs
+Stunden zuzüglich bis zu 30 Minuten zufälliger Verzögerung. Eine geänderte installierte
+Firmware wird stattdessen bei der nächsten Minutenprüfung verglichen, aber nie öfter als
+alle 15 Minuten. Keine myIDM-ID,
 Betriebszähler, Temperaturen, Zugangsdaten oder fremden HA-Daten. Es gibt keine
 dauerhafte Firmware-Warteschlange; die Integration hält nur das aktuelle Ergebnis.
 HA kann Sensorzustände gemäß deiner Recorder-/Backup-Konfiguration speichern. Der
@@ -862,8 +905,9 @@ nach spätestens zwei Stunden beim nächsten stündlichen Bereinigungslauf. Beid
 Funktionen verlinken vor ihrem Zustimmungsschalter deutlich auf die vollständigen
 Datenschutzhinweise.
 
-Der Katalog verwendet nur freigegebene Community-Telemetrie, keine alten
-Diagnose-ZIPs. Navigator/Regler, bekanntes Anlagenmodell, Firmware-Präfix/Kanal und
+Der Katalog kombiniert freigegebene Telemetrie-Beobachtungen, unabhängige
+Firmware-Sichtungen und ausdrückliche Firmware-Metadaten privater Diagnose-ZIPs.
+Navigator/Regler, bekanntes Anlagenmodell, Firmware-Präfix/Kanal und
 Hauptreihe müssen passen. Fehlende Anlagenmodelle werden nur mit anderen Meldungen
 ohne Typangabe innerhalb derselben bekannten Regler-/Firmware-Reihe verglichen.
 Test- und stabile Kanäle bleiben getrennt; Buildnummern werden numerisch verglichen.
@@ -878,9 +922,14 @@ lokal gespeichert und nicht bei der Firmware-Abfrage übertragen.
 
 [Datenschutz und Übertragung](Telemetry).
 
-Bei aktivierter Gerätehierarchie liegen **Zuletzt gemeldete Firmware** und der
-Indikator für eine unbestätigte neuere Version im logischen Gerät **Diagnose**
-neben der installierten Softwareversion. Ohne Hierarchie bleiben es
+**Firmware-Prüfstatus** ist eine lokale Diagnose: `not_checked` bis zur ersten
+Prüfung, danach `completed` oder `unavailable`, mit dem Antwortstatus des Katalogs
+und den Prüfzeiten als Attribute. Eine fehlgeschlagene Prüfung lässt die letzte
+Beobachtung stehen und wird nur mit HTTP-Status oder Ausnahmeart protokolliert.
+
+Bei aktivierter Gerätehierarchie liegen die Firmware-Entitäten und der
+**Telemetrie-Berichtsstatus** im Untergerät **Telemetrie** unter der Anlage; die
+installierte Softwareversion bleibt in **Diagnose**. Ohne Hierarchie bleiben es
 Diagnose-Entitäten am Anlagengerät. Unique-IDs und Entitätshistorie bleiben
 erhalten. Eine passende neuere Beobachtung kann einen Reparaturhinweis auslösen;
 die Bestätigung wird je Gerät/Version gespeichert.
@@ -895,6 +944,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | --- | --- | --- |
 | `sensor` | `telemetry_latest_firmware` | Neueste gemeldete Firmware |
 | `sensor` | `telemetry_report_status` | Telemetrie-Berichtsstatus |
+| `sensor` | `firmware_check_status` | Firmware-Prüfstatus |
 | `sensor` | `hc_storage_temp` | Speichertemperatur HK {circuit} |
 | `sensor` | `hc_reference_temp` | Referenztemperatur HK {circuit} |
 | `sensor` | `hc_temperature_difference` | Temperaturdifferenz HK {circuit} |
@@ -953,6 +1003,11 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_controller_clock` | Regler-Uhrzeit (Web) |
 | `sensor` | `web_last_success` | Letzte Web-Aktualisierung (Web) |
 | `sensor` | `web_dhw_status_info` | Warmwasser Statusinfo (Web) |
+| `sensor` | `web_diff_temp_buffer_temp` | Fühler Differenztemperaturregelung (B84, Web) |
+| `sensor` | `web_diff_temp_pump_signal` | Pumpe Differenztemperaturregelung Signal (M88, Web) |
+| `sensor` | `web_diff_temp_reference_temp` | Referenz Differenztemperaturregelung (Web) |
+| `sensor` | `web_hgl_mixer_signal` | HGL-Mischer Steuersignal (M71, Web) |
+| `sensor` | `web_valve_heating_cooling` | Ventil Heizen/Kühlen (Web) |
 | `sensor` | `connection_mode` | Verbindungsmodus |
 | `sensor` | `web_energyflow_grid` | Netzleistung (Web) |
 | `sensor` | `web_energyflow_pv` | PV-Leistung (Web) |
@@ -1045,6 +1100,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `binary_sensor` | `calculated_pv_surplus_operation` | PV-Überschussbetrieb |
 | `binary_sensor` | `web_demand_reason_pv` | PV-Anforderungsgrund (Web) |
 | `binary_sensor` | `web_dhw_circulation_active` | Warmwasser-Zirkulation (Web) |
+| `binary_sensor` | `web_diff_temp_pump_active` | Pumpe Differenztemperaturregelung (Web) |
 | `binary_sensor` | `web_compressor_1` | Verdichter 1 (Web) |
 | `binary_sensor` | `web_compressor_heating` | Verdichterheizung (Web) |
 | `binary_sensor` | `web_dewpoint_humidity_alarm` | Taupunkt-Feuchtealarm (Web) |

@@ -71,3 +71,26 @@ def test_newest_release_skips_unreleased(tmp_path: Path, monkeypatch: pytest.Mon
     changelog.write_text("## [Unreleased]\n\n## [9.0.0-b1]\n", encoding="utf-8")
     monkeypatch.setattr(f"{__name__}.CHANGELOG", changelog)
     assert _newest_changelog_version() == "9.0.0-b1"
+
+
+#: The oldest version whose section every later wiki entry summarizes. Earlier
+#: history keeps the gaps it was published with.
+_SUMMARIZED_FROM = "0.17.0"
+
+
+def test_every_summarized_version_keeps_its_own_heading() -> None:
+    """Adding the next entry must stand above the previous heading, not replace it.
+
+    The 0.30.0, 0.30.1 and 0.30.2 entries each overwrote the heading before
+    them, so three paragraphs shared the heading of the newest release.
+    """
+    versions = re.findall(r"^## \[([^\]]+)\]", CHANGELOG.read_text(encoding="utf-8"), re.MULTILINE)
+    assert _SUMMARIZED_FROM in versions, f"docs/CHANGELOG.md has no {_SUMMARIZED_FROM} section to stop at"
+    summarized = versions[: versions.index(_SUMMARIZED_FROM) + 1]
+    for page in WIKI_PAGES:
+        headings = _HEADING.findall(page.read_text(encoding="utf-8"))
+        lost = [version for version in summarized if version not in headings]
+        assert not lost, (
+            f"{page} has no '## v<version>' heading for {lost}: each summarized "
+            "version needs its own heading, newest first."
+        )

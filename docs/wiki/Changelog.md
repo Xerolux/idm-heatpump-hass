@@ -5,6 +5,58 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.31.1 — 2026-12-05
+
+The pinned `idm-heatpump-api` moves to 2.19.1: its history reads strip the binary remainder of the controller's 32-bit floats at the source (`95.96000000000001` kWh becomes `95.96`). Nothing else changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.1)
+
+## v0.31.0 — 2026-12-04
+
+Two read-only services read a Navigator 10's own history over its local web interface, without an SD card: `get_logged_history` returns a graph excerpt of up to 11.6 days (about 100–120 points per channel), `get_statistic_history` returns the daily or weekly statistic rows. Neither polls the heat pump or creates an entity. Times are plant local time with the Home Assistant time zone. The pinned `idm-heatpump-api` moves to 2.19.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.0)
+
+## v0.30.6 — 2026-12-03
+
+The AI adviser renders measured facts and lets models choose highlights only. Confirmed outages stay visible, failed polls break COP learning intervals, and each metric has its own coverage. Hot-water recommendations skip forecast hours that have already started. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.6)
+
+## v0.30.5 — 2026-11-30
+
+The release notice *Choose the heat pump model from the list* no longer returns after every update: it had reappeared on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed. A handled notice now stays gone; an entry with a model on file never sees it again. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.5)
+
+## v0.30.4 — 2026-11-30
+
+The active mode of a heating circuit says what the circuit is doing: while it heats, the sensor reads *Heating* instead of the selected mode *Time Program*, following the value set the Navigator manuals define for the read-only status registers 1498–1504 (#772). The states of that sensor change; `off` and `not_configured` keep their meaning. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.4)
+
+## v0.30.3 — 2026-11-28
+
+The *Fix* dialogs in Repairs show their texts again: the series field of the release notice no longer prints a `format.js` placeholder error, the notice about a rejected web PIN explains itself in its dialog instead of on its card, and the scan-interval notice ends with a sentence instead of a raw reason. Only translations and documentation change. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.3)
+
+## v0.30.2 — 2026-11-28
+
+The *Firmware check status* sensor no longer starts over after a restart: the outcome and time of the last catalog check are stored with the entry and restored at startup. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.2)
+
+## v0.30.1 — 2026-11-28
+
+The release notice of 0.30.0 reached Repairs without its *Fix* button. The notice is now fixable, so the button opens the series and model selection directly. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.1)
+
+## v0.30.0 — 2026-11-28
+
+Choosing your heat pump is a list now: the setup review and the new **Reconfigure → Heat pump model** entry offer 168 IDM models in 14 series, from the price list 2026 back to the earlier series from 2011 on. The firmware comparison and the plant telemetry take the choice over, and a controller label that names a catalogue model is reported under one spelling. The consent forms show the model on file instead of asking for it. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.30.0)
+
+## v0.29.0 — 2026-11-27
+
+Telemetry and the firmware comparison report what really happened: `send_telemetry` and `check_firmware` return the true outcome, data collected under a void consent is deleted, a changed firmware is compared within a minute, and the new **Firmware check status** sensor shows each check. An optional heat-pump model field closes the model gap in plant reports and firmware queries. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.29.0)
+
+## v0.28.10 — 2026-11-27
+
+A defrost run is no longer counted as a short compressor cycle or a compressor start. The cycle before the defrost ends when the compressor stops; the restart after it begins a new cycle. Cycle durations recorded before this version start over once. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.28.10)
+
+## v0.28.9 — 2026-11-27
+
+Navigator 10 cross-checks lifetime heating and hot-water energy against the daily reading around midnight. A web runtime of −1 h makes the sensor unavailable until the next valid reading. The fixes apply to new samples. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.28.9)
+
+## v0.28.8 — 2026-11-27
+
+Navigator 10 plants gain six read-only web entities for hydraulic visualization: the differential-temperature control sensor (B84), its reference, the pump with its M88 signal, the HGL mixer signal (M71) and the heating/cooling valve (M61). They ride the requests every web poll already makes; the API pin moves to 2.18.0. [Hydraulic visualization](Entities#hydraulic-visualization-values-navigator-10-only).
+
 ## v0.28.7 — 2026-11-24
 
 Manually cancelling a boost withdraws its outstanding one-time demand, including while the controller delays setpoint restoration. The integration preserves pre-existing requests and the PV cooldown after a declined start. [Cancel a boost](Services#cancel-dhw-boost).

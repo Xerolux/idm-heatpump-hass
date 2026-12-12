@@ -49,7 +49,7 @@ Optional and separately enabled — your local plant analyst. By default, daily,
   <img src="docs/images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional model explanations behind explicit consent" width="860">
 </p>
 
-Free-form AI explanations require an additional explicit switch. They can misinterpret facts even when their numbers match; the numeric guard cannot verify meaning. For this optional mode, an existing **Home Assistant AI Task entity** reuses provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
+AI-selected highlights require an additional explicit switch. The model ranks fixed topics; the integration renders the report from measured facts. An existing **Home Assistant AI Task entity** can reuse provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
 
 <p align="center">
   <img src="docs/images/ai-adviser-report-example.svg" alt="Example of the German measured-data report: window, coverage, observed energy, COP, health checks, learning progress" width="560">
@@ -222,7 +222,7 @@ before publishing a stable release.
 - Local Navigator web PIN for optional web data and supported Navigator 10/Pro web-only controls
 - Python 3.14+ (provided by Home Assistant)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direct Modbus socket runtime)
-- `idm-heatpump-api[web]==2.17.0` (device logic: register metadata, batching, decoding, model detection, write safety)
+- `idm-heatpump-api[web]==2.19.1` (device logic: register metadata, batching, decoding, model detection, write safety)
 
 ---
 
@@ -281,7 +281,7 @@ Home Assistant
 - **Data types**: FLOAT (IEEE 754, two registers), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM protection**: 88 EEPROM-sensitive registers are tracked and protected from excessive writing
 - **Direct local transport**: raw FC03/FC04 reads and FC16 writes use the Home Assistant-compatible `modbus-connection>=4.12.7` and `tmodbus[async-serial]>=1.1.0` runtime; version 4.12.7 is the transport library version, not the IDM integration version
-- **API boundary**: `idm-heatpump-api[web]==2.17.0` supplies register metadata, batching, encoding/decoding, model detection and write safety. Since that release the API owns its own exception hierarchy and pymodbus is gone: this integration installs no Modbus stack it does not speak
+- **API boundary**: `idm-heatpump-api[web]==2.19.1` supplies register metadata, batching, encoding/decoding, model detection and write safety. Since that release the API owns its own exception hierarchy and pymodbus is gone: this integration installs no Modbus stack it does not speak
 - **Auto-recovery**: API retry/backoff policy plus reconnect-on-demand in the tmodbus-backed connection
 - **Library-powered**: All register definitions sourced from [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) for consistency across tools
 - **Navigator 10 support**: Heat sink (Trennwärmetauscher) sensors, flow rate monitoring (Sieb detection), groundwater temperatures, booster A/B diagnostics

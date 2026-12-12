@@ -10,8 +10,13 @@ from __future__ import annotations
 
 import asyncio
 
+from homeassistant.components import repairs
+from homeassistant.components.repairs import issue_handler, repairs_flow_manager
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.idm_heatpump.repairs import async_create_fix_flow
 
 
 async def test_differential_circuit_reload_preserves_temperature_ids(
@@ -257,10 +262,21 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     issue = registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID)
     assert issue is not None, "the what's-new notice never reached the issue registry"
     assert issue.is_persistent is True
-    assert issue.is_fixable is False
+    assert issue.is_fixable is True  # the Fix button opens the model selection
+    assert issue.learn_more_url is None  # hassfest: a fix flow replaces the link
     assert issue.severity is ir.IssueSeverity.WARNING
     assert issue.translation_key == WHATS_NEW_ISSUE_ID
     assert issue.dismissed_version is None  # visible in the Repairs card
+
+    # The Fix button leads to the series form with the single entry preselected.
+    fix_flow = await async_create_fix_flow(smoke_hass, WHATS_NEW_ISSUE_ID, {})
+    assert isinstance(fix_flow, repairs.RepairsFlow)
+    fix_step = await fix_flow.async_step_init()
+    assert fix_step["type"] == "form"
+    assert fix_step["step_id"] == "init"
+    fix_schema = fix_step["data_schema"].schema
+    assert "none" in fix_schema["plant_model_family"].config["options"]
+    assert "AERO ALM" in fix_schema["plant_model_family"].config["options"]
 
     # The user dismisses the notice once …
     registry.async_ignore(DOMAIN, WHATS_NEW_ISSUE_ID, True)
@@ -298,6 +314,237 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     fresh_issue = registry.async_get_issue(DOMAIN, "whats_new_0_21_0")
     assert fresh_issue is None or fresh_issue.dismissed_version is not None
     await smoke_hass.config_entries.async_unload(fresh.entry_id)
+    await smoke_hass.async_block_till_done()
+
+
+async def test_whats_new_notice_stays_away_after_its_fix_flow_and_later_updates(
+    smoke_hass, patched_client, smoke_entry
+) -> None:
+    """The notice the user handled must not return on the next update.
+
+    Field report on 0.30.4: *Choose the heat pump model from the list* came
+    back after every update although the model had been chosen in the notice.
+    Home Assistant deletes an issue — and with it its dismissal — the moment a
+    repair flow completes, so the old "persistent keeps the dismissal" idea
+    never covered the *Fix* path. This walks that path on a real registry:
+    update, notice, fix flow, then two more updates.
+    """
+    from homeassistant.config_entries import SOURCE_USER, ConfigEntry
+
+    from custom_components.idm_heatpump.const import CONF_PLANT_MODEL, DOMAIN
+    from custom_components.idm_heatpump.whats_new import (
+        LAST_RUN_VERSION_DATA_KEY,
+        NOTICE_SHOWN_DATA_KEY,
+        WHATS_NEW_ISSUE_ID,
+    )
+
+    updated_entry = ConfigEntry(
+        version=1,
+        minor_version=1,
+        domain=DOMAIN,
+        title="IDM Update",
+        data={
+            "host": "192.0.2.1",
+            "port": 502,
+            "slave_id": 1,
+            "name": "IDM Update",
+            LAST_RUN_VERSION_DATA_KEY: "0.19.0",
+        },
+        options={},
+        unique_id="idm-heatpump-notice-once-smoke",
+        source="user",
+        state=ConfigEntryState.NOT_LOADED,
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(updated_entry)
+    await smoke_hass.async_block_till_done()
+    assert updated_entry.state is ConfigEntryState.LOADED
+
+    registry = ir.async_get(smoke_hass)
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is not None
+
+    # The user picks a model through the notice's own *Fix* dialog, the way
+    # the frontend starts it: the repairs flow manager builds the integration's
+    # flow from the issue and removes the issue when the flow completes.
+    # (the component's own setup also registers its HTTP views, which this
+    # bare instance without the http component cannot host).
+    smoke_hass.data[repairs.DOMAIN] = {}
+    issue_handler.async_setup(smoke_hass)
+    flow_manager = repairs_flow_manager(smoke_hass)
+    assert flow_manager is not None
+    flow_result = await flow_manager.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER, "issue_id": WHATS_NEW_ISSUE_ID},
+    )
+    assert flow_result["step_id"] == "init"
+    flow_id = flow_result["flow_id"]
+    flow_result = await flow_manager.async_configure(flow_id, {"plant_model_family": "AERO ALM"})
+    assert flow_result["step_id"] == "plant_model"
+    flow_result = await flow_manager.async_configure(flow_id, {"plant_model": "AERO ALM 6-15"})
+    assert flow_result["type"] == "create_entry"
+    await smoke_hass.async_block_till_done()
+
+    # Home Assistant removed the issue and with it any dismissal record …
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None
+    assert updated_entry.options[CONF_PLANT_MODEL] == "AERO ALM 6-15"
+    # … which is why the entry has to remember the notice itself.
+    assert updated_entry.data[NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
+
+    # Two more updates of the same notice line (0.30.1 → 0.30.2 → 0.30.4).
+    for previous in ("0.30.1", "0.30.2"):
+        smoke_hass.config_entries.async_update_entry(
+            updated_entry, data={**updated_entry.data, LAST_RUN_VERSION_DATA_KEY: previous}
+        )
+        await smoke_hass.config_entries.async_reload(updated_entry.entry_id)
+        await smoke_hass.async_block_till_done()
+        assert updated_entry.state is ConfigEntryState.LOADED
+        assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None, f"notice returned after {previous}"
+
+
+async def test_update_retires_a_leftover_notice_once_a_model_is_stored(smoke_hass, patched_client, smoke_entry) -> None:
+    """A model chosen elsewhere (options, setup) ends the notice as well.
+
+    Entries that chose the model under *Reconfigure* kept the notice on
+    screen because nothing removed it. The next update now takes it away.
+    """
+    from homeassistant.config_entries import ConfigEntry
+
+    from custom_components.idm_heatpump.const import CONF_PLANT_MODEL, DOMAIN
+    from custom_components.idm_heatpump.whats_new import LAST_RUN_VERSION_DATA_KEY, WHATS_NEW_ISSUE_ID
+
+    updated_entry = ConfigEntry(
+        version=1,
+        minor_version=1,
+        domain=DOMAIN,
+        title="IDM Chosen",
+        data={
+            "host": "192.0.2.3",
+            "port": 502,
+            "slave_id": 1,
+            "name": "IDM Chosen",
+            LAST_RUN_VERSION_DATA_KEY: "0.19.0",
+        },
+        options={CONF_PLANT_MODEL: "TERRA SWM 3-13"},
+        unique_id="idm-heatpump-notice-chosen-smoke",
+        source="user",
+        state=ConfigEntryState.NOT_LOADED,
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(updated_entry)
+    await smoke_hass.async_block_till_done()
+    assert updated_entry.state is ConfigEntryState.LOADED
+
+    registry = ir.async_get(smoke_hass)
+    # Left over from an earlier release that showed the notice regardless.
+    registry.async_get_or_create(
+        DOMAIN,
+        WHATS_NEW_ISSUE_ID,
+        data=None,
+        is_fixable=True,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=WHATS_NEW_ISSUE_ID,
+    )
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is not None
+
+    # The next update (0.30.3 → the running release) takes it away.
+    smoke_hass.config_entries.async_update_entry(
+        updated_entry, data={**updated_entry.data, LAST_RUN_VERSION_DATA_KEY: "0.30.3"}
+    )
+    await smoke_hass.config_entries.async_reload(updated_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None
+
+
+async def test_repair_dialogs_render_their_texts(smoke_hass, patched_client, smoke_entry) -> None:
+    """The Repairs dialog finds a text for every step it shows, and can format it.
+
+    The frontend resolves ``component.<domain>.issues.<key>.fix_flow.*`` in
+    the translations Home Assistant loads and formats them with the issue's
+    placeholders under the step's. A missing text shows as a raw lookup path,
+    a missing placeholder as ``format.js Error: MISSING_VALUE``: the release
+    notice printed the latter under its series field in 0.30.0 to 0.30.2, and
+    the rejected-PIN notice never had dialog texts at all. The unit suite
+    renders every flow against the files; this checks the two that failed
+    against what the real loader hands to the frontend.
+    """
+    import re
+
+    from homeassistant.data_entry_flow import FlowResultType
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.helpers.translation import async_get_translations
+
+    from custom_components.idm_heatpump.const import DOMAIN
+    from custom_components.idm_heatpump.whats_new import WHATS_NEW_ISSUE_ID, ensure_whats_new_issue
+
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+
+    # Two issues as Repairs lists them: the release notice through its own
+    # code, the rejected PIN as the coordinator creates it.
+    ensure_whats_new_issue(smoke_hass)
+    rejected_id = f"web_authentication_failed_{smoke_entry.entry_id}"
+    ir.async_create_issue(
+        smoke_hass,
+        DOMAIN,
+        rejected_id,
+        config_entry_id=smoke_entry.entry_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="web_authentication_failed",
+        translation_placeholders={"host": "192.0.2.1"},
+        data={"entry_id": smoke_entry.entry_id},
+    )
+    registry = ir.async_get(smoke_hass)
+    tables = {
+        language: await async_get_translations(smoke_hass, language, "issues", {DOMAIN}) for language in ("en", "de")
+    }
+
+    # Each flow is built as the repairs manager builds it, from the issue's
+    # own data, and opened through every form it starts with.
+    dialogs: list[tuple[str, object]] = []
+    openings = {
+        WHATS_NEW_ISSUE_ID: (None, {"plant_model_family": "AERO ALM"}, {"plant_model_family": "other"}),
+        rejected_id: (None, {"action": "set_pin"}, {"action": "disable_web"}),
+    }
+    for issue_id, choices in openings.items():
+        issue = registry.async_get_issue(DOMAIN, issue_id)
+        assert issue is not None and issue.is_fixable, issue_id
+        for choice in choices:
+            flow = await async_create_fix_flow(smoke_hass, issue_id, dict(issue.data or {}))
+            dialogs.append((issue_id, await flow.async_step_init(choice)))
+
+    placeholder = re.compile(r"\{([a-z_]+)\}")
+    problems: list[str] = []
+    for issue_id, form in dialogs:
+        assert form["type"] == FlowResultType.FORM, (issue_id, form)
+        issue = registry.async_get_issue(DOMAIN, issue_id)
+        base = f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow."
+        # The step's placeholders win over the issue's, as in the frontend.
+        supplied = {**(issue.translation_placeholders or {}), **(form["description_placeholders"] or {})}
+        schema = form["data_schema"].schema
+        fields = [getattr(key, "schema", key) for key in schema]
+        for language, table in tables.items():
+            prefix = f"{base}step.{form['step_id']}."
+            texts = {key[len(base) :]: value for key, value in table.items() if key.startswith(prefix)}
+            if not texts:
+                problems.append(f"[{language}] {issue.translation_key} has no text for step '{form['step_id']}'")
+            for field in fields:
+                if f"step.{form['step_id']}.data.{field}" not in texts:
+                    problems.append(
+                        f"[{language}] {issue.translation_key} step '{form['step_id']}' has no label for '{field}'"
+                    )
+            for lookup, template in texts.items():
+                missing = sorted(set(placeholder.findall(template)) - set(supplied))
+                if missing:
+                    problems.append(
+                        f"[{language}] {issue.translation_key}.{lookup} needs {missing}, supplied {sorted(supplied)}"
+                    )
+    assert not problems, "\n".join(problems)
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
     await smoke_hass.async_block_till_done()
 
 

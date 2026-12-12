@@ -107,7 +107,7 @@ def test_learning_load_validation_and_bound():
 
 async def test_four_reports_persist_and_invalid_rows_are_ignored():
     obj = manager()
-    with patch.object(ai, "async_local_report", AsyncMock(return_value="Report")):
+    with patch.object(ai, "async_local_report", AsyncMock(return_value='["coverage"]')):
         for kind in ai.REPORT_TYPES:
             obj._last_request = -1e20
             await obj.async_generate(kind)
@@ -116,7 +116,8 @@ async def test_four_reports_persist_and_invalid_rows_are_ignored():
     restored._store.data = obj._store.data
     await restored.async_load()
     assert set(restored.reports) == set(ai.REPORT_TYPES)
-    assert restored.report == "Report" and restored.status == "ready"
+    assert restored.report == obj.report and restored.status == "ready"
+    assert all(row["quality"]["model_highlights"] == ["coverage"] for row in restored.reports.values())
     assert restored.reports["daily"]["quality"]["partial_coverage"] is True
     restored._store.data = {"reports": {"daily": {"report": "bad", "generated_at": "invalid", "facts": {}}}}
     await restored.async_load()
@@ -432,11 +433,15 @@ async def test_notification_opt_in_deduplication_recovery_and_failures():
     assert obj._notification_signature == ""
 
 
-def test_quality_flags_unsupported_values_without_claiming_truth():
+def test_guard_rejects_correct_number_used_for_wrong_metric_and_invented_cause():
     facts = manager().build_facts("daily", time.time())
-    quality = ai.report_quality("Temperature 45 C. Savings 9876 kWh.", facts)
-    assert quality["unsupported_numbers"] == [9876]
-    assert not quality["model_text_verified"]
+    facts["period"].update(electrical_kwh_observed=10.0, thermal_kwh_observed=35.0)
+    text = "The plant consumed 35 kWh of electricity. A faulty compressor caused it."
+    report, quality = ai.guard_report(text, facts, "en")
+    assert quality["fallback_reason"] == "invalid_highlights"
+    assert "faulty compressor" not in report
+    assert "Observed electrical energy: 10 kWh" in report
+    assert "Observed thermal energy: 35 kWh" in report
 
 
 def test_ai_has_dedicated_device_even_without_general_hierarchy():
@@ -503,19 +508,30 @@ def test_percentage_guard_rejects_value_even_when_temperature_matches(text):
     facts["previous_period"]["energy_counter_coverage_percent"] = 0.0
     report, quality = ai.guard_report(text, facts, "de")
     assert quality["output_source"] == "facts"
-    assert quality["discarded_model_percentages"] == [20]
+    assert quality["fallback_reason"] == "invalid_highlights"
     assert quality["unsupported_numbers"] == []
     assert "0,2 %" in report and "20%" not in report and text not in report
     assert quality["model_text_verified"] is False
 
 
-@pytest.mark.parametrize("language,text", [("de", "Abdeckung: 0,2 %"), ("en", "Coverage: 0.2 percent")])
-def test_guard_preserves_consistent_numeric_prose_without_claiming_semantic_verification(language, text):
+@pytest.mark.parametrize("language,heading", [("de", "Schwerpunkte"), ("en", "Highlights")])
+def test_guard_renders_only_validated_topics_in_model_order(language, heading):
     facts = manager().build_facts("daily", time.time())
     facts["period"]["energy_counter_coverage_percent"] = 0.2
-    report, quality = ai.guard_report(text, facts, language)
-    assert report == text and quality["output_source"] == "ai"
-    assert quality["model_text_verified"] is False
+    report, quality = ai.guard_report('["health","coverage"]', facts, language)
+    assert heading in report and quality["output_source"] == "facts"
+    assert quality["model_highlights"] == ["health", "coverage"]
+    assert quality["fallback_reason"] is None
+
+
+@pytest.mark.parametrize(
+    "raw", ['["efficiency"]', '["energy"]', '["health","health"]', '["diagnosis"]', '[["health"]]', "[]"]
+)
+def test_guard_falls_back_on_invalid_topics_or_missing_evidence(raw):
+    facts = manager().build_facts("daily", time.time())
+    report, quality = ai.guard_report(raw, facts, "en")
+    assert report == ai.fact_report(facts, "en")
+    assert quality["fallback_reason"] == "invalid_highlights"
 
 
 def test_fact_fallback_uses_period_energy_and_preserves_unknown_health():
@@ -647,5 +663,5 @@ async def test_disabled_ai_text_is_explained_in_the_facts_report():
     result = await obj.async_generate()
     assert result["quality"]["output_source"] == "facts"
     assert result["quality"]["fallback_reason"] == "ai_text_disabled"
-    assert "KI-Deutung ist deaktiviert" in result["report"]
+    assert "KI-Schwerpunkte sind deaktiviert" in result["report"]
     assert obj.reports["daily"]["provider"] == "facts"

@@ -114,8 +114,9 @@ auf Proxmox oder ein NAS-Paket. Zwei Dinge sind zu prüfen:
 Der Integrations-Standard ist `gemma3:4b`. Der eingetragene Modellname muss
 exakt dem installierten Tag aus `/api/tags` entsprechen. Jedes GGUF-Modell mit
 der Fähigkeit `completion` funktioniert; reine Embedding-Modelle werden mit
-`ai_local_model_required` abgelehnt. Ein größeres Modell garantiert keine
-zutreffenderen Erklärungen — der Zahlen-Guard prüft Werte, nicht Bedeutung.
+`ai_local_model_required` abgelehnt. Das Modell priorisiert nur feste Themen.
+Die Integration schreibt den Bericht. Wähle ein Modell, das zuverlässig eine
+JSON-Liste mit Themenkennungen zurückgibt.
 
 ## Integration verbinden
 
@@ -125,7 +126,7 @@ zutreffenderen Erklärungen — der Zahlen-Guard prüft Werte, nicht Bedeutung.
 3. Stelle den **Berichts-Anbieter** auf `Ollama`, die **Lokale Ollama-
    Basis-URL** auf deinen Server und das **Installierte lokale Modell** auf den
    exakten Modell-Tag.
-4. Aktiviere **freie, nicht vollständig überprüfbare KI-Erklärungen** — ohne
+4. Aktiviere **KI-Schwerpunkte** — ohne
    diesen Schalter bleibt der Berater im Messwert-Modus und ruft nie ein
    Modell auf.
 5. Speichern und auf dem Gerät *iDM KI-Anlagenberater* einen Berichts-Knopf
@@ -157,7 +158,7 @@ in deinem Heimnetz.
 | Erster Bericht deutlich langsamer als spätere | Modell-Ladezeit; mit dem Standard-Keep-alive entlädt Ollama Modelle nach fünf Minuten Ruhe. |
 | Verbindung von HA abgewiesen, von anderem Rechner funktioniert | Ollama lauscht nur auf `127.0.0.1` — `OLLAMA_HOST=0.0.0.0` setzen (Docker: Port veröffentlichen). |
 | Ein Bericht-Button zeigt `unknown` | Button-Entities haben bis zum ersten Tastendruck keinen Zustand — das ist kein Fehler, der Button funktioniert trotzdem. |
-| Berichte werden erzeugt, sagen aber *Messwertbericht – ohne KI-Deutung* | Der Berater bleibt im Messwertmodus: Provider oder Basis-URL erreichen das Modell nicht, oder **Freie, nicht vollständig geprüfte KI-Erklärungen** ist aus. Provider, URL und Schalter prüfen; die Bericht-Attribute zeigen den aktiven `provider` und das `model` je Berichtstyp. |
+| Ein Bericht enthält keine Schwerpunkte | **KI-Schwerpunkte** sind aus, oder das Modell gab ungültige Themen zurück. Prüfe die Berichtsqualität auf `invalid_highlights` und im gespeicherten Bericht `provider` und `model`. |
 
 ## Datenschutz-Zusammenfassung
 

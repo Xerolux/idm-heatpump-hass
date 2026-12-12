@@ -607,6 +607,25 @@ async def test_dhw_window_falls_back_to_price_forecast() -> None:
     assert advisor.active_recommendations
 
 
+@pytest.mark.parametrize("source", ["price", "pv"])
+async def test_dhw_window_excludes_already_started_forecast_hours(source: str) -> None:
+    engine, _advisor, _analytics, _coordinator = _engine(
+        {}, price_entity="sensor.price", pv_forecast_entity="sensor.pv_forecast"
+    )
+    price = SimpleNamespace(
+        attributes={"today": [{"start": _iso(_hour(i)), "price": 0.10 + 0.05 * i} for i in range(5)]}
+    )
+    pv = SimpleNamespace(
+        attributes={"forecast": [{"period_start": _iso(_hour(i)), "pv_estimate": 5 - i} for i in range(5)]}
+    )
+    _configure_hass(engine, **{source: price if source == "price" else pv})
+    await engine.async_refresh_forecasts(now=T0 + timedelta(minutes=30))
+    window = engine.dhw_window
+    assert window is not None
+    assert window["source"] == ("electricity_price_forecast" if source == "price" else "pv_surplus_forecast")
+    assert datetime.fromisoformat(window["start"]) == _hour(1)
+
+
 async def test_dhw_window_requires_recommending_stage() -> None:
     data = {"power_consumption_hp": 2.0}
     engine, advisor, _analytics, _coordinator = _engine(

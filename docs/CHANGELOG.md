@@ -13,6 +13,210 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.31.1] - 2026-12-05
+
+The device library now strips the binary remainder of the controller's 32-bit floats where the values originate.
+
+### ⚠️ Upgrade notes
+
+- **A pure dependency patch.** No entity, option, register access or response field changes; rolling back to 0.31.0 is safe, that release pins its own `idm-heatpump-api` 2.19.0.
+
+### ✨ New
+
+- **The pinned device library is `idm-heatpump-api` 2.19.1.** Its history reads return every value as the shortest decimal that is the same 32-bit float the controller sent: `95.96000000000001` kWh becomes `95.96` before this integration rounds it for the response.
+
+## [0.31.0] - 2026-12-04
+
+Two services read the controller's own logged history and statistic history over the local web interface of a Navigator 10 — without an SD card. The first live run on a Navigator 10 was made with 0.31.0-b1; this release adds the two corrections it turned up.
+
+### ⚠️ Upgrade notes
+
+- **The two new services need the web PIN and a Navigator 10.** They answer only with a response and create no entity; nothing changes for installations without the local web interface. Rolling back to 0.30.6 is safe: that release pins its own `idm-heatpump-api` 2.18.0.
+- **Scripts written against 0.31.0-b1 must read local time.** `get_logged_history` now answers plant local time with the Home Assistant time zone instead of UTC, and rounds its values. 0.31.0-b1 was a one-day prerelease; a script that converted the old times itself should drop that conversion.
+
+### ✨ New
+
+- **`idm_heatpump.get_logged_history` reads the controller's logged history without an SD card.** It returns one graph template's channels as a response: a window of `40 min` to `8 d` or `max`, ending at the controller's now, capped at 1,000,000 seconds and about 100–120 points per channel — an excerpt of the 16-second log, not the log itself. Read-only.
+- **`idm_heatpump.get_statistic_history` reads the controller's statistic history.** It returns 31 daily rows or the weekly rows back to the first recorded week of one block, oldest first. Both services reuse the session of the last successful web poll; measured on a live controller and on a live Home Assistant, each answer took as long as an ordinary poll frame.
+- **The pinned device library is `idm-heatpump-api` 2.19.0.** It wraps the two read frames and adds a decoder for the Navigator 10 SD-card raw logs, which this integration does not use; the format and the three decoders are documented in the wiki.
+
+### 🐛 Bugfixes
+
+- **History times carry the right zone.** The controller clock shows plant local time; 0.31.0-b1 labelled its points as UTC, one hour off next to the other entities in winter. Points and window edges now keep the controller's wall time, stamped with the Home Assistant time zone.
+- **History values are rounded.** The controller answers 32-bit floats whose binary remainder reached the response (`95.96000000000001` kWh). Graph values now have three decimals, statistic values two.
+- **No deprecation warning on Home Assistant 2026.12.** The device info is built in one step instead of assigning `sw_version` and `serial_number` afterwards.
+
+### 💼 Maintenance
+
+- **One test no longer depends on timestamp rounding.** The adviser learning-interval test could fail in about 45 % of runs because a float timestamp, converted to a datetime and back, landed a microsecond in the sample's future.
+
+## [0.30.6] - 2026-12-03
+
+### ⚠️ Upgrade notes
+
+- **AI-selected highlights replace free-form explanations.** The existing opt-in and provider settings are retained. The integration rebuilds saved free-form reports from their original facts and timestamps when loaded; old model text is not retained by that conversion. Existing numerical observations and learned baselines are not recalculated.
+
+### 🐛 Bugfixes
+
+- **The integration writes the report.** A model can rank supported topics but cannot supply measurements, diagnoses or prose. Invalid topic selections fall back to a measured-data report. This closes a gap where correct numbers in model text could be assigned to the wrong measurement.
+- **Communication outages and learning gaps stay visible.** The health report flags a confirmed communication outage without reusing stale measurements for other checks. A failed poll, even between scheduled samples, or a restart breaks the next COP learning interval.
+- **Each measurement has its own coverage.** Observed compressor starts, hot-water time share and room deviation remain available without energy counters when their inputs suffice. Counter gaps no longer round up to 100% in weekly reports.
+- **Only unstarted forecast hours are recommended.** Hot-water windows based on PV or tariffs, and expensive tariff windows in the plan, use consecutive full forecast hours that have not already begun at evaluation.
+
+## [0.30.5] - 2026-11-30
+
+The release notice *Choose the heat pump model from the list* no longer returns after every update. It showed the same 0.30.0 notice on each of 0.30.1 to 0.30.4, even after the model was chosen or the notice dismissed.
+
+### ⚠️ Upgrade notes
+
+- **The notice is gone for good once it is handled.** After this update it disappears on its own for every entry that already chose a model or completed the notice dialog. An entry with no model yet sees it one last time. Rolling back to 0.30.4 is safe.
+
+### 🐛 Bugfixes
+
+- **The release notice repeated on every update.** Its id stays `whats_new_0_30_0` across patch releases, and Home Assistant deletes an issue — with its dismissal — once a *Fix* flow completes, so each version change re-created it. The entry now records that it saw the notice; a stored model counts as handled, and an update removes a leftover.
+
+## [0.30.4] - 2026-11-30
+
+The active mode of a heating circuit now says what the circuit is doing. While it heats, the sensor reports *Heating* instead of the selected mode *Time Program* — the value set the Navigator manuals define for the read-only status registers 1498–1504.
+
+### ⚠️ Upgrade notes
+
+- **The states of *Heating circuit X active mode* change.** The sensor now reads `heating` and `cooling` where it showed `timed_program` and `normal`; `off` and `not_configured` keep their meaning. Automations, dashboards or statistics comparing against the old slugs need adjusting; the entity ID does not change. Rolling back to 0.30.3 is safe.
+
+### 🐛 Bugfixes
+
+- **Active mode reports the running mode, not the selected one.** The status registers 1498–1504 carry their own value set (0 Off, 1 Heating, 2 Cooling), but the sensor translated them through the selected-mode table of 1393–1399, so a heating circuit showed *Time Program* and a cooling one *Normal* (#772). Climate and advisor read the raw values and never changed.
+
+### ❤️ Thanks
+
+- **@sheffman reported the mismatch with field evidence.** Nine days of recorder history comparing the sensor with the heat pump operating mode showed `timed_program` coinciding with heating, and the manual references pinned the intended value set (#772).
+
+## [0.30.3] - 2026-11-28
+
+The *Fix* dialogs in Settings → Repairs show their texts again. The series field of the release notice printed a `format.js` placeholder error instead of its help text, the notice about a rejected web PIN opened a dialog without any texts of its own, and one dialog ended in a raw abort reason.
+
+### ⚠️ Upgrade notes
+
+- **Rolling back to 0.30.2 is safe.** Only dialog texts change: no entity, option or stored data is touched, and nothing is written to the heat pump. The release notice keeps its dismissal state.
+- **The rejected-PIN notice explains itself in its dialog.** Home Assistant allows a fixable notice either a text on its card or a *Fix* dialog, not both. The card now shows the title only; the text about the rejected PIN and the unaffected Modbus polling opens with the dialog.
+
+### 🐛 Bugfixes
+
+- **The series field of the release notice has its help text back.** Under *Heat pump series* the form showed `Translation [format.js Error: MISSING_VALUE]`, because the text asked for a series name that this first step cannot know. It now says that the next step asks for the exact model.
+- **The rejected-PIN notice gets its *Fix* dialog.** *IDM Navigator web PIN rejected* always offered *Fix*, but the dialog had no texts of its own, so its field labels and error messages appeared as raw lookup paths. Its explanation now opens in that dialog, followed by the same steps as *IDM web PIN not configured*, in every shipped language.
+- **The scan-interval notice ends with a sentence, not a code.** When its config entry had been removed while the notice was still listed, the dialog ended with the raw reason `entry_not_found`. It now says that the config entry was not found, in English and German.
+
+### 💼 Maintenance
+
+- **The wiki changelog and the stability page have a heading for every release again.** The 0.29.0, 0.30.0 and 0.30.1 entries had lost theirs when the next release replaced the heading instead of standing above it. Tests now fail on a lost heading and render every repair dialog against its texts.
+
+## [0.30.2] - 2026-11-28
+
+The *Firmware check status* sensor no longer starts over after a restart. The outcome of the last catalog check and its time are now stored with the entry, next to the answer that was already kept.
+
+### ⚠️ Upgrade notes
+
+- **The status starts over one last time.** Checks made before this version did not store their outcome, so the sensor reads `not_checked` until the next check after the update. Rolling back to 0.30.1 is safe; the stored outcome is simply ignored.
+
+### 🐛 Bugfixes
+
+- **Firmware check status survives a restart.** `completed` or `unavailable` and the time of the last check are restored at startup, so the sensor keeps its value and the *last attempt* attribute keeps the real time instead of resetting to `not_checked`. Withdrawing the consent deletes the stored outcome together with the stored answer.
+
+## [0.30.1] - 2026-11-28
+
+The release notice of 0.30.0 reached Repairs without its *Fix* button, so the model selection it announces could only be reached through Reconfigure.
+
+### ⚠️ Upgrade notes
+
+- **Rolling back to 0.30.0 is safe.** No entity, option or stored data changes; only the notice in Repairs gains its button.
+
+### 🐛 Bugfixes
+
+- **The notice about the model list has its *Fix* button.** The issue is now created as fixable, so Settings → Repairs offers the button that opens the series and model selection directly. An existing notice is updated in place on the next start and keeps its dismissal state.
+
+
+## [0.30.0] - 2026-11-28
+
+Choosing your heat pump is now a list instead of a text field. The setup review and a new **Reconfigure → Heat pump model** entry offer every IDM heat pump of the price list 2026 and of the earlier series from 2011 on, and the firmware comparison and the plant telemetry take the choice over.
+
+### ⚠️ Upgrade notes
+
+- **Nothing is sent anew.** The model list fills the field both reports already carry, and the notice revisions `idm-telemetry-v3` and `idm-firmware-v1` stay, so no renewed confirmation is needed. A model typed in 0.29.0 stays and is offered again as *Another model*. Rolling back to 0.29.0 is safe.
+- **The consent forms no longer ask for the model.** They show the model on file and point to **Reconfigure → Heat pump model** for changes. Setting a model is optional and changes nothing until one of the two consents is enabled.
+
+### ✨ New
+
+- **Pick your heat pump from the catalogue.** 168 models in 14 series: AERO ALM, SLM and ILM, TERRA AL, CL, D, IL, ML, MAX SW, SW, SW Twin, SW Max and SWM, iPUMP and Booster. The setup review asks for the series, then the exact model; a reported model is preselected and an unlisted plant takes a typed name.
+- **One notice, one tap.** After the update, Settings → Repairs shows a dismissible notice about the model list. Its *Fix* button opens the selection right there, and its link leads to the full model list in the wiki, so the model is entered where the user reads about it.
+- **One spelling per plant.** A controller label that names a catalogue model is reported under the catalogue spelling, so `AERO ALM6-15` and `AERO ALM 6-15` land in one comparison group. An unlisted label is sent exactly as the controller spells it.
+
+## [0.29.0] - 2026-11-27
+
+Telemetry and the firmware comparison now report what really happened: services name the true outcome, consented data never outlives its consent, a changed firmware is compared within a minute, and you can tell the integration which heat-pump model you own.
+
+### ⚠️ Upgrade notes
+
+- **Nothing changes for existing consents.** No data field is added and the notice revisions `idm-telemetry-v3` and `idm-firmware-v1` stay, so no renewed confirmation is needed. Rolling back to 0.28.10 is safe.
+- **Heat pump model is optional.** Both consent forms gain a **Heat pump model** field. It is sent only with the matching consent and only when the controller reports no model; leave it empty to keep today's behaviour. Use the nameplate spelling, for example `AERO ALM 6-15`.
+
+### ✨ New
+
+- **Firmware check status shows what the catalog check achieved.** The new diagnostic sensor reports `not_checked`, `completed` or `unavailable` with the last attempt, the last valid answer, the next check and the firmware last asked about. It appears only with firmware consent and is removed with it.
+- **A changed firmware is compared within a minute.** After a controller update the comparison no longer waits up to six hours. It runs at the next per-minute check and at most every 15 minutes; the startup spread and the six-hour schedule stay as they are.
+- **Tell the integration your heat-pump model.** Navigator 10 controllers report no model, which left the model empty in every telemetry report so far. The optional field fills it for plant reports and firmware queries, which puts the plant into the model-specific comparison group.
+
+### 🐛 Bugfixes
+
+- **`send_telemetry` reports the real outcome.** A report that the server rejected with HTTP 4xx used to be answered as `accepted`. The action now returns `rejected` or `unavailable`, and `not_sent` when nothing was sent.
+- **`check_firmware` says whether it actually checked.** The response gains a `check` field: `completed`, `unavailable` or `in_progress`. Until now a failed request silently returned the previous result as if it were fresh.
+- **Consented data does not outlive its consent.** When telemetry or firmware consent no longer holds at startup — a changed notice, a missing consent time or an unusable myIDM ID — the stored aggregate, the stored answer and its Repairs notice are deleted instead of staying on disk.
+- **Failed firmware checks leave a trace.** A non-OK catalog answer or a network error writes one debug line with the HTTP status or the exception type only. An unconfirmed NAVIGATOR Pro answer keeps its status across a restart.
+- **Adding a model keeps the report schedule.** Saving the telemetry form again with the switch and the notice unchanged no longer re-dates the consent, so the window collected since the last report and its slot survive. An unusable model text never blocks switching consent off; it is simply dropped.
+
+### 💼 Maintenance
+
+- **Documentation caught up with the code.** The firmware startup delay of 15 minutes, the Telemetry device group of the firmware entities and the menu label of the consent step are stated correctly in English and German, and AGENTS.md lists both cloud features.
+
+## [0.28.10] - 2026-11-27
+
+Defrost runs no longer show up as short compressor cycles. On Navigator 10 controllers a defrost briefly stops the compressor and runs it for about five minutes in reverse; the operating analysis counted that run as its own cycle and raised *Last compressor cycle too short* after nearly every defrost.
+
+### ⚠️ Upgrade notes
+
+- **Cycle durations start over once.** Durations recorded before this version include defrost runs and cannot be told apart from real cycles, so *Average cycle runtime*, *Last cycle runtime* and the short-cycle sensor show unavailable until the first cycle completes after the update. Start counters keep their recorded values. Rolling back to 0.28.9 is safe.
+
+### 🐛 Bugfixes
+
+- **A defrost run is no longer a compressor cycle.** A compressor run that begins while the operating mode is defrost belongs to the defrost event: it is neither a compressor start nor a cycle duration. The cycle before the defrost ends when the compressor stops, and the restart after it begins a new cycle. [#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)
+
+### ❤️ Thanks
+
+- **Thanks to @Holzkuder** for the report and the sensor history that pointed at the defrost. [#757](https://github.com/Xerolux/idm-heatpump-hass/issues/757)
+
+## [0.28.9] - 2026-11-27
+
+### ⚠️ Upgrade notes
+
+- **Existing installations can update directly from 0.28.8.** The fixes apply to new web readings. Previously recorded spikes remain in Home Assistant history. If Home Assistant restarts between 23:55 and 00:05, the Navigator 10 lifetime heat totals can stay unavailable until the first poll after the guard window. Rollback to 0.28.8 requires no migration.
+
+### 🐛 Bugfixes
+
+- **A midnight rollover can no longer publish the reported extra day's heat.** Around midnight the Navigator 10 heating and hot-water totals hold their last value when the daily reading cannot account for an increase. Daily counters still reset normally. Each counter reads only its own statistics period. [#751](https://github.com/Xerolux/idm-heatpump-hass/issues/751)
+- **Invalid web counter readings become unavailable.** A heating runtime of −1 h is discarded and the next valid reading restores the sensor. Operating hours, starts and energy counters accept zero and reject negative or non-finite readings. [#752](https://github.com/Xerolux/idm-heatpump-hass/issues/752)
+
+## [0.28.8] - 2026-11-27
+
+Navigator 10 plants gain six read-only web entities for hydraulic visualization: the differential-temperature control sensor (B84), its reference temperature, the control pump with its analogue signal, the HGL mixer control signal (M71) and the heating/cooling valve (M61).
+
+### ⚠️ Upgrade notes
+
+- **The pin moves to idm-heatpump-api 2.18.0.** The new entities read frames the web supplement already polls, so no extra controller traffic is added. Rollback to 0.28.7 is safe; it keeps its 2.17.0 pin.
+
+### ✨ New
+
+- **Differential-temperature control becomes visible.** The structured `system.diffTempControl` block arrives with the `system/overview` frame already polled: the B84 buffer sensor (verified 20.1 °C against the controller's own setting page), the reference side of the regulated delta, the pump state and the M88 analogue pump signal (`-1 %` reports as off). [#750](https://github.com/Xerolux/idm-heatpump-hass/issues/750)
+- **HGL mixer and heating/cooling valve join the web values.** M71 (V) and M61 (the controller's own wording, like the existing M63 valve) ride the `setting/detail` requests every web poll already makes.
+
 ## [0.28.7] - 2026-11-24
 
 Cancelling a hot water boost now also withdraws its outstanding one-time demand on supported Navigators. The controller still decides when an accepted charge ends.

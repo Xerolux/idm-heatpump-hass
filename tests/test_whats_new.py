@@ -14,7 +14,6 @@ from custom_components.idm_heatpump import async_setup_entry, whats_new
 from custom_components.idm_heatpump.whats_new import (
     LAST_RUN_VERSION_DATA_KEY,
     WHATS_NEW_ISSUE_ID,
-    WHATS_NEW_LEARN_MORE_URL,
     async_note_release,
     ensure_whats_new_issue,
 )
@@ -32,11 +31,13 @@ def test_notice_issue_parameters() -> None:
     assert call.args[1] == "idm_heatpump"
     assert call.args[2] == WHATS_NEW_ISSUE_ID
     kwargs = call.kwargs
-    assert kwargs["is_fixable"] is False
+    # The fix flow is the direct way into the model selection.
+    assert kwargs["is_fixable"] is True
     assert kwargs["is_persistent"] is True
     assert kwargs["severity"] is whats_new.ir.IssueSeverity.WARNING
     assert kwargs["translation_key"] == WHATS_NEW_ISSUE_ID
-    assert kwargs["learn_more_url"] == WHATS_NEW_LEARN_MORE_URL
+    # The fix flow replaces learn_more_url; the link lives in the text.
+    assert "learn_more_url" not in kwargs
 
 
 def test_superseded_notices_are_removed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -106,6 +107,63 @@ async def test_missing_version_is_a_noop(mock_hass: Any) -> None:
         await async_note_release(mock_hass, entry, None)  # type: ignore[arg-type]
     ensure.assert_not_called()
     mock_hass.config_entries.async_update_entry.assert_not_awaited()
+
+
+async def test_later_update_never_shows_the_same_notice_again(mock_hass: Any) -> None:
+    """0.30.0 showed the notice; 0.30.1 … 0.30.4 carry the same notice id.
+
+    Home Assistant deletes the issue when the *Fix* flow completes, so its
+    dismissal is gone by the next update. The entry stamp decides instead.
+    """
+    mock_hass.config_entries.async_update_entry = AsyncMock()
+    data = {"host": "h", "last_run_version": "0.29.0"}
+    with patch.object(whats_new, "ensure_whats_new_issue") as ensure:
+        # 0.30.0 introduces the notice: shown once.
+        await async_note_release(mock_hass, SimpleNamespace(data=data), "0.30.0")  # type: ignore[arg-type]
+        assert ensure.call_count == 1
+        # Every later update of the same notice line carries the written stamp.
+        for previous, current in (("0.30.0", "0.30.1"), ("0.30.1", "0.30.2"), ("0.30.2", "0.30.4")):
+            written = mock_hass.config_entries.async_update_entry.await_args.kwargs["data"]
+            assert written[whats_new.NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
+            entry = SimpleNamespace(data={**written, "last_run_version": previous})
+            await async_note_release(mock_hass, entry, current)  # type: ignore[arg-type]
+            assert ensure.call_count == 1, current
+
+
+async def test_update_with_a_chosen_model_retires_the_notice(mock_hass: Any) -> None:
+    """The model was chosen (options, setup or notice): no notice, none on screen."""
+    mock_hass.config_entries.async_update_entry = AsyncMock()
+    entry = SimpleNamespace(data={"host": "h", "last_run_version": "0.30.3"}, options={"plant_model": "AERO ALM 6-15"})
+    with (
+        patch.object(whats_new, "ensure_whats_new_issue") as ensure,
+        patch.object(whats_new, "retire_whats_new_issue") as retire,
+    ):
+        await async_note_release(mock_hass, entry, "0.30.4")  # type: ignore[arg-type]
+    ensure.assert_not_called()
+    retire.assert_called_once_with(mock_hass)
+    written = mock_hass.config_entries.async_update_entry.await_args.kwargs["data"]
+    assert written[whats_new.NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
+    assert written[LAST_RUN_VERSION_DATA_KEY] == "0.30.4"
+
+
+async def test_empty_model_does_not_count_as_chosen(mock_hass: Any) -> None:
+    mock_hass.config_entries.async_update_entry = AsyncMock()
+    entry = SimpleNamespace(data={"host": "h", "last_run_version": "0.29.0"}, options={"plant_model": "  "})
+    with patch.object(whats_new, "ensure_whats_new_issue") as ensure:
+        await async_note_release(mock_hass, entry, "0.30.0")  # type: ignore[arg-type]
+    ensure.assert_called_once()
+
+
+async def test_fresh_install_never_sees_the_current_notice_later(mock_hass: Any) -> None:
+    """Installed on 0.30.0: stamped as seen, so 0.30.1 brings no notice."""
+    mock_hass.config_entries.async_update_entry = AsyncMock()
+    entry = SimpleNamespace(data={"host": "h"})
+    with patch.object(whats_new, "ensure_whats_new_issue") as ensure:
+        await async_note_release(mock_hass, entry, "0.30.0")  # type: ignore[arg-type]
+        written = mock_hass.config_entries.async_update_entry.await_args.kwargs["data"]
+        assert written[whats_new.NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
+        await async_note_release(mock_hass, SimpleNamespace(data=written), "0.30.1")  # type: ignore[arg-type]
+    ensure.assert_not_called()
 
 
 def _make_entry(options: dict[str, Any], data: dict[str, Any]) -> MagicMock:

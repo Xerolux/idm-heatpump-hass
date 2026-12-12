@@ -24,6 +24,54 @@ from tests.test_ai_advisor import manager
 NOW = 20000 * 86400.0
 
 
+def test_non_energy_observations_and_changes_survive_missing_energy_counters() -> None:
+    history = _history()
+    day = 86400
+    history.records = [
+        {
+            "at": NOW + offset,
+            "connected": True,
+            "compressor_starts_total": (offset // 300 if offset < -day else 2 * offset // 300 + 288) + 576,
+            "mode": 1 if offset < -day else 4,
+            "room_deviation_abs_k": 0.5 if offset < -day else 1.0,
+        }
+        for offset in range(-2 * day, 1, 300)
+    ]
+    result = history.analysis(NOW)
+    period = result["period"]
+    assert period["electrical_kwh_observed"] is None
+    assert period["compressor_starts_observed"] == 576
+    assert period["dhw_share_observed_percent"] == 100
+    assert period["room_deviation_abs_k"] == 1
+    assert {row["metric"] for row in result["changes"]} == {
+        "compressor_starts_observed",
+        "dhw_share_observed_percent",
+        "room_deviation_abs_k",
+    }
+    assert "Previous window: 288" in evidence.render_analysis(result, topic="cycling")
+    assert "No reliable energy comparison" in evidence.render_analysis(result)
+    facts = manager().build_facts("daily", NOW)
+    facts.update(period=period, analysis=result)
+    assert "Observed hot-water time share: 100 %" in fact_report(facts, "en")
+
+
+def test_weekly_five_minute_gap_cannot_round_to_complete_coverage() -> None:
+    week = 7 * 86400
+    rows = [
+        {
+            "at": offset,
+            "connected": True,
+            "total_electrical_kwh": offset / 3600,
+            "total_thermal_kwh": offset / 1200,
+        }
+        for offset in range(0, week + 1, 300)
+    ]
+    assert evidence.summarize_period(rows, 0, week)["energy_counter_coverage_percent"] == 100
+    incomplete = evidence.summarize_period(rows[1:], 0, week)
+    assert incomplete["energy_counter_coverage_percent"] == 99.9
+    assert incomplete["unobserved_energy_hours"] == 0.08
+
+
 def _history() -> evidence.AnalysisHistory:
     obj = manager()
     obj._coordinator.unused_registers = set()

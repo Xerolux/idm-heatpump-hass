@@ -30,16 +30,21 @@ Sie beschreiben beobachtete Änderungen und keine Einsparung: Wetter,
 Warmwasserbedarf und Nutzung können sich unterscheiden. Fehlende COP-Daten
 gelten als unbekannt, nicht als bestandene Prüfung; eine auffällige Prüfung
 ist kein bestätigter Defekt. Das Modell erhält berechnete Vergleichswerte.
-Doppelte Zeitstempel zählen nicht als zusätzliche Abdeckung.
+Doppelte Zeitstempel zählen nicht als zusätzliche Abdeckung. Bei einer Lücke
+wird die Abdeckung nie auf 100 % aufgerundet. Bei einem bestätigten
+Kommunikationsausfall meldet der Anlagencheck das Verbindungsproblem, während
+Prüfungen mit Bedarf an frischen Messwerten unbekannt bleiben.
 
 Das lokale Lernen unterscheidet Stillstand von fehlenden oder veralteten
-Messungen. Ältere Lernwerte ohne Streuungsmomente liefern weiter einen mittleren
+Messungen. Ein fehlgeschlagener Abruf unterbricht das Lernen auch zwischen zwei
+planmäßigen Stichproben; ein Neustart unterbricht das Intervall ebenfalls.
+Bestehende Lernwerte werden dadurch nicht neu berechnet. Ältere Lernwerte ohne Streuungsmomente liefern weiter einen mittleren
 COP, aber keine Standardabweichung oder Aussage zur Signifikanz einer Abweichung.
 
 Neue Berichte nutzen außerdem die [gemeinsame Advisor-Auswertung](Predictive-Advisor#gemeinsame-auswertung-und-optimierungsbewertung)
 für Zeitraumveränderungen und die Bewertung der zuletzt beobachteten
 Heizkurvenänderung. Advisor-Entitäten und lokaler Assist verwenden dieselbe
-Auswertung, auch ohne Modelltexte. Ihre Historie hält bis zu 28 Tage innerhalb
+Auswertung, auch ohne Modellaufruf. Ihre Historie hält bis zu 28 Tage innerhalb
 eines separaten Rahmens von 4 MiB vor; sie ersetzt das Speicherbudget für
 KI-Lernwerte und Berichte nicht. Ohne geeignete Vorher-/Nachher-Daten bleibt
 eine Wirkung ausdrücklich offen.
@@ -54,23 +59,23 @@ nicht im Recorder gespeichert.
   <img src="../images/ai-adviser-report-example.svg" alt="Beispiel des deutschen Messdatenberichts: Zeitfenster, Abdeckung, beobachtete Energie, COP, Health-Checks, Lernfortschritt" width="540">
 </p>
 
-Aktiviere **freiformulierte, nicht vollständig überprüfbare KI-Erklärungen** bei Bedarf
-separat. Übereinstimmende Zahlen können nicht belegen, dass ein Satz die richtige
-Messung, Einheit, den richtigen Zeitraum oder die richtige ursächliche Deutung
-verwendet. Der numerische Schutz lehnt einige unbelegte Aussagen ab, kann aber keine
-Bedeutung prüfen. Keiner der beiden Modi liefert eine Fehlerdiagnose oder eine
-automatische Optimierungssteuerung. Das Abschalten dieses Schalters ersetzt
-gespeicherte Modelltexte zusätzlich durch Messdatenberichte, wobei die ursprünglichen
-Fakten und Zeitstempel erhalten bleiben. Ein Upgrade auf Beta 11 lässt diesen neuen
-Schalter deaktiviert; Anbieter-Einstellungen bleiben erhalten.
+Aktiviere **KI-Schwerpunkte** bei Bedarf separat. Der Anbieter kann bis zu drei
+feste Themen priorisieren: Abdeckung, Energie, Effizienz und Anlagenzustand.
+Die Integration prüft die Themenkennungen und schreibt den gesamten Bericht
+aus den Messwerten. Sie zeigt oder speichert keinen Modelltext; bei ungültiger
+Auswahl entsteht ein reiner Messwertbericht. Die Gewichtung ist keine Diagnose.
+Beim Update werden gespeicherte Freitextberichte aus den ursprünglichen Fakten
+neu erstellt. Zeitstempel, Freigaben und Anbieter-Einstellungen bleiben erhalten.
+Beim Abschalten entfallen die Schwerpunkte auch in gespeicherten Berichten,
+sobald der Integrationseintrag neu geladen wird.
 
 ## Einrichtung
 
 1. Öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren**.
 2. Wähle auf jeder Setup-Tiefe **KI-Berater (experimentell, schreibgeschützt)** aus und aktiviere ihn.
-3. Wähle die Berichtssprache (`de` oder `en`). Lasse freiformulierte Erklärungen
+3. Wähle die Berichtssprache (`de` oder `en`). Lasse KI-Schwerpunkte
    deaktiviert für Berichte ohne Modell. Konfiguriere lokales Ollama oder einen der
-   unten beschriebenen Anbieter nur, wenn du Erklärungen aktivierst. Die Integration
+   unten beschriebenen Anbieter nur, wenn du Schwerpunkte aktivierst. Die Integration
    installiert oder lädt keine Modelle herunter.
 4. Aktiviere optional **Lokale Betriebs-Baselines lernen**, wähle ein Speicherbudget
    (5–200 MiB, Standard 20), ein automatisches Intervall (0 = manuell, 24 = täglich,
@@ -99,7 +104,7 @@ und gemessenen Hardware-Erwartungen steht auf der Seite
 
 ## Home Assistant AI Task (empfohlen, v0.17.2-b10)
 
-Wenn freiformulierte Erklärungen ausdrücklich aktiviert sind, verwende eine bestehende
+Wenn KI-Schwerpunkte ausdrücklich aktiviert sind, verwende eine bestehende
 `ai_task`-Entität zur Datenerzeugung, statt in IDM einen weiteren
 API-Schlüssel einzugeben. Konfiguriere Anbieter, Modell und Ausgabegrenzen in der
 Home-Assistant-Integration dieser Entität. Wähle dann **Home Assistant AI Task
@@ -137,7 +142,7 @@ passender HA-Task existiert. Ein automatischer Anbieter-Fallback findet nicht st
 
 ## Optionale Cloud-Berichte (v0.17.2-b10)
 
-Messdatenberichte bleiben der Standard. Für optionale freiformulierte Erklärungen
+Messdatenberichte bleiben der Standard. Für optionale KI-Schwerpunkte
 ist Ollama die anfängliche Anbieterauswahl. OpenAI und Z.ai sind experimentelle
 Opt-in-Anbieter. Wähle unter **Konfigurieren → KI-Berater** `openai` oder `zai`,
 erlaube die Cloud-Datenübertragung ausdrücklich, gib eine von deinem Konto
@@ -154,7 +159,7 @@ liegen in der HA-Konfiguration und können in HA-Backups enthalten sein, werden 
 aus der Integrations-Diagnose entfernt. Schütze Konfiguration und Backups wie
 Zugangsdaten.
 
-IDM liefert nur allowlistete numerische Temperaturen, den Betriebsmodus,
+IDM liefert an alle Anbieter einschließlich Ollama nur freigegebene numerische Temperaturen, den Betriebsmodus,
 Energie-/COP-/Abdeckungszusammenfassungen des Zeitraums, lokale
 Baseline-Statistiken und explizite Health-Check-Zustände. Keine Entitäts-/
 Gerätenamen, Netzwerkadressen, Seriennummern, Web-PINs, rohen historischen Samples,
@@ -183,7 +188,7 @@ Geldbetrag**. Konfiguriere die Abrechnungssteuerung zusätzlich beim Anbieter.
 Erhöhe Ausgabebudgets nicht nur, um unvollständige Antworten zu verbergen:
 inkompatible oder abgeschnittene Antworten werden abgelehnt.
 
-Wenn freiformulierte Erklärungen aktiviert sind, verwenden die manuellen Buttons und
+Wenn KI-Schwerpunkte aktiviert sind, verwenden die manuellen Buttons und
 das optionale Intervall den ausgewählten Anbieter. Andernfalls erzeugen sie
 Messdatenberichte lokal. Der Berichts-Sensor stellt `cloud_budget_day_utc`,
 `cloud_requests_reserved`, `cloud_budget_available_today` (seit v0.17.2-b13, wahr,
@@ -192,8 +197,9 @@ und den Anbieter innerhalb jedes gespeicherten Berichts bereit. Ergebnisse
 erscheinen auf demselben KI-Gerät und Dashboard wie lokale Berichte. Ein
 Anbieterwechsel ändert nie Anlageneinstellungen. Wähle erneut `ollama`, um zu
 lokalen Berichten zurückzukehren; dessen URL- und Modell-Einstellungen bleiben
-erhalten. Der numerische Schutz gilt für beide Wege, aber freiformulierte
-Erklärungen können trotzdem falsch sein. Kein Modell führt Anlagenaktionen aus.
+erhalten. Die Berichtsqualität enthält die validierten `model_highlights`
+und meldet `invalid_highlights` bei einer unbrauchbaren Antwort. Kein Modell
+führt Anlagenaktionen aus.
 
 ## Verfügbare Berichte
 
@@ -254,7 +260,7 @@ enthält den Bericht, den Zeitstempel und die Eingabefakten.
 Pro Eintrag läuft höchstens eine Anfrage, mit einem Mindestintervall von sechzig
 Sekunden und einem 300-Sekunden-Timeout (seit v0.17.2-b9). Automatische Berichte
 sind standardmäßig deaktiviert. Modellinferenz erfordert zusätzlich den Schalter
-für freiformulierte Erklärungen. Setze das integrierte Intervall auf 1–168 Stunden,
+für KI-Schwerpunkte. Setze das integrierte Intervall auf 1–168 Stunden,
 um sie zu aktivieren. Der erste Lauf erfolgt ein Intervall nach der Aktivierung.
 Der nächste fällige Zeitpunkt überlebt Neustarts; verpasste Läufe werden
 übersprungen, ohne eine Welle von Nachhol-Anfragen. Intervalle messen vergangene

@@ -64,9 +64,10 @@ def test_facts_preserve_health_semantics_units_and_missing_data(language):
     assert len(text) < 6000
 
 
-async def test_disabling_prose_replaces_even_current_guard_text_preserving_history():
+@pytest.mark.parametrize("highlights_enabled", [False, True])
+async def test_upgrade_replaces_legacy_guard_prose_preserving_history(highlights_enabled):
     obj = manager()
-    obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = highlights_enabled
     facts = obj.build_facts("daily", time.time())
     stamp = datetime.now(UTC).isoformat()
     obj._store.data = {
@@ -88,6 +89,22 @@ async def test_disabling_prose_replaces_even_current_guard_text_preserving_histo
     assert obj.facts == facts and obj.generated_at == stamp
     await obj.async_stop()
     assert "Lifetime" not in json.dumps(obj._store.data)
+
+
+async def test_disabling_highlights_removes_them_from_saved_report():
+    obj = manager()
+    with patch.object(ai, "async_local_report", AsyncMock(return_value='["health"]')):
+        result = await obj.async_generate()
+    assert result["quality"]["model_highlights"] == ["health"]
+    await obj.async_stop()
+
+    restored = manager()
+    restored._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    restored._store.data = obj._store.data
+    await restored.async_load()
+    assert restored.report == ai.fact_report(obj.facts, "de")
+    assert restored.generated_at == obj.generated_at
+    assert restored.reports["daily"]["quality"]["model_highlights"] == []
 
 
 async def test_safe_configuration_requires_no_provider_setup():

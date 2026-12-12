@@ -88,6 +88,18 @@ Die Zuordnung basiert auf dem Navigator-10-Bericht in Issue
 #429 und muss noch auf Hardware mit Differenzregelung bestätigt werden.
 Siehe [Entitäten, Statuswerte und Migration](Entities#differenztemperaturgeregelte-heizkreise).
 
+Die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung, S. 41 und 69)
+nennt die reglerseitigen Einstellungen, die eine bestätigte Zuordnung abbilden
+müsste: für einen Kreis mit der Einstellung *Differenztemperaturgeregelt* einen
+Schwellwert, einen Maximalwert und eine Hysterese — als *DeltaT Regelung
+Schwellwert*, *Maximalwert* und *Hysterese* für die interne Regelung, die die
+Pumpe per PWM- oder 0–10-V-Signal ansteuert, und dieselben drei Größen für
+einen Kreis, dessen Pumpe mit 230 V ein- und ausgeschaltet wird. Die Anleitung
+führt die Heizsystemtypen als *Ungeregelt*, *Geregelt*, *Konstant* und
+*Differenztemperaturgeregelt* auf — in der Reihenfolge, die die automatische
+Erkennung annimmt —, aber keine Registeradressen; deshalb wird weiterhin nichts
+davon angeboten.
+
 ### Funktionsprofil
 
 Das **Funktionsprofil** steuert optionale IDM-spezifische Entitäten:
@@ -381,6 +393,20 @@ zum Beispiel `hc_a_ext_room_temp`.
 - Diese Funktion schreibt Modbus-Werte. Verwende Sensoren, die die
   tatsächliche Raumtemperatur abbilden, die die Wärmepumpe sehen soll.
 
+Reglerseitige Einstellung (Navigator 10, von iDM dokumentiert): Der Heizkreis
+hat eine Quelle für seine Raumtemperatur, die festlegt, woher sie stammt. Die
+iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung, S. 42) führt als
+Optionen der **Raumtemperaturfassung** *Nein*, *Ja*, *Thermostat*, *GLT
+Raumsensor*, *Summensignal Zonenventile* und *Navigator 2.0* auf; *GLT
+Raumsensor* steht für eine Raumtemperatur, die über Modbus TCP, BACnet IP oder
+KNX geliefert wird. Ob eine Raumtemperatur die Vorlauftemperatur überhaupt
+verändert, hängt vom Raumeinflussfaktor des Kreises ab (0,0–4,0): Bei 0,0
+korrigiert sie den Vorlaufsollwert nicht (S. 40). Die
+**Raumtemperaturfassung** liegt auf der Installateur-Ebene; die Integration ändert
+beide Einstellungen nicht, und es gibt keinen Feldbericht über eine
+Weiterleitung mit anders gewählter Quelle — wird ein Wert geschrieben, aber
+nicht genutzt, bitte deinen Installateur, sie zu prüfen.
+
 #### Laufzeitsteuerung
 
 Solange die Weiterleitung konfiguriert ist, existieren zwei Arten von
@@ -426,6 +452,15 @@ Werte werden bei Zustandsänderungen geschrieben und periodisch aktualisiert,
 ungültige oder außerhalb des Bereichs liegende Werte werden übersprungen, und
 ein leeres Sensorfeld deaktiviert die Weiterleitung.
 
+Reglerseitige Freigabe und Nutzung (Navigator 10, von iDM dokumentiert): Der
+Regler nutzt einen Feuchtigkeitswert aus der Gebäudeleittechnik nur, wenn im
+Menü **Gebäudeleittechnik** **GLT Feuchtewert** auf **Ja** steht (siehe
+[Einrichtung der externen Leistungsweiterleitung](Installation-and-Setup#idm-navigator-vorbereiten)).
+Dieselbe Anleitung beschreibt einen Taupunktschutz, der den Kühlvorlaufsollwert
+anhebt, wenn der aus der Raumfeuchte berechnete Taupunkt nahe herankommt
+(iDM-Bedienungsanleitung `ba_de_812650` Rev 0, Vorab-Fassung, S. 40, 68). Ob der
+GLT-Feuchtewert in diese Berechnung eingeht, ist nicht getestet.
+
 ### Externe Speichertemperatur-Weiterleitung
 
 Die externe Speichertemperatur-Weiterleitung ist optional und standardmäßig
@@ -446,6 +481,15 @@ Dieselben Verhaltenshinweise wie bei der Raumtemperatur-Weiterleitung gelten:
 Werte werden bei Zustandsänderungen geschrieben und periodisch aktualisiert,
 ungültige oder außerhalb des Bereichs liegende Werte werden übersprungen, und
 ein leeres Feld eines Registers lässt dieses unangetastet.
+
+Reglerseitige Freigabe (Navigator 10, von iDM dokumentiert): Der Regler nutzt
+eine Wärme- oder Kältespeichertemperatur aus der Gebäudeleittechnik nur, wenn im
+Menü **Gebäudeleittechnik** **GLT Wärmespeichertemperatur** bzw. **GLT
+Kältespeichertemperatur** auf **Ja** steht (iDM-Bedienungsanleitung
+`ba_de_812650` Rev 0, Vorab-Fassung, S. 68; siehe
+[Einrichtung der externen Leistungsweiterleitung](Installation-and-Setup#idm-navigator-vorbereiten)).
+Für die Warmwasserspeichertemperaturen nennt die Anleitung keine Quelle aus der
+Gebäudeleittechnik.
 
 ### Externe Leistungs-Weiterleitung (PV & Stromzähler)
 
@@ -483,6 +527,12 @@ der PV-Erzeugung — in die IDM-GLT-Leistungsregister (`pv_surplus`,
   IDM-Support verlangt diesen Schreibzugriff; siehe
   [Einrichtung der externen Leistungsweiterleitung](Installation-and-Setup#automatische-externe-leistungsweiterleitung-von-home-assistant)
   und [#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493).
+- Die iDM-Dokumentation nennt zwei reglerseitige PV-Einstellungen des Navigator
+  10: Die Wärmepumpe nutzt PV-Strom erst oberhalb eines Mindest-Ladezustands der
+  Batterie (*Mindest-Batterieladestand*, nur vorhanden, wenn Batteriewerte
+  übermittelt werden), und der Regler mittelt die PV-Leistung über eine
+  Zeitkonstante der Installateur-Ebene. Siehe
+  [Einrichtung der externen Leistungsweiterleitung](Installation-and-Setup#idm-navigator-vorbereiten).
 - Die weitergeleiteten Werte werden in die GLT-Eingangsregister des Reglers
   geschrieben (z. B. Register 74 `pv_surplus` und Register 82
   `house_consumption`). In Home Assistant sind diese beschreibbaren
@@ -568,6 +618,11 @@ konfigurieren**.
      ausgewählte Kategorien anzutasten.
    - **Verbindungseinstellungen ändern** aktualisiert nach Prüfung Host, Port,
      Slave-ID, lokalen Web-PIN und Proxy-Einstellungen.
+   - **Wärmepumpen-Modell** wählt zunächst die Baureihe und dann das Modell aus
+     dem IDM-Katalog (168 Modelle, 14 Baureihen) oder nimmt ein eingetragenes
+     Modell für nicht gelistete Anlagen. Die Auswahl speist den optionalen
+     Firmware-Vergleich und die Anlagen-Telemetrie; sie erreicht die
+     Wärmepumpe nie.
    - **Aktuelle Verbindung testen** führt eine schreibgeschützte Prüfung mit
      den gespeicherten Einstellungen durch. Es wird nichts gespeichert und
      niemals in Modbus-Register geschrieben.
@@ -729,11 +784,11 @@ Dieses Projekt hat zwei unabhängig versionierte Pakete:
 | Benutzerdefinierte Home-Assistant-Integration | Aktueller Quellstand: siehe [Übersicht](Home) | Änderungen an Integrationscode, Konfigurationsfluss, Diagnose, Entitäten oder der mitgelieferten Nutzerdokumentation |
 | Verbindungsbibliothek | `modbus-connection>=4.12.7` | Änderungen am Transportvertrag, am Verbindungslebenszyklus oder an der Fehlersemantik |
 | Direktes Socket-Backend | `tmodbus[async-serial]>=1.1.0` | Änderungen an der Leitungs-/Backend-Implementierung |
-| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.17.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
+| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.19.1` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
 
 Das Manifest listet die getestete Laufzeit in dieser Reihenfolge:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.17.0`. Die ersten beiden Pakete besitzen den
+und `idm-heatpump-api[web]==2.19.1`. Die ersten beiden Pakete besitzen den
 direkten Socket. `idm-heatpump-api` bleibt für die IDM-spezifische
 Gerätelogik verantwortlich und besitzt ihre eigene Ausnahmehierarchie; die
 Integration installiert kein pymodbus mehr. `4.12.7` ist die Version von
@@ -809,7 +864,7 @@ Die Register 1696 und 1698 (GLT-Temperaturanforderungen) müssen zyklisch alle 1
 
 Der optionale, nur lesende Berater erstellt tägliche und wöchentliche Berichte
 sowie Anlagen- und Effizienzprüfungen. Standardmäßig entstehen lokale
-Messdatenberichte ohne Modellaufruf. Freiformulierte Erklärungen über Ollama,
+Messdatenberichte ohne Modellaufruf. KI-Schwerpunkte über Ollama,
 eine HA-AI-Task-Entität oder einen separat bestätigten Cloud-Anbieter sind
 zusätzlich aktivierbar. Kein Bericht steuert die Anlage.
 Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Adviser).
