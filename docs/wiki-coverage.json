@@ -4,6 +4,7 @@
       "feature": "Setup, discovery and lifecycle",
       "sources": [
         "custom_components/idm_heatpump/__init__.py",
+        "custom_components/idm_heatpump/bridge_api.py",
         "custom_components/idm_heatpump/config_flow.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
@@ -15,7 +16,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1a481f4cd051d380b55a7ffdb425b856091a2cd2ea2b5bc464ac6afb3483b1d3"
+      "reviewed_source_sha256": "039f6b19acabf4253e706f08525fc457d3d196bce826d8b1819a954189302aac"
     },
     {
       "feature": "Model and register semantics",
@@ -202,7 +203,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "4a8510679c46cb8dbc9a1054d2cb80a4b70c0fbc62fdc669713032cc25593518"
+      "reviewed_source_sha256": "b1a8a8db807be7b3e890ef0400632265cf70eb00a9c959b6aadcc10cc3a1853e"
     },
     {
       "feature": "KNX bridge and catalog",
