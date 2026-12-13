@@ -14,6 +14,11 @@ Modbus is unavailable and a working web PIN is configured.
 | Web only, Navigator 10/Pro | no | yes | Web data, system mode, DHW setpoint, error acknowledgement, circuit mode/setpoint and climate/water-heater cards when exposed by the controller |
 | Web only, Navigator 2.0 | no | yes | Read-only values returned by the local HTTP interface |
 
+Navigator 2.0 can report the domestic hot water boost target and heating circuit A
+normal/eco cooling setpoints as read-only sensors. They are available when the
+controller returns the corresponding values. Existing Modbus cooling controls
+take precedence when present.
+
 Navigator 10/Pro web controls validate writes against the controller's declared
 ranges. Differential-temperature circuits omit room controls. Raw Modbus
 register writes and the one-shot DHW boost are unavailable in `web_only`.
@@ -210,12 +215,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.19.1` web clients, which additionally expose
+`idm-heatpump-api[web]==2.20.0rc1` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.19.1`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.20.0rc1`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

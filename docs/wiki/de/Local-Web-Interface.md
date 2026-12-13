@@ -14,6 +14,10 @@ auf die Web-Verbindung ausweichen, wenn Modbus nicht verfügbar ist.
 | Nur Web, Navigator 10/Pro | nein | ja | Web-Daten, Systemmodus, Warmwasser-Sollwert, Störungsquittierung, Heizkreismodus/-Sollwert und Klima-/Warmwasserkarten, soweit vom Regler bereitgestellt |
 | Nur Web, Navigator 2.0 | nein | ja | Ausschließlich lesbare Werte der lokalen HTTP-Oberfläche |
 
+Navigator 2.0 kann die Warmwasser-Boost-Solltemperatur und die Kühl-Sollwerte
+Normal und Eco von Heizkreis A als Sensoren anzeigen. Die Entitäten lesen die
+vom Regler gemeldeten Werte. Vorhandene Modbus-Kühlregler haben Vorrang.
+
 Web-Steuerungen für Navigator 10/Pro prüfen Schreibwerte gegen die vom Regler
 angegebenen Grenzen. Differenztemperaturgeregelte Kreise erhalten keine
 Raumsteuerungen. Rohe Modbus-Registerschreibzugriffe und der einmalige
@@ -220,12 +224,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.19.1`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.20.0rc1`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.19.1`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.20.0rc1`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.

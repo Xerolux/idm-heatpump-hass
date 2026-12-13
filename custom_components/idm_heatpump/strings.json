@@ -3118,6 +3118,15 @@
       "web_myidm_id": {
         "name": "myIDM ID (Web)"
       },
+      "web_nav20_dhw_boost_target": {
+        "name": "Hot water boost target (Web)"
+      },
+      "web_nav20_hc_a_cooling_eco_setpoint": {
+        "name": "Heating circuit A cooling setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_cooling_normal_setpoint": {
+        "name": "Heating circuit A cooling setpoint normal (Web)"
+      },
       "web_navigator_version": {
         "name": "Navigator version (Web)"
       },

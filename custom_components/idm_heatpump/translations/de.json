@@ -3118,6 +3118,15 @@
       "web_myidm_id": {
         "name": "myIDM ID (Web)"
       },
+      "web_nav20_dhw_boost_target": {
+        "name": "Warmwasser-Boost-Solltemperatur (Web)"
+      },
+      "web_nav20_hc_a_cooling_eco_setpoint": {
+        "name": "Heizkreis A Kühl-Solltemperatur Eco (Web)"
+      },
+      "web_nav20_hc_a_cooling_normal_setpoint": {
+        "name": "Heizkreis A Kühl-Solltemperatur Normal (Web)"
+      },
       "web_navigator_version": {
         "name": "Navigator Version (Web)"
       },

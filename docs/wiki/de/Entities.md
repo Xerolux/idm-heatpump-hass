@@ -1059,6 +1059,9 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_loading_temperature` | Ladetemperatur (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Mischer Heizkreis {circuit} (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_boost_target` | Warmwasser-Boost-Solltemperatur (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_normal_setpoint` | Heizkreis A Kühl-Solltemperatur Normal (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heizkreis A Kühl-Solltemperatur Eco (Web) |
 | `sensor` | `web_navigator_version` | Navigator Version (Web) |
 | `sensor` | `web_outside_air_temperature` | Außenlufttemperatur (Web) |
 | `sensor` | `web_return_temperature` | Rücklauftemperatur (Web) |

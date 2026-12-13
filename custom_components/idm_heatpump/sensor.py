@@ -141,7 +141,15 @@ class WebSensorDefinition:
     enabled_by_default: bool = True
 
 
+_NAV20_WEB_SETPOINTS: dict[str, str | None] = {
+    "nav20_dhw_boost_target": None,
+    "nav20_hc_a_cooling_normal_setpoint": "hc_a_room_setpoint_cool_normal",
+    "nav20_hc_a_cooling_eco_setpoint": "hc_a_room_setpoint_cool_eco",
+}
+
+
 _WEB_VALUE_NAMES: tuple[str, ...] = (
+    *_NAV20_WEB_SETPOINTS,
     "4way_valve_circuit1",
     "airsource_temperature",
     "battery_voltage_central_unit",
@@ -469,6 +477,11 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
     modbus_register_names = {reg.name for reg in coordinator.active_registers}
     has_modbus = getattr(coordinator, "update_interval", None) is not None and len(modbus_register_names) > 0
     is_nav10 = _is_confirmed_navigator_10(coordinator)
+    variant = getattr(coordinator, "web_variant", None)
+    is_nav20 = variant == "nav20" or (
+        variant is None and navigator_family(getattr(coordinator, "model_name", None)) == "navigator_20"
+    )
+    differential = configured_differential_circuits(coordinator)
     definitions = []
     seen: set[str] = set()
     for key in (
@@ -478,13 +491,20 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
     ):
         if key in seen:
             continue
-        if not web_value_allowed(key, configured_differential_circuits(coordinator)):
+        if not web_value_allowed(key, differential):
             continue
         seen.add(key)
         if key in WEB_BINARY_VALUE_KEYS:
             continue
         if is_nav10 and key in _WEB_NAV20_STAT_VALUE_NAMES:
             continue
+        if key in _NAV20_WEB_SETPOINTS:
+            if not is_nav20:
+                continue
+            if key != "nav20_dhw_boost_target" and "a" in differential:
+                continue
+            if has_modbus and _NAV20_WEB_SETPOINTS[key] in modbus_register_names:
+                continue
         if key in modbus_register_names:
             continue
         if has_modbus and key in _WEB_MODBUS_DUPLICATE_VALUES:

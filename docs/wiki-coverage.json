@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1a481f4cd051d380b55a7ffdb425b856091a2cd2ea2b5bc464ac6afb3483b1d3"
+      "reviewed_source_sha256": "68d340f2f2e9c65bd7eeeb107ed3126da1e0f9748bb44c4223052f3b7592d1e1"
     },
     {
       "feature": "Model and register semantics",
@@ -39,7 +39,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "5b13f567c18ab6d25f9e9499471960e3c61408c9ef236eb449bc6add77c1763d"
+      "reviewed_source_sha256": "13cd8ff6c40858464cb2ce820d534b0177f0dfa10e34d7ea0efcae49d2228927"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -79,7 +79,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "6c92501819f76c77288744b3d55cceec8ed08ff52466eac01bea27608a5eba29"
+      "reviewed_source_sha256": "c58d9a6268886c954b343ba7ae862b1b4824a053b3c568cd3bf33278d69a81a4"
     },
     {
       "feature": "Local Navigator supplement and controls",
