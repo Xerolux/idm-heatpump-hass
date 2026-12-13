@@ -13,6 +13,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.32.0-rc.1] - 2026-12-13
+
+### ⚠️ Upgrade notes
+
+- **Navigator 2.0 web access is required.** Rolling back to 0.31.1 removes the new web sensors. Existing controls do not need to be reconfigured.
+
+### ✨ New
+
+- **Navigator 2.0 shows three additional read-only temperatures.** The web connection can report the hot water boost target and the normal/eco cooling setpoints for heating circuit A. Existing Modbus cooling controls take precedence when present.
+
 ## [0.31.1] - 2026-12-05
 
 The device library now strips the binary remainder of the controller's 32-bit floats where the values originate.
