@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.32.0-rc.1 — 2026-12-13
+
+Three read-only Navigator 2.0 web sensors show the hot water boost target and heating circuit A cooling setpoints for normal and eco. The release pins idm-heatpump-api 2.20.0rc1. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0-rc.1)
+
 ## v0.31.1 — 2026-12-05
 
 The pinned `idm-heatpump-api` moves to 2.19.1: its history reads strip the binary remainder of the controller's 32-bit floats at the source (`95.96000000000001` kWh becomes `95.96`). Nothing else changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.1)
