@@ -13,15 +13,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.32.0-rc.1] - 2026-12-13
+## [0.32.0] - 2026-12-15
 
 ### ⚠️ Upgrade notes
 
-- **Navigator 2.0 web access is required.** Rolling back to 0.31.1 removes the new web sensors. Existing controls do not need to be reconfigured.
+- **Navigator 2.0 web access is required for the new sensors.** Existing controls do not need to be reconfigured. Rolling back to 0.31.1 is safe; that release pins `idm-heatpump-api` 2.19.1.
 
 ### ✨ New
 
 - **Navigator 2.0 shows three additional read-only temperatures.** The web connection can report the hot water boost target and the normal/eco cooling setpoints for heating circuit A. Existing Modbus cooling controls take precedence when present.
+- **The pinned device library is `idm-heatpump-api` 2.20.0rc2.**
+
+### 🐛 Bugfixes
+
+- **Hardened runtime lifecycle, web client cleanup, and polling re-plans.** Debounced polling re-plans no longer orphan tasks on unload, web notification reads enforce a timeout, aiohttp sessions release safely on cancellation, and entry teardown handles failed background tasks cleanly.
+- **Fixed firmware persistence, advisor math guards, and platform validation.** Restored firmware observations keep their source and observation count across restarts, advisor COP calculations guard against zero division, `select` enforces `exclude_from_write`, and config/repair flows attach validation errors cleanly.
 
 ## [0.31.1] - 2026-12-05
 

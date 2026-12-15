@@ -678,9 +678,6 @@ class PredictiveAdvisor:
             for circuit, entity_id in (room_sources.items() if isinstance(room_sources, Mapping) else ())
             if str(entity_id).strip()
         }
-        self._room_key_to_entity: dict[str, str] = {
-            _room_temp_key(circuit): entity_id for circuit, entity_id in self._room_temp_entities.items()
-        }
         room_keys = frozenset(_room_temp_key(circuit) for circuit in self._circuits)
         self._watched_keys: tuple[str, ...] = tuple(_PLAUSIBILITY) + tuple(sorted(room_keys))
         self._room_keys = room_keys
@@ -739,17 +736,17 @@ class PredictiveAdvisor:
         classifies as an unavailable sample rather than falling back to the
         garbage register value.
         """
-        entity_id = self._room_key_to_entity.get(key)
-        if entity_id is not None:
-            state = self._hass.states.get(entity_id)
-            if state is None:
-                return None
-            raw = getattr(state, "state", None)
-            if raw is None or raw in ("unknown", "unavailable", "none"):
-                return None
-            from .advisor_inputs import room_temperature_celsius
+        for circuit, entity_id in self._room_temp_entities.items():
+            if _room_temp_key(circuit) == key:
+                state = self._hass.states.get(entity_id)
+                if state is None:
+                    return None
+                raw = getattr(state, "state", None)
+                if raw is None or raw in ("unknown", "unavailable", "none"):
+                    return None
+                from .advisor_inputs import room_temperature_celsius
 
-            return room_temperature_celsius(state)
+                return room_temperature_celsius(state)
         value = data.get(key)
         if key == "thermal_power_flow_sensor" and (value is None or value == 0.0):
             fallback = data.get("current_power")
