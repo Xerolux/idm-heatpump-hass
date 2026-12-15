@@ -256,8 +256,7 @@ def _heating_curve_preview_details(
         if outdoor is None:
             return None
         points = {
-            str(temp): round(setpoint + slope * (outdoor - float(temp)), 1)
-            for temp in _HEATING_CURVE_PREVIEW_TEMPS
+            str(temp): round(setpoint + slope * (outdoor - float(temp)), 1) for temp in _HEATING_CURVE_PREVIEW_TEMPS
         }
         design_flow = round(setpoint + slope * (outdoor - _HEATING_CURVE_DESIGN_OUTDOOR_C), 1)
         return {
