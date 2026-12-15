@@ -247,7 +247,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         "generate_dashboard",
         partial(_handle_generate_dashboard, hass),
-        schema=vol.Schema({vol.Required("entry_id"): cv.string}),
+        schema=vol.Schema(
+            {
+                vol.Required("entry_id"): cv.string,
+                vol.Optional("include_flow_card", default=False): cv.boolean,
+            }
+        ),
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
@@ -950,7 +955,12 @@ async def _handle_generate_dashboard(hass: HomeAssistant, call: ServiceCall) -> 
         return registry.async_get_entity_id(domain, DOMAIN, unique_id)
 
     try:
-        dashboard = build_plant_dashboard(entry.entry_id, lookup, circuits)
+        dashboard = build_plant_dashboard(
+            entry.entry_id,
+            lookup,
+            circuits,
+            include_flow_card=bool(call.data.get("include_flow_card", False)),
+        )
     except ValueError as err:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="dashboard_no_entities") from err
     return {
