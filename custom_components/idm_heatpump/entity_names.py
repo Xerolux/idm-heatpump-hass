@@ -366,9 +366,17 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
             "Coefficient of performance (current)",
             "Jahresarbeitszahl (COP, momentan)",
         ),
+        "calculated_carnot_efficiency": (
+            "Carnot efficiency",
+            "Carnot-Wirkungsgrad (Gütegrad)",
+        ),
         "calculated_hc_flow_deviation": (
             "Heating circuit {circuit} flow deviation",
             "Heizkreis {circuit} Vorlauf-Abweichung",
+        ),
+        "calculated_hc_heating_curve_preview": (
+            "Heating circuit {circuit} curve preview (-10 °C)",
+            "Heizkreis {circuit} Heizkurven-Vorschau (-10 °C)",
         ),
         "calculated_hp_flow_deviation": (
             "Heat pump flow deviation",

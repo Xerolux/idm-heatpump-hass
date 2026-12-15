@@ -9,6 +9,14 @@
     "@xerolux"
   ],
   "config_flow": true,
+  "dhcp": [
+    {
+      "hostname": "idm*"
+    },
+    {
+      "hostname": "navigator*"
+    }
+  ],
   "documentation": "https://xerolux.github.io/idm-heatpump-hass/docs/",
   "integration_type": "device",
   "iot_class": "local_polling",
@@ -17,7 +25,7 @@
   "requirements": [
     "modbus-connection>=4.12.7",
     "tmodbus[async-serial]>=1.1.0",
-    "idm-heatpump-api[web]==2.20.0rc2"
+    "idm-heatpump-api[web]==2.20.0"
   ],
-  "version": "0.32.0"
+  "version": "0.33.0"
 }

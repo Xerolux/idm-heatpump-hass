@@ -1001,3 +1001,25 @@ class TestResilienceAndEdges:
         assert "idm_heatpump_knx_register_entry1" in created_names
         assert "idm_heatpump_knx_send_entry1" in created_names
         await bridge.async_stop()
+
+    async def test_diagnostics_and_explicit_resend_all(self):
+        hass = _make_hass()
+        coordinator = _make_coordinator()
+        bridge = KnxBridge(hass, coordinator, _config(receive_enabled=False), entry_id="e")
+        assert bridge.diagnostics()["started"] is False
+        assert bridge.resend_all() == 0
+
+        await bridge.async_start()
+        await _drain(bridge)
+        diag = bridge.diagnostics()
+        assert diag["started"] is True
+        assert diag["object_count"] == len(bridge.group_addresses)
+        assert diag["sent_count"] > 0
+        assert diag["send_errors_count"] == 0
+
+        hass.services.async_call.reset_mock()
+        queued = bridge.resend_all()
+        assert queued > 0
+        await _drain(bridge)
+        assert bridge.diagnostics()["sent_count"] > diag["sent_count"]
+        await bridge.async_stop()

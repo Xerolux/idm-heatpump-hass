@@ -302,6 +302,15 @@ export_knx_group_addresses:
             - "booster"
             - "pv"
 
+resend_knx_values:
+  name: "Resend KNX Values"
+  description: >-
+    Immediately queue all currently known KNX object values for republishing
+    onto the KNX bus (useful after a KNX bus reset or gateway restart).
+  target:
+    entity:
+      integration: idm_heatpump
+
 get_logged_history:
   name: "Get logged history"
   description: >-
@@ -428,6 +437,13 @@ generate_dashboard:
       selector:
         config_entry:
           integration: idm_heatpump
+    include_flow_card:
+      name: "Include Heatpump Flow Card"
+      description: "Include a pre-mapped custom:heatpump-flow-card section in the overview view (requires the companion Heatpump Flow Card installed via HACS)."
+      required: false
+      default: false
+      selector:
+        boolean:
 
 snooze_anomaly:
   name: "Snooze advisor anomaly"
@@ -500,6 +516,21 @@ send_telemetry:
 check_firmware:
   fields:
     entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: idm_heatpump
+
+export_heatpump_monitor:
+  name: "Export HeatpumpMonitor snapshot"
+  description: >-
+    Return a standardized JSON snapshot of temperatures, thermal/electrical
+    power, COP, Carnot efficiency and cumulative energy totals compatible with
+    OpenEnergyMonitor / HeatpumpMonitor.org. Read-only; returns a response.
+  fields:
+    entry_id:
+      name: "Heat pump"
+      description: "IDM heat pump config entry to export."
       required: true
       selector:
         config_entry:

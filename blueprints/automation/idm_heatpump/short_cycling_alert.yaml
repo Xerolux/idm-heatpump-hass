@@ -1,0 +1,42 @@
+blueprint:
+  name: "IDM Heatpump: Compressor Short-Cycling Alert"
+  description: >
+    Send a notification when the compressor starts counter exceeds a configured
+    threshold, helping spot heating-curve or hydraulic short-cycling issues early.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/short_cycling_alert.yaml
+  input:
+    starts_sensor:
+      name: Compressor Starts Sensor (24h or Daily)
+      selector:
+        entity:
+          domain: sensor
+    max_starts_threshold:
+      name: Alert Threshold (starts)
+      default: 24
+      selector:
+        number:
+          min: 6
+          max: 100
+          step: 1
+    notify_service:
+      name: Notification Service
+      default: persistent_notification.create
+      selector:
+        text:
+
+mode: single
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input starts_sensor
+    above: !input max_starts_threshold
+
+variables:
+  notify_target: !input notify_service
+
+action:
+  - service: "{{ notify_target }}"
+    data:
+      title: "IDM Heatpump Short-Cycling Alert"
+      message: "Compressor starts ({{ trigger.to_state.state }}) exceeded the configured threshold."

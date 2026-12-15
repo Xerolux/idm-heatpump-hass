@@ -156,8 +156,9 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             return {}
         if not self.manager.learning_enabled:
             return {"enabled": False}
-        comparison = self.manager.learning.comparison(capture_sample(self.coordinator, time.time()))
-        totals = self.manager.learning.summary(time.time())
+        now = time.time()
+        comparison = self.manager.learning.comparison(capture_sample(self.coordinator, now))
+        totals = self.manager.learning.summary(now)
         best = comparison.get("best_bucket")
         best = best if isinstance(best, dict) else {}
         return {
@@ -171,8 +172,11 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             "mode": comparison.get("mode"),
             "outdoor_bin_c": comparison.get("outdoor_bin_c"),
             "baseline_cop": comparison.get("baseline_cop"),
+            "baseline_std": comparison.get("baseline_std"),
             "current_cop": comparison.get("current_cop"),
             "deviation_percent": comparison.get("deviation_percent"),
+            "deviation_z": comparison.get("deviation_z"),
+            "deviation_significance": comparison.get("deviation_significance"),
             "best_bucket_days": best.get("days"),
             "best_bucket_mode": best.get("mode"),
             "best_bucket_outdoor_bin_c": best.get("outdoor_bin_c"),
@@ -180,6 +184,8 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             "total_days": totals.get("total_days"),
             "total_hours": totals.get("total_hours"),
             "total_buckets": totals.get("buckets"),
+            "ready_bins": totals.get("ready_bins"),
+            "ready_bin_list": self.manager.learning.ready_bins(now),
             "modes": totals.get("modes"),
             "oldest_learning_day_utc": totals.get("oldest_learning_day_utc"),
         }

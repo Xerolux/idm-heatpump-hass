@@ -43,6 +43,18 @@ _DIAGNOSTIC_KEYS: tuple[tuple[str, str], ...] = (
     ("web_last_success", "sensor"),
     ("connection_reload", "button"),
     ("acknowledge_errors", "button"),
+    ("knx_resend_values", "button"),
+)
+
+_FLOW_CARD_ENTITY_MAP: tuple[tuple[str, str], ...] = (
+    ("outdoor_temp", "outdoor_temp"),
+    ("flow_temp", "hp_flow_temp"),
+    ("return_temp", "hp_return_temp"),
+    ("dhw_temp", "dhw_temp_top"),
+    ("power", "power_consumption_hp"),
+    ("cop", "calculated_cop"),
+    ("pv_surplus", "pv_surplus"),
+    ("operating_mode", "hp_operating_mode"),
 )
 
 _HOT_WATER_BUTTON_KEYS: tuple[str, ...] = ("dhw_boost_start", "dhw_boost_cancel")
@@ -73,7 +85,22 @@ class PlantDashboardBuilder:
             card["title"] = title
         return card
 
-    def overview_view(self) -> dict[str, Any] | None:
+    def flow_card(self) -> dict[str, Any] | None:
+        """Build a companion custom:heatpump-flow-card config from live entity IDs."""
+        entities: dict[str, str] = {}
+        for card_key, register_key in _FLOW_CARD_ENTITY_MAP:
+            entity_id = self.entity(register_key)
+            if entity_id:
+                entities[card_key] = entity_id
+        if not entities:
+            return None
+        return {
+            "type": "custom:heatpump-flow-card",
+            "title": "IDM Heatpump",
+            "entities": entities,
+        }
+
+    def overview_view(self, *, include_flow_card: bool = False) -> dict[str, Any] | None:
         """Compose the overview view."""
         cards: list[dict[str, Any]] = [
             {
@@ -86,6 +113,8 @@ class PlantDashboardBuilder:
                 ),
             }
         ]
+        if include_flow_card and (flow := self.flow_card()) is not None:
+            cards.append(flow)
         if card := self._entities_card(
             [self.entity(key, domain) for key, domain in _OVERVIEW_SENSOR_KEYS],
             "Plant",
@@ -166,12 +195,12 @@ class PlantDashboardBuilder:
             return None
         return {"title": "Diagnostics", "path": "idm-diagnostics", "cards": [card]}
 
-    def build(self) -> dict[str, Any]:
+    def build(self, *, include_flow_card: bool = False) -> dict[str, Any]:
         """Return the complete dashboard, skipping views without entities."""
         views = [
             view
             for view in (
-                self.overview_view(),
+                self.overview_view(include_flow_card=include_flow_card),
                 self.heating_view(),
                 self.hot_water_view(),
                 self.energy_view(),
@@ -187,9 +216,11 @@ def build_plant_dashboard(
     entry_id: str,
     lookup: EntityLookup,
     circuits: Sequence[str],
+    *,
+    include_flow_card: bool = False,
 ) -> dict[str, Any]:
     """Compose the plant dashboard; raises ValueError when nothing exists."""
-    dashboard = PlantDashboardBuilder(entry_id, lookup, circuits).build()
+    dashboard = PlantDashboardBuilder(entry_id, lookup, circuits).build(include_flow_card=include_flow_card)
     if not dashboard["views"]:
         raise ValueError("No dashboard entities found for this entry")
     return dashboard

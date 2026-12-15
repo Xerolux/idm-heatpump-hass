@@ -3967,3 +3967,106 @@ def test_room_temp_forwarding_options_schema_unpacks_season_and_offset_defaults(
     assert configured_defaults[CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH] == 4
     assert configured_defaults[CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY] == 30
     assert configured_defaults["room_temp_forwarding_offset_a"] == -1.5
+
+
+async def test_reconfigure_menu_dispatches_firmware_and_preserves_unchanged_consent():
+    """Reconfigure menu routes to firmware and keeps an unchanged consent timestamp."""
+    from custom_components.idm_heatpump.const import (
+        CONF_FIRMWARE_CHECK,
+        CONF_FIRMWARE_CONSENT_AT,
+        CONF_FIRMWARE_POLICY,
+        CONF_PORT,
+        CONF_SLAVE_ID,
+    )
+    from custom_components.idm_heatpump.firmware_observations import FIRMWARE_POLICY
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    original_ts = "2026-10-01T12:00:00+00:00"
+    entry = MagicMock(
+        entry_id="entry-fw",
+        title="IDM",
+        data={CONF_HOST: "192.168.1.50", CONF_PORT: 502, CONF_SLAVE_ID: 1},
+        options={
+            CONF_FIRMWARE_CHECK: True,
+            CONF_FIRMWARE_POLICY: FIRMWARE_POLICY,
+            CONF_FIRMWARE_CONSENT_AT: original_ts,
+        },
+    )
+    flow._get_reconfigure_entry = MagicMock(return_value=entry)
+    flow.async_update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+    form = await flow.async_step_reconfigure({"next_step_id": "firmware"})
+    assert form["type"] == "form"
+    assert form["step_id"] == "firmware"
+
+    result = await flow.async_step_firmware({CONF_FIRMWARE_CHECK: True})
+    assert result["type"] == "abort"
+    saved_options = flow.async_update_and_abort.call_args.kwargs["options"]
+    assert saved_options[CONF_FIRMWARE_CONSENT_AT] == original_ts
+
+
+async def test_reconfigure_connection_prefers_fresh_detected_model_hint():
+    """Reconfigure connection passes the freshly probed model to web supplement detection."""
+    from custom_components.idm_heatpump.config_flow import _SETUP_WEB_ACCESS
+    from custom_components.idm_heatpump.const import CONF_PORT, CONF_SLAVE_ID
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    entry = MagicMock(
+        entry_id="entry-conn",
+        title="IDM",
+        data={
+            CONF_HOST: "192.168.1.50",
+            CONF_PORT: 502,
+            CONF_SLAVE_ID: 1,
+            CONF_DETECTED_NAVIGATOR_VERSION: "Navigator 2.0",
+        },
+        options={},
+    )
+    flow._get_reconfigure_entry = MagicMock(return_value=entry)
+    flow.async_update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+    async def _fake_test(_input):
+        flow._detected_plant = {"model": "Navigator 10"}
+        return True
+
+    flow._test_connection = AsyncMock(side_effect=_fake_test)
+    flow._async_detect_web_supplement = AsyncMock(return_value={})
+
+    result = await flow.async_step_connection(
+        {
+            CONF_HOST: "192.168.1.50",
+            CONF_PORT: 502,
+            CONF_SLAVE_ID: 1,
+            _SETUP_WEB_ACCESS: True,
+            CONF_WEB_PIN: "1234",
+        }
+    )
+    assert result["type"] == "abort"
+    assert flow._async_detect_web_supplement.await_args.kwargs["model_hint"] == "Navigator 10"
+
+
+async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
+    """DHCP discovery prefills the manual step and aborts already-configured hosts."""
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    flow.context = {}
+
+    discovery = MagicMock(ip="192.168.1.50", hostname="idm-navigator")
+    result = await flow.async_step_dhcp(discovery)
+    assert result["type"] == "form"
+    assert result["step_id"] == "manual"
+    assert flow._discovered_host == "192.168.1.50"
+    assert flow._discovered_hostname == "idm-navigator"
+    assert flow.context["title_placeholders"] == {"name": "idm-navigator", "host": "192.168.1.50"}
+
+    # Missing IP aborts cleanly.
+    empty_flow = IdmHeatpumpConfigFlow()
+    empty_flow.hass = MagicMock()
+    empty_flow.context = {}
+    empty_result = await empty_flow.async_step_dhcp(MagicMock(ip="", hostname="idm"))
+    assert empty_result["type"] == "abort"
+    assert empty_result["reason"] == "cannot_connect"

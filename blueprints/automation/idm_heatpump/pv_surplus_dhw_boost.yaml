@@ -1,0 +1,87 @@
+blueprint:
+  name: "IDM Heatpump: PV Surplus DHW Boost"
+  description: >
+    Start a domestic hot water boost via idm_heatpump.start_dhw_boost when PV
+    surplus stays above a configurable threshold and the DHW tank is below the
+    target temperature.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/pv_surplus_dhw_boost.yaml
+  input:
+    pv_surplus_sensor:
+      name: PV Surplus Sensor (W)
+      description: Sensor reporting current PV surplus / grid export power in Watts.
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+    surplus_threshold_w:
+      name: Minimum PV Surplus (W)
+      default: 2000
+      selector:
+        number:
+          min: 500
+          max: 15000
+          step: 100
+          unit_of_measurement: W
+    surplus_duration_minutes:
+      name: Minimum Duration (minutes)
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+    dhw_temp_sensor:
+      name: DHW Storage Temperature Sensor
+      description: Current domestic hot water temperature sensor (e.g. dhw_temp_top).
+      selector:
+        entity:
+          domain: sensor
+          device_class: temperature
+    max_dhw_temp_c:
+      name: Only boost when DHW is below (°C)
+      default: 52
+      selector:
+        number:
+          min: 35
+          max: 60
+          step: 0.5
+          unit_of_measurement: "°C"
+    boost_target_temp_c:
+      name: Boost Target Temperature (°C)
+      default: 55
+      selector:
+        number:
+          min: 45
+          max: 65
+          step: 0.5
+          unit_of_measurement: "°C"
+    boost_duration_minutes:
+      name: Boost Duration (minutes)
+      default: 60
+      selector:
+        number:
+          min: 15
+          max: 180
+          step: 5
+          unit_of_measurement: min
+
+mode: single
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input pv_surplus_sensor
+    above: !input surplus_threshold_w
+    for:
+      minutes: !input surplus_duration_minutes
+
+condition:
+  - condition: numeric_state
+    entity_id: !input dhw_temp_sensor
+    below: !input max_dhw_temp_c
+
+action:
+  - service: idm_heatpump.start_dhw_boost
+    data:
+      target_temperature: !input boost_target_temp_c
+      duration_minutes: !input boost_duration_minutes

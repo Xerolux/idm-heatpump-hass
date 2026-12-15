@@ -435,6 +435,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
                 "switch_count": len(coordinator.switch_descriptions),
                 "predictive_advisor": _predictive_advisor_diagnostics(entry),
                 "energy_statistics": _energy_statistics_diagnostics(coordinator),
+                "knx_bridge": _knx_bridge_diagnostics(entry),
             },
             TO_REDACT,
         ),
@@ -483,3 +484,14 @@ def _energy_statistics_diagnostics(coordinator: Any) -> dict[str, Any] | None:
         "dhw_electrical_kwh": round(statistics.dhw_electrical_kwh, 2),
         "dhw_thermal_kwh": round(statistics.dhw_thermal_kwh, 2),
     }
+
+
+def _knx_bridge_diagnostics(entry: ConfigEntry) -> dict[str, Any] | None:
+    """Runtime status and telegram counters of the optional KNX bridge."""
+    runtime_data = getattr(entry, "runtime_data", None)
+    bridge = getattr(runtime_data, "knx_bridge", None)
+    diag = getattr(bridge, "diagnostics", None)
+    if not callable(diag):
+        return None
+    result = diag()
+    return dict(result) if isinstance(result, dict) else None

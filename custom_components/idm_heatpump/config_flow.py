@@ -2408,6 +2408,19 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         self._plant_setup_pending: tuple[str, str] | None = None
         self._plant_review_input: dict[str, Any] = {}
 
+    async def async_step_dhcp(self, discovery_info: Any) -> ConfigFlowResult:
+        """Handle automatic DHCP discovery of an IDM Navigator on the local network."""
+        host = str(getattr(discovery_info, "ip", "") or "").strip()
+        hostname = str(getattr(discovery_info, "hostname", "") or "").strip()
+        if not host:
+            return self.async_abort(reason="cannot_connect")
+        if _has_duplicate_endpoint(self.hass, host, DEFAULT_PORT, DEFAULT_SLAVE_ID):
+            return self.async_abort(reason="already_configured")
+        self._discovered_host = host
+        self._discovered_hostname = hostname or host
+        self.context["title_placeholders"] = {"name": self._discovered_hostname, "host": host}
+        return await self.async_step_manual()
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let the user choose between manual entry and a network scan.
 
@@ -2681,8 +2694,17 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show connection editing and non-destructive diagnostics choices."""
         if user_input is not None:
-            if user_input.get("next_step_id") == "plant_model_family":
+            next_step = user_input.get("next_step_id")
+            if next_step == "plant_model_family":
                 return await self.async_step_plant_model_family(user_input)
+            if next_step == "features":
+                return await self.async_step_features()
+            if next_step == "diagnostics":
+                return await self.async_step_diagnostics()
+            if next_step == "telemetry":
+                return await self.async_step_telemetry()
+            if next_step == "firmware":
+                return await self.async_step_firmware()
             return await self.async_step_connection(user_input)
         return self.async_show_menu(
             step_id="reconfigure",
@@ -2782,9 +2804,19 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         errors: dict[str, str] = {}
         if user_input is not None:
             enabled = user_input.get(CONF_FIRMWARE_CHECK) is True
+            unchanged_consent = (
+                enabled
+                and entry.options.get(CONF_FIRMWARE_CHECK) is True
+                and entry.options.get(CONF_FIRMWARE_POLICY) == FIRMWARE_POLICY
+                and bool(entry.options.get(CONF_FIRMWARE_CONSENT_AT))
+            )
             options = dict(entry.options)
             options[CONF_FIRMWARE_CHECK] = enabled
-            options[CONF_FIRMWARE_CONSENT_AT] = datetime.now(UTC).isoformat() if enabled else ""
+            options[CONF_FIRMWARE_CONSENT_AT] = (
+                entry.options[CONF_FIRMWARE_CONSENT_AT]
+                if unchanged_consent
+                else (datetime.now(UTC).isoformat() if enabled else "")
+            )
             options[CONF_FIRMWARE_POLICY] = FIRMWARE_POLICY if enabled else ""
             return self.async_update_and_abort(entry, options=options)
         return self.async_show_form(
@@ -2872,7 +2904,8 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
                         detected = await self._async_detect_web_supplement(
                             web_host,
                             web_pin,
-                            model_hint=entry.data.get(CONF_DETECTED_NAVIGATOR_VERSION),
+                            model_hint=(getattr(self, "_detected_plant", None) or {}).get("model")
+                            or entry.data.get(CONF_DETECTED_NAVIGATOR_VERSION),
                             required=web_requested,
                         )
                     except IdmWebAuthenticationFailed:

@@ -13,6 +13,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.0] - 2026-12-15
+
+### ⚠️ Upgrade notes
+
+- **No reconfiguration required; rolling back to 0.32.0 is safe.** Existing entries keep their settings, stored learning baselines, and consent timestamps.
+
+### ✨ New
+
+- **Added Carnot efficiency sensor, heating-curve preview sensor, external electric power source, and `idm_heatpump.export_heatpump_monitor`.** Installations now expose live Carnot quality grade (`%`), per-circuit heating-curve previews (`-15 °C` to `+20 °C`) anchored at the live setpoint, optional external electrical power meters for `EnergyStatistics`, and a standardized OpenEnergyMonitor/HeatpumpMonitor JSON export service.
+- **Expanded AI Plant Adviser highlights, statistical learning, and visual report layout.** Reports now support 8 fact-validated highlight topics (`coverage`, `energy`, `efficiency`, `health`, `learning`, `comparison`, `operation`, `optimization`), unwrap fenced JSON from local models, classify COP deviations by z-score, list ready learning bins, and render compact Markdown sections with coverage bars and status badges.
+- **Added DHCP auto-discovery, 7 automation blueprints, and 5 additional UI languages.** Home Assistant can now auto-discover `idm*`/`navigator*` hosts, import 7 ready-to-use automation blueprints under `blueprints/automation/idm_heatpump/`, and render UI translations in Italian, French, Dutch, Polish, and Czech.
+- **Added KNX runtime diagnostics, `idm_heatpump.resend_knx_values`, and a KNX resend button.** The KNX bridge now tracks telegram/write counters in HA diagnostics and supports immediate full-bus republishing via service or diagnostic button.
+- **Extended local Assist agent and firmware diagnostics.** Assist now answers local `pv` and `learning` queries (DE/EN), and firmware observations track consecutive failures and privacy-safe error reasons locally.
+- **Updated pinned device library to final `idm-heatpump-api` 2.20.0.**
+
+### 🐛 Bugfixes
+
+- **Improved reconfigure flow routing, firmware consent preservation, and model hint detection.** The reconfigure menu now dispatches all options consistently, preserves unchanged firmware consent timestamps, and passes freshly probed model hints to web supplement detection.
+
 ## [0.32.0] - 2026-12-15
 
 ### ⚠️ Upgrade notes

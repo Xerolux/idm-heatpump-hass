@@ -204,3 +204,20 @@ async def test_why_running_german_translation() -> None:
 def test_short_keywords_do_not_falsely_match_substrings() -> None:
     assert _route_intent("is the telescope working?") == "help"
     assert _route_intent("check the statement") == "help"
+
+
+def test_assist_routes_and_answers_pv_and_learning() -> None:
+    from unittest.mock import MagicMock
+
+    assert _route_intent("Wie ist der PV-Überschuss?") == "pv"
+    assert _route_intent("What is the learning status?") == "learning"
+    coordinator = MagicMock()
+    coordinator.data = {"pv_surplus": 2.4, "pv_production": 4.8}
+    coordinator.unused_registers = frozenset()
+    coordinator.last_update_success = True
+    coordinator.config_entry = MagicMock(entry_id="e1", options={}, runtime_data=MagicMock(ai_advisor=None))
+    entity = IdmHeatpumpConversationEntity(coordinator, None)
+    assert "2,4 kW" in entity._answer("pv", "de")
+    assert "4.8 kW" in entity._answer("pv", "en")
+    assert "nicht aktiviert" in entity._answer("learning", "de")
+    assert "not enabled" in entity._answer("learning", "en")

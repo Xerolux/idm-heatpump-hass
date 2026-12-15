@@ -135,6 +135,8 @@ class FirmwareObservations:
         self._firmware_listeners: set[Callable[[], None]] = set()
         self.firmware_result: dict[str, Any] = {}
         self._last_check_outcome: str | None = None
+        self._consecutive_failures: int = 0
+        self._last_error_reason: str | None = None
         #: The firmware sent in the last query; a later different value is a change.
         self._queried_firmware: str | None = None
 
@@ -278,6 +280,8 @@ class FirmwareObservations:
             ),
             "next_check": self.firmware_result.get("next_check"),
             "firmware_checked": self._queried_firmware,
+            "consecutive_failures": self._consecutive_failures,
+            "last_error_reason": self._last_error_reason,
         }
 
     def stop(self) -> None:
@@ -336,6 +340,7 @@ class FirmwareObservations:
         # Whatever this check achieves, this is the firmware the catalog was asked about.
         self._queried_firmware = installed
         outcome = CHECK_UNAVAILABLE
+        error_reason: str | None = None
         try:
             async with async_get_clientsession(self._hass).post(
                 FIRMWARE_URL,
@@ -349,6 +354,7 @@ class FirmwareObservations:
                 # Consent was withdrawn while the request was in flight.
                 return CHECK_WITHDRAWN
             if status != 200:
+                error_reason = f"http_{status}"
                 _LOGGER.debug(
                     "IDM firmware catalog answered with HTTP %s; the last observation is kept",
                     status,
@@ -359,6 +365,7 @@ class FirmwareObservations:
                 or result.get("query") != query
                 or result.get("source") != "community_telemetry"
             ):
+                error_reason = "query_mismatch"
                 _LOGGER.debug("IDM firmware catalog answer does not belong to this query; the last observation is kept")
                 return outcome
             firmware = result.get("latest_firmware")
@@ -370,9 +377,11 @@ class FirmwareObservations:
                     or _firmware_series(firmware) != series
                     or result.get("series") != series
                 ):
+                    error_reason = "series_mismatch"
                     _LOGGER.debug("IDM firmware catalog answer left the installed series; the last observation is kept")
                     return outcome
             if result.get("status") not in _VALID_STATUS:
+                error_reason = "unknown_status"
                 _LOGGER.debug("IDM firmware catalog answer carries an unknown status; the last observation is kept")
                 return outcome
             self.firmware_result = {
@@ -400,7 +409,18 @@ class FirmwareObservations:
             ensure_notice(self._hass, self._entry, self.firmware_result)
             self._persist_result()
             outcome = CHECK_COMPLETED
-        except (aiohttp.ClientError, TimeoutError, OSError, ValueError) as error:
+        except TimeoutError:
+            error_reason = "timeout"
+            _LOGGER.debug(
+                "IDM firmware observations unavailable (TimeoutError); local plant operation is unaffected",
+            )
+        except ValueError:
+            error_reason = "invalid_json"
+            _LOGGER.debug(
+                "IDM firmware observations unavailable (ValueError); local plant operation is unaffected",
+            )
+        except (aiohttp.ClientError, OSError) as error:
+            error_reason = "connection_error"
             # Exception text can carry endpoint details, so only its type is logged.
             _LOGGER.debug(
                 "IDM firmware observations unavailable (%s); local plant operation is unaffected",
@@ -409,6 +429,12 @@ class FirmwareObservations:
         finally:
             self._firmware_task = None
             self._last_check_outcome = outcome
+            if outcome == CHECK_COMPLETED:
+                self._consecutive_failures = 0
+                self._last_error_reason = None
+            elif outcome == CHECK_UNAVAILABLE:
+                self._consecutive_failures += 1
+                self._last_error_reason = error_reason
             if self.enabled:
                 self.firmware_result["next_check"] = datetime.fromtimestamp(self._next_firmware_check, UTC).isoformat()
                 self._persist_check()

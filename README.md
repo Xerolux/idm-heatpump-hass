@@ -39,9 +39,9 @@
 >
 > New here? Start with the **[Installation & Setup guide][wiki-install]** or explore the **[searchable documentation][wiki]**.
 
-> **Optional personal plant telemetry:** off by default, one explicit consent, unchanged myIDM ID, plant-only scope and twelve-month server retention. Refusing telemetry collects and sends no telemetry. Firmware queries have separate consent and work without telemetry. [Scope, local persistence and erasure](docs/wiki/Telemetry.md).
+> **Optional personal plant telemetry:** off by default, one explicit consent, unchanged myIDM ID, plant-only scope and twelve-month server retention. Refusing telemetry collects and sends no telemetry. Firmware queries have separate consent, work without telemetry, preserve unchanged consent timestamps on reconfigure, and expose local failure reasons and consecutive failure counts in the diagnostic status sensor. [Scope, local persistence and erasure](docs/wiki/Telemetry.md).
 
-## Experimental AI plant adviser (read-only)
+## AI plant adviser (opt-in, read-only)
 
 Optional and separately enabled — your local plant analyst. By default, daily, weekly, health and efficiency reports are generated directly from measured facts: **no model call, API key or inference cost**. Reports distinguish missing data, observed period energy, coverage, individual health-check states, previous-window comparison and local statistical baselines, and the learning status shows its own progress. The dedicated `iDM KI-Anlagenberater` device, optional schedule (restart-safe), four saved reports, dashboard export and 5–200 MiB storage limit (default 20 MiB) remain available. Model files, Recorder and backups are separate.
 
@@ -49,7 +49,7 @@ Optional and separately enabled — your local plant analyst. By default, daily,
   <img src="docs/images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional model explanations behind explicit consent" width="860">
 </p>
 
-AI-selected highlights require an additional explicit switch. The model ranks fixed topics; the integration renders the report from measured facts. An existing **Home Assistant AI Task entity** can reuse provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
+AI-selected highlights require an additional explicit switch. The model ranks fixed topics (`coverage`, `energy`, `efficiency`, `health`, `learning`, `comparison`, `operation`, `optimization`) — including fenced JSON output from local models — and the integration renders the report deterministically from measured facts, including statistical COP deviation classification (`deviation_z`) and ready learning bins (`ready_bins`). An existing **Home Assistant AI Task entity** can reuse provider-managed credentials and models. Local Ollama and direct OpenAI/Z.ai adapters are also available. Cloud/task data transfer requires separate consent and uses a persistent daily limit (default 2, range 1–24); local learning stays local. No mode has plant-control tools or enables voice exposure.
 
 <p align="center">
   <img src="docs/images/ai-adviser-report-example.svg" alt="Example of the German measured-data report: window, coverage, observed energy, COP, health checks, learning progress" width="560">
@@ -94,6 +94,7 @@ have, so tunnelling, routing and **KNX Secure** all come from there.
 | **Directions** | Read-only objects are published; the ones IDM marks writable also accept commands |
 | **Group addresses** | One base address, `base + object number` per object — the whole catalogue fits in one main group |
 | **ETS** | `idm_heatpump.export_knx_group_addresses` returns the full table for your controller |
+| **Diagnostics & Resync** | Built-in runtime telegram/write counters (`diagnostics()`) and explicit full-bus republish (`idm_heatpump.resend_knx_values` / `resend_all()`) |
 | **Requirement** | The Home Assistant KNX integration, set up and connected |
 
 > [!WARNING]
@@ -121,18 +122,20 @@ KNX bridge**. Full details: **[KNX Bridge documentation][wiki-knx]**.
 | **⚡ Energy Monitoring** | Heat quantity, runtime, energy meters |
 | **📊 Smart Energy & Comfort** *(opt-in)* | Persistent electrical/thermal totals, daily &amp; monthly stats, COP, estimated cost, CO₂, PV self-consumption; read-only Health Monitor with 8 diagnostic checks; heating-curve and weather-preheat advice; optional comfort schedules (16 windows) and fail-closed PV-surplus DHW boost — both writing features require explicit confirmation. [Details][wiki-smart] |
 | **🧭 Predictive Advisor** *(read-only, on with Smart)* | Explains why the heat pump is running, detects anomalies against your plant's own baselines, scores health and efficiency, learns a COP map and building model, recommends heating-curve steps and hot-water windows from PV/price forecasts, and joins everything into a 24-hour plan. Works fully local and deterministic — no AI, cloud or LLM needed. Never changes a setting. [Details][wiki-advisor] |
-| **🤖 AI Plant Adviser** *(experimental, read-only)* | Daily/weekly/health/efficiency reports from measured facts by default; dedicated AI device, four report buttons, dashboard export, restart-safe schedule; optional model explanations via local Ollama, HA AI Task, OpenAI or Z.ai with a numeric-integrity guard and strict privacy boundaries; local statistical learning with live progress. [Details][wiki-ai] |
+| **🤖 AI Plant Adviser** *(opt-in, read-only)* | Daily/weekly/health/efficiency reports from measured facts by default with visual coverage bars and status badges; dedicated AI device, four report buttons, dashboard export, restart-safe schedule; optional model-ranked highlights across 8 fact-validated topics via local Ollama, HA AI Task, OpenAI or Z.ai with strict privacy boundaries; local statistical learning with COP z-score classification and ready-bin overview. [Details][wiki-ai] |
 | **❄️ Cascade & Bivalence** | Multi-heat pump control, heating element integration |
 | **📡 BMS Remote Maintenance** | BMS temperature requests (cyclic writing) |
 | **🛡️ Error Management** | Error detection, readable internal messages, error acknowledgment, diagnostics export |
 | **🧭 Guided Setup Diagnostics** | Distinguishes unknown hosts, refused/disabled Modbus TCP, timeouts, unreachable networks, wrong slave IDs, invalid web PINs and unavailable web interfaces |
 | **🌱 Live Plant Detection** | After the connection test the setup wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and prefills every setup profile with it |
-| **🔍 Network Scan Setup** | The setup wizard can scan the LAN subnet for Modbus TCP devices (port 502, no Modbus data sent) and lists found hosts with IP and reverse-DNS name — the picked address prefills the connection form |
-| **🗣️ Assist & Dashboard** | Local Assist agent answers "why is the heat pump running?" in German or English — deterministic, no utterance leaves the instance; `generate_dashboard` composes a ready-to-use Lovelace dashboard from your real entity IDs |
+| **🔍 Network Scan & DHCP Discovery** | Automatic DHCP discovery (`idm*`, `navigator*`) plus manual LAN subnet scan (port 502, no Modbus data sent) — detected hosts prefill the connection form |
+| **🧩 Automation Blueprints** | 7 ready-to-import blueprints in `blueprints/automation/idm_heatpump/` for PV surplus DHW boost, summer PV cooling, dynamic electricity tariffs, outdoor-temp night setback, away/vacation eco mode, short-cycling alerts and fault notifications |
+| **🌍 Multi-Language UI** | Home Assistant UI translations in English, German, Italian, French, Dutch, Polish and Czech |
+| **🗣️ Assist & Dashboard** | Local Assist agent answers plant questions (why running, temperatures, energy, PV surplus, local learning status, faults) in German or English — deterministic, no utterance leaves the instance; `generate_dashboard` composes a ready-to-use Lovelace dashboard from your real entity IDs; pairs with the companion **[Heatpump Flow Card](https://github.com/Xerolux/heatpump-flow-card)** |
 | **🔗 Shared Modbus Connection** *(HA 2026.10+)* | Each entry claims Home Assistant's central shared Modbus connection — several entries on one controller and other integrations share a single socket; the private per-entry socket stays as fallback |
-| **🧪 Read-only Connection Test** | Reconfigure menu can test the saved Modbus and optional local web connection without changing settings or writing registers |
+| **🧪 Reconfigure & Read-only Connection Test** | Full reconfigure menu (connection, features, plant model, diagnostics, telemetry, firmware) with read-only Modbus/web testing, fresh model-hint detection on host changes and preserved consent timestamps |
 | **📦 Runtime Versions** | Diagnostic sensor and export show the installed integration, `idm-heatpump-api`, `modbus-connection` and `tmodbus` versions |
-| **🚌 KNX Bridge** *(experimental)* | Optional: serves the IDM KNX communication objects through the Home Assistant KNX integration (incl. KNX Secure) — replaces the Weinzierl BAOS gateway module. [Details][wiki-knx] |
+| **🚌 KNX Bridge** *(experimental)* | Optional: serves the IDM KNX communication objects through the Home Assistant KNX integration (incl. KNX Secure) with runtime telegram/write diagnostics and full-bus resend — replaces the Weinzierl BAOS gateway module. [Details][wiki-knx] |
 | **🔒 Security** | Local plant control; opt-in cloud AI, Modbus TCP, EEPROM protection, EEPROM-sensitive registers |
 
 ---
@@ -222,7 +225,7 @@ before publishing a stable release.
 - Local Navigator web PIN for optional web data and supported Navigator 10/Pro web-only controls
 - Python 3.14+ (provided by Home Assistant)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direct Modbus socket runtime)
-- `idm-heatpump-api[web]==2.20.0rc2` (device logic: register metadata, batching, decoding, model detection, write safety)
+- `idm-heatpump-api[web]==2.20.0` (device logic: register metadata, batching, decoding, model detection, write safety)
 
 ---
 
@@ -281,7 +284,7 @@ Home Assistant
 - **Data types**: FLOAT (IEEE 754, two registers), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM protection**: 88 EEPROM-sensitive registers are tracked and protected from excessive writing
 - **Direct local transport**: raw FC03/FC04 reads and FC16 writes use the Home Assistant-compatible `modbus-connection>=4.12.7` and `tmodbus[async-serial]>=1.1.0` runtime; version 4.12.7 is the transport library version, not the IDM integration version
-- **API boundary**: `idm-heatpump-api[web]==2.20.0rc2` supplies register metadata, batching, encoding/decoding, model detection and write safety. Since that release the API owns its own exception hierarchy and pymodbus is gone: this integration installs no Modbus stack it does not speak
+- **API boundary**: `idm-heatpump-api[web]==2.20.0` supplies register metadata, batching, encoding/decoding, model detection and write safety. Since that release the API owns its own exception hierarchy and pymodbus is gone: this integration installs no Modbus stack it does not speak
 - **Auto-recovery**: API retry/backoff policy plus reconnect-on-demand in the tmodbus-backed connection
 - **Library-powered**: All register definitions sourced from [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) for consistency across tools
 - **Navigator 10 support**: Heat sink (Trennwärmetauscher) sensors, flow rate monitoring (Sieb detection), groundwater temperatures, booster A/B diagnostics
