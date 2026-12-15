@@ -3688,7 +3688,7 @@ class TestPlantModelSelection:
             patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
         ):
             await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
-            assert form.call_args.kwargs["errors"] == {"plant_model": "plant_model_invalid"}
+            assert form.call_args.kwargs["errors"] == {"plant_model_other": "plant_model_invalid"}
             options.assert_not_awaited()
             await flow.async_step_plant_model({"plant_model_other": "  IDM   Custom 9 "})
         assert flow._options["plant_model"] == "IDM Custom 9"

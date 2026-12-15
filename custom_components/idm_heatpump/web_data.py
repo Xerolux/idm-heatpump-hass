@@ -308,12 +308,15 @@ def _add_web_notifications(
 async def _read_optional_notifications(
     client: _IdmWebClient,
     supplement: IdmWebSupplement,
+    *,
+    read_timeout: float = WEB_READ_TIMEOUT,
 ) -> IdmWebSupplement:
     read_notifications = getattr(client, "read_notifications", None)
     if read_notifications is None:
         return supplement
     try:
-        notifications = await read_notifications()
+        async with asyncio.timeout(read_timeout):
+            notifications = await read_notifications()
     except Exception:
         _LOGGER.debug("IDM web notifications read failed", exc_info=True)
         return supplement
@@ -962,15 +965,13 @@ class _SessionReleasingWebClient:
         return await self._client.read_data()
 
     async def close(self) -> None:
-        close_error: Exception | None = None
         try:
             await self._client.close()
-        except Exception as err:  # noqa: BLE001
-            close_error = err
-        if self._release is not None:
-            await self._release()
-        if close_error is not None:
-            raise close_error
+        finally:
+            release = self._release
+            self._release = None
+            if release is not None:
+                await release()
 
 
 #: Pending background session releases. Holding a reference keeps the task

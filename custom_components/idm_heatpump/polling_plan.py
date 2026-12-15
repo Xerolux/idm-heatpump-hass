@@ -282,7 +282,8 @@ class EntityAwarePollingManager:
             await asyncio.sleep(self._debounce_seconds)
             await self._async_apply_plan(request_refresh=True)
         finally:
-            self._refresh_task = None
+            if self._refresh_task is asyncio.current_task():
+                self._refresh_task = None
 
     def _expand_aliases(self, required: set[str]) -> set[str]:
         """Keep all configured names sharing a selected Modbus address."""

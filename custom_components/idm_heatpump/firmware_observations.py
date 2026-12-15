@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import secrets
 import time
 from collections.abc import Callable, Mapping
@@ -103,12 +104,18 @@ def _restorable_result(stored: Any) -> dict[str, Any] | None:
     restored["component_status"] = component_status if component_status in _VALID_COMPONENT_STATUS else None
     if stored.get("source") != "community_telemetry":
         return None
+    restored["source"] = "community_telemetry"
     newer = stored.get("newer_observed")
     restored["newer_observed"] = newer if isinstance(newer, bool) else None
     observations = stored.get("observations")
-    restored["observations"] = (
-        observations if isinstance(observations, int) and not isinstance(observations, bool) else None
-    )
+    if isinstance(observations, bool):
+        restored["observations"] = None
+    elif isinstance(observations, int):
+        restored["observations"] = observations
+    elif isinstance(observations, float) and math.isfinite(observations) and observations.is_integer():
+        restored["observations"] = int(observations)
+    else:
+        restored["observations"] = None
     if restored["status"] is None or restored["last_checked"] is None:
         return None
     return restored
@@ -385,7 +392,9 @@ class FirmwareObservations:
                 if isinstance(result.get("newer_observed"), bool)
                 and result.get("model_scope") != "unconfirmed_component"
                 else None,
-                "observations": _number(result.get("observations")),
+                "observations": (
+                    int(obs) if (obs := _number(result.get("observations"))) is not None and obs.is_integer() else None
+                ),
                 "last_checked": datetime.fromtimestamp(self._last_firmware_check, UTC).isoformat(),
             }
             ensure_notice(self._hass, self._entry, self.firmware_result)

@@ -379,7 +379,6 @@ def recommendation_from_dict(value: Any) -> Recommendation | None:
         status = RecommendationStatus.NEW
     if not isinstance(rec_id, str) or not rec_id or category is None or severity is None:
         return None
-    created_at = _parse_datetime(value.get("created_at"))
     confidence = value.get("confidence", 0.0)
     if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
         confidence = 0.0
@@ -679,6 +678,9 @@ class PredictiveAdvisor:
             for circuit, entity_id in (room_sources.items() if isinstance(room_sources, Mapping) else ())
             if str(entity_id).strip()
         }
+        self._room_key_to_entity: dict[str, str] = {
+            _room_temp_key(circuit): entity_id for circuit, entity_id in self._room_temp_entities.items()
+        }
         room_keys = frozenset(_room_temp_key(circuit) for circuit in self._circuits)
         self._watched_keys: tuple[str, ...] = tuple(_PLAUSIBILITY) + tuple(sorted(room_keys))
         self._room_keys = room_keys
@@ -737,17 +739,17 @@ class PredictiveAdvisor:
         classifies as an unavailable sample rather than falling back to the
         garbage register value.
         """
-        for circuit, entity_id in self._room_temp_entities.items():
-            if _room_temp_key(circuit) == key:
-                state = self._hass.states.get(entity_id)
-                if state is None:
-                    return None
-                raw = getattr(state, "state", None)
-                if raw is None or raw in ("unknown", "unavailable", "none"):
-                    return None
-                from .advisor_inputs import room_temperature_celsius
+        entity_id = self._room_key_to_entity.get(key)
+        if entity_id is not None:
+            state = self._hass.states.get(entity_id)
+            if state is None:
+                return None
+            raw = getattr(state, "state", None)
+            if raw is None or raw in ("unknown", "unavailable", "none"):
+                return None
+            from .advisor_inputs import room_temperature_celsius
 
-                return room_temperature_celsius(state)
+            return room_temperature_celsius(state)
         value = data.get(key)
         if key == "thermal_power_flow_sensor" and (value is None or value == 0.0):
             fallback = data.get("current_power")

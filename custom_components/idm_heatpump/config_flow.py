@@ -2651,7 +2651,8 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         if user_input is not None:
             model, usable = _resolve_plant_model({_PLANT_FAMILY: family, **user_input}, self._plant_stored)
             if not usable:
-                errors[CONF_PLANT_MODEL] = "plant_model_invalid"
+                error_field = _PLANT_MODEL_TEXT if family == PLANT_MODEL_OTHER else CONF_PLANT_MODEL
+                errors[error_field] = "plant_model_invalid"
             elif self._plant_model_reconfigure:
                 entry = self._get_reconfigure_entry()
                 return self.async_update_and_abort(entry, options={**entry.options, CONF_PLANT_MODEL: model})
@@ -2916,7 +2917,7 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         # silently discard whatever the user just corrected and re-submitted.
         current_data = user_input or self._data or entry.data
         suggested = {
-            CONF_HOST: current_data[CONF_HOST],
+            CONF_HOST: current_data.get(CONF_HOST, entry.data.get(CONF_HOST, "")),
             CONF_PORT: current_data.get(CONF_PORT, DEFAULT_PORT),
             CONF_SLAVE_ID: current_data.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID),
             _SETUP_WEB_ACCESS: web_pin_configured(_clean_pin(current_data.get(CONF_WEB_PIN))),

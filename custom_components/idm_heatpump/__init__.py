@@ -1194,7 +1194,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     windows=circuit_windows or None,
                 )
                 if coordinator.get_register(scheduler.register_name) is not None:
-                    scheduler.start()
                     comfort_schedulers.append(scheduler)
             comfort_scheduler = comfort_schedulers[0] if comfort_schedulers else None
 
@@ -1212,8 +1211,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             advisor_engine=advisor_engine,
             comfort_scheduler=comfort_scheduler,
             comfort_schedulers=tuple(comfort_schedulers),
-            loaded_platforms=platforms,
+            loaded_platforms=(),
         )
+        for scheduler in comfort_schedulers:
+            scheduler.start()
 
         from .const import CONF_FIRMWARE_CHECK, CONF_TELEMETRY
 
@@ -1261,6 +1262,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         # Pending restoration belongs to the entry even when the Smart profile or its buttons are disabled.
         await async_get_dhw_boost_manager(coordinator)
         precreate_main_device(hass, coordinator)
+        entry.runtime_data.loaded_platforms = platforms
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
         cleanup_removed_technician_entities(hass, coordinator)
         cleanup_disabled_feature_entities(hass, coordinator)
@@ -1533,6 +1535,8 @@ async def _async_cancel_entry_tasks(runtime: Any) -> None:
                 await task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                _LOGGER.debug("Background task %s ended with an error during teardown", attribute, exc_info=True)
     advisor = getattr(runtime, "ai_advisor", None)
     if isinstance(advisor, AiAdvisor):
         await advisor.async_stop()

@@ -51,11 +51,14 @@ class IdmSelect(IdmEntity, SelectEntity):
     def __init__(self, coordinator: IdmCoordinator, reg: Any, entity_desc: Any) -> None:
         super().__init__(coordinator, reg, entity_desc)
         slug_map, t_key = get_slug_map_and_key(reg.name)
+        excluded: set[int] = set(getattr(reg, "exclude_from_write", None) or [])
+        self._excluded_write_values: frozenset[int] = frozenset(excluded)
         self._enum_slug_map = slug_map
-        self._enum_slug_reverse = {v: k for k, v in slug_map.items()} if slug_map is not None else None
+        self._enum_slug_reverse = (
+            {v: k for k, v in slug_map.items() if k not in excluded} if slug_map is not None else None
+        )
 
         if slug_map is not None:
-            excluded: set[int] = set(getattr(reg, "exclude_from_write", None) or [])
             self._attr_options = [v for k, v in slug_map.items() if k not in excluded]
             self._attr_translation_key = t_key
         elif reg.enum_options is not None:
@@ -64,7 +67,6 @@ class IdmSelect(IdmEntity, SelectEntity):
             # slug map, or a forbidden/reserved enum value becomes selectable
             # and writable here even though library_adapter.py's own
             # description builder already filters it out.
-            excluded = set(getattr(reg, "exclude_from_write", None) or [])
             self._attr_options = [v for k, v in reg.enum_options.items() if k not in excluded]
         else:
             self._attr_options = []
@@ -101,6 +103,8 @@ class IdmSelect(IdmEntity, SelectEntity):
         if options is None:
             raise ValueError(f"No options defined: {option}")
         for key, val in options.items():
+            if key in self._excluded_write_values:
+                continue
             if val == option or str(val).casefold() == normalized_option:
                 return key
         raise ValueError(f"Unknown option: {option}")
