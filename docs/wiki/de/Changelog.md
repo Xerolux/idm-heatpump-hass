@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.32.0-rc.2 — 2026-12-15
+
+Härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0-rc.2)
+
 ## v0.32.0-rc.1 — 2026-12-13
 
 Drei lesende Websensoren für Navigator 2.0 zeigen die Warmwasser-Boost-Solltemperatur und die Kühl-Sollwerte Normal und Eco für Heizkreis A. Die Version verwendet idm-heatpump-api 2.20.0rc1. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0-rc.1)

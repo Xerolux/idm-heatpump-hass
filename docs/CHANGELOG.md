@@ -13,6 +13,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.32.0-rc.2] - 2026-12-15
+
+### ⚠️ Upgrade notes
+
+- **No configuration changes required.** Rolling back to 0.32.0-rc.1 is safe; no entity IDs, options, or register mappings changed.
+
+### 🐛 Bugfixes
+
+- **Hardened runtime lifecycle, web client cleanup, and polling re-plans.** Debounced polling re-plans no longer orphan tasks on unload, web notification reads enforce a timeout, aiohttp sessions release safely on cancellation, and entry teardown handles failed background tasks cleanly.
+- **Fixed firmware persistence, advisor math guards, and platform validation.** Restored firmware observations keep their source and observation count across restarts, advisor COP calculations guard against zero division, `select` enforces `exclude_from_write`, and config/repair flows attach validation errors cleanly.
+
 ## [0.32.0-rc.1] - 2026-12-13
 
 ### ⚠️ Upgrade notes
