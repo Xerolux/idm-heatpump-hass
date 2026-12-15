@@ -1,0 +1,75 @@
+blueprint:
+  name: "IDM Heatpump: Dynamic Tariff Low-Price DHW Boost"
+  description: >
+    Trigger a domestic hot water boost automatically when a dynamic electricity
+    price sensor (Tibber, Nordpool, ENTSO-E, aWATTar, etc.) drops below your
+    configured price threshold.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/dynamic_tariff_preheat.yaml
+  input:
+    price_sensor:
+      name: Electricity Price Sensor
+      description: Sensor reporting the current electricity price.
+      selector:
+        entity:
+          domain: sensor
+    price_threshold:
+      name: Maximum Price Threshold
+      description: Start DHW boost when the price is below this value (same unit as sensor).
+      default: 0.20
+      selector:
+        number:
+          min: -1.0
+          max: 2.0
+          step: 0.01
+    dhw_temp_sensor:
+      name: DHW Storage Temperature Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: temperature
+    max_dhw_temp_c:
+      name: Only boost when DHW is below (°C)
+      default: 50
+      selector:
+        number:
+          min: 35
+          max: 60
+          step: 0.5
+          unit_of_measurement: "°C"
+    boost_target_temp_c:
+      name: Boost Target Temperature (°C)
+      default: 55
+      selector:
+        number:
+          min: 45
+          max: 65
+          step: 0.5
+          unit_of_measurement: "°C"
+    boost_duration_minutes:
+      name: Boost Duration (minutes)
+      default: 60
+      selector:
+        number:
+          min: 15
+          max: 180
+          step: 5
+          unit_of_measurement: min
+
+mode: single
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input price_sensor
+    below: !input price_threshold
+
+condition:
+  - condition: numeric_state
+    entity_id: !input dhw_temp_sensor
+    below: !input max_dhw_temp_c
+
+action:
+  - service: idm_heatpump.start_dhw_boost
+    data:
+      target_temperature: !input boost_target_temp_c
+      duration_minutes: !input boost_duration_minutes

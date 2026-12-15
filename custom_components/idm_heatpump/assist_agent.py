@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import time
 from collections.abc import Mapping
 from typing import Any, Final
 
@@ -68,6 +69,8 @@ _INTENT_KEYWORDS: tuple[tuple[tuple[str, ...], str], ...] = (
         ),
         "optimization",
     ),
+    (("lernstatus", "gelernt", "baseline", "vergleichs cop", "learning", "learned"), "learning"),
+    (("pv", "solar", "überschuss", "surplus", "photovoltaik"), "pv"),
     (("empfehlung", "empfiehl", "optimier", "recommend", "advice", "optimi"), "recommendation"),
     (("warum", "why", "läuft die", "running"), "why_running"),
     (("warmwasser", "speicher", "hot water", "dhw", "storage tank"), "hot_water"),
@@ -81,7 +84,7 @@ _INTENT_KEYWORDS: tuple[tuple[tuple[str, ...], str], ...] = (
 )
 
 _FAULT_KEYWORDS: Final[tuple[str, ...]] = ("störung", "fehler", "error", "fault", "alarm")
-_EXACT_KEYWORDS: Final[frozenset[str]] = frozenset({"cop", "state", "flow"})
+_EXACT_KEYWORDS: Final[frozenset[str]] = frozenset({"cop", "state", "flow", "pv"})
 
 _TEMPERATURE_KEYS: tuple[tuple[str, str, str], ...] = (
     ("outdoor_temp", "Außentemperatur", "outdoor temperature"),
@@ -234,6 +237,10 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
                 if language == "de"
                 else "I cannot read the operating state right now."
             )
+        if intent_id == "learning":
+            return self._learning_answer(language)
+        if intent_id == "pv":
+            return self._pv_answer(data, language)
         if intent_id == "recommendation":
             return self._recommendation_answer(data, language)
         if intent_id == "hot_water":
@@ -340,6 +347,49 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
                 "Ich habe gerade keine Verbrauchswerte."
                 if language == "de"
                 else "I have no consumption values right now."
+            )
+        return "; ".join(parts) + "."
+
+    def _learning_answer(self, language: str) -> str:
+        entry = getattr(self.coordinator, "config_entry", None)
+        runtime_data = getattr(entry, "runtime_data", None)
+        ai_advisor = getattr(runtime_data, "ai_advisor", None)
+        if ai_advisor is None or not getattr(ai_advisor, "learning_enabled", False):
+            return (
+                "Das lokale statistische Lernen ist nicht aktiviert."
+                if language == "de"
+                else "Local statistical learning is not enabled."
+            )
+        totals = ai_advisor.learning.summary(time.time())
+        days = int(totals.get("total_days") or 0)
+        hours = float(totals.get("total_hours") or 0.0)
+        ready = int(totals.get("ready_bins") or 0)
+        if language == "de":
+            return (
+                f"Lokales Lernen: {days} Tage und {_format(hours, language)} Stunden gesammelt; "
+                f"{ready} Betriebsbereiche haben eine belastbare Vergleichs-COP-Basis."
+            )
+        return (
+            f"Local learning: {days} days and {_format(hours, language)} hours collected; "
+            f"{ready} operating bins have a ready baseline COP."
+        )
+
+    def _pv_answer(self, data: Mapping[str, Any], language: str) -> str:
+        unused: frozenset[str] = getattr(self.coordinator, "unused_registers", frozenset())
+        surplus = _number(data.get("pv_surplus"), "pv_surplus", unused)
+        production = _number(data.get("pv_production"), "pv_production", unused)
+        parts: list[str] = []
+        if surplus is not None:
+            label = "PV-Überschuss" if language == "de" else "PV surplus"
+            parts.append(f"{label}: {_format(surplus, language)} kW")
+        if production is not None:
+            label = "PV-Erzeugung" if language == "de" else "PV production"
+            parts.append(f"{label}: {_format(production, language)} kW")
+        if not parts:
+            return (
+                "Ich habe gerade keine PV-Daten von der Wärmepumpe."
+                if language == "de"
+                else "I have no PV values from the heat pump right now."
             )
         return "; ".join(parts) + "."
 

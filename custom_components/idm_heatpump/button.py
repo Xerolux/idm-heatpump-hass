@@ -11,6 +11,7 @@ from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -90,6 +91,8 @@ async def async_setup_entry(
             )
     if entry.options.get(CONF_AI_ADVISOR, False) is True:
         entities.extend(IdmAiReportButton(coordinator, kind) for kind in REPORT_TYPES)
+    if getattr(entry.runtime_data, "knx_bridge", None) is not None:
+        entities.append(IdmKnxResendValuesButton(coordinator))
     entities.extend(web_control_button_entities(coordinator))
     entities += connection_button_entities(coordinator)
 
@@ -233,3 +236,29 @@ class IdmDhwBoostCancelButton(_IdmDhwBoostButtonBase):
             await self._manager.async_cancel()
         except DhwBoostError as err:
             raise _translate_boost_error(err) from err
+
+
+class IdmKnxResendValuesButton(CoordinatorEntity[IdmCoordinator], ButtonEntity):
+    """Republish all currently known KNX object values onto the bus."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "knx_resend_values"
+    _attr_icon = "mdi:bus-clock"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: IdmCoordinator) -> None:
+        super().__init__(coordinator)
+        assert coordinator.config_entry is not None
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_knx_resend_values"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return build_device_info(self.coordinator)
+
+    async def async_press(self) -> None:
+        assert self.coordinator.config_entry is not None
+        bridge = getattr(self.coordinator.config_entry.runtime_data, "knx_bridge", None)
+        resend = getattr(bridge, "resend_all", None)
+        if not callable(resend):
+            raise HomeAssistantError("KNX bridge is not enabled or not running")
+        resend()

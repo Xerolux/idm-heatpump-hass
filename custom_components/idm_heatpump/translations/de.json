@@ -1992,6 +1992,9 @@
       },
       "dhw_priority_charge": {
         "name": "Vorrangladung anfordern"
+      },
+      "knx_resend_values": {
+        "name": "KNX-Werte neu senden"
       }
     },
     "climate": {

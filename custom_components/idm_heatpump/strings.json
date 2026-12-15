@@ -1992,6 +1992,9 @@
       },
       "dhw_priority_charge": {
         "name": "Request DHW priority charge"
+      },
+      "knx_resend_values": {
+        "name": "Resend KNX values"
       }
     },
     "climate": {

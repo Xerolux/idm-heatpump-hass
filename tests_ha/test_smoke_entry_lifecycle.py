@@ -825,3 +825,27 @@ async def test_room_forwarding_switches_exist_after_a_real_setup(smoke_hass, pat
     await smoke_hass.async_block_till_done()
     pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
     assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
+
+
+async def test_resend_knx_values_service_registered_and_dhcp_flow_starts(
+    smoke_hass, patched_client, smoke_entry
+) -> None:
+    """Verify resend_knx_values is registered and DHCP discovery opens the manual form."""
+    from types import SimpleNamespace
+
+    from custom_components.idm_heatpump.const import DOMAIN
+
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_hass.services.has_service(DOMAIN, "resend_knx_values")
+
+    result = await smoke_hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "dhcp"},
+        data=SimpleNamespace(ip="192.0.2.99", hostname="idm-navigator"),
+    )
+    assert result["type"] == "form"
+    assert result["step_id"] == "manual"
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()

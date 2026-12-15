@@ -807,3 +807,33 @@ async def test_withdrawing_consent_drops_the_stored_check():
         await firmware.async_options_updated(None, entry)
     assert FIRMWARE_CHECK_DATA_KEY not in entry.data
     del coordinator
+
+
+async def test_consecutive_failures_and_error_reason_reset_on_success():
+    firmware, _, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    query = {
+        "navigator": "navigator_10",
+        "navigator_model": "Navigator 10",
+        "heatpump_model": "AERO ALM",
+        "firmware": "NAV10_20.24-9",
+    }
+    with patch(
+        "custom_components.idm_heatpump.firmware_observations.async_get_clientsession",
+        return_value=_offline_session(),
+    ):
+        assert await firmware.async_refresh_firmware() == "unavailable"
+        assert await firmware.async_refresh_firmware() == "unavailable"
+    status = firmware.check_status()
+    assert status["consecutive_failures"] == 2
+    assert status["last_error_reason"] == "connection_error"
+
+    with patch(
+        "custom_components.idm_heatpump.firmware_observations.async_get_clientsession",
+        return_value=_session_with_answer(query, "NAV10_20.24-11", True),
+    ):
+        assert await firmware.async_refresh_firmware() == "completed"
+    status = firmware.check_status()
+    assert status["consecutive_failures"] == 0
+    assert status["last_error_reason"] is None
+    firmware.stop()

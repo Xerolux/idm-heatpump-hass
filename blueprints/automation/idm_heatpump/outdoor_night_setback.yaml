@@ -1,0 +1,82 @@
+blueprint:
+  name: "IDM Heatpump: Outdoor-Temperature Night Setback"
+  description: >
+    Switch a heating circuit to Eco mode at night only when outdoor temperatures
+    stay mild, keeping normal heating active during cold frost nights.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/outdoor_night_setback.yaml
+  input:
+    night_start:
+      name: Night Setback Start Time
+      default: "22:00:00"
+      selector:
+        time:
+    morning_end:
+      name: Morning Restore Time
+      default: "06:00:00"
+      selector:
+        time:
+    outdoor_temp_sensor:
+      name: Outdoor Temperature Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: temperature
+    min_outdoor_temp_c:
+      name: Only apply setback above (°C)
+      default: 2
+      selector:
+        number:
+          min: -15
+          max: 15
+          step: 0.5
+          unit_of_measurement: "°C"
+    hc_mode_select:
+      name: Heating Circuit Mode Select
+      selector:
+        entity:
+          domain: select
+    eco_option:
+      name: Eco Mode Option
+      default: eco
+      selector:
+        text:
+    normal_option:
+      name: Normal / Automatic Option
+      default: automatic
+      selector:
+        text:
+
+mode: single
+
+trigger:
+  - platform: time
+    at: !input night_start
+    id: night
+  - platform: time
+    at: !input morning_end
+    id: morning
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: night
+          - condition: numeric_state
+            entity_id: !input outdoor_temp_sensor
+            above: !input min_outdoor_temp_c
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input hc_mode_select
+            data:
+              option: !input eco_option
+      - conditions:
+          - condition: trigger
+            id: morning
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input hc_mode_select
+            data:
+              option: !input normal_option

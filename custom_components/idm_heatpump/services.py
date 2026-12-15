@@ -212,6 +212,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=_EXPORT_KNX_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
+    hass.services.async_register(
+        DOMAIN,
+        "resend_knx_values",
+        partial(_handle_resend_knx_values, hass),
+        schema=vol.Schema(_TARGET),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     # Read-only history reads over the Navigator 10 WebSocket; they answer
     # only with a response, so a call without `return_response` is a misuse.
     for action, handler, schema in (
@@ -772,6 +779,19 @@ async def _handle_set_external_power(hass: HomeAssistant, call: ServiceCall) -> 
 
     for reg, value in writes:
         await _async_write_register(coordinator, reg, value)
+
+
+async def _handle_resend_knx_values(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Queue all currently known KNX object values for immediate republishing."""
+    coordinator = await _get_coordinator(hass, call)
+    entry = coordinator.config_entry
+    runtime_data = getattr(entry, "runtime_data", None)
+    bridge = getattr(runtime_data, "knx_bridge", None)
+    if bridge is None or not callable(getattr(bridge, "resend_all", None)):
+        raise HomeAssistantError("KNX bridge is not enabled or not running for this entry")
+    queued = int(bridge.resend_all())
+    diag = bridge.diagnostics() if callable(getattr(bridge, "diagnostics", None)) else {}
+    return {"queued": queued, "diagnostics": diag}
 
 
 async def _handle_export_knx_group_addresses(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:

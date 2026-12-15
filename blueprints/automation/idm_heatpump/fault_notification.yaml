@@ -1,0 +1,62 @@
+blueprint:
+  name: "IDM Heatpump: Fault & Alarm Notification"
+  description: >
+    Send a notification when an IDM heat pump fault binary sensor turns on, and
+    optionally send a recovery notice once it clears.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/fault_notification.yaml
+  input:
+    fault_sensor:
+      name: IDM Fault Binary Sensor
+      selector:
+        entity:
+          domain: binary_sensor
+    notify_service:
+      name: Notification Service
+      description: Target notify service (e.g. persistent_notification.create or notify.mobile_app_phone).
+      default: persistent_notification.create
+      selector:
+        text:
+    notify_on_recovery:
+      name: Notify on Recovery
+      default: true
+      selector:
+        boolean:
+
+mode: single
+
+trigger:
+  - platform: state
+    entity_id: !input fault_sensor
+    to: "on"
+    id: fault
+  - platform: state
+    entity_id: !input fault_sensor
+    from: "on"
+    to: "off"
+    id: recovered
+
+variables:
+  notify_target: !input notify_service
+  send_recovery: !input notify_on_recovery
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: fault
+        sequence:
+          - service: "{{ notify_target }}"
+            data:
+              title: "IDM Heatpump Fault Detected"
+              message: "Fault sensor {{ trigger.to_state.name }} reported an active alarm."
+      - conditions:
+          - condition: trigger
+            id: recovered
+          - condition: template
+            value_template: "{{ send_recovery }}"
+        sequence:
+          - service: "{{ notify_target }}"
+            data:
+              title: "IDM Heatpump Fault Cleared"
+              message: "Fault sensor {{ trigger.to_state.name }} returned to normal."

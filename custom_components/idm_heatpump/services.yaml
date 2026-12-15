@@ -302,6 +302,15 @@ export_knx_group_addresses:
             - "booster"
             - "pv"
 
+resend_knx_values:
+  name: "Resend KNX Values"
+  description: >-
+    Immediately queue all currently known KNX object values for republishing
+    onto the KNX bus (useful after a KNX bus reset or gateway restart).
+  target:
+    entity:
+      integration: idm_heatpump
+
 get_logged_history:
   name: "Get logged history"
   description: >-

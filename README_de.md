@@ -117,18 +117,20 @@ Konfigurieren → KNX-Bridge**. Alle Details: **[KNX-Bridge-Dokumentation][wiki-
 | **⚡ Energiemonitoring** | Wärmemenge, Laufzeiten, Energiezähler |
 | **📊 Smart Energy & Comfort** *(Opt-in)* | Persistente Strom-/Wärmemengen, Tages- & Monatsstatistik, COP, geschätzte Kosten, CO₂, PV-Eigenverbrauch; lesender Health Monitor mit 8 Diagnoseprüfungen; Heizkurven- und Wetter-Vorheizempfehlung; optionale Komfort-Zeitpläne (16 Fenster) und fail-closed PV-Überschuss-Warmwasserboost – beide schreibenden Funktionen erfordern ausdrückliche Bestätigung. [Details][wiki-smart] |
 | **🧭 Predictive Advisor** *(nur lesend, mit Smart aktiv)* | Erklärt, warum die Wärmepumpe läuft, erkennt Anomalien gegen die eigenen Baselines deiner Anlage, bewertet Zustand und Effizienz, lernt eine COP-Karte und ein Gebäudemodell, empfiehlt Heizkurven-Schritte und Warmwasser-Fenster aus PV-/Preisprognosen und verbindet alles zu einem 24-Stunden-Plan. Funktioniert vollständig lokal und deterministisch – ohne KI, Cloud oder LLM. Verändert niemals Einstellungen. [Details][wiki-advisor] |
-| **🤖 KI-Anlagenberater** *(experimentell, nur lesend)* | Tages-/Wochen-/Zustands-/Effizienzberichte standardmäßig aus Messwerten; eigenes KI-Gerät, vier Berichts-Buttons, Dashboard-Export, neustartsicherer Zeitplan; optionale Modellerklärungen über lokales Ollama, HA AI Task, OpenAI oder Z.ai mit Zahlencheck und strengen Datenschutzgrenzen; lokales statistisches Lernen mit Live-Fortschritt. [Details][wiki-ai] |
+| **🤖 KI-Anlagenberater** *(Opt-in, nur lesend)* | Tages-/Wochen-/Zustands-/Effizienzberichte aus Messwerten mit visuellem Abdeckungsbalken & Status-Badges; eigenes KI-Gerät, vier Berichts-Buttons, Dashboard-Export, neustartsicherer Zeitplan; optionale KI-Schwerpunkte über 8 faktenvalidierte Themen (lokales Ollama, HA AI Task, OpenAI oder Z.ai); lokales statistisches Lernen mit COP-Z-Score-Einordnung & Ready-Bin-Übersicht. [Details][wiki-ai] |
 | **❄️ Kaskade & Bivalenz** | Mehrfach-Wärmepumpen-Steuerung, Heizstab-Integration |
 | **📡 GLT Fernwartung** | GLT-Temperaturanforderungen (zyklisches Schreiben) |
 | **🛡️ Fehlermanagement** | Fehlererkennung, lesbare interne Meldungen, Fehlerquittierung, Diagnosedaten-Export |
 | **🧭 Geführte Einrichtungsdiagnose** | Unterscheidet unbekannte Hosts, abgelehntes/deaktiviertes Modbus TCP, Timeouts, Netzwerkfehler, falsche Slave-ID, falsche Web-PIN und nicht erreichbare Weboberfläche |
 | **🌱 Live-Anlagenerkennung** | Nach dem Verbindungstest liest der Einrichtungsassistent die Anlagenkonfiguration nur-lesend vom Regler (Modell, aktive Heizkreise, Zonenmodule, Kaskade) und befüllt damit jedes Einrichtungsprofil |
-| **🔍 Netzwerkscan im Setup** | Der Einrichtungsassistent kann das LAN-Subnetz nach Modbus-TCP-Geräten durchsuchen (Port 502, es werden keine Modbus-Daten gesendet) und listet gefundene Geräte mit IP und Reverse-DNS-Name — die gewählte Adresse legt das Verbindungsformular vor |
-| **🗣️ Assist & Dashboard** | Lokaler Assist-Agent beantwortet „Warum läuft die Wärmepumpe gerade?" auf Deutsch oder Englisch — deterministisch, keine Anfrage verlässt die Instanz; `generate_dashboard` erzeugt ein fertig verwendbares Lovelace-Dashboard aus deinen echten Entity-IDs |
+| **🔍 Netzwerkscan & DHCP-Discovery** | Automatische DHCP-Erkennung (`idm*`, `navigator*`) plus manueller LAN-Subnetzscan (Port 502, keine Modbus-Daten) — erkannte Hosts füllen das Verbindungsformular vor |
+| **🧩 Automation-Blueprints** | 7 fertige Blueprints in `blueprints/automation/idm_heatpump/` für PV-Überschuss-Warmwasser, Sommer-PV-Kühlung, dynamische Stromtarife, Nachtabsenkung nach Außentemperatur, Urlaubs-Eco-Modus, Taktungs-Warnung und Störungsbenachrichtigung |
+| **🌍 Mehrsprachige UI** | Home-Assistant-Übersetzungen in Deutsch, Englisch, Italienisch, Französisch, Niederländisch, Polnisch und Tschechisch |
+| **🗣️ Assist & Dashboard** | Lokaler Assist-Agent beantwortet Anlagenfragen (Betriebsgrund, Temperaturen, Energie, PV-Überschuss, Lernstatus, Störungen) auf Deutsch oder Englisch — 100 % lokal; `generate_dashboard` erzeugt ein fertiges Lovelace-Dashboard; passt perfekt zur **[Heatpump Flow Card](https://github.com/Xerolux/heatpump-flow-card)** |
 | **🔗 Geteilte Modbus-Verbindung** *(HA 2026.10+)* | Jeder Eintrag beansprucht Home Assistants zentrale geteilte Modbus-Verbindung — mehrere Einträge an einem Regler und andere Integrationen teilen sich ein einziges Socket; das private Socket bleibt als Fallback |
 | **🧪 Schreibgeschützter Verbindungstest** | Das Rekonfigurationsmenü testet die gespeicherte Modbus- und optionale Webverbindung, ohne Einstellungen zu ändern oder Register zu schreiben |
 | **📦 Laufzeitversionen** | Diagnose-Sensor und Export zeigen Integration, `idm-heatpump-api`, `modbus-connection` und `tmodbus` |
-| **🚌 KNX-Bridge** *(experimentell)* | Optional: stellt die IDM-KNX-Kommunikationsobjekte über die KNX-Integration von Home Assistant bereit (inkl. KNX Secure) — ersetzt das Weinzierl-BAOS-Gateway-Modul. [Details][wiki-knx] |
+| **🚌 KNX-Bridge** *(experimentell)* | Optional: stellt die IDM-KNX-Kommunikationsobjekte über die KNX-Integration von Home Assistant bereit (inkl. KNX Secure), mit Laufzeit-Diagnostik, Diagnose-Button und Service `idm_heatpump.resend_knx_values` — ersetzt das Weinzierl-BAOS-Gateway-Modul. [Details][wiki-knx] |
 | **🔒 Sicherheit** | 100% lokal, Modbus TCP, EEPROM-Schutz, EEPROM-sensitive Register |
 
 ---
@@ -222,7 +224,7 @@ Maintainer sollten vor einem stabilen Release den
 - Lokale Navigator-Web-PIN für optionale Web-Daten und unterstützte Navigator-10/Pro-Steuerungen im reinen Web-Betrieb
 - Python 3.14+ (wird von Home Assistant bereitgestellt)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direkter Modbus-Socket)
-- `idm-heatpump-api[web]==2.20.0rc2` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
+- `idm-heatpump-api[web]==2.20.0` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
 
 ---
 
@@ -281,7 +283,7 @@ Home Assistant
 - **Datentypen**: FLOAT (IEEE 754, zwei Register), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM-Schutz**: 88 EEPROM-sensitive Register werden erfasst und vor zu häufigem Schreiben geschützt
 - **Direkter lokaler Transport**: FC03-/FC04-Lesezugriffe und FC16-Schreibzugriffe laufen über die HA-kompatiblen Anforderungen `modbus-connection>=4.12.7` und `tmodbus[async-serial]>=1.1.0`; `4.12.7` ist die Version der Verbindungsbibliothek, nicht die IDM-Integrationsversion
-- **API-Grenze**: `idm-heatpump-api[web]==2.20.0rc2` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz. Seit diesem Release besitzt die API ihre eigene Fehlerhierarchie, und pymodbus entfällt: die Integration installiert keinen Modbus-Stack mehr, den sie nicht spricht
+- **API-Grenze**: `idm-heatpump-api[web]==2.20.0` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz. Seit diesem Release besitzt die API ihre eigene Fehlerhierarchie, und pymodbus entfällt: die Integration installiert keinen Modbus-Stack mehr, den sie nicht spricht
 - **Auto-Recovery**: Retry-/Backoff-Strategie der API plus bedarfsgesteuerter Reconnect der tmodbus-Verbindung
 - **Bibliotheksbasiert**: Alle Registerdefinitionen stammen aus [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) und bleiben so über alle Werkzeuge hinweg konsistent
 - **Navigator-10-Unterstützung**: Trennwärmetauscher-Sensoren, Durchflussüberwachung (Sieb-Erkennung), Grundwassertemperaturen, Booster-A/B-Diagnose
