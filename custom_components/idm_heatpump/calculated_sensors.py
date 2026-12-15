@@ -17,7 +17,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .coordinator import IdmCoordinator
@@ -61,6 +61,7 @@ class CalculatedSensorDefinition:
     # Vortex flow sensor report thermal output on ``current_power`` (1790) while
     # ``thermal_power_flow_sensor`` (4126) stays at 0.0 kW.
     any_of_sources: tuple[str, ...] = ()
+    extra_attributes: Callable[[Mapping[str, Any]], dict[str, Any] | None] | None = None
 
 
 def _temperature(data: Mapping[str, Any], key: str) -> float | None:
@@ -176,6 +177,100 @@ def _cop(data: Mapping[str, Any]) -> float | None:
     return round(thermal / electric, 2)
 
 
+_CARNOT_MIN_DELTA_K: Final = 2.0
+_CARNOT_SOURCE_REGISTERS: Final = ("heat_source_inlet_temp", "outdoor_temp")
+_HEATING_CURVE_PREVIEW_TEMPS: Final = (-15, -10, -5, 0, 5, 10, 15, 20)
+_HEATING_CURVE_DESIGN_OUTDOOR_C: Final = -10.0
+
+
+def _carnot_source_temp(data: Mapping[str, Any]) -> tuple[float, str] | None:
+    """Return the usable heat-source temperature and its register name."""
+    for key in _CARNOT_SOURCE_REGISTERS:
+        temp = _temperature(data, key)
+        if temp is not None:
+            return temp, key
+    return None
+
+
+def _carnot_details(data: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Compute Carnot COP and efficiency (%) from the current snapshot."""
+    cop = _cop(data)
+    if cop is None:
+        return None
+    flow = _temperature(data, "hp_flow_temp")
+    source = _carnot_source_temp(data)
+    if flow is None or source is None:
+        return None
+    source_temp, source_register = source
+    delta_k = flow - source_temp
+    if delta_k < _CARNOT_MIN_DELTA_K:
+        return None
+    carnot_cop = (flow + 273.15) / delta_k
+    if carnot_cop <= 0.0:
+        return None
+    efficiency = round((cop / carnot_cop) * 100.0, 1)
+    if not 0.0 < efficiency <= 100.0:
+        return None
+    return {
+        "efficiency": efficiency,
+        "carnot_cop": round(carnot_cop, 2),
+        "actual_cop": cop,
+        "flow_temp": round(flow, 1),
+        "source_temp": round(source_temp, 1),
+        "source_register": source_register,
+    }
+
+
+def _carnot_efficiency(data: Mapping[str, Any]) -> float | None:
+    """Return the Carnot efficiency (quality grade) in percent."""
+    details = _carnot_details(data)
+    return float(details["efficiency"]) if details is not None else None
+
+
+def _carnot_efficiency_attributes(data: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return diagnostic attributes for the Carnot efficiency sensor."""
+    details = _carnot_details(data)
+    if details is None:
+        return None
+    return {k: v for k, v in details.items() if k != "efficiency"}
+
+
+def _heating_curve_preview_details(
+    setpoint_key: str, slope_key: str
+) -> Callable[[Mapping[str, Any]], dict[str, Any] | None]:
+    """Build a heating-curve preview anchored at the controller's live setpoint."""
+
+    def compute(data: Mapping[str, Any]) -> dict[str, Any] | None:
+        setpoint = _temperature(data, setpoint_key)
+        if setpoint is None or setpoint == _NO_FLOW_REQUEST:
+            return None
+        raw_slope = data.get(slope_key)
+        if isinstance(raw_slope, bool) or not isinstance(raw_slope, (int, float)):
+            return None
+        slope = float(raw_slope)
+        if not math.isfinite(slope) or not 0.0 <= slope <= 5.0:
+            return None
+        outdoor = _temperature(data, "outdoor_temp_avg")
+        if outdoor is None:
+            outdoor = _temperature(data, "outdoor_temp")
+        if outdoor is None:
+            return None
+        points = {
+            str(temp): round(setpoint + slope * (outdoor - float(temp)), 1)
+            for temp in _HEATING_CURVE_PREVIEW_TEMPS
+        }
+        design_flow = round(setpoint + slope * (outdoor - _HEATING_CURVE_DESIGN_OUTDOOR_C), 1)
+        return {
+            "design_flow_temp": design_flow,
+            "slope": round(slope, 2),
+            "anchor_outdoor_temp": round(outdoor, 1),
+            "anchor_flow_setpoint": round(setpoint, 1),
+            "curve_points": points,
+        }
+
+    return compute
+
+
 CALCULATED_SENSOR_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = (
     CalculatedSensorDefinition(
         key="calculated_hp_temperature_delta",
@@ -204,6 +299,17 @@ CALCULATED_SENSOR_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = (
         suggested_display_precision=2,
         # COP is a dimensionless ratio: no unit and no device class.
         native_unit_of_measurement=None,
+        device_class=None,
+    ),
+    CalculatedSensorDefinition(
+        key="calculated_carnot_efficiency",
+        sources=(_COP_ELECTRIC_POWER_REGISTER, "hp_flow_temp"),
+        any_of_sources=(_COP_THERMAL_POWER_REGISTER, _COP_FALLBACK_THERMAL_POWER_REGISTER),
+        calculate=_carnot_efficiency,
+        extra_attributes=_carnot_efficiency_attributes,
+        icon="mdi:percent-circle-outline",
+        suggested_display_precision=1,
+        native_unit_of_measurement=PERCENTAGE,
         device_class=None,
     ),
 )
@@ -258,6 +364,41 @@ def flow_deviation_definition(circuit: str) -> CalculatedSensorDefinition:
 
 FLOW_DEVIATION_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = tuple(
     flow_deviation_definition(circuit) for circuit in FLOW_DEVIATION_CIRCUITS
+)
+
+
+def heating_curve_preview_definition(circuit: str) -> CalculatedSensorDefinition:
+    """Build the heating-curve preview definition for one heating circuit."""
+    setpoint_register = f"hc_{circuit}_setpoint_flow_temp"
+    slope_register = f"hc_{circuit}_heating_curve"
+    details_fn = _heating_curve_preview_details(setpoint_register, slope_register)
+
+    def _value(data: Mapping[str, Any]) -> float | None:
+        details = details_fn(data)
+        return float(details["design_flow_temp"]) if details is not None else None
+
+    def _attrs(data: Mapping[str, Any]) -> dict[str, Any] | None:
+        details = details_fn(data)
+        if details is None:
+            return None
+        return {k: v for k, v in details.items() if k != "design_flow_temp"}
+
+    return CalculatedSensorDefinition(
+        key=f"calculated_hc_{circuit}_heating_curve_preview",
+        translation_key="calculated_hc_heating_curve_preview",
+        translation_placeholders={"circuit": circuit.upper()},
+        sources=(setpoint_register, slope_register),
+        any_of_sources=("outdoor_temp_avg", "outdoor_temp"),
+        calculate=_value,
+        extra_attributes=_attrs,
+        icon="mdi:chart-bell-curve-cumulative",
+        device_scope_source=setpoint_register,
+        require_sources_used=False,
+    )
+
+
+HEATING_CURVE_PREVIEW_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = tuple(
+    heating_curve_preview_definition(circuit) for circuit in FLOW_DEVIATION_CIRCUITS
 )
 
 
@@ -318,6 +459,11 @@ def calculated_sensor_entities(coordinator: IdmCoordinator) -> list[IdmCalculate
             HP_FLOW_DEVIATION_DEFINITION,
             *(
                 flow_deviation_definition(c)
+                for c in FLOW_DEVIATION_CIRCUITS
+                if c not in configured_differential_circuits(coordinator)
+            ),
+            *(
+                heating_curve_preview_definition(c)
                 for c in FLOW_DEVIATION_CIRCUITS
                 if c not in configured_differential_circuits(coordinator)
             ),
@@ -391,6 +537,12 @@ class IdmCalculatedSensor(IdmCoordinatorEntityBase, SensorEntity):
     @property
     def native_value(self) -> float | None:
         return self._calculate()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self._definition.extra_attributes is None or not self._sources_available():
+            return None
+        return self._definition.extra_attributes(self.coordinator.data)
 
 
 # ---------------------------------------------------------------------------

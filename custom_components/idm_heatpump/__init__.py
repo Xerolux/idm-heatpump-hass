@@ -51,6 +51,7 @@ from .const import (
     CONF_DETECTED_WEB_VARIANT,
     CONF_DEVICE_HIERARCHY,
     CONF_DYNAMIC_PRICE_ENTITY,
+    CONF_ENERGY_ELECTRIC_POWER_SOURCE,
     CONF_EEPROM_WRITE_INTERVAL,
     CONF_ENABLE_CASCADE,
     CONF_ENERGY_CO2_FACTOR,
@@ -1118,6 +1119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     if isinstance(external_power_forwarding_entities, dict)
                     else None
                 ),
+                electric_power_source=str(entry.options.get(CONF_ENERGY_ELECTRIC_POWER_SOURCE, "")).strip() or None,
             )
             await energy_statistics.async_load()
             coordinator.attach_energy_statistics(energy_statistics)

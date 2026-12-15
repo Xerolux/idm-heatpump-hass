@@ -520,3 +520,18 @@ check_firmware:
       selector:
         config_entry:
           integration: idm_heatpump
+
+export_heatpump_monitor:
+  name: "Export HeatpumpMonitor snapshot"
+  description: >-
+    Return a standardized JSON snapshot of temperatures, thermal/electrical
+    power, COP, Carnot efficiency and cumulative energy totals compatible with
+    OpenEnergyMonitor / HeatpumpMonitor.org. Read-only; returns a response.
+  fields:
+    entry_id:
+      name: "Heat pump"
+      description: "IDM heat pump config entry to export."
+      required: true
+      selector:
+        config_entry:
+          integration: idm_heatpump

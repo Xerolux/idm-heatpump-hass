@@ -52,12 +52,14 @@ class EnergyStatistics:
         price_source: str | None = None,
         co2_g_per_kwh: float = 350.0,
         pv_source: str | None = None,
+        electric_power_source: str | None = None,
     ) -> None:
         self._hass = hass
         self.price_per_kwh = max(0.0, float(price_per_kwh))
         self.price_source = price_source
         self.co2_g_per_kwh = max(0.0, float(co2_g_per_kwh))
         self.pv_source = pv_source
+        self.electric_power_source = electric_power_source
         self._store: Store[dict[str, Any]] = Store(hass, _STORAGE_VERSION, f"{DOMAIN}.energy_statistics.{entry_id}")
         self._max_interval = max(_MAX_INTERVAL_SECONDS, expected_poll_interval * 3.0)
         self.total_electrical_kwh = 0.0
@@ -226,7 +228,11 @@ class EnergyStatistics:
 
     def process_snapshot(self, data: dict[str, Any], *, now: datetime | None = None) -> None:
         observed_at = (now or datetime.now(UTC)).astimezone(UTC)
-        electric = _power(data.get(_ELECTRIC_KEY))
+        electric = (
+            self._entity_power_kw(self.electric_power_source)
+            if self.electric_power_source
+            else _power(data.get(_ELECTRIC_KEY))
+        )
         thermal = _power(data.get(_THERMAL_KEY))
         if thermal is None or thermal == 0.0:
             fallback_thermal = _power(data.get(_FALLBACK_THERMAL_KEY))
@@ -300,10 +306,10 @@ class EnergyStatistics:
             return None
         return value if math.isfinite(value) and 0.0 <= value <= 5.0 else None
 
-    def _pv_power_kw(self) -> float | None:
-        if not self.pv_source:
+    def _entity_power_kw(self, entity_id: str | None) -> float | None:
+        if not entity_id:
             return None
-        state = self._hass.states.get(self.pv_source)
+        state = self._hass.states.get(entity_id)
         if state is None or getattr(state, "state", None) in {"unknown", "unavailable"}:
             return None
         try:
@@ -319,6 +325,9 @@ class EnergyStatistics:
         if unit == "MW":
             return value * 1000.0
         return value if unit == "kW" else None
+
+    def _pv_power_kw(self) -> float | None:
+        return self._entity_power_kw(self.pv_source)
 
     @staticmethod
     def _ratio(thermal: float, electric: float) -> float | None:

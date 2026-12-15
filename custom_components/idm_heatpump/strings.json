@@ -2479,6 +2479,9 @@
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"
       },
+      "calculated_carnot_efficiency": {
+        "name": "Carnot efficiency"
+      },
       "calculated_cop": {
         "name": "Coefficient of performance (current)"
       },
@@ -2487,6 +2490,9 @@
       },
       "calculated_hc_flow_deviation": {
         "name": "Heating circuit {circuit} flow deviation"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Heating circuit {circuit} curve preview (-10 °C)"
       },
       "calculated_heat_source_temperature_delta": {
         "name": "Heat source temperature spread"

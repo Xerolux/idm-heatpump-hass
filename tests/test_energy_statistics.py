@@ -384,3 +384,21 @@ def test_snapshot_integration_falls_back_to_current_power() -> None:
     coordinator.data = {"power_consumption_hp": 1.0, "current_power": 4.0}
     entities = energy_statistics_entities(coordinator)
     assert len(entities) == 23
+
+
+def test_external_electric_power_source_overrides_idm_register() -> None:
+    states = {
+        "sensor.shelly_hp_power": SimpleNamespace(state="2000", attributes={"unit_of_measurement": "W"}),
+    }
+    hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
+    stats = EnergyStatistics(hass, "entry", 30, electric_power_source="sensor.shelly_hp_power")
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    stats.process_snapshot({"power_consumption_hp": 0.0, "thermal_power_flow_sensor": 8.0}, now=start)
+    stats.process_snapshot(
+        {"power_consumption_hp": 0.0, "thermal_power_flow_sensor": 8.0},
+        now=start + timedelta(minutes=1),
+    )
+
+    assert stats.total_electrical_kwh == pytest.approx(2.0 / 60.0)
+    assert stats.total_thermal_kwh == pytest.approx(8.0 / 60.0)
+    assert stats.total_cop == 4.0

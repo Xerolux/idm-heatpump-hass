@@ -257,6 +257,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        "export_heatpump_monitor",
+        partial(_handle_export_heatpump_monitor, hass),
+        schema=vol.Schema({vol.Required("entry_id"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         "generate_ai_report",
         partial(_handle_generate_ai_report, hass),
         schema=vol.Schema(
@@ -1068,3 +1075,37 @@ async def _handle_plant_cloud_action(hass: HomeAssistant, call: ServiceCall) -> 
         return {"accepted": False, "status": "consent_required"}
     check = await runtime.firmware.async_refresh_firmware()
     return {"status": str(runtime.firmware.firmware_result.get("status", "unavailable")), "check": check}
+
+
+async def _handle_export_heatpump_monitor(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return a standardized OpenEnergyMonitor / HeatpumpMonitor.org JSON snapshot."""
+    from datetime import UTC, datetime
+
+    from .calculated_sensors import _carnot_efficiency, _cop, _power, _temperature, _thermal_power
+
+    coordinator = await _get_coordinator(hass, call)
+    data = coordinator.data or {}
+    payload: dict[str, Any] = {
+        "timestamp": datetime.now(UTC).isoformat(),
+        "flowT": _temperature(data, "hp_flow_temp"),
+        "returnT": _temperature(data, "hp_return_temp"),
+        "outsideT": _temperature(data, "outdoor_temp"),
+        "sourceT": _temperature(data, "heat_source_inlet_temp"),
+        "dhwT": _temperature(data, "dhw_temp_top"),
+        "elec_kw": _power(data, "power_consumption_hp"),
+        "heat_kw": _thermal_power(data),
+        "cop": _cop(data),
+        "carnot_efficiency_pct": _carnot_efficiency(data),
+    }
+    stats = getattr(coordinator, "energy_statistics", None)
+    if stats is not None:
+        payload.update(
+            {
+                "total_elec_kwh": round(float(stats.total_electrical_kwh), 3),
+                "total_heat_kwh": round(float(stats.total_thermal_kwh), 3),
+                "total_cop": stats.total_cop,
+                "heating_cop": stats.heating_cop,
+                "dhw_cop": stats.dhw_cop,
+            }
+        )
+    return payload

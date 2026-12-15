@@ -134,6 +134,7 @@ CONF_ENERGY_MANAGER_COOLDOWN: str = "energy_manager_cooldown"
 CONF_HEALTH_MONITOR: str = "health_monitor"
 CONF_ENERGY_PRICE: str = "energy_price_per_kwh"
 CONF_DYNAMIC_PRICE_ENTITY: str = "dynamic_price_entity"
+CONF_ENERGY_ELECTRIC_POWER_SOURCE: str = "energy_electric_power_source"
 CONF_ADVISOR_PV_FORECAST_ENTITY: str = "advisor_pv_forecast_entity"
 #: Read-only HA temperature sensors standing in for circuits without a wired
 #: room sensor; consumed by the predictive advisor only (#504 follow-up).

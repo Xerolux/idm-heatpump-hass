@@ -785,3 +785,42 @@ def test_pv_surplus_evaluation_ignores_unused_registers():
     assert state.pv_surplus_kw is None
     assert state.surplus_available is None
     assert state.is_on is None
+
+
+def test_carnot_efficiency_sensor_calculates_quality_grade() -> None:
+    coordinator = _coordinator(
+        {
+            "power_consumption_hp": 4.47,
+            "thermal_power_flow_sensor": 13.44,
+            "hp_flow_temp": 49.32,
+            "outdoor_temp": 5.03,
+        }
+    )
+    sensors = {s.entity_description.key: s for s in calculated_sensor_entities(coordinator)}
+    carnot = sensors["calculated_carnot_efficiency"]
+    assert carnot.native_value is not None
+    assert abs(carnot.native_value - 41.3) < 0.2
+    attrs = carnot.extra_state_attributes
+    assert attrs is not None
+    assert attrs["source_register"] == "outdoor_temp"
+    assert attrs["actual_cop"] == 3.01
+    assert abs(attrs["carnot_cop"] - 7.28) < 0.05
+
+
+def test_heating_curve_preview_sensor_projects_from_live_setpoint() -> None:
+    coordinator = _coordinator(
+        {
+            "hc_a_setpoint_flow_temp": 46.78,
+            "hc_a_heating_curve": 0.3,
+            "outdoor_temp_avg": 6.36,
+        }
+    )
+    sensors = {s.entity_description.key: s for s in calculated_sensor_entities(coordinator)}
+    preview = sensors["calculated_hc_a_heating_curve_preview"]
+    assert preview.native_value is not None
+    assert abs(preview.native_value - 51.7) < 0.1
+    attrs = preview.extra_state_attributes
+    assert attrs is not None
+    assert attrs["slope"] == 0.3
+    assert abs(attrs["curve_points"]["-10"] - 51.7) < 0.1
+    assert abs(attrs["curve_points"]["0"] - 48.7) < 0.1

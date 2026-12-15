@@ -2479,6 +2479,9 @@
       "brine_pump_status": {
         "name": "Sole-/Zwischenkreispumpe"
       },
+      "calculated_carnot_efficiency": {
+        "name": "Carnot-Wirkungsgrad (Gütegrad)"
+      },
       "calculated_cop": {
         "name": "Jahresarbeitszahl (COP, momentan)"
       },
@@ -2487,6 +2490,9 @@
       },
       "calculated_hc_flow_deviation": {
         "name": "Heizkreis {circuit} Vorlauf-Abweichung"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Heizkreis {circuit} Heizkurven-Vorschau (-10 °C)"
       },
       "calculated_heat_source_temperature_delta": {
         "name": "Wärmequellen-Spreizung"
