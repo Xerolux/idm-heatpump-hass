@@ -893,9 +893,15 @@ class AdvisorEngine:
             # Hot-water charging has its own (lower) COP; prefer the observed
             # DHW COP over the heating-oriented map expectation.
             observed_dhw_cop = self._analytics.observed_cop(domain="dhw")
+            valid_dhw_cop = observed_dhw_cop if observed_dhw_cop is not None and observed_dhw_cop > 0 else None
             scored: list[tuple[datetime, float]] = []
             for at, price in self._price_hours:
-                cop = observed_dhw_cop if observed_dhw_cop is not None else (self._expected_cop_for_hour(at) or 3.5)
+                expected_cop = self._expected_cop_for_hour(at)
+                cop = (
+                    valid_dhw_cop
+                    if valid_dhw_cop is not None
+                    else (expected_cop if expected_cop is not None and expected_cop > 0 else 3.5)
+                )
                 scored.append((at, price / cop))
             best = best_window(scored, highest=False, not_before=current)
             if best is not None:
@@ -1077,7 +1083,11 @@ class AdvisorEngine:
             penalty = by_reason.get("dhw_charge_time_above_baseline", 0.0)
             components["dhw"] = round(max(0.0, 100.0 - penalty), 0)
         efficiency = self.efficiency
-        if efficiency["expected_cop"] is not None and efficiency["observed_cop"] is not None:
+        if (
+            efficiency["expected_cop"] is not None
+            and efficiency["expected_cop"] > 0
+            and efficiency["observed_cop"] is not None
+        ):
             ratio = efficiency["observed_cop"] / efficiency["expected_cop"]
             components["efficiency"] = round(max(0.0, min(100.0, 100.0 - max(0.0, (1.0 - ratio)) * 200.0)), 0)
         score = round(sum(components.values()) / len(components)) if len(components) >= 2 else None

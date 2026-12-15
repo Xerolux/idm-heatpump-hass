@@ -294,9 +294,9 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        active = [check.label for check in HEALTH_CHECKS if check.evaluate(self.coordinator, self._analysis)]
         if self.coordinator.last_update_success is False:
             return "problem" if _communication(self.coordinator, self._analysis) else None
+        active = [check.label for check in HEALTH_CHECKS if check.evaluate(self.coordinator, self._analysis)]
         if not self.coordinator.data:
             return "problem" if active else None
         return "problem" if active else "ok"
