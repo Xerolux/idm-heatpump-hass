@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.32.0
+
+Fügt drei lesende Navigator-2.0-Websensoren hinzu (Warmwasser-Boost-Solltemperatur sowie Kühl-Sollwerte Normal und Eco für Heizkreis A), aktualisiert den `idm-heatpump-api`-Pin auf 2.20.0rc2 und härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. Es kommen keine neuen Schreibzugriffe hinzu. Vor dem Release nicht geprüft: mehrtägige Beobachtung an physischer Hardware.
+
 ## Release-Entscheidung zu 0.31.1
 
 Der `idm-heatpump-api`-Pin wechselt auf 2.19.1; deren Historie-Parser entfernen den binären Rest der 32-Bit-Fließkommawerte des Reglers direkt an der Quelle. Keine Änderung an Frames, Entitäten oder Optionen, und es wird nichts auf die Wärmepumpe geschrieben. 0.31.0 lief am Vortag live auf dem Home Assistant des Owners; die Unit-Tests von 2.19.1 nutzen die Reste aus diesem Lauf. Vor dem Release nicht geprüft: 2.19.1 auf einer laufenden Installation und eine mehrtägige Beobachtung. [Release-Evidenz](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.31.1.md)
@@ -754,7 +758,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.32.0-rc.2` und `idm-heatpump-api` `2.20.0rc1` bilden das aktuelle exakt
+Integration im Quellstand `0.32.0` und `idm-heatpump-api` `2.20.0rc2` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

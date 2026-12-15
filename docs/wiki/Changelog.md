@@ -5,9 +5,9 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
-## v0.32.0-rc.2 — 2026-12-15
+## v0.32.0 — 2026-12-15
 
-Hardens runtime lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0-rc.2)
+Adds three read-only Navigator 2.0 web temperature sensors, pins `idm-heatpump-api` 2.20.0rc2, and hardens runtime lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0)
 
 ## v0.32.0-rc.1 — 2026-12-13
 

@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.32.0 release decision
+
+Adds three read-only Navigator 2.0 web sensors (hot water boost target and heating circuit A normal/eco cooling setpoints), moves the `idm-heatpump-api` pin to 2.20.0rc2, and hardens lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. No new writes are introduced. Not verified before the release: multi-day soak on physical hardware.
+
 ## 0.31.1 release decision
 
 The `idm-heatpump-api` pin moves to 2.19.1, whose history parsers strip the binary remainder of the controller's 32-bit floats at the source; no frame, entity or option changes and nothing is written to the heat pump. 0.31.0 ran live on the owner's Home Assistant the day before; 2.19.1's unit tests use the remainders that run produced. Not verified before the release: 2.19.1 on a running installation and a multi-day soak. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.31.1.md)
@@ -710,7 +714,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.32.0-rc.2` and `idm-heatpump-api` `2.20.0rc1` form the current
+Source-tree integration `0.32.0` and `idm-heatpump-api` `2.20.0rc2` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to
