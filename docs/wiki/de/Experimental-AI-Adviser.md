@@ -60,10 +60,14 @@ nicht im Recorder gespeichert.
 </p>
 
 Aktiviere **KI-Schwerpunkte** bei Bedarf separat. Der Anbieter kann bis zu drei
-feste Themen priorisieren: Abdeckung, Energie, Effizienz und Anlagenzustand.
+feste Themen priorisieren; seit 0.33.0 stehen acht zur Wahl: Abdeckung, Energie,
+Effizienz, Anlagenzustand, Lernstand, Vergleich, Betrieb und Optimierung.
 Die Integration prüft die Themenkennungen und schreibt den gesamten Bericht
 aus den Messwerten. Sie zeigt oder speichert keinen Modelltext; bei ungültiger
-Auswahl entsteht ein reiner Messwertbericht. Die Gewichtung ist keine Diagnose.
+Auswahl entsteht ein reiner Messwertbericht. Lokale Modelle, die ihre Antwort
+in einen Markdown-Codeblock wickeln, werden vor der Prüfung entpackt. Der
+Bericht nutzt kompakte Abschnitte mit Abdeckungsbalken und Statusabzeichen.
+Die Gewichtung ist keine Diagnose.
 Beim Update werden gespeicherte Freitextberichte aus den ursprünglichen Fakten
 neu erstellt. Zeitstempel, Freigaben und Anbieter-Einstellungen bleiben erhalten.
 Beim Abschalten entfallen die Schwerpunkte auch in gespeicherten Berichten,

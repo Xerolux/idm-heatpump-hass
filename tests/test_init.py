@@ -897,8 +897,9 @@ class TestAsyncUnloadEntry:
         await async_setup_services(mock_hass)
         registered_before = mock_hass.services.async_register.call_count
         # Core services plus the two DHW boost actions, the advisor snooze
-        # pair and the dashboard generator.
-        assert registered_before == 18
+        # pair, the dashboard generator, the KNX resend and the
+        # HeatpumpMonitor export.
+        assert registered_before == 20
 
         entry = MagicMock()
         entry.runtime_data = MagicMock()
@@ -910,7 +911,7 @@ class TestAsyncUnloadEntry:
 
         # Services are untouched: no removals, registration count unchanged.
         mock_hass.services.async_remove.assert_not_called()
-        assert mock_hass.services.async_register.call_count == 18
+        assert mock_hass.services.async_register.call_count == 20
 
     async def test_services_survive_entry_reload(self, mock_hass):
         """#171: after unload + re-setup services remain registered exactly once."""
@@ -927,7 +928,7 @@ class TestAsyncUnloadEntry:
         await async_setup_services(mock_hass)
 
         mock_hass.services.async_remove.assert_not_called()
-        assert mock_hass.services.async_register.call_count == 18
+        assert mock_hass.services.async_register.call_count == 20
 
 
 class TestAsyncReloadEntry:

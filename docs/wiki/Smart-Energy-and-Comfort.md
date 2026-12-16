@@ -88,6 +88,27 @@ Analytics entities are placed in a separate **iDM Analytics** device group when
 device hierarchy is enabled. This keeps the main heat-pump device focused on
 controller values and does not change entity IDs.
 
+## Carnot efficiency, curve previews and an external power source
+
+Since 0.33.0 Smart adds three read-only analysis extensions:
+
+- **Carnot efficiency** (`%`, quality grade): the current COP as a share of the
+  ideal Carnot COP computed from the live flow temperature and the best
+  available heat-source temperature (brine inlet when present, otherwise the
+  outdoor temperature). The attributes show the Carnot COP, the actual COP,
+  both temperatures and the source register used. Unusable samples (delta too
+  small, efficiency outside 0–100 %) yield no value instead of a wrong one.
+- **Heating-curve previews** per heating circuit: the controller's live flow
+  setpoint and curve slope describe a line; the preview reports what that line
+  would demand at −15 °C to +20 °C outdoor temperature in 5 K steps, anchored
+  at the current outdoor average. The entity name highlights the −10 °C design
+  point; all eight points are in the attributes.
+- **External electric power source**: the entry option
+  `energy_electric_power_source` takes a Home Assistant power-sensor entity ID
+  whose live value (W or kW) replaces the controller's electric power register
+  as the source of the electrical totals. Useful when a wall box or a metering
+  device measures the heat pump's draw more precisely than the IDM register.
+
 ## Optional PV surplus DHW automation
 
 The **automatic PV surplus DHW charging** option is disabled by default. It

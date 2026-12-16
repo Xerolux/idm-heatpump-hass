@@ -4006,6 +4006,38 @@ async def test_reconfigure_menu_dispatches_firmware_and_preserves_unchanged_cons
     assert saved_options[CONF_FIRMWARE_CONSENT_AT] == original_ts
 
 
+async def test_reconfigure_menu_dispatches_features_diagnostics_and_telemetry():
+    """The reconfigure menu routes the remaining categories to their own steps."""
+    from custom_components.idm_heatpump.config_flow import _ModbusConnectionStatus
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow._get_reconfigure_entry = MagicMock(return_value=MagicMock(entry_id="e", title="IDM", data={}, options={}))
+
+    # Features routes into the guided mode editor.
+    with patch.object(flow, "async_show_form", return_value={"type": "form", "step_id": "guided_mode"}) as form:
+        result = await flow.async_step_reconfigure({"next_step_id": "features"})
+    assert result["step_id"] == "guided_mode"
+    assert form.call_args.kwargs["step_id"] == "guided_mode"
+
+    # Diagnostics runs the endpoint test and shows the result form.
+    with (
+        patch.object(flow, "_test_connection", new=AsyncMock(return_value=_ModbusConnectionStatus.SUCCESS)),
+        patch.object(
+            flow, "async_show_form", return_value={"type": "form", "step_id": "diagnostics_modbus_success"}
+        ) as diag_form,
+    ):
+        result = await flow.async_step_reconfigure({"next_step_id": "diagnostics"})
+    assert result["step_id"] == "diagnostics_modbus_success"
+    assert diag_form.call_args.kwargs["step_id"] == "diagnostics_modbus_success"
+
+    # Telemetry shows its consent form.
+    with patch.object(flow, "async_show_form", return_value={"type": "form", "step_id": "telemetry"}) as tel_form:
+        result = await flow.async_step_reconfigure({"next_step_id": "telemetry"})
+    assert result["step_id"] == "telemetry"
+    assert tel_form.call_args.kwargs["step_id"] == "telemetry"
+
+
 async def test_reconfigure_connection_prefers_fresh_detected_model_hint():
     """Reconfigure connection passes the freshly probed model to web supplement detection."""
     from custom_components.idm_heatpump.config_flow import _SETUP_WEB_ACCESS
@@ -4070,3 +4102,14 @@ async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
     empty_result = await empty_flow.async_step_dhcp(MagicMock(ip="", hostname="idm"))
     assert empty_result["type"] == "abort"
     assert empty_result["reason"] == "cannot_connect"
+
+    # A host that already has an entry with the same Modbus endpoint is ignored.
+    duplicate_flow = IdmHeatpumpConfigFlow()
+    duplicate_flow.hass = MagicMock()
+    duplicate_flow.hass.config_entries.async_entries.return_value = [
+        MagicMock(entry_id="existing", data={"host": "192.168.1.50", "port": 502, "slave_id": 1})
+    ]
+    duplicate_flow.context = {}
+    duplicate_result = await duplicate_flow.async_step_dhcp(discovery)
+    assert duplicate_result["type"] == "abort"
+    assert duplicate_result["reason"] == "already_configured"

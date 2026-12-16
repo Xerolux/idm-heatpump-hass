@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.33.0
+
+Schneidet die 0.33.0-Funktionslinie: Carnot-Wirkungsgrad- und Heizkurven-Vorschau-Sensoren, ein externer elektrischer Leistungszähler für die Energiestatistik, der Dienst `idm_heatpump.export_heatpump_monitor`, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf zusätzliche UI-Sprachen, KNX-Laufzeitdiagnostik mit `idm_heatpump.resend_knx_values` und einem Sende-Button, erweiterte KI-Berater-Schwerpunkte und statistisches Lernen, lokale Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die finale `idm-heatpump-api`-Pin 2.20.0. Das Tag wurde gepusht, aber die Validierungsstufe des Release-Workflows hat die Veröffentlichung verweigert: `ruff format --check` scheiterte an `ai_advisor.py`, `services.py` trug einen mypy-Verstoß, den die Stufe nie erreicht hatte, die Entity-Übersetzungstabellen kannten den KNX-Sende-Button nicht, und die Dokumentationsversionen lasen weiter 0.32.0. Es wurde kein Release-Artefakt erzeugt, sodass keine Installation 0.33.0 bezogen haben kann; 0.33.1 liefert denselben Funktionsumfang mit reparierten Quality-Gates. Vor dem Release nicht geprüft: die neuen Sensoren und Dienste an physischer Hardware und eine mehrtägige Beobachtung.
+
 ## Release-Entscheidung zu 0.32.0
 
 Fügt drei lesende Navigator-2.0-Websensoren hinzu (Warmwasser-Boost-Solltemperatur sowie Kühl-Sollwerte Normal und Eco für Heizkreis A), aktualisiert den `idm-heatpump-api`-Pin auf 2.20.0rc2 und härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. Es kommen keine neuen Schreibzugriffe hinzu. Vor dem Release nicht geprüft: mehrtägige Beobachtung an physischer Hardware.

@@ -23,7 +23,7 @@ Die Integration erzeugt Entitäten dynamisch auf Grundlage deiner Wärmepumpen-K
 | **Schalter-Entität** | modellabhängig | Externe Heiz-/Kühl-/Warmwasseranforderung, einmalige Warmwasserladung |
 | **Klima-Entität** | pro Heizkreis + Zonenraum | Heiz-/Kühlmodus + Zieltemperatur für Heizkreise und Zonenmodul-Räume |
 | **Warmwasserbereiter** | 1 | Warmwasser-Zieltemperatur mit Ist-Temperatur-Rückmeldung |
-| **Button** | 1 | Quittiert aktive Fehler an der Wärmepumpe |
+| **Button** | 1 (+1 mit KNX-Brücke) | Quittiert aktive Fehler an der Wärmepumpe; mit aktivierter KNX-Brücke zusätzlich der Diagnose-Button **KNX-Werte erneut senden** |
 
 Die genauen Zahlen hängen vom erkannten Modell, den aktiven Heizkreisen, Zonen, Räumen und optionalen Funktionen ab. Das Hinzufügen von Heizkreisen, Zonen, Kaskade oder Web-Supplement-Daten kann zusätzliche Entitäten hinzufügen.
 
@@ -216,6 +216,8 @@ Diese Sensoren werden aus Registerwerten desselben Schnappschusses abgeleitet. N
 | `calculated_heat_source_temperature_delta` | Spreizung der Wärmequelle (Eintritt minus Austritt) |
 | `calculated_dhw_setpoint_deviation` | Warmwasser Ist minus Soll |
 | `calculated_cop` | Momentaner COP ohne Einheit. Nutzt positive `thermal_power_flow_sensor` oder ersatzweise `current_power`, geteilt durch `power_consumption_hp`. Erfordert positive Wärmeleistung und mindestens 0,05 kW Stromaufnahme. Für den COP über einen Zeitraum die Energiestatistik verwenden. |
+| `calculated_carnot_efficiency` | Carnot-Wirkungsgrad als Gütegrad in %: aktueller COP geteilt durch den Carnot-COP aus Live-Vorlauftemperatur und bester verfügbarer Wärmequellentemperatur (Sole-Eintritt, sonst außen). Attribute zeigen Carnot-COP, tatsächlichen COP, beide Temperaturen und das Quellregister. Liefert keinen Wert bei unbrauchbaren Messwerten. |
+| `calculated_hc_{x}_heating_curve_preview` | Heizkurven-Vorschau je Heizkreis: Was der Live-Sollwert und die Kurvensteigung bei −15 °C bis +20 °C außen in 5-K-Schritten verlangen würden, verankert am aktuellen Außendurchschnitt. Der Name hebt den Auslegungspunkt −10 °C hervor; alle acht Punkte stehen in den Attributen. |
 | `calculated_hc_{x}_flow_deviation` | Vorlauf-Abweichung je Heizkreis |
 | `calculated_hp_flow_deviation` | Wärmepumpenvorlauf minus höchster aktiver Heizkreis-Vorlaufsollwert, nur im reinen Heizbetrieb. |
 | `hc_{x}_temperature_difference` | Nur Differenztemperatur-Heizkreis. Referenztemperatur minus Speichertemperatur in K. Beide Heizkreiswerte sind erforderlich. |
@@ -630,6 +632,7 @@ Buttons sind Einmal-Aktionen. Welche Buttons existieren, hängt vom Navigator-Mo
 | KI-Zustand erklären (experimentell) | KI-Anlagenberater aktiviert | Erklärt die Zustandsbefunde in freiem Text |
 | KI-Effizienz erklären (experimentell) | KI-Anlagenberater aktiviert | Erklärt die Effizienzbefunde in freiem Text |
 | Verbindung neu laden | immer (Diagnose) | Lädt den Konfigurationseintrag sofort neu, statt den Setup-Wiederholungs-Backoff abzuwarten |
+| KNX-Werte erneut senden | KNX-Brücke aktiv (Diagnose, seit 0.33.0) | Stellt alle aktuell bekannten KNX-Objektwerte zur erneuten Veröffentlichung auf den Bus in die Warteschlange; siehe [KNX-Brücke](KNX-Bridge) |
 
 In einem Web-only-Eintrag am Navigator 10 ergänzt das Web-Supplement einen eigenen Quittieren-Button mit demselben Namen, der über die Weboberfläche statt über Modbus arbeitet. Die Modbus-Buttons werden im Web-only-Modus nicht erstellt.
 
@@ -974,7 +977,9 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `calculated_heat_source_temperature_delta` | Wärmequellen-Spreizung |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Warmwasser-Abweichung Ist zu Soll |
 | `sensor` | `calculated_cop` | Jahresarbeitszahl (COP, momentan) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot-Wirkungsgrad (Gütegrad) |
 | `sensor` | `calculated_hc_flow_deviation` | Heizkreis {circuit} Vorlauf-Abweichung |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heizkreis {circuit} Heizkurven-Vorschau (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Wärmepumpen Vorlauf-Abweichung |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Wärmepumpentakte erfasst |
 | `sensor` | `analysis_heat_pump_cycles_today` | Wärmepumpentakte heute |
@@ -1090,6 +1095,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `switch` | `room_temp_forwarding_active` | Raumtemperatur-Weiterleitung |
 | `switch` | `room_temp_source` | Raumtemperatur-Quelle {circuit} {source} |
 | `button` | `connection_reload` | Verbindung neu laden |
+| `button` | `knx_resend_values` | KNX-Werte erneut senden |
 | `button` | `dhw_priority_charge` | Vorrangladung anfordern |
 | `button` | `ai_report_daily` | KI-Tagesbericht (experimentell) |
 | `button` | `ai_report_weekly` | KI-Wochenbericht (experimentell) |

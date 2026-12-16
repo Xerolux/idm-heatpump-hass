@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.33.0 release decision
+
+Cuts the 0.33.0 feature line: Carnot efficiency and heating-curve preview sensors, an external electric power meter for the energy statistics, the `idm_heatpump.export_heatpump_monitor` service, DHCP auto-discovery, seven automation blueprints, five additional UI languages, KNX runtime diagnostics with `idm_heatpump.resend_knx_values` and a resend button, expanded AI adviser highlights and statistical learning, local Assist answers for PV and learning queries, firmware failure tracking, and the final `idm-heatpump-api` 2.20.0 pin. The tag was pushed, but the release workflow's validation gate refused to publish it: `ruff format --check` failed on `ai_advisor.py`, `services.py` carried a mypy violation the gate had never reached, the entity translation tables lacked the KNX resend button, and the documentation versions still read 0.32.0. No release artifact was created, so no installation can have picked 0.33.0 up; 0.33.1 ships the same feature set with those gates repaired. Not verified before the release: the new sensors and services against physical hardware and a multi-day soak.
+
 ## 0.32.0 release decision
 
 Adds three read-only Navigator 2.0 web sensors (hot water boost target and heating circuit A normal/eco cooling setpoints), moves the `idm-heatpump-api` pin to 2.20.0rc2, and hardens lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. No new writes are introduced. Not verified before the release: multi-day soak on physical hardware.

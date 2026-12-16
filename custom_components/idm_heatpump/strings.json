@@ -3990,6 +3990,16 @@
         }
       }
     },
+    "export_heatpump_monitor": {
+      "name": "Export HeatpumpMonitor snapshot",
+      "description": "Return a standardized JSON snapshot of temperatures, thermal/electrical power, COP, Carnot efficiency and cumulative energy totals compatible with OpenEnergyMonitor / HeatpumpMonitor.org. Read-only; returns a response.",
+      "fields": {
+        "entry_id": {
+          "name": "Heat pump",
+          "description": "IDM heat pump config entry to export."
+        }
+      }
+    },
     "get_logged_history": {
       "name": "Get logged history",
       "description": "Return the controller's own logged history as a graph excerpt over the local web interface of a Navigator 10. At most 1,000,000 seconds back, about 100 to 120 points per channel: an excerpt of the 16-second log, not the log itself. Read-only.",
@@ -4021,6 +4031,10 @@
           "description": "Daily or weekly rows."
         }
       }
+    },
+    "resend_knx_values": {
+      "name": "Resend KNX Values",
+      "description": "Immediately queue all currently known KNX object values for republishing onto the KNX bus (useful after a KNX bus reset or gateway restart)."
     },
     "generate_ai_report": {
       "name": "Generate experimental AI report",

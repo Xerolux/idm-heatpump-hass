@@ -39,7 +39,7 @@ The integration dynamically generates entities based on your heat pump configura
 | **Switch** | model-dependent | External heating/cooling/DHW demand, one-time DHW charge |
 | **Climate** | per circuit + zone room | Heating/cooling mode + target temperature for heating circuits and zone-module rooms |
 | **Water Heater** | 1 | DHW target temperature with current temperature readback |
-| **Button** | 1 | Acknowledge active errors on the heat pump |
+| **Button** | 1 (+1 with KNX bridge) | Acknowledge active errors on the heat pump; with the KNX bridge enabled a **Resend KNX values** diagnostic button |
 
 Exact counts depend on the detected model, active heating circuits, zones,
 rooms and optional features. Adding circuits, zones, cascade
@@ -269,6 +269,8 @@ value rather than a guess when its sources are not meaningful.
 | `calculated_heat_source_temperature_delta` | Heat source spread (inlet minus outlet) |
 | `calculated_dhw_setpoint_deviation` | DHW actual minus setpoint |
 | `calculated_cop` | Momentary unitless COP. Uses positive `thermal_power_flow_sensor` or falls back to `current_power`, divided by `power_consumption_hp`. Requires positive thermal output and at least 0.05 kW electrical input. Use energy statistics for a COP over time. |
+| `calculated_carnot_efficiency` | Carnot efficiency as a quality grade in %: current COP divided by the Carnot COP from the live flow temperature and the best available heat-source temperature (brine inlet, else outdoor). Attributes show Carnot COP, actual COP, both temperatures and the source register. Yields no value on unusable samples. |
+| `calculated_hc_{x}_heating_curve_preview` | Heating-curve preview per heating circuit: what the live setpoint and curve slope would demand at −15 °C to +20 °C outdoor in 5 K steps, anchored at the current outdoor average. The name highlights the −10 °C design point; all eight points are in the attributes. |
 | `calculated_hc_{x}_flow_deviation` | Flow deviation per heating circuit |
 | `calculated_hp_flow_deviation` | Heat pump flow temperature minus the highest active circuit flow setpoint, in pure heating mode. |
 | `hc_{x}_temperature_difference` | Differential circuit only. Reference temperature minus storage temperature, in K. Requires both circuit readings. |
@@ -763,6 +765,7 @@ model, the feature profile and the connection mode:
 | AI health explanation (experimental) | AI plant adviser enabled | Explains the health findings in free text |
 | AI efficiency explanation (experimental) | AI plant adviser enabled | Explains the efficiency findings in free text |
 | Reload connection | always (diagnostic) | Reloads the config entry immediately instead of waiting out the setup-retry backoff |
+| Resend KNX values | KNX bridge enabled (diagnostic, since 0.33.0) | Queues every currently known KNX object value for republishing onto the bus; see [KNX Bridge](KNX-Bridge) |
 
 In a web-only entry on a Navigator 10 the web supplement adds its own
 acknowledge button with the same name, backed by the web interface instead of
@@ -1149,7 +1152,9 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `calculated_heat_source_temperature_delta` | Heat source temperature spread |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Hot water deviation from setpoint |
 | `sensor` | `calculated_cop` | Coefficient of performance (current) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot efficiency |
 | `sensor` | `calculated_hc_flow_deviation` | Heating circuit {circuit} flow deviation |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heating circuit {circuit} curve preview (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Heat pump flow deviation |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Heat pump cycles recorded |
 | `sensor` | `analysis_heat_pump_cycles_today` | Heat pump cycles today |
@@ -1265,6 +1270,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `switch` | `room_temp_forwarding_active` | Room temperature forwarding |
 | `switch` | `room_temp_source` | Room temperature source {circuit} {source} |
 | `button` | `connection_reload` | Reload connection |
+| `button` | `knx_resend_values` | Resend KNX values |
 | `button` | `dhw_priority_charge` | Request DHW priority charge |
 | `button` | `ai_report_daily` | AI daily report (experimental) |
 | `button` | `ai_report_weekly` | AI weekly report (experimental) |
