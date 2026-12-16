@@ -4087,13 +4087,25 @@ async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
     flow.hass.config_entries.async_entries.return_value = []
     flow.context = {}
 
-    discovery = MagicMock(ip="192.168.1.50", hostname="idm-navigator")
+    discovery = MagicMock(ip="192.168.1.50", hostname="idm-navigator", macaddress="AA:BB:CC:DD:EE:FF")
+    flow.async_set_unique_id = AsyncMock()
     result = await flow.async_step_dhcp(discovery)
     assert result["type"] == "form"
     assert result["step_id"] == "manual"
+    # Hassfest: discoverable flows must set a unique ID (the DHCP MAC, normalized).
+    flow.async_set_unique_id.assert_awaited_once_with("aabbccddeeff")
     assert flow._discovered_host == "192.168.1.50"
     assert flow._discovered_hostname == "idm-navigator"
     assert flow.context["title_placeholders"] == {"name": "idm-navigator", "host": "192.168.1.50"}
+
+    # Without a MAC the endpoint forms the unique ID fallback.
+    fallback_flow = IdmHeatpumpConfigFlow()
+    fallback_flow.hass = MagicMock()
+    fallback_flow.hass.config_entries.async_entries.return_value = []
+    fallback_flow.context = {}
+    fallback_flow.async_set_unique_id = AsyncMock()
+    await fallback_flow.async_step_dhcp(MagicMock(ip="192.168.1.51", hostname="idm-navigator", macaddress=None))
+    fallback_flow.async_set_unique_id.assert_awaited_once_with("192.168.1.51:502:1")
 
     # Missing IP aborts cleanly.
     empty_flow = IdmHeatpumpConfigFlow()
