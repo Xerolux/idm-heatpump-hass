@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.33.1 release decision
+
+Publishes the 0.33.0 feature line as 0.33.1 because the validation gate refused the `v0.33.0` tag and no release artifact was created: Carnot efficiency and heating-curve previews, an external electric power meter, the HeatpumpMonitor export service, DHCP auto-discovery with a unique-ID-protected flow, seven automation blueprints, five additional UI languages, KNX runtime diagnostics and resend, expanded AI adviser highlights and statistical learning, Assist PV and learning answers, firmware failure tracking, and the `idm-heatpump-api` 2.20.0 pin. The full quality gate — unit suite at 98 % coverage, config-flow at 100 %, mypy strict, ruff, the real-Home-Assistant smoke suite, hassfest and the sensitive-data guard — ran green on the release commit. Not verified before the release: the new sensors and services against physical hardware and a multi-day soak.
+
 ## 0.33.0 release decision
 
 Cuts the 0.33.0 feature line: Carnot efficiency and heating-curve preview sensors, an external electric power meter for the energy statistics, the `idm_heatpump.export_heatpump_monitor` service, DHCP auto-discovery, seven automation blueprints, five additional UI languages, KNX runtime diagnostics with `idm_heatpump.resend_knx_values` and a resend button, expanded AI adviser highlights and statistical learning, local Assist answers for PV and learning queries, firmware failure tracking, and the final `idm-heatpump-api` 2.20.0 pin. The tag was pushed, but the release workflow's validation gate refused to publish it: `ruff format --check` failed on `ai_advisor.py`, `services.py` carried a mypy violation the gate had never reached, the entity translation tables lacked the KNX resend button, and the documentation versions still read 0.32.0. No release artifact was created, so no installation can have picked 0.33.0 up; 0.33.1 ships the same feature set with those gates repaired. Not verified before the release: the new sensors and services against physical hardware and a multi-day soak.
@@ -718,7 +722,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.33.0` and `idm-heatpump-api` `2.20.0` form the current
+Source-tree integration `0.33.1` and `idm-heatpump-api` `2.20.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to
