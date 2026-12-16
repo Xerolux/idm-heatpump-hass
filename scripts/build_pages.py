@@ -120,6 +120,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Beispiel-Automationen",
         "description": "Praktische Home-Assistant-Automationsbeispiele für Sollwerte, Betriebsarten, Warmwasser und lokales Energiemanagement.",
     },
+    "automation-blueprints": {
+        "title": "Automation-Blueprints",
+        "description": "Sieben fertige Home-Assistant-Automation-Blueprints für PV-Überschuss-Warmwasser, dynamische Tarife, Sommerkühlen, Nachtabsenkung, Abwesenheitsmodus und Taktalarme.",
+    },
     "knx-bridge": {
         "title": "KNX-Bridge",
         "description": "Die experimentelle IDM-KNX-Bridge über die Home-Assistant-KNX-Integration einrichten – ohne separates Weinzierl-BAOS-Gateway.",
@@ -257,6 +261,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "automation",
         "title": "Home Assistant Automation Examples",
         "description": "Practical Home Assistant automation examples for IDM heat pump setpoints, modes, hot water and local energy management.",
+    },
+    {
+        "slug": "automation-blueprints",
+        "file": "Automation-Blueprints.md",
+        "group": "automation",
+        "title": "Automation Blueprints",
+        "description": "Seven ready-to-import Home Assistant automation blueprints for PV surplus hot-water boosts, dynamic-tariff preheating, summer cooling, night setback, away mode and short-cycling alerts.",
     },
     {
         "slug": "knx-bridge",

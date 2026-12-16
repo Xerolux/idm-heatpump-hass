@@ -1994,7 +1994,7 @@
         "name": "Vorrangladung anfordern"
       },
       "knx_resend_values": {
-        "name": "KNX-Werte neu senden"
+        "name": "KNX-Werte erneut senden"
       }
     },
     "climate": {
@@ -3990,6 +3990,16 @@
         }
       }
     },
+    "export_heatpump_monitor": {
+      "name": "HeatpumpMonitor-Snapshot exportieren",
+      "description": "Liefert einen standardisierten JSON-Snapshot mit Temperaturen, thermischer/elektrischer Leistung, COP, Carnot-Wirkungsgrad und kumulierten Energiemengen, kompatibel mit OpenEnergyMonitor / HeatpumpMonitor.org. Nur lesend; liefert eine Antwort.",
+      "fields": {
+        "entry_id": {
+          "name": "Wärmepumpe",
+          "description": "IDM-Konfigurationseintrag der Wärmepumpe, der exportiert wird."
+        }
+      }
+    },
     "get_logged_history": {
       "name": "Verlauf abrufen",
       "description": "Liefert die eigene Historie des Reglers als Graph-Auszug über die lokale Weboberfläche eines Navigator 10. Höchstens 1.000.000 Sekunden zurück, rund 100 bis 120 Punkte je Kanal: ein Auszug des 16-Sekunden-Logs, nicht das Log selbst. Nur lesend.",
@@ -4021,6 +4031,10 @@
           "description": "Tages- oder Wochenzeilen."
         }
       }
+    },
+    "resend_knx_values": {
+      "name": "KNX-Werte erneut senden",
+      "description": "Stellt alle aktuell bekannten KNX-Objektwerte unverzüglich wieder auf den KNX-Bus (nützlich nach einem KNX-Bus-Reset oder Gateway-Neustart)."
     },
     "generate_ai_report": {
       "name": "Experimentellen KI-Bericht erstellen",

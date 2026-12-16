@@ -622,6 +622,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
     },
     "button": {
         "connection_reload": ("Reload connection", "Verbindung neu laden"),
+        "knx_resend_values": ("Resend KNX values", "KNX-Werte erneut senden"),
         "dhw_priority_charge": ("Request DHW priority charge", "Vorrangladung anfordern"),
         "ai_report_daily": ("AI daily report (experimental)", "KI-Tagesbericht (experimentell)"),
         "ai_report_weekly": ("AI weekly report (experimental)", "KI-Wochenbericht (experimentell)"),

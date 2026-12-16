@@ -1085,7 +1085,7 @@ async def _handle_export_heatpump_monitor(hass: HomeAssistant, call: ServiceCall
 
     coordinator = await _get_coordinator(hass, call)
     data = coordinator.data or {}
-    payload: dict[str, object] = {
+    payload: dict[str, JsonValueType] = {
         "timestamp": datetime.now(UTC).isoformat(),
         "flowT": _temperature(data, "hp_flow_temp"),
         "returnT": _temperature(data, "hp_return_temp"),

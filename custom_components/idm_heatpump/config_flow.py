@@ -2414,6 +2414,14 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
         hostname = str(getattr(discovery_info, "hostname", "") or "").strip()
         if not host:
             return self.async_abort(reason="cannot_connect")
+        # Discoverable flows must set a unique ID (hassfest): the DHCP MAC is
+        # the stable device identity; the endpoint is the fallback when a
+        # discovery payload arrives without one. Legacy entries created before
+        # discovery existed carry no unique ID, so the endpoint check below
+        # still guards them.
+        mac = str(getattr(discovery_info, "macaddress", "") or "").replace(":", "").strip().lower()
+        await self.async_set_unique_id(mac or f"{host}:{DEFAULT_PORT}:{DEFAULT_SLAVE_ID}")
+        self._abort_if_unique_id_configured()
         if _has_duplicate_endpoint(self.hass, host, DEFAULT_PORT, DEFAULT_SLAVE_ID):
             return self.async_abort(reason="already_configured")
         self._discovered_host = host

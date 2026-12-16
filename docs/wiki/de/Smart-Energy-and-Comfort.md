@@ -98,6 +98,27 @@ Analyse-Entitäten landen in einer separaten Gerätegruppe **iDM Analytics**,
 wenn die Gerätshierarchie aktiviert ist. Das hält das Hauptgerät der
 Wärmepumpe auf die Reglerwerte fokussiert und ändert keine Entitäts-IDs.
 
+## Carnot-Wirkungsgrad, Kurvenvorschau und externe Stromquelle
+
+Seit 0.33.0 ergänzt Smart drei nur lesende Analyse-Erweiterungen:
+
+- **Carnot-Wirkungsgrad** (`%`, Gütegrad): den aktuellen COP als Anteil am
+  idealen Carnot-COP aus der Live-Vorlauftemperatur und der besten verfügbaren
+  Wärmequellentemperatur (Sole-Eintritt, falls vorhanden, sonst Außentemperatur).
+  Die Attribute zeigen Carnot-COP, tatsächlichen COP, beide Temperaturen und das
+  verwendete Quellregister. Unbrauchbare Messwerte (Delta zu klein, Gütegrad
+  außerhalb 0–100 %) liefern keinen Wert statt eines falschen.
+- **Heizkurven-Vorschau** je Heizkreis: Der Live-Vorlauf-Sollwert des Reglers
+  und seine Kurvensteigung beschreiben eine Linie; die Vorschau meldet, was
+  diese Linie bei −15 °C bis +20 °C Außentemperatur in 5-K-Schritten verlangen
+  würde, verankert am aktuellen Außendurchschnitt. Der Entitätsname hebt den
+  Auslegungspunkt −10 °C hervor; alle acht Punkte stehen in den Attributen.
+- **Externe Stromquelle**: Die Eintragsoption `energy_electric_power_source`
+  nimmt die Entitäts-ID eines Home-Assistant-Leistungssensors an, deren
+  Live-Wert (W oder kW) das elektrische Leistungsregister des Reglers als
+  Quelle der Strom-Zähler ersetzt. Nützlich, wenn ein Zählergerät den Bezug
+  der Wärmepumpe genauer misst als das IDM-Register.
+
 ## Optionale PV-Überschuss-Warmwasser-Automation
 
 Die Option **Automatisches PV-Überschuss-Warmwasser-Laden** ist

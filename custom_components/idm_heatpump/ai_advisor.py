@@ -308,7 +308,9 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
         "- "
         + label("Beobachtete thermische Energie: ", "Observed thermal energy: ")
         + number("thermal_kwh_observed", " kWh"),
-        "- " + label("COP aus beobachteten Energiemengen: ", "COP from observed energy totals: ") + number("cop_observed"),
+        "- "
+        + label("COP aus beobachteten Energiemengen: ", "COP from observed energy totals: ")
+        + number("cop_observed"),
     ]
     if _number(period.get("observed_energy_hours")) is not None:
         data_lines.append(
@@ -355,8 +357,7 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             )
     if not current.get("connected"):
         data_lines.append(
-            "- "
-            + label("Aktuelle Messwerte fehlen oder sind veraltet.", "Current measurements are missing or stale.")
+            "- " + label("Aktuelle Messwerte fehlen oder sind veraltet.", "Current measurements are missing or stale.")
         )
     data_block = "\n".join(data_lines)
     checks = facts.get("health_checks_current", {})
@@ -467,7 +468,10 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     check_names = HEALTH_CHECK_NAMES
     # Show flagged checks first in health reports so issues stand out immediately.
     ordered_checks = (
-        sorted(check_names.items(), key=lambda item: (0 if checks.get(item[0]) is True else 1 if checks.get(item[0]) is None else 2))
+        sorted(
+            check_names.items(),
+            key=lambda item: 0 if checks.get(item[0]) is True else 1 if checks.get(item[0]) is None else 2,
+        )
         if purpose == "health"
         else list(check_names.items())
     )

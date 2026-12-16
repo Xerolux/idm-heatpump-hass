@@ -107,6 +107,13 @@ höher?**, **Wie entwickelt sich die Taktung?**, **Welche Daten fehlen noch?**,
 Heizkurvenänderung; sie ändert keine Einstellung und bestätigt keine Empfehlung
 als umgesetzt.
 
+Seit 0.33.0 beantwortet der Agent auch zwei lokale Fragen auf Deutsch und
+Englisch: **PV**-Fragen (Stichwörter wie *pv*, *solar*, *Überschuss*) fassen
+zusammen, was die Anlage über Photovoltaik-Überschuss weiß, und
+**Lernstand**-Fragen (*Lernstatus*, *gelernt*, *Baseline*) berichten den Fortschritt
+des lokalen statistischen Lernens — Tage, Stunden, Bins und gelernte
+Betriebsarten — ganz ohne Modellaufruf.
+
 Zugeordnete Raumsensoren werden vor Qualitätsprüfung und Modellberechnung von
 Fahrenheit oder Kelvin in Celsius umgerechnet. Ohne Einheit bleibt die Annahme
 Celsius bestehen. Nicht verfügbare oder falsch zugeordnete Quellen werden nicht

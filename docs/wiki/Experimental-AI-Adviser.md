@@ -55,13 +55,16 @@ Detailed recommendation payloads remain visible but are excluded from Recorder.
 </p>
 
 Enable **AI-selected highlights** separately if desired. The provider can rank
-up to three fixed topics: coverage, energy, efficiency and health. The integration
-validates the topic IDs and renders the whole report from the measured facts. It
-never displays or stores model prose; invalid selections produce a plain
-measured-data report. The choice of emphasis is not a diagnosis. On upgrade,
-saved free-form reports are rebuilt from their original facts and timestamps.
-Existing opt-in and provider settings are retained; switching highlights off
-also removes them from saved reports when the entry reloads.
+up to three fixed topics; since 0.33.0 there are eight to choose from: coverage,
+energy, efficiency, health, learning, comparison, operation and optimization. The
+integration validates the topic IDs and renders the whole report from the measured
+facts. It never displays or stores model prose; invalid selections produce a plain
+measured-data report. Local models that wrap their answer in a Markdown code fence
+are unwrapped before validation. The rendered report uses compact sections with
+coverage bars and status badges. The choice of emphasis is not a diagnosis. On
+upgrade, saved free-form reports are rebuilt from their original facts and
+timestamps. Existing opt-in and provider settings are retained; switching highlights
+off also removes them from saved reports when the entry reloads.
 
 ## Setup
 

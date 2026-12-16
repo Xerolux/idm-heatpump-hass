@@ -190,6 +190,7 @@ HISTORY_STATEMENTS: dict[str, tuple[str, ...]] = {
         r"unchanged from 0\.26\.1 \(`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*`\)",
         r"stay identical to 0\.26\.0 \(`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*`",
         r"`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*` — identical to 0\.25\.0, no runtime pin moved",
+        r"and the final `idm-heatpump-api` [0-9][0-9a-z.]* pin",
     ),
     "docs/wiki/de/Stability-and-Release-Readiness.md": (
         r"Bis\s+einschließlich `0\.14\.1`[\s\S]*?`tmodbus==0\.5\.0` gepinnt\.",
@@ -201,6 +202,7 @@ HISTORY_STATEMENTS: dict[str, tuple[str, ...]] = {
         r"unverändert gegenüber 0\.26\.1\s*\(`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*`\)",
         r"0\.26\.0 \(`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*` — keine Runtime-Abhängigkeit",
         r"`idm-heatpump-api\[web\]==[0-9][0-9a-z.]*` — identisch zu 0\.25\.0",
+        r"sowie die finale [` ]idm-heatpump-api`?-Pin [0-9][0-9a-z.]*",
     ),
 }
 
