@@ -2769,6 +2769,9 @@
       "health_report": {
         "name": "iDM-Zustandsbericht"
       },
+      "health_score": {
+        "name": "Anlagen-Gesundheitswert"
+      },
       "heat_sink_charging_pump_signal": {
         "name": "Steuersignal Ladepumpe Wärmesenke (M73)"
       },
@@ -4109,6 +4112,16 @@
         "entry_id": {
           "name": "Integration",
           "description": "Wähle die IDM-Anlage."
+        }
+      }
+    },
+    "generate_plant_report": {
+      "name": "Anlagen-Zusammenfassung erstellen",
+      "description": "Liefert eine schreibgeschützte Zusammenfassung der lokal erfassten Energie, COP, Kosten, CO2 und Betriebsanalyse seit Aktivierung der Zähler – als strukturierte Daten und Markdown. Kein Kalenderjahr; schreibt nie in die Wärmepumpe.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM-Integration",
+          "description": "Der zusammenzufassende IDM-Eintrag."
         }
       }
     }

@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.33.0 — 2026-12-15
+
+Fügt Carnot-Wirkungsgrad- und Heizkurven-Vorschau-Sensoren, eine externe elektrische Leistungsquelle und den Service `export_heatpump_monitor` hinzu; erweitert die Highlight-Themen des KI-Anlagenberaters, das statistische Lernen und das Berichtslayout; liefert DHCP-Auto-Erkennung, sieben Automations-Blueprints und fünf weitere UI-Sprachen; ergänzt KNX-Laufzeitdiagnose mit Resend-Aktion; erweitert den lokalen Assist-Agenten und die Firmware-Diagnose; und pinnt die Gerätebibliothek auf `idm-heatpump-api` 2.20.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.0)
+
 ## v0.32.0 — 2026-12-15
 
 Fügt drei lesende Navigator-2.0-Websensoren hinzu, verwendet `idm-heatpump-api` 2.20.0rc2 und härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0)

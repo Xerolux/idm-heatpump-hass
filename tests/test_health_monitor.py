@@ -172,3 +172,59 @@ def test_health_entities_publish_problem_and_report_without_writes() -> None:
     assert "health_communication" in attrs["active_checks"]
     assert attrs["write_actions"] is False
     coordinator.async_write_register.assert_not_called()
+
+
+def _score_coordinator(data, *, failures=0, last_update_success=True):
+    coordinator = MagicMock()
+    coordinator.data = data
+    coordinator.poll_statistics.consecutive_failures = failures
+    coordinator.last_update_success = last_update_success
+    coordinator.unused_registers = frozenset()
+    return coordinator
+
+
+def test_health_score_is_100_for_a_healthy_plant() -> None:
+    coordinator = _score_coordinator(
+        {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 5.0}
+    )
+    score, active, _unknown = module.health_score(coordinator)
+    assert score == 100
+    assert active == []
+
+
+def test_health_score_deducts_communication_failure_most() -> None:
+    coordinator = _score_coordinator({}, failures=3)
+    score, active, _unknown = module.health_score(coordinator)
+    assert score == 50
+    assert active == ["health_communication"]
+
+
+def test_health_score_is_none_without_data_or_problems() -> None:
+    coordinator = _score_coordinator({})
+    score, active, _unknown = module.health_score(coordinator)
+    assert score is None
+    assert active == []
+
+
+def test_health_score_deducts_a_single_symptom() -> None:
+    coordinator = _score_coordinator(
+        {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 3.0}
+    )
+    score, active, _unknown = module.health_score(coordinator)
+    assert score == 90
+    assert active == ["health_low_cop"]
+
+
+def test_health_score_sensor_publishes_score_and_top_issues() -> None:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 5.0}
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    sensor = module.health_score_entities(coordinator)[0]
+    assert sensor.native_value == 100
+    attrs = sensor.extra_state_attributes
+    assert attrs["top_issues"] == []
+    assert attrs["write_actions"] is False
+    coordinator.async_write_register.assert_not_called()

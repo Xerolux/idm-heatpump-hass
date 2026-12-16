@@ -85,6 +85,7 @@ const PAGES = [
   { slug: 'compatibility-matrix', file: 'Compatibility-Matrix.md', group: 'entities', de: 'Kompatibilitätsmatrix', en: 'Compatibility matrix' },
   { slug: 'services', file: 'Services.md', group: 'automation', de: 'Aktionen & Dienste', en: 'Actions & services' },
   { slug: 'examples', file: 'Examples.md', group: 'automation', de: 'Beispiel-Automationen', en: 'Example automations' },
+  { slug: 'automation-blueprints', file: 'Automation-Blueprints.md', group: 'automation', de: 'Automation-Blueprints', en: 'Automation blueprints' },
   { slug: 'knx-bridge', file: 'KNX-Bridge.md', group: 'automation', de: 'KNX-Bridge', en: 'KNX bridge' },
   { slug: 'knx-generator', file: 'KNX-Generator.md', group: 'automation', de: 'KNX-Gruppenadressen-Generator', en: 'KNX group address generator' },
   { slug: 'experimental-ai-adviser', file: 'Experimental-AI-Adviser.md', group: 'automation', de: 'KI-Anlagenberater (experimentell)', en: 'AI Adviser (experimental)' },

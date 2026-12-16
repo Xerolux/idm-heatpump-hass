@@ -366,6 +366,55 @@ werden automatisch weggelassen; hat der Eintrag noch keine Entities (erste
 Abfrage steht aus), meldet der Service das, statt ein leeres Dashboard
 zurückzugeben.
 
+## generate_plant_report
+
+Liefert eine schreibgeschützte Zusammenfassung der lokal erfassten Energie,
+COP, Kosten, CO₂ und Betriebsanalyse als strukturierte Daten und Markdown. Sie
+bündelt die persistenten `EnergyStatistics` und die neustartsichere
+`OperationAnalysis` und deckt damit den Beobachtungszeitraum seit Aktivierung
+dieser Zähler ab — sie ist **kein** Kalenderjahr und schreibt niemals in die
+Wärmepumpe.
+
+**Service:** `idm_heatpump.generate_plant_report`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der zusammenzufassende IDM-Integrationseintrag. |
+
+```yaml
+action: idm_heatpump.generate_plant_report
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: zusammenfassung
+```
+
+Die Antwort enthält `energy` (elektrische/thermische kWh-Summen, COP je
+Bereich, geschätzte Kosten und CO₂), `operation` (Verdichter-/Abtau-/Alarmstarts,
+mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
+`observation_scope` ist `since_trackers_enabled`; `write_actions` ist stets `False`.
+
+## export_heatpump_monitor
+
+Liefert eine standardisierte JSON-Momentaufnahme von Temperaturen,
+thermischer/elektrischer Leistung, COP, Carnot-Effizienz und kumulierten
+Energiewerten, kompatibel mit OpenEnergyMonitor / HeatpumpMonitor.org.
+Schreibgeschützt; liefert eine Antwort.
+
+**Service:** `idm_heatpump.export_heatpump_monitor`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der zu exportierende IDM-Integrationseintrag. |
+
+## resend_knx_values
+
+Sendet die aktuellen Werte der KNX-Bridge sofort erneut auf den Bus, ohne die
+Wärmepumpe zu ändern. Siehe [KNX-Bridge](KNX-Bridge).
+
+**Service:** `idm_heatpump.resend_knx_values`
+
+**Ziel:** Entität oder Gerät der Integration
+
 ## export_knx_group_addresses
 
 Gibt die IDM-KNX-Objekttabelle dieses Reglers zurück, damit sie in ETS

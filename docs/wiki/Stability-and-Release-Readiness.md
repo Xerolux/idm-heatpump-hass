@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.33.0 release decision
+
+Adds the read-only Carnot efficiency and heating-curve preview sensors, an external electric power source and the `export_heatpump_monitor` service; expands the AI adviser's highlight topics, statistical learning and report layout; ships DHCP auto-discovery, seven automation blueprints and five additional UI languages; adds KNX runtime diagnostics with a resend action; extends the local Assist agent and firmware diagnostics; and promotes the `idm-heatpump-api` pin from its 2.20.0 release candidate to the final release. No new controller writes are introduced — the blueprints are user-imported automations and every new sensor is read-only. Not verified before the release: a multi-day soak on physical hardware and the new blueprints against live plants.
+
 ## 0.32.0 release decision
 
 Adds three read-only Navigator 2.0 web sensors (hot water boost target and heating circuit A normal/eco cooling setpoints), moves the `idm-heatpump-api` pin to 2.20.0rc2, and hardens lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. No new writes are introduced. Not verified before the release: multi-day soak on physical hardware.
@@ -714,7 +718,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.32.0` and `idm-heatpump-api` `2.20.0` form the current
+Source-tree integration `0.33.0` and `idm-heatpump-api` `2.20.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

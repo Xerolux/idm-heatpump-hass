@@ -856,6 +856,7 @@ findings as attributes.
 
 | Entity | Description |
 |--------|-------------|
+| Plant health score (`health_score`) | One 0–100 number from the snapshot checks: 100 minus the summed severity weight of every active check, with `top_issues` as attributes. A heuristic, not a warranty |
 | iDM health report (`health_report`) | Combined report of all findings, with details as attributes |
 | Communication problem (`health_communication`) | Repeated Modbus communication failures |
 | Recurring heat-pump alarms (`health_recurrent_alarms`) | Alarm signal returns repeatedly |
@@ -1149,7 +1150,9 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `calculated_heat_source_temperature_delta` | Heat source temperature spread |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Hot water deviation from setpoint |
 | `sensor` | `calculated_cop` | Coefficient of performance (current) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot efficiency |
 | `sensor` | `calculated_hc_flow_deviation` | Heating circuit {circuit} flow deviation |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heating circuit {circuit} curve preview (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Heat pump flow deviation |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Heat pump cycles recorded |
 | `sensor` | `analysis_heat_pump_cycles_today` | Heat pump cycles today |
@@ -1167,6 +1170,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `analysis_operating_share_dhw` | Operating share hot water |
 | `sensor` | `analysis_operating_share_cooling` | Operating share cooling |
 | `sensor` | `analysis_operating_share_defrost` | Operating share defrost |
+| `sensor` | `health_score` | Plant health score |
 | `sensor` | `web_4way_valve_circuit1` | 4-way valve circuit 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Air source temperature (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Central unit battery voltage (Web) |

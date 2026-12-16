@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "649138410ea9b8b6f3d99bd78901c0b2755c0c01903244549edd7769f3b1335b"
+      "reviewed_source_sha256": "6404d9c71a34530dad603d4aa84f0a4fb2cf87bf5a9728fb7874a2da022c8350"
     },
     {
       "feature": "Model and register semantics",
@@ -29,6 +29,7 @@
         "custom_components/idm_heatpump/binary_semantics.py",
         "custom_components/idm_heatpump/controller_stats_reference.py",
         "custom_components/idm_heatpump/entity_names.py",
+        "custom_components/idm_heatpump/entity_names_i18n.py",
         "custom_components/idm_heatpump/library_adapter.py",
         "custom_components/idm_heatpump/model_resolution.py",
         "custom_components/idm_heatpump/registers.py"
@@ -39,7 +40,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "13cd8ff6c40858464cb2ce820d534b0177f0dfa10e34d7ea0efcae49d2228927"
+      "reviewed_source_sha256": "e8a2f7053d104cecb7e487e0a5777bc60418b133062fd3fdf20cdf0633775453"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -79,7 +80,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "8a84c3f1614e47ab2fac90e203c22c6df8ae399d7e64f0d38b2593861135fda8"
+      "reviewed_source_sha256": "f59fcb058356d0d1baff6948058a586d84787a732c929988ec906b63eeb4cac8"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -105,6 +106,7 @@
     {
       "feature": "Energy and operating analysis",
       "sources": [
+        "custom_components/idm_heatpump/annual_report.py",
         "custom_components/idm_heatpump/calculated_sensors.py",
         "custom_components/idm_heatpump/energy_statistics.py",
         "custom_components/idm_heatpump/energy_statistics_entities.py",
@@ -114,9 +116,10 @@
       ],
       "pages": [
         "Smart-Energy-and-Comfort.md",
-        "Entities.md"
+        "Entities.md",
+        "Services.md"
       ],
-      "reviewed_source_sha256": "76ab7cefc9c0791e3b3f167f6d1a94925694aecb00b1ebc6b9544a9c78a75bca"
+      "reviewed_source_sha256": "4456e679c10becd0aef9ed682c37d86083fea26958230c77dce375d95caa157c"
     },
     {
       "feature": "External climate and power forwarding",
@@ -167,7 +170,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "c102a990c60c212db8a45b99e2da4951c15a60c7888e482b9951270fb782f6ce"
+      "reviewed_source_sha256": "0a67837cbe7acc2783f129baaac0ce5401e6927c8433f10db93e0b27c285a8b1"
     },
     {
       "feature": "Experimental reports and providers",
@@ -181,7 +184,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "bd672294dee04d6b431cae95ea1443724d27995dfe24b92419d52ae28d229187"
+      "reviewed_source_sha256": "bbe2b33ea4acd01eb69cb6fc8b2568a48f1a057d3ec2549bc0605b8a4dec8e9a"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -202,7 +205,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "57b04a67f460483683368950bb35df410f1b6a42125f9ca0037ca8ad3e7d4273"
+      "reviewed_source_sha256": "de925f69ef42f37c9b51ad13c90a4e17861822ee63973196846b7ffc00e118e7"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -214,7 +217,7 @@
         "KNX-Bridge.md",
         "KNX-Generator.md"
       ],
-      "reviewed_source_sha256": "c51a200c10fb51eb8cb04cf8ef36d0024ded66e426210a662ab08a7262caafb2"
+      "reviewed_source_sha256": "3482e0e0f38b57097fc0a5b1d4fb1edcab2a497757bb1387312b8a0320602691"
     },
     {
       "feature": "Consent, plant reports and firmware observations",
@@ -230,7 +233,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "bfbc693a432cedce87f093a6bb62ace8fe06b3bad0bab59dccab93b0682ba41e"
+      "reviewed_source_sha256": "afbf48ca8fa71b60b6424eac6ca5b9f7001bf6dbbfaee56540045ec462573e7d"
     },
     {
       "feature": "Actions and dashboard export",
@@ -243,7 +246,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "2d007e66c23d4daf811bb87be46915bcbc15ea00a79af0089dc5d7930f0c1132"
+      "reviewed_source_sha256": "0c2cbb63da717d61739cffed07a21a0a4574bb7cdd532cea57de830928bfd265"
     }
   ]
 }

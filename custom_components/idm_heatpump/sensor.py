@@ -61,7 +61,12 @@ from .entity import (
     should_add_entity,
 )
 from .entity_names import web_translation_for_value
-from .health_monitor import IdmHealthReportSensor, health_report_entities
+from .health_monitor import (
+    IdmHealthReportSensor,
+    IdmHealthScoreSensor,
+    health_report_entities,
+    health_score_entities,
+)
 from .internal_messages import (
     error_code_attributes,
     error_number_text,
@@ -543,6 +548,7 @@ async def async_setup_entry(
         | IdmCommunicationDiagnosticSensor
         | IdmOperationSensor
         | IdmHealthReportSensor
+        | IdmHealthScoreSensor
         | IdmEnergyStatisticsSensor
         | ComfortAdvisorySensor
         | IdmAiReportSensor
@@ -626,6 +632,10 @@ async def async_setup_entry(
         CONF_HEALTH_MONITOR, DEFAULT_HEALTH_MONITOR
     ):
         entities += health_report_entities(
+            coordinator,
+            runtime_operation_analysis(entry.runtime_data),
+        )
+        entities += health_score_entities(
             coordinator,
             runtime_operation_analysis(entry.runtime_data),
         )

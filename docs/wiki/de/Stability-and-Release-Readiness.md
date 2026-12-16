@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.33.0
+
+Fügt die lesenden Carnot-Wirkungsgrad- und Heizkurven-Vorschau-Sensoren, eine externe elektrische Leistungsquelle und den Service `export_heatpump_monitor` hinzu; erweitert die Highlight-Themen des KI-Anlagenberaters, das statistische Lernen und das Berichtslayout; liefert DHCP-Auto-Erkennung, sieben Automations-Blueprints und fünf weitere UI-Sprachen; ergänzt KNX-Laufzeitdiagnose mit Resend-Aktion; erweitert den lokalen Assist-Agenten und die Firmware-Diagnose; und hebt den `idm-heatpump-api`-Pin von seinem 2.20.0-Release-Kandidaten auf die finale Version an. Es kommen keine neuen Schreibzugriffe auf den Regler hinzu — die Blueprints sind vom Nutzer importierte Automationen und jeder neue Sensor ist lesend. Vor dem Release nicht geprüft: eine mehrtägige Beobachtung an physischer Hardware und die neuen Blueprints an realen Anlagen.
+
 ## Release-Entscheidung zu 0.32.0
 
 Fügt drei lesende Navigator-2.0-Websensoren hinzu (Warmwasser-Boost-Solltemperatur sowie Kühl-Sollwerte Normal und Eco für Heizkreis A), aktualisiert den `idm-heatpump-api`-Pin auf 2.20.0rc2 und härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. Es kommen keine neuen Schreibzugriffe hinzu. Vor dem Release nicht geprüft: mehrtägige Beobachtung an physischer Hardware.
@@ -758,7 +762,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.32.0` und `idm-heatpump-api` `2.20.0` bilden das aktuelle exakt
+Integration im Quellstand `0.33.0` und `idm-heatpump-api` `2.20.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

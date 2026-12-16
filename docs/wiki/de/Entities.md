@@ -696,6 +696,7 @@ Schreibgeschützte Problemprüfungen plus ein kombinierter Bericht. Jede Prüfun
 
 | Entität | Beschreibung |
 |---------|--------------|
+| Anlagen-Gesundheitswert (`health_score`) | Eine Zahl 0–100 aus den Snapshot-Prüfungen: 100 minus der summierten Schwere jedes aktiven Befunds, mit `top_issues` als Attributen. Eine Heuristik, keine Garantie |
 | iDM-Gesundheitsbericht (`health_report`) | Kombinierter Bericht aller Befunde, Details als Attribute |
 | Kommunikationsproblem (`health_communication`) | Wiederholte Modbus-Kommunikationsfehler |
 | Wiederkehrende Wärmepumpen-Alarme (`health_recurrent_alarms`) | Das Alarmsignal kehrt wiederholt zurück |
@@ -974,7 +975,9 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `calculated_heat_source_temperature_delta` | Wärmequellen-Spreizung |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Warmwasser-Abweichung Ist zu Soll |
 | `sensor` | `calculated_cop` | Jahresarbeitszahl (COP, momentan) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot-Wirkungsgrad (Gütegrad) |
 | `sensor` | `calculated_hc_flow_deviation` | Heizkreis {circuit} Vorlauf-Abweichung |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heizkreis {circuit} Heizkurven-Vorschau (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Wärmepumpen Vorlauf-Abweichung |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Wärmepumpentakte erfasst |
 | `sensor` | `analysis_heat_pump_cycles_today` | Wärmepumpentakte heute |
@@ -992,6 +995,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `analysis_operating_share_dhw` | Betriebsanteil Warmwasser |
 | `sensor` | `analysis_operating_share_cooling` | Betriebsanteil Kühlen |
 | `sensor` | `analysis_operating_share_defrost` | Betriebsanteil Abtauen |
+| `sensor` | `health_score` | Anlagen-Gesundheitswert |
 | `sensor` | `web_4way_valve_circuit1` | 4-Wege-Ventil Kreis 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Luftquellen Temperatur (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Batteriespannung Zentraleinheit (Web) |

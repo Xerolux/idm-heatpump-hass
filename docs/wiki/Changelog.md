@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.33.0 — 2026-12-15
+
+Adds the Carnot efficiency and heating-curve preview sensors, an external electric power source and the `export_heatpump_monitor` service; expands the AI adviser's highlight topics, statistical learning and report layout; ships DHCP auto-discovery, seven automation blueprints and five more UI languages; adds KNX runtime diagnostics with a resend action; extends the local Assist agent and firmware diagnostics; and pins the device library to `idm-heatpump-api` 2.20.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.0)
+
 ## v0.32.0 — 2026-12-15
 
 Adds three read-only Navigator 2.0 web temperature sensors, pins `idm-heatpump-api` 2.20.0rc2, and hardens runtime lifecycle teardown, web notification timeouts, firmware observation persistence, advisor COP division guards, and platform/config-flow validation. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0)

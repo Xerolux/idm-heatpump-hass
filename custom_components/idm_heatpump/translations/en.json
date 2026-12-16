@@ -2769,6 +2769,9 @@
       "health_report": {
         "name": "iDM health report"
       },
+      "health_score": {
+        "name": "Plant health score"
+      },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
       },
@@ -4109,6 +4112,16 @@
         "entry_id": {
           "name": "Integration",
           "description": "Select the IDM plant."
+        }
+      }
+    },
+    "generate_plant_report": {
+      "name": "Generate plant summary report",
+      "description": "Return a read-only summary of the locally observed energy, COP, cost, CO2 and operating analysis since the trackers were enabled, as structured data and Markdown. Not a calendar year; never writes to the heat pump.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM integration",
+          "description": "The IDM entry to summarize."
         }
       }
     }

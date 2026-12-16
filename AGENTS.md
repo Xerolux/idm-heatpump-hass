@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.32.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.33.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -31,7 +31,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── const.py                      # Constants, enums, option keys, defaults
 │   ├── config_flow.py                # UI config flow (user, options, zones, reconfigure, web-only fallback, live plant detection)
 │   ├── connection_entities.py         # Diagnostic entities: effective connection mode + web liveness
-│   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English)
+│   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English/French)
 │   ├── conversation.py               # Conversation platform wiring for the Assist agent
 │   ├── dashboard_generator.py        # Plant dashboard YAML composed from live entity registry IDs
 │   ├── coordinator.py                # DataUpdateCoordinator (polling, web supplement, writes)
@@ -69,6 +69,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── adapter_descriptions.py       # HA description helpers (icons, device classes)
 │   ├── adapter_enums.py              # Enum slug maps and translation keys
 │   ├── entity_names.py               # Entity translation keys, placeholders and canonical English names
+│   ├── entity_names_i18n.py          # Per-language entity-name overrides beyond EN/DE (French pilot); generator writes them
 │   ├── adapter_names.py              # German entity names (source of truth for the de translations)
 │   ├── adapter_registers.py          # Register-map filtering by model
 │   ├── adapter_glt.py                # GLT measurement detection helpers
@@ -103,7 +104,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── energy_manager.py              # Optional, fail-closed PV surplus DHW automation
 │   ├── energy_statistics.py           # Persistent electrical/thermal energy and COP totals
 │   ├── energy_statistics_entities.py  # Home Assistant entities for energy statistics
-│   ├── health_monitor.py              # Optional read-only health checks and report
+│   ├── health_monitor.py              # Optional read-only health checks, report and 0-100 score
+│   ├── annual_report.py               # Read-only plant summary report (energy/COP/operation) for generate_plant_report
 │   ├── service_report.py              # Redacted installer report in diagnostics
 │   ├── ai_cloud.py                   # HA AI Task and opt-in cloud topic ranking with a privacy boundary
 │   ├── ai_learning.py                # Bounded local statistical baselines
@@ -152,6 +154,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_device_hierarchy_optional_modules.py
 │   ├── test_dhw_boost.py
 │   ├── test_dhw_boost_services.py
+│   ├── test_annual_report.py
 │   ├── test_energy_manager.py
 │   ├── test_energy_statistics.py
 │   ├── test_health_monitor.py

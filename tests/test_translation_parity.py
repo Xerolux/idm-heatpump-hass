@@ -86,7 +86,7 @@ def test_german_has_no_orphan_keys() -> None:
 # remainder falls back to English. The guard keeps the subset honest — no
 # orphan keys, no empty values, and every {placeholder} of the English source
 # must survive the translation.
-PARTIAL_LANGUAGES = ("es", "it", "ro", "cs", "pl")
+PARTIAL_LANGUAGES = ("es", "it", "nl", "ro", "cs", "pl")
 _PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
 
 
@@ -115,3 +115,32 @@ def test_partial_translation_files_stay_translatable_subsets(language: str) -> N
         f"translations/{language}.json lost or invented placeholders "
         "(the UI would render raw template values): " + "; ".join(broken)
     )
+
+
+def test_french_entity_names_preserve_placeholders_and_translate() -> None:
+    """The French pilot publishes a complete entity block: every key keeps the
+    English placeholders and the user-facing keys are actually translated."""
+    path = COMPONENT / "translations" / "fr.json"
+    fr = json.loads(path.read_text(encoding="utf-8"))
+    entity = fr["entity"]
+
+    # Every English entity name must exist in the French block (the generator
+    # fills untranslated keys with the English fallback, so the block is whole).
+    en_entity = EN["entity"]
+    for platform, keys in en_entity.items():
+        for key, payload in keys.items():
+            assert platform in entity and key in entity[platform], f"fr.json is missing {platform}.{key}"
+            assert entity[platform][key].get("name"), f"fr.json has no name for {platform}.{key}"
+            fr_name = entity[platform][key]["name"]
+            expected = sorted(_PLACEHOLDER.findall(payload["name"]))
+            actual = sorted(_PLACEHOLDER.findall(fr_name))
+            assert expected == actual, f"fr.{platform}.{key} placeholders: {fr_name!r} vs {payload['name']!r}"
+
+    # The pilot is a translation, not just the English fallback, for the keys
+    # a French user sees first.
+    assert entity["sensor"]["health_score"]["name"] == "Score de santé de l'installation"
+    assert entity["sensor"]["outdoor_temp"]["name"] == "Température extérieure"
+    assert entity["sensor"]["calculated_cop"]["name"] == "Coefficient de performance (actuel)"
+    assert entity["sensor"]["energy_cop_total"]["name"] == "COP PAC total"
+    assert entity["binary_sensor"]["health_low_cop"]["name"] == "COP anormalement bas"
+    assert entity["button"]["acknowledge_errors"]["name"] == "Acquitter les erreurs"
