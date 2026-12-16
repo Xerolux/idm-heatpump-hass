@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.34.0-b1 — 2026-12-16
+
+Vier Lesen-Buttons auf der Geräteseite des KI-Anlagenberaters zeigen die gespeicherten Tages-, Wochen-, Zustands- und Effizienzberichte in den Home-Assistant-Benachrichtigungen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)
+
 ## v0.33.1 — 2026-12-16
 
 Veröffentlicht die 0.33.0-Funktionslinie unter dieser Version, weil das Tag `v0.33.0` nie ein Release-Artefakt erzeugt hat: Carnot-Wirkungsgrad und Heizkurven-Vorschau, ein externer elektrischer Leistungszähler, der HeatpumpMonitor-Export-Dienst, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf weitere UI-Sprachen, KNX-Laufzeitdiagnostik mit Sende-Button, erweiterte KI-Berater-Schwerpunkte und Lernstand, Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die Reparaturen der Release-Gates, die der 0.33.0-Merge offen gelassen hatte. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.1)
