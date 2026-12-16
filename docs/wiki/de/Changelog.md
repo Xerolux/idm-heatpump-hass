@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.33.1 — 2026-12-16
+
+Veröffentlicht die 0.33.0-Funktionslinie unter dieser Version, weil das Tag `v0.33.0` nie ein Release-Artefakt erzeugt hat: Carnot-Wirkungsgrad und Heizkurven-Vorschau, ein externer elektrischer Leistungszähler, der HeatpumpMonitor-Export-Dienst, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf weitere UI-Sprachen, KNX-Laufzeitdiagnostik mit Sende-Button, erweiterte KI-Berater-Schwerpunkte und Lernstand, Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die Reparaturen der Release-Gates, die der 0.33.0-Merge offen gelassen hatte. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.1)
+
 ## v0.33.0 — 2026-12-15
 
 Fügt Carnot-Wirkungsgrad- und Heizkurven-Vorschau-Sensoren hinzu, einen externen elektrischen Leistungszähler für die Energiestatistik, den Dienst `idm_heatpump.export_heatpump_monitor`, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf weitere UI-Sprachen (Italienisch, Französisch, Niederländisch, Polnisch, Tschechisch), KNX-Laufzeitdiagnostik mit dem Dienst `idm_heatpump.resend_knx_values` und einem Sende-Button, erweiterte KI-Berater-Schwerpunkte und statistisches Lernen, lokale Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die finale `idm-heatpump-api`-Pin 2.20.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.0)

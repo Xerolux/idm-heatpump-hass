@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.33.1 — 2026-12-16
+
+Publishes the 0.33.0 feature line under this version because the `v0.33.0` tag never produced a release artifact: Carnot efficiency and heating-curve previews, an external electric power meter, the HeatpumpMonitor export service, DHCP auto-discovery, seven automation blueprints, five more UI languages, KNX runtime diagnostics with a resend button, expanded AI adviser highlights and learning, Assist PV and learning answers, firmware failure tracking, and the release-gate repairs the 0.33.0 merge left open. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.1)
+
 ## v0.33.0 — 2026-12-15
 
 Adds Carnot efficiency and heating-curve preview sensors, an external electric power meter for the energy statistics, the `idm_heatpump.export_heatpump_monitor` service, DHCP auto-discovery, seven automation blueprints, five more UI languages (Italian, French, Dutch, Polish, Czech), KNX runtime diagnostics with the `idm_heatpump.resend_knx_values` service and a resend button, expanded AI adviser highlights and statistical learning, local Assist answers for PV and learning queries, firmware failure tracking, and the final `idm-heatpump-api` 2.20.0 pin. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.0)

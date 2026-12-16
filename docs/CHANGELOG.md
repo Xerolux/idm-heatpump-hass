@@ -13,6 +13,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.1] - 2026-12-16
+
+### ⚠️ Upgrade notes
+
+- **No migration step, and 0.33.0 never shipped.** The `v0.33.0` tag was pushed but its release artifact was never published — the validation gate refused it, so no installation can have picked it up. Updating from 0.32.0 is the ordinary 0.33-line update, and rolling back to 0.32.0 stays safe.
+
+### ✨ New
+
+- **Ships the complete 0.33.0 feature line for the first time.** Carnot efficiency and heating-curve previews, an external electric power meter, the HeatpumpMonitor export service, DHCP auto-discovery, seven automation blueprints, five more UI languages, KNX runtime diagnostics with a resend button, expanded AI adviser highlights and learning, Assist PV and learning answers, firmware failure tracking, and the `idm-heatpump-api` 2.20.0 pin.
+
+### 🐛 Bugfixes
+
+- **Repairs the release gates the 0.33.0 merge left open.** Ruff formatting and a mypy typing violation in the HeatpumpMonitor service, the missing `resend_knx_values` and `export_heatpump_monitor` service texts and the KNX resend button translation source, tests pinning the new services and discovery paths, and hassfest compliance for the DHCP discovery flow (unique ID) and the brand logo size.
+
 ## [0.33.0] - 2026-12-15
 
 ### ⚠️ Upgrade notes
