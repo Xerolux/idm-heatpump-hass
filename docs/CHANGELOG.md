@@ -13,6 +13,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.2] - 2026-12-16
+
+### ⚠️ Upgrade notes
+
+- **Existing reports are ready to read.** With the experimental AI adviser enabled, look for the four new buttons under Diagnostic. Previously saved reports are available immediately. Rolling back to 0.33.1 is safe.
+
+### ✨ New
+
+- **Read AI reports from the adviser's device page.** Daily, weekly, health and efficiency each have a Read button. It puts the last successful report of that type and its original timestamp in Home Assistant's shared notifications panel. It does not generate a report or contact a model.
+
 ## [0.33.1] - 2026-12-16
 
 ### ⚠️ Upgrade notes
