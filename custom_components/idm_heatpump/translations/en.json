@@ -1972,14 +1972,26 @@
       "ai_report_daily": {
         "name": "AI daily report (experimental)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "AI efficiency explanation (experimental)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "AI health explanation (experimental)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "AI weekly report (experimental)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Reload connection"
@@ -3549,6 +3561,9 @@
     },
     "invalid_ai_language": {
       "message": "Choose de or en."
+    },
+    "ai_report_not_saved": {
+      "message": "There is no saved report of this type yet. Generate it first."
     },
     "ai_disabled": {
       "message": "Enable the experimental AI adviser for this loaded IDM entry first."

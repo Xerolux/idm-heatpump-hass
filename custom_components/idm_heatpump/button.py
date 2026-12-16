@@ -91,6 +91,7 @@ async def async_setup_entry(
             )
     if entry.options.get(CONF_AI_ADVISOR, False) is True:
         entities.extend(IdmAiReportButton(coordinator, kind) for kind in REPORT_TYPES)
+        entities.extend(IdmAiReportButton(coordinator, kind, read_saved=True) for kind in REPORT_TYPES)
     if getattr(entry.runtime_data, "knx_bridge", None) is not None:
         entities.append(IdmKnxResendValuesButton(coordinator))
     entities.extend(web_control_button_entities(coordinator))

@@ -251,10 +251,17 @@ entfernt. Modellausgaben sind rein textuell und werden nie ausgeführt.
 
 Der Sensor **KI-Bericht (experimentell)** verwendet `idle`, `generating`, `ready`
 oder `error` als Zustand. Attribute sind unter anderem `report`, `generated_at`,
-`report_type`, `facts`, `error` und `history_samples`. Vier Buttons fordern die
-jeweiligen Berichte an; sie ändern keine Wärmepumpen-Einstellungen. Im reinen
-Web-Betrieb verwendest du die unten stehende Aktion, da die Button-Plattform nicht
-geladen wird.
+`report_type`, `facts`, `error` und `history_samples`.
+
+Auf der Geräteseite des KI-Anlagenberaters findest du unter **Diagnose** vier
+Buttons zum Erzeugen von Berichten (Tag, Woche, Zustand und Effizienz). Sobald
+ein Bericht vorliegt, drücke den zugehörigen **Lesen**-Button und öffne in
+Home Assistant die **Benachrichtigungen**. Dort erscheint der letzte
+erfolgreiche Bericht dieses Typs mit seinem ursprünglichen Zeitstempel, auch
+nach einer fehlgeschlagenen Neuerstellung. Die Meldung bleibt im gemeinsamen
+Benachrichtigungsbereich, bis sie geschlossen wird. Erneutes Lesen ersetzt
+die Meldung für diesen Berichtstyp. Beim Lesen wird kein neuer Bericht erzeugt
+und kein Modell aufgerufen.
 
 Die Aktion `idm_heatpump.generate_ai_report` benötigt eine explizite `entry_id` und
 akzeptiert `report_type`: `daily`, `weekly`, `health` oder `efficiency` (Standard

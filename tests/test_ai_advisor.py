@@ -351,6 +351,51 @@ async def test_explicit_service_entry_and_report_button(mock_hass):
         await _handle_generate_ai_report(mock_hass, call)
 
 
+async def test_read_button_displays_the_saved_report_of_its_own_type(mock_hass):
+    obj = manager()
+    obj.report = "Latest weekly report"
+    obj.reports = {
+        "weekly": {"report": obj.report, "generated_at": "2026-12-16T08:20:00+00:00"},
+        "daily": {"report": "Saved daily report: <value>\nSecond line", "generated_at": "2026-12-16T08:19:00+00:00"},
+    }
+    obj.async_generate = AsyncMock()
+    mock_hass.services.async_call = AsyncMock()
+    button = IdmAiReportButton(obj._coordinator, "daily", read_saved=True)
+    button.hass = mock_hass
+    button.name = "AI daily report — Read (experimental)"
+    button.unique_id = button._attr_unique_id
+
+    await button.async_press()
+
+    mock_hass.services.async_call.assert_awaited_once_with(
+        "persistent_notification",
+        "create",
+        {
+            "title": button.name,
+            "message": "<pre>2026-12-16T08:19:00+00:00\n\nSaved daily report: &lt;value&gt;\nSecond line</pre>",
+            "notification_id": "idm_test_ai_report_daily_read",
+        },
+        blocking=True,
+    )
+    obj.async_generate.assert_not_called()
+
+
+async def test_read_button_explains_when_its_report_has_not_been_generated(mock_hass):
+    obj = manager()
+    obj.reports["weekly"] = {"report": "Saved weekly report", "generated_at": "2026-12-16T08:20:00+00:00"}
+    obj.async_generate = AsyncMock()
+    mock_hass.services.async_call = AsyncMock()
+    button = IdmAiReportButton(obj._coordinator, "daily", read_saved=True)
+    button.hass = mock_hass
+
+    with pytest.raises(HomeAssistantError) as err:
+        await button.async_press()
+
+    assert err.value.translation_key == "ai_report_not_saved"
+    mock_hass.services.async_call.assert_not_called()
+    obj.async_generate.assert_not_called()
+
+
 async def test_sensor_report_attributes_and_teardown():
     obj = manager()
     sensor = IdmAiReportSensor(obj._coordinator, obj)

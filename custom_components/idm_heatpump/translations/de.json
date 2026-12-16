@@ -1972,14 +1972,26 @@
       "ai_report_daily": {
         "name": "KI-Tagesbericht (experimentell)"
       },
+      "ai_report_daily_read": {
+        "name": "KI-Tagesbericht lesen (experimentell)"
+      },
       "ai_report_efficiency": {
         "name": "KI-Effizienz erklären (experimentell)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "KI-Effizienzbericht lesen (experimentell)"
       },
       "ai_report_health": {
         "name": "KI-Zustand erklären (experimentell)"
       },
+      "ai_report_health_read": {
+        "name": "KI-Zustandsbericht lesen (experimentell)"
+      },
       "ai_report_weekly": {
         "name": "KI-Wochenbericht (experimentell)"
+      },
+      "ai_report_weekly_read": {
+        "name": "KI-Wochenbericht lesen (experimentell)"
       },
       "connection_reload": {
         "name": "Verbindung neu laden"
@@ -3549,6 +3561,9 @@
     },
     "invalid_ai_language": {
       "message": "de oder en auswählen."
+    },
+    "ai_report_not_saved": {
+      "message": "Für diesen Berichtstyp wurde noch kein Bericht gespeichert. Erstelle ihn zuerst."
     },
     "ai_disabled": {
       "message": "Zuerst den experimentellen KI-Berater für diesen geladenen IDM-Eintrag aktivieren."

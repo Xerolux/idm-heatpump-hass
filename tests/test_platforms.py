@@ -2534,7 +2534,7 @@ class TestButtonSetupEntryOptionalButtons:
         ai_buttons = [entity for entity in added if isinstance(entity, IdmAiReportButton)]
         assert {button.report_type for button in ai_buttons} == set(REPORT_TYPES)
         assert {button._attr_unique_id for button in ai_buttons} == {
-            f"test_entry_ai_report_{kind}" for kind in REPORT_TYPES
+            f"test_entry_ai_report_{kind}{suffix}" for kind in REPORT_TYPES for suffix in ("", "_read")
         }
 
     async def test_no_ai_report_buttons_when_the_option_is_off(self):

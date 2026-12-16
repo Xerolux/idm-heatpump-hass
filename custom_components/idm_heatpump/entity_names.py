@@ -628,6 +628,16 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "ai_report_weekly": ("AI weekly report (experimental)", "KI-Wochenbericht (experimentell)"),
         "ai_report_health": ("AI health explanation (experimental)", "KI-Zustand erklären (experimentell)"),
         "ai_report_efficiency": ("AI efficiency explanation (experimental)", "KI-Effizienz erklären (experimentell)"),
+        "ai_report_daily_read": ("AI daily report — Read (experimental)", "KI-Tagesbericht lesen (experimentell)"),
+        "ai_report_weekly_read": ("AI weekly report — Read (experimental)", "KI-Wochenbericht lesen (experimentell)"),
+        "ai_report_health_read": (
+            "AI health explanation — Read (experimental)",
+            "KI-Zustandsbericht lesen (experimentell)",
+        ),
+        "ai_report_efficiency_read": (
+            "AI efficiency explanation — Read (experimental)",
+            "KI-Effizienzbericht lesen (experimentell)",
+        ),
     },
     "conversation": {
         "assist_agent": ("Assistant", "Assistent"),

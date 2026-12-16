@@ -220,9 +220,15 @@ diagnostics. Model output is text only and is never executed.
 
 The **AI report (experimental)** sensor uses `idle`, `generating`, `ready` or
 `error` as its state. Attributes include `report`, `generated_at`, `report_type`,
-`facts`, `error` and `history_samples`. Four buttons request the respective
-reports; they do not change heat-pump settings. In web-only mode, use the action
-below because the button platform is not loaded.
+`facts`, `error` and `history_samples`.
+
+On the adviser's device page under **Diagnostic**, four buttons generate
+reports (daily, weekly, health and efficiency). Once a report exists, press
+its matching **Read** button and open **Notifications** in Home Assistant.
+It shows the last successful report of that type with its original timestamp,
+even if a more recent request failed. The notification stays until dismissed
+and is shared in the Home Assistant notifications panel. Reading again replaces
+that report type's notification. Reading requires no new report or model request.
 
 The `idm_heatpump.generate_ai_report` action requires an explicit `entry_id`
 and accepts `report_type`: `daily`, `weekly`, `health` or `efficiency` (default

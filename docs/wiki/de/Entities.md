@@ -759,7 +759,11 @@ Deterministische Berichte aus Messwerten mit optionalen KI-Schwerpunkten über l
 | KI-Zustand erklären (experimentell) (`ai_report_health`) | Button: Zustandsbefunde erklären |
 | KI-Effizienz erklären (experimentell) (`ai_report_efficiency`) | Button: Effizienzbefunde erklären |
 
-Die vier Buttons stehen auch unter [Button](#button). Bei deaktivierter Gerätehierarchie ziehen die KI-Entitäten trotzdem auf ihr eigenes Gerät **iDM KI-Anlagenberater** um — die KI-Gruppe ist das einzige Untergerät, das unabhängig von der Hierarchie-Option existiert.
+Vier zugehörige **Lesen**-Buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+`ai_report_health_read`, `ai_report_efficiency_read`) zeigen den letzten
+gespeicherten Bericht ihres Typs in den Home-Assistant-Benachrichtigungen an.
+
+Die Buttons zum Erzeugen stehen auch unter [Button](#button). Bei deaktivierter Gerätehierarchie ziehen die KI-Entitäten trotzdem auf ihr eigenes Gerät **iDM KI-Anlagenberater** um — die KI-Gruppe ist das einzige Untergerät, das unabhängig von der Hierarchie-Option existiert.
 
 ---
 
@@ -1101,6 +1105,10 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `button` | `ai_report_weekly` | KI-Wochenbericht (experimentell) |
 | `button` | `ai_report_health` | KI-Zustand erklären (experimentell) |
 | `button` | `ai_report_efficiency` | KI-Effizienz erklären (experimentell) |
+| `button` | `ai_report_daily_read` | KI-Tagesbericht lesen (experimentell) |
+| `button` | `ai_report_weekly_read` | KI-Wochenbericht lesen (experimentell) |
+| `button` | `ai_report_health_read` | KI-Zustandsbericht lesen (experimentell) |
+| `button` | `ai_report_efficiency_read` | KI-Effizienzbericht lesen (experimentell) |
 | `conversation` | `assist_agent` | Assistent |
 | `binary_sensor` | `firmware_update_observed` | Neuere Firmware gesichtet (unbestätigt) |
 | `binary_sensor` | `analysis_last_cycle_short` | Letzter Verdichtertakt zu kurz |
