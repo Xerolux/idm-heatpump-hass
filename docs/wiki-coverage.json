@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "27233783fe29c86cc7b555d8a4200fa02142af9de3ed867935c41cab1a6a0acc"
+      "reviewed_source_sha256": "3a01b08b4bc3eefa34b217bbfccd56a15d9da76c0ede5ecddf96d0bf9f8baf9a"
     },
     {
       "feature": "Model and register semantics",
@@ -39,7 +39,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "fc7cf8d712152c3d1ada3049ce3f745e1d519247010e556130766af5f9196178"
+      "reviewed_source_sha256": "384e8d916f6459e20429b704bcb9c27d6eac0ae4554cfeffc4b8270fbb7bed09"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -79,7 +79,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "aab9b0f5a111e54cf17f667ac3dffa0bb536a139a58e40443932bcbe2e2833d6"
+      "reviewed_source_sha256": "0a8b403e58eb20749d38e22651ef9726e2d55fb20d41bd3f2d1c163de0ee935f"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -181,7 +181,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "459f96e5734f02584591dc122ba5589e5a1a1a60ef2d7f15426140b178b4ec41"
+      "reviewed_source_sha256": "61e161002f12a729143e11377bbae6f92777c2f2ab2e8125228f82918e5c4b28"
     },
     {
       "feature": "Diagnostics, health and repairs",

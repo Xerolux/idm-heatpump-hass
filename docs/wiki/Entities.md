@@ -925,7 +925,11 @@ Ollama](Local-Ollama) for the privacy boundary.
 | AI health explanation (experimental) (`ai_report_health`) | Button: explain the health findings |
 | AI efficiency explanation (experimental) (`ai_report_efficiency`) | Button: explain the efficiency findings |
 
-The four buttons are also listed under [Button](#button). With the device
+Four matching **Read** buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+`ai_report_health_read`, `ai_report_efficiency_read`) display the latest saved
+result for their type in Home Assistant notifications.
+
+The generation buttons are also listed under [Button](#button). With the device
 hierarchy disabled the AI entities still move to their own **iDM
 KI-Anlagenberater** device — the AI group is the one sub-device that exists
 regardless of the hierarchy option.
@@ -1276,6 +1280,10 @@ This index lists the name templates defined for integration-specific entities. `
 | `button` | `ai_report_weekly` | AI weekly report (experimental) |
 | `button` | `ai_report_health` | AI health explanation (experimental) |
 | `button` | `ai_report_efficiency` | AI efficiency explanation (experimental) |
+| `button` | `ai_report_daily_read` | AI daily report — Read (experimental) |
+| `button` | `ai_report_weekly_read` | AI weekly report — Read (experimental) |
+| `button` | `ai_report_health_read` | AI health explanation — Read (experimental) |
+| `button` | `ai_report_efficiency_read` | AI efficiency explanation — Read (experimental) |
 | `conversation` | `assist_agent` | Assistant |
 | `binary_sensor` | `firmware_update_observed` | Newer firmware observed (unconfirmed) |
 | `binary_sensor` | `analysis_last_cycle_short` | Last compressor cycle too short |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime
+from html import escape
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity
@@ -87,17 +88,19 @@ class IdmAiReportSensor(IdmCoordinatorEntityBase, SensorEntity):
 
 
 class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
-    """Request a report; never control the heat pump."""
+    """Generate a report or display the last saved report of one type."""
 
-    _attr_icon = "mdi:robot-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: IdmCoordinator, report_type: str) -> None:
+    def __init__(self, coordinator: IdmCoordinator, report_type: str, *, read_saved: bool = False) -> None:
         super().__init__(coordinator)
         assert coordinator.config_entry is not None
         self.report_type = report_type
-        self._attr_translation_key = f"ai_report_{report_type}"
+        self._read_saved = read_saved
+        self._attr_translation_key = f"ai_report_{report_type}{'_read' if read_saved else ''}"
         self._attr_unique_id = build_entity_unique_id(coordinator.config_entry.entry_id, self._attr_translation_key)
+        if not read_saved:
+            self._attr_icon = "mdi:robot-outline"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -108,6 +111,21 @@ class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
         manager = getattr(self.coordinator.config_entry.runtime_data, "ai_advisor", None)
         if not isinstance(manager, AiAdvisor):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ai_disabled")
+        if self._read_saved:
+            saved = manager.reports.get(self.report_type)
+            if saved is None:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ai_report_not_saved")
+            await self.hass.services.async_call(
+                "persistent_notification",
+                "create",
+                {
+                    "title": self.name or "IDM heat pump report",
+                    "message": f"<pre>{escape(saved['generated_at'])}\n\n{escape(saved['report'])}</pre>",
+                    "notification_id": f"idm_{self.unique_id}",
+                },
+                blocking=True,
+            )
+            return
         try:
             await manager.async_generate(self.report_type)
         except AdvisorError as err:

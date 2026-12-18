@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.34.0-b1 — 2026-12-16
+
+Four Read buttons on the AI adviser's device page show the saved daily, weekly, health and efficiency reports in Home Assistant notifications. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)
+
 ## v0.33.2 — 2026-12-18
 
 DHCP discovery skips matching manual entries (#801). [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.2)

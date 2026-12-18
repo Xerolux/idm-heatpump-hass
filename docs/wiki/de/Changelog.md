@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.34.0-b1 — 2026-12-16
+
+Vier Lesen-Buttons auf der Geräteseite des KI-Anlagenberaters zeigen die gespeicherten Tages-, Wochen-, Zustands- und Effizienzberichte in den Home-Assistant-Benachrichtigungen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)
+
 ## v0.33.2 — 2026-12-18
 
 Die DHCP-Erkennung überspringt bereits manuell eingerichtete Anlagen mit identischem Anschluss (#801). [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.2)
