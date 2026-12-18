@@ -518,7 +518,14 @@ as before:
   setpoint as a number entity. Bounds, step and the current value come from
   the device's own declared parameter definition, and every write is
   validated against that range before sending — the same write safety as the
-  register path.
+  register path. The parameter is located in the controller's own settings
+  tree by its name (`N2_HOT_WATER_DESIRED_TEMP`, alias `FW030`), so a plant
+  that keeps it under another numeric ID is served too. A controller whose
+  end-user settings tree does not list the parameter — a plant without a
+  fresh-water station, for example — has no web hot-water control: the number
+  stays unavailable, the water-heater card is not created, and the log states
+  it once per connection
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - **Heizkreis X (Web)** climate card per circuit (room temperature, target
   temperature, mode; `HVACAction` from the pump state) and the
   **Warmwasser (Web)** water-heater card (tank top temperature + setpoint)

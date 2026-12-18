@@ -1147,6 +1147,64 @@ class TestIdmNumber:
 
         assert not any("unset sentinel" in record.message for record in caplog.records)
 
+    def test_handle_coordinator_update_logs_an_unset_control_once(self, caplog):
+        """An unset readback is logged once, not on every listener notification.
+
+        The coordinator notifies its listeners after every poll, every web
+        refresh and every successful write. A register that is never forwarded
+        stays unset, so logging on each notification repeated the same line
+        for it on every update (#805).
+        """
+        import logging as logging_module
+
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        coord = _make_coordinator(data={"dhw_target": -1})
+        coord.unused_registers = {"dhw_target"}
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+
+        with caplog.at_level(logging_module.DEBUG, logger="custom_components.idm_heatpump.number"):
+            for _ in range(5):
+                num._handle_coordinator_update()
+
+        assert sum(1 for record in caplog.records if "unset sentinel" in record.message) == 1
+
+    def test_handle_coordinator_update_logs_each_erase_of_a_forwarded_value(self, caplog):
+        """Turning unset again is the countable event: one line per erase (#493)."""
+        import logging as logging_module
+
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        def sentinel() -> None:
+            coord.data = {"dhw_target": -1}
+            coord.unused_registers = {"dhw_target"}
+
+        def forwarded(value: float) -> None:
+            coord.data = {"dhw_target": value}
+            coord.unused_registers = set()
+
+        coord = _make_coordinator(data={"dhw_target": 48.0})
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+
+        def sentinel_lines() -> int:
+            return sum(1 for record in caplog.records if "unset sentinel" in record.message)
+
+        with caplog.at_level(logging_module.DEBUG, logger="custom_components.idm_heatpump.number"):
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 0
+            sentinel()
+            num._handle_coordinator_update()
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 1
+            forwarded(49.0)
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 1
+            sentinel()
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 2
+
     def test_native_value_none_when_data_is_none(self):
         from custom_components.idm_heatpump.number import IdmNumber
 

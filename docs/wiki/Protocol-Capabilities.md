@@ -61,7 +61,7 @@ their row; where a capability is firmware-dependent it says so.
 | DHW circulation / statusInfo | — | — | — | — | **R** (`system.freshwater`) |
 | Controller clock / jsonVersion / userlevel | — | — | — | — | **R** (`status/overview`) |
 | Operating mode (system) | R/W (holding block) | R/W | — | R/W | **R/W** (`home/save`) |
-| DHW setpoint | R/W (2152) | R/W | — | R/W | **R/W** (FW030, device-range-validated) |
+| DHW setpoint | R/W (2152) | R/W | — | R/W | **R/W** (FW030, device-range-validated, located by name) |
 | Heating-circuit mode | R/W (holding block) | R/W | — | R/W | **R/W** (HK\<x\>01) |
 | Room setpoint (normal) | R/W (holding block) | R/W | — | R/W | **R/W** (HK\<x\>04, device-range-validated) |
 | Heating curve / limits / shift | R/W (holding block) | R/W | — | R/W | W possible *(parameter ids known, not yet mapped)* |

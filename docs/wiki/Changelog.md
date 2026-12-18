@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.34.0 — 2026-12-18
+
+Four Read buttons show the AI adviser's saved reports from its device page. The Navigator 10 web supplement locates the hot-water setpoint by name in the controller's settings tree and asks once per connection when a controller does not serve it (#804); an unset GLT readback is logged once instead of on every update (#805). Includes the 0.33.2 DHCP discovery fix (#801) and pins `idm-heatpump-api` 2.21.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0)
+
 ## v0.34.0-b1 — 2026-12-16
 
 Four Read buttons on the AI adviser's device page show the saved daily, weekly, health and efficiency reports in Home Assistant notifications. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)

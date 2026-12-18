@@ -410,7 +410,15 @@ genauso wie bisher über Modbus:
   aktuelle Wert stammen aus der vom Gerät selbst deklarierten
   Parameterdefinition, und jeder Schreibvorgang wird vor dem Senden gegen
   genau diese Grenzen validiert — dieselbe Schreibsicherheit wie im
-  Register-Pfad.
+  Register-Pfad. Der Parameter wird über seinen Namen im eigenen
+  Einstellungsbaum des Reglers gefunden (`N2_HOT_WATER_DESIRED_TEMP`, Alias
+  `FW030`); eine Anlage, die ihn unter einer anderen numerischen ID führt,
+  wird also ebenfalls bedient. Ein Regler, dessen Endnutzer-Einstellungsbaum
+  den Parameter nicht führt — etwa eine Anlage ohne Frischwasserstation —,
+  hat keine Web-Warmwassersteuerung: Die Zahl-Entität bleibt unverfügbar, die
+  Water-Heater-Karte wird nicht angelegt, und das Protokoll meldet das einmal
+  pro Verbindung
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - **Heizkreis X (Web)** Climate-Karte je Heizkreis (Raumtemperatur,
   Solltemperatur, Betriebsart; `HVACAction` aus dem Pumpenstatus) und die
   **Warmwasser (Web)** Water-Heater-Karte (Speichertemperatur oben +

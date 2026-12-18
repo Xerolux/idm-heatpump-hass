@@ -72,7 +72,7 @@ Pfad nicht vorhanden. Firmware-abhängige Zellen sagen das.
 | Warmwasser-Zirkulation / StatusInfo | — | — | — | — | **R** (`system.freshwater`) |
 | Regler-Uhr / jsonVersion / Benutzerebene | — | — | — | — | **R** (`status/overview`) |
 | Betriebsart (System) | R/W (Holding-Block) | R/W | — | R/W | **R/W** (`home/save`) |
-| Warmwasser-Sollwert | R/W (2152) | R/W | — | R/W | **R/W** (FW030, gegen Gerätegrenzen validiert) |
+| Warmwasser-Sollwert | R/W (2152) | R/W | — | R/W | **R/W** (FW030, gegen Gerätegrenzen validiert, über den Namen gefunden) |
 | Heizkreis-Betriebsart | R/W (Holding-Block) | R/W | — | R/W | **R/W** (HK\<x\>01) |
 | Raumsollwert (normal) | R/W (Holding-Block) | R/W | — | R/W | **R/W** (HK\<x\>04, gegen Gerätegrenzen validiert) |
 | Heizkurve / Grenzen / Verschiebung | R/W (Holding-Block) | R/W | — | R/W | W möglich *(Parameter-IDs bekannt, noch nicht gemappt)* |

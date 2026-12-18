@@ -548,7 +548,11 @@ GLT-Sensoren für externe Leistung werden auch angelegt, wenn ihr erster
 unterstützter Rücklesewert „nicht gesetzt“ meldet. Sie bleiben bis zu einem
 gültigen Rücklesewert nicht verfügbar und erholen sich dann ohne Neuladen.
 Die beschreibbare Number bleibt bei einem nicht gesetzten Wert mit unbekanntem
-Zustand bedienbar. Dies gilt unabhängig von der automatischen Weiterleitung.
+Zustand bedienbar. Bei eingeschaltetem Debug-Protokoll schreibt diese Number
+eine `unset sentinel`-Zeile, wenn sie erstmals als nicht gesetzt gesehen wird,
+und je eine weitere, sobald ein weitergeleiteter Wert wieder gelöscht wird —
+nicht bei jeder Aktualisierung
+([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). Dies gilt unabhängig von der automatischen Weiterleitung.
 Fehlende oder nicht unterstützte Register bleiben ausgefiltert. Das Abschalten
 der Weiterleitung beendet Schreibzugriffe; es setzt den Reglereingang nicht
 zurück und garantiert keine Aufbewahrungsdauer.
@@ -784,11 +788,11 @@ Dieses Projekt hat zwei unabhängig versionierte Pakete:
 | Benutzerdefinierte Home-Assistant-Integration | Aktueller Quellstand: siehe [Übersicht](Home) | Änderungen an Integrationscode, Konfigurationsfluss, Diagnose, Entitäten oder der mitgelieferten Nutzerdokumentation |
 | Verbindungsbibliothek | `modbus-connection>=4.12.7` | Änderungen am Transportvertrag, am Verbindungslebenszyklus oder an der Fehlersemantik |
 | Direktes Socket-Backend | `tmodbus[async-serial]>=1.1.0` | Änderungen an der Leitungs-/Backend-Implementierung |
-| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.20.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
+| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.21.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
 
 Das Manifest listet die getestete Laufzeit in dieser Reihenfolge:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.20.0`. Die ersten beiden Pakete besitzen den
+und `idm-heatpump-api[web]==2.21.0`. Die ersten beiden Pakete besitzen den
 direkten Socket. `idm-heatpump-api` bleibt für die IDM-spezifische
 Gerätelogik verantwortlich und besitzt ihre eigene Ausnahmehierarchie; die
 Integration installiert kein pymodbus mehr. `4.12.7` ist die Version von

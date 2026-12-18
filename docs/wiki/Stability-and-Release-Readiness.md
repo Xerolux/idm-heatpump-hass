@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.34.0 release decision
+
+Cut as a stable release on the maintainer's instruction, without the seven-day soak the policy below asks for: 0.34.0-b1 was published on 2026-12-16, and this release changes candidate code and the runtime dependency (the `idm-heatpump-api` pin moves to 2.21.0), which would restart that clock. What ships: the AI adviser's four Read buttons from b1, the 0.33.2 DHCP discovery fix ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)), the hot-water setpoint located by name in the controller's settings tree with one request and one log line per connection when a controller does not serve it ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), and the unset-sentinel readback line written once per control and again on each erase ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). No new controller write path: the web setpoint write sends the same `system.freshwater/save` frame as before, validated against the device-declared range, and sends nothing without a definition.
+
+Verified before the release: the local gates on the release commit — the unit suite (3,956 tests, 98 % integration coverage, 100 % config flow), strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.12.2 with the published 2.21.0 artifact; continuous integration runs the same gates on the pull request and again in the release workflow before the artifact is published. Live and read-only on one Navigator 10 (jsonVersion 11): the settings tree has 21 pages at userlevel 0; the setpoint definition arrives through the integration's own web poll with the same 21 frames per poll as before; with the item hidden from the library on the same live frames, the first poll walks the tree and logs `not_found` once, and the second poll asks no more. The listing of the network settings page shows the local network code, so the API keeps display values out of parsed listings. Not verified before the release: the affected installation of #804 (its tree still needs a capture), a web setpoint write on a plant that keeps the item under another ID, the signed clean-Home-Assistant smoke checklist against the published ZIP, and a multi-day soak.
+
 ## 0.33.2 release decision
 
 This patch for #801 builds on 0.33.1. Home Assistant 2026.11.0 dismissed a DHCP discovery for an existing manual entry and opened the form for another IP address. The test used a simulated Navigator. Field confirmation is pending.
@@ -726,7 +732,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.34.0-b1` and `idm-heatpump-api` `2.20.0` form the current
+Source-tree integration `0.34.0` and `idm-heatpump-api` `2.21.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to
