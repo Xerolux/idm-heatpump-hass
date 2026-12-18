@@ -615,6 +615,12 @@ id [X]!` und einem `redirect` zu der Seite, auf der es liegt; eine Anfrage ohne
 Fehlermeldungen oben `IdmWebSettingUnavailableError` mit Grund aus, nicht mehr
 den allgemeinen Antwortfehler — ein Konsument kann also aufhören zu fragen.
 
+Eine Auflistung trägt ein Geheimnis: `N2_NETWORK_SETTINGS` zeigt den lokalen
+Netzwerk-Code — die Web-PIN — als `displayValue` von `N2_NETWORK_LOCAL_CODE`.
+Die geparste Auflistung der API enthält daher gar keine Werte. Eine rohe
+Auflistung dieser Seite (`include_raw=True`) schon und gehört in dieselben
+Hände wie die PIN.
+
 ## Schreibsemantik (statische Analyse, capture-bestätigt September 2026)
 
 Der Regler liefert seine Weboberfläche (`lighttpd`, Angular-SPA) über einfaches

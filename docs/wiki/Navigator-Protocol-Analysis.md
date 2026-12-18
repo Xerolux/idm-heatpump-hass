@@ -608,6 +608,11 @@ and a `redirect` to the page it sits on; a request without `settingId` answers
 `IdmWebSettingUnavailableError` with a reason instead of the generic response
 error, so a consumer can stop asking.
 
+One listing carries a secret: `N2_NETWORK_SETTINGS` shows the local network
+code — the web PIN — as the `displayValue` of `N2_NETWORK_LOCAL_CODE`. The
+API's parsed listing therefore holds no values at all. A raw listing of that
+page (`include_raw=True`) does, and belongs in the same hands as the PIN.
+
 ## Write semantics (static analysis, capture-confirmed September 2026)
 
 The controller serves its web UI (`lighttpd`, Angular SPA) over plain HTTP.
