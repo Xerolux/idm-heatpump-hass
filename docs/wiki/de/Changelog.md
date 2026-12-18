@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.34.0-b2 — 2026-12-18
+
+Der Web-Warmwasser-Sollwert wird über den Namen im Einstellungsbaum des Navigator 10 gefunden; ein Regler, der ihn nicht bereitstellt, wird nur einmal pro Verbindung gefragt (#804). Ein nicht gesetzter GLT-Rücklesewert wird einmal protokolliert statt bei jeder Aktualisierung (#805). Pinnt `idm-heatpump-api` 2.21.0rc1. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b2)
+
 ## v0.34.0-b1 — 2026-12-16
 
 Vier Lesen-Buttons auf der Geräteseite des KI-Anlagenberaters zeigen die gespeicherten Tages-, Wochen-, Zustands- und Effizienzberichte in den Home-Assistant-Benachrichtigungen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)

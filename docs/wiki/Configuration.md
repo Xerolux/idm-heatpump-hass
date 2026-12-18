@@ -499,7 +499,10 @@ Important behavior:
 External-power GLT sensors are created even when their first supported readback
 is an unset sentinel. They report unavailable until a valid readback arrives,
 then recover without a reload. The writable Number remains available with an
-unknown value while unset. This does not depend on automatic forwarding being
+unknown value while unset. With debug logging on, that Number writes one
+`unset sentinel` line when it is first seen unset and one more each time a
+forwarded value is erased again, not on every update
+([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). This does not depend on automatic forwarding being
 enabled. Absent or unsupported registers remain filtered. Disabling forwarding
 stops writes; it does not reset the controller input or guarantee its retention.
 
@@ -708,11 +711,11 @@ This project has two independently versioned packages:
 | Home Assistant custom integration | See the current source-tree version on [Home](Home) | Integration code, config flow, diagnostics, entities or bundled user documentation changes |
 | Connection library | `modbus-connection>=4.12.7` | Transport contract, connection lifecycle or error semantics change |
 | Direct socket backend | `tmodbus[async-serial]>=1.1.0` | Wire/backend implementation changes |
-| Python register/web library | `idm-heatpump-api[web]==2.20.0` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
+| Python register/web library | `idm-heatpump-api[web]==2.21.0rc1` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
 
 The manifest lists the tested runtime in this order:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.20.0`. The first two packages own the direct
+and `idm-heatpump-api[web]==2.21.0rc1`. The first two packages own the direct
 socket. `idm-heatpump-api` remains responsible for IDM-specific device logic
 and owns its exception hierarchy; the integration no longer installs
 pymodbus. `4.12.7` is the version of `modbus-connection`, not an IDM integration

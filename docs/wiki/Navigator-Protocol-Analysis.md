@@ -389,7 +389,7 @@ picture from the static EXE analysis.
 | `home` | `overview`, `detail` | home screen status (frost protection info, auth active, demo mode, header) and detail data including energy flow (PV, house consumption, grid) |
 | `system` | `overview` | system detail block (energy amounts today, type dictionary) |
 | `system.freshwater` | `overview` | DHW detail (circulation, StatusInfo, SystemMode, temperatures) |
-| `setting` | `detail`, `save`, `execute` | read settings (`detail`), write them (`save`), trigger actions (`execute`) |
+| `setting` | `overview`, `detail`, `save`, `execute` | lists a settings page (`overview`), read settings (`detail`), write them (`save`), trigger actions (`execute`) |
 | `statistic` | `overview`, `detail` | statistics blocks |
 | `graph` | `overview`, `detail`, `traverse`, `save` | logged history as a decimated graph excerpt (`detail`, `traverse` read; see below), saved graph templates (`save`) |
 | `cascade` | `overview` | cascade information (empty response on a single-unit installation) |
@@ -573,6 +573,40 @@ payload shapes for editable pages). That still needs the capture session
 below — the level-0 read catalog suggests the writable end-user set is small,
 since every accessible page on this firmware is of type `info` or a single
 `action`.
+
+### Settings tree listing (`setting/overview`, live-verified December 2026)
+
+The shipped frontend navigates the settings tree with one more read command.
+`setting/overview {settingId}` answers the page's `name` and its `items`, each
+with `id`, `idx`, `name` and `type` (`sub`, `cparam_sub`, `rparam_sub`,
+`kparam_sub` for pages; `iparam`, `hparam`, `info`, `action` and `execute`
+for leaves). The frontend starts at the root `-1` and descends into every
+page-type item. Strictly read-only, verified on a Navigator 10 with
+jsonVersion 11 at userlevel 0: 21 pages, none level-gated at that level. The
+numeric IDs are tree-node IDs of one firmware and plant; the `name` is what
+identifies a parameter.
+
+Where the hot-water parameters sat on that controller:
+
+| Path from the root | Item | Parameter | Declared range |
+|---|---|---|---|
+| `N2_DHW_HEATING` → `N2_HWS_3` | `N2_HOT_WATER_DESIRED_TEMP` (13256) | `FW030` | 30–60 °C, step 0.5 |
+| `N2_BUFFER_MANAGEMENT` → `N2_DHW_BUFFER` → `N2_HOTWATER_CHARGE` | `N2_HOTWATER_MIN_TEMP` (9955) | `FW027` | 30–50 °C, step 1 |
+| same page | `N2_HOTWATER_MAX_TEMP` (9948) | `FW028` | 46–67 °C, step 1 |
+
+`FW030` is the fresh-water-station tap temperature the integration writes.
+`FW027`/`FW028` are the storage-tank charging limits; their ranges equal those
+of the Modbus registers 1033 and 1034, which is an inference from the ranges,
+not a statement of an iDM document. `idm-heatpump-api` 2.21.0rc1 wraps the
+listing (`read_setting_overview()`, `find_setting_item()`) and reads the
+hot-water setpoint by name when a plant does not serve ID 13256
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+A leaf answers `setting/overview` with `no children found for setting id [X]!`
+and a `redirect` to the page it sits on; a request without `settingId` answers
+`data is empty!`. Since 2.21.0rc1 the three error notes above raise
+`IdmWebSettingUnavailableError` with a reason instead of the generic response
+error, so a consumer can stop asking.
 
 ## Write semantics (static analysis, capture-confirmed September 2026)
 

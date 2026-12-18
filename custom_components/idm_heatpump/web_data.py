@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import re
+import weakref
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -575,27 +576,81 @@ async def _read_optional_status(
     return replace(supplement, status=status)
 
 
+# Web clients whose controller answered the hot-water setpoint read with
+# anything but the definition. The answer describes the firmware and the
+# plant, so the question is not asked again on the same connection; the set
+# holds the client weakly, and a rebuilt client (reconnect, entry reload)
+# asks once more (#804).
+_dhw_setpoint_unavailable: weakref.WeakSet[object] = weakref.WeakSet()
+
+
+def _remember_dhw_setpoint_unavailable(client: object) -> None:
+    """Latch the unanswered hot-water setpoint read for this client."""
+    try:
+        _dhw_setpoint_unavailable.add(client)
+    except TypeError:
+        # Not weak-referenceable: the read is simply asked again next cycle.
+        pass
+
+
+def _controller_reason(error: Exception) -> str:
+    """Return why the controller does not serve the hot-water setpoint, as far as it said.
+
+    idm-heatpump-api 2.21.0rc1 reports the controller's own note on
+    ``IdmWebSettingUnavailableError`` as ``reason``: ``not_found`` when the
+    firmware or plant has no such item, ``not_a_detail_item`` when the ID is a
+    page, ``not_accessible`` when it is level-gated. The generic response
+    error of an older API carries no reason.
+    """
+    reason = getattr(error, "reason", None)
+    return reason if isinstance(reason, str) else "unexpected response"
+
+
 async def _read_optional_dhw_setpoint(
     client: _IdmWebClient,
     supplement: IdmWebSupplement,
 ) -> IdmWebSupplement:
     """Augment a Navigator 10 snapshot with the hot-water setpoint.
 
-    Reads the settings-tree parameter (13256 / FW030 on the confirmed
-    firmware) with the device's own declared range and the current value —
-    the state and bounds of the web-only setpoint control. Strictly
+    Reads the settings-tree parameter (``FW030``) with the device's own
+    declared range and the current value — the state and bounds of the
+    web-only setpoint control. idm-heatpump-api 2.21.0rc1 locates the item in
+    the controller's own settings tree by name, so a plant that keeps it under
+    another numeric ID is served too. Once the controller has answered with
+    anything but the definition, the read is not repeated on this client:
+    the answer describes the firmware and the plant, and asking again on every
+    cycle only repeated the request and the log line (#804). Strictly
     optional: any failure keeps the supplement unchanged.
     """
     if supplement.web_variant != "nav10":
         return supplement
-    read_setting_parameter = getattr(client, "read_setting_parameter", None)
-    if not callable(read_setting_parameter):
+    if client in _dhw_setpoint_unavailable:
         return supplement
+    read_definition = getattr(client, "read_dhw_setpoint_setting", None)
     try:
-        from idm_heatpump import NAVIGATOR10_DHW_SETPOINT_SETTING_ID
+        from idm_heatpump import NAVIGATOR10_DHW_SETPOINT_SETTING_ID, IdmWebResponseError
 
         async with asyncio.timeout(WEB_READ_TIMEOUT):
-            parameter = await read_setting_parameter(NAVIGATOR10_DHW_SETPOINT_SETTING_ID)
+            if callable(read_definition):
+                parameter = await read_definition()
+            else:
+                read_setting_parameter = getattr(client, "read_setting_parameter", None)
+                if not callable(read_setting_parameter):
+                    return supplement
+                parameter = await read_setting_parameter(NAVIGATOR10_DHW_SETPOINT_SETTING_ID)
+    except IdmWebResponseError as err:
+        # The controller answered, but not with the definition: the item does
+        # not exist on this firmware or plant, the ID is a page, the item is
+        # level-gated, or the answer has an unknown shape. None of that
+        # changes while the connection lives.
+        _remember_dhw_setpoint_unavailable(client)
+        _LOGGER.info(
+            "IDM Navigator web hot-water setpoint is not served by this controller (%s); "
+            "the integration stops asking for it on this connection. Modbus values are "
+            "not affected; a web-only entry has no hot-water control",
+            _controller_reason(err),
+        )
+        return supplement
     except Exception:
         _LOGGER.debug("IDM web hot-water setpoint read failed", exc_info=True)
         return supplement

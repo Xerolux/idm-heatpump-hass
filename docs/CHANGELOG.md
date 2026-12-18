@@ -13,6 +13,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.34.0-b2] - 2026-12-18
+
+### ⚠️ Upgrade notes
+
+- **No settings change, and rolling back to 0.34.0-b1 is safe.** This version pins the release candidate `idm-heatpump-api` 2.21.0rc1, tested read-only on a Navigator 10. 0.34.0-b1 pins 2.20.0.
+
+### ✨ New
+
+- **The pinned device library is `idm-heatpump-api` 2.21.0rc1.** It lists the Navigator 10 settings tree and names the controller's own answers to an unknown setting: not found, not a parameter, or not accessible.
+
+### 🐛 Bugfixes
+
+- **The web hot-water setpoint is located by name on every Navigator 10.** The integration finds the `FW030` parameter in the controller's own settings tree when a plant does not serve the confirmed numeric ID. A controller without the parameter is asked once per connection instead of every 30 seconds, with one log line instead of a traceback ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- **An unset GLT readback is logged once, not on every update.** A writable control writes its sentinel debug line when it is first seen unset and again each time a forwarded value is erased. The nine lines per update on plants that never forward those registers are gone; the erases stay countable ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)).
+
 ## [0.34.0-b1] - 2026-12-16
 
 ### ⚠️ Upgrade notes

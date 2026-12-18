@@ -391,7 +391,7 @@ unvollständige Bild aus der statischen EXE-Analyse.
 | `home` | `overview`, `detail` | Status des Startbildschirms (Frostschutz-Info, Authentifizierung aktiv, Demomodus, Kopfzeile) und Detaildaten einschließlich Energiefluss (PV, Hausverbrauch, Netz) |
 | `system` | `overview` | System-Detailblock (Energiemengen heute, Typenverzeichnis) |
 | `system.freshwater` | `overview` | Warmwasser-Detail (Zirkulation, StatusInfo, SystemMode, temperatures) |
-| `setting` | `detail`, `save`, `execute` | Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
+| `setting` | `overview`, `detail`, `save`, `execute` | Eine Einstellungsseite auflisten (`overview`), Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
 | `statistic` | `overview`, `detail` | Statistikblöcke |
 | `graph` | `overview`, `detail`, `traverse`, `save` | geloggte Historie als ausgedünnter Graph-Auszug (lesen: `detail`, `traverse`; siehe unten), gespeicherte Graph-Vorlagen (`save`) |
 | `cascade` | `overview` | Kaskaden-Information (leere Antwort auf einer Einzelgeräte-Anlage) |
@@ -578,6 +578,42 @@ Was diese Enumeration nicht liefern kann: die **Schreib**hälfte
 weiterhin die Capture-Sitzung unten — der Level-0-Lesekatalog legt nahe, dass
 die beschreibbare Endnutzer-Menge klein ist, denn jede zugängliche Seite
 dieser Firmware ist vom Typ `info` oder eine einzelne `action`.
+
+### Auflistung des Einstellungsbaums (`setting/overview`, live verifiziert Dezember 2026)
+
+Die mitgelieferte Oberfläche navigiert den Einstellungsbaum mit einem
+weiteren Lesebefehl. `setting/overview {settingId}` antwortet mit dem `name`
+der Seite und ihren `items`, je mit `id`, `idx`, `name` und `type` (`sub`,
+`cparam_sub`, `rparam_sub`, `kparam_sub` für Seiten; `iparam`, `hparam`,
+`info`, `action` und `execute` für Blätter). Die Oberfläche startet an der
+Wurzel `-1` und steigt in jeden Eintrag eines Seitentyps ab. Streng lesend,
+verifiziert an einem Navigator 10 mit jsonVersion 11 auf userlevel 0: 21
+Seiten, auf dieser Stufe keine level-beschränkt. Die numerischen IDs sind
+Baumknoten-IDs genau dieser Firmware und Anlage; der `name` identifiziert
+einen Parameter.
+
+Wo die Warmwasser-Parameter auf diesem Regler lagen:
+
+| Pfad von der Wurzel | Eintrag | Parameter | Deklarierter Bereich |
+|---|---|---|---|
+| `N2_DHW_HEATING` → `N2_HWS_3` | `N2_HOT_WATER_DESIRED_TEMP` (13256) | `FW030` | 30–60 °C, Schritt 0,5 |
+| `N2_BUFFER_MANAGEMENT` → `N2_DHW_BUFFER` → `N2_HOTWATER_CHARGE` | `N2_HOTWATER_MIN_TEMP` (9955) | `FW027` | 30–50 °C, Schritt 1 |
+| dieselbe Seite | `N2_HOTWATER_MAX_TEMP` (9948) | `FW028` | 46–67 °C, Schritt 1 |
+
+`FW030` ist die Zapftemperatur der Frischwasserstation, die die Integration
+schreibt. `FW027`/`FW028` sind die Ladegrenzen des Speichers; ihre Bereiche
+entsprechen den Modbus-Registern 1033 und 1034 — ein Schluss aus den Bereichen,
+keine Aussage eines iDM-Dokuments. `idm-heatpump-api` 2.21.0rc1 kapselt die
+Auflistung (`read_setting_overview()`, `find_setting_item()`) und liest den
+Warmwasser-Sollwert über den Namen, wenn eine Anlage die ID 13256 nicht
+bereitstellt
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+Ein Blatt antwortet auf `setting/overview` mit `no children found for setting
+id [X]!` und einem `redirect` zu der Seite, auf der es liegt; eine Anfrage ohne
+`settingId` antwortet mit `data is empty!`. Seit 2.21.0rc1 lösen die drei
+Fehlermeldungen oben `IdmWebSettingUnavailableError` mit Grund aus, nicht mehr
+den allgemeinen Antwortfehler — ein Konsument kann also aufhören zu fragen.
 
 ## Schreibsemantik (statische Analyse, capture-bestätigt September 2026)
 

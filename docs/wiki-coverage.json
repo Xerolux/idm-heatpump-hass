@@ -79,7 +79,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "0a8b403e58eb20749d38e22651ef9726e2d55fb20d41bd3f2d1c163de0ee935f"
+      "reviewed_source_sha256": "6824819f7c5be770207b9f2b3d6a33987ca03708d30304d2f838ac5fc08138f1"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -100,7 +100,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "833f699d70fbb6fee55c114f8325389c50cc2fa54a1d1b3a4b989b85485a5006"
+      "reviewed_source_sha256": "b81d033fe5fcbb8fbdb9426dd2b86fc3e630806978d714139a54b5f3536d2d8c"
     },
     {
       "feature": "Energy and operating analysis",
