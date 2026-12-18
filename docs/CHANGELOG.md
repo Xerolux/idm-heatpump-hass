@@ -13,6 +13,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.33.2] - 2026-12-18
+
+### ⚠️ Upgrade notes
+
+- **Keep your existing entry.** Update and restart Home Assistant. No migration is required. Rolling back to 0.33.1 can bring back the duplicate discovery card.
+
+### 🐛 Bugfixes
+
+- **DHCP discovery recognizes manually configured heat pumps again.** The duplicate check now reads Home Assistant’s read-only configuration data. An existing entry with the same IP address, port and unit ID suppresses the extra discovery card. Manual setup and reconfiguration still allow distinct units behind a shared gateway ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)).
+
 ## [0.33.1] - 2026-12-16
 
 ### ⚠️ Upgrade notes
