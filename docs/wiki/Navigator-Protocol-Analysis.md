@@ -597,14 +597,14 @@ Where the hot-water parameters sat on that controller:
 `FW030` is the fresh-water-station tap temperature the integration writes.
 `FW027`/`FW028` are the storage-tank charging limits; their ranges equal those
 of the Modbus registers 1033 and 1034, which is an inference from the ranges,
-not a statement of an iDM document. `idm-heatpump-api` 2.21.0rc1 wraps the
+not a statement of an iDM document. `idm-heatpump-api` 2.21.0 wraps the
 listing (`read_setting_overview()`, `find_setting_item()`) and reads the
 hot-water setpoint by name when a plant does not serve ID 13256
 ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 
 A leaf answers `setting/overview` with `no children found for setting id [X]!`
 and a `redirect` to the page it sits on; a request without `settingId` answers
-`data is empty!`. Since 2.21.0rc1 the three error notes above raise
+`data is empty!`. Since 2.21.0 the three error notes above raise
 `IdmWebSettingUnavailableError` with a reason instead of the generic response
 error, so a consumer can stop asking.
 

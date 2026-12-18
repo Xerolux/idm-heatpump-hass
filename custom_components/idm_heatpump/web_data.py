@@ -596,7 +596,7 @@ def _remember_dhw_setpoint_unavailable(client: object) -> None:
 def _controller_reason(error: Exception) -> str:
     """Return why the controller does not serve the hot-water setpoint, as far as it said.
 
-    idm-heatpump-api 2.21.0rc1 reports the controller's own note on
+    idm-heatpump-api 2.21.0 reports the controller's own note on
     ``IdmWebSettingUnavailableError`` as ``reason``: ``not_found`` when the
     firmware or plant has no such item, ``not_a_detail_item`` when the ID is a
     page, ``not_accessible`` when it is level-gated. The generic response
@@ -614,7 +614,7 @@ async def _read_optional_dhw_setpoint(
 
     Reads the settings-tree parameter (``FW030``) with the device's own
     declared range and the current value — the state and bounds of the
-    web-only setpoint control. idm-heatpump-api 2.21.0rc1 locates the item in
+    web-only setpoint control. idm-heatpump-api 2.21.0 locates the item in
     the controller's own settings tree by name, so a plant that keeps it under
     another numeric ID is served too. Once the controller has answered with
     anything but the definition, the read is not repeated on this client:

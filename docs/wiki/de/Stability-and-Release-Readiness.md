@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.34.0
+
+Auf Anweisung des Maintainers als stabiles Release geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt: 0.34.0-b1 wurde am 2026-12-16 veröffentlicht, und dieses Release ändert Kandidatencode und Laufzeitabhängigkeit (der `idm-heatpump-api`-Pin wechselt zu 2.21.0), was diese Uhr neu starten würde. Enthalten: die vier Lesen-Buttons des KI-Anlagenberaters aus b1, die DHCP-Erkennungskorrektur aus 0.33.2 ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)), der über den Namen im Einstellungsbaum des Reglers gefundene Warmwasser-Sollwert mit einer Anfrage und einer Protokollzeile pro Verbindung, wenn ein Regler ihn nicht bereitstellt ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), und die einmal pro Element und bei jedem Löschen geschriebene Zeile über nicht gesetzte Rücklesewerte ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). Kein neuer Schreibpfad zum Regler: Der Web-Schreibvorgang für den Sollwert sendet denselben `system.freshwater/save`-Rahmen wie bisher, validiert gegen den vom Gerät deklarierten Bereich, und ohne Definition nichts.
+
+Vor dem Release geprüft: die lokalen Prüfungen auf dem Release-Commit — die Testsuite (3.956 Tests, 98 % Integrationsabdeckung, 100 % Konfigurationsfluss), strenges mypy, ruff, die Dokumentationsprüfungen und die Real-Home-Assistant-Smoke-Suite (21 Tests) gegen Home Assistant 2026.12.2 mit dem veröffentlichten Artefakt 2.21.0; die kontinuierliche Integration läuft dieselben Prüfungen auf dem Pull-Request und erneut im Release-Workflow, bevor das Artefakt veröffentlicht wird. Live und lesend an einem Navigator 10 (jsonVersion 11): Der Einstellungsbaum hat 21 Seiten auf userlevel 0; die Sollwert-Definition kommt über den eigenen Web-Poll der Integration mit denselben 21 Frames pro Abfrage wie zuvor; mit dem für die Bibliothek versteckten Eintrag läuft der erste Poll durch den Baum und protokolliert `not_found` einmal, der zweite fragt nicht mehr nach. Die Auflistung der Netzwerkeinstellungs-Seite zeigt den lokalen Netzwerk-Code, deshalb hält die API Anzeigewerte aus geparsten Auflistungen heraus. Vor dem Release nicht geprüft: die betroffene Installation aus #804 (ihr Baum braucht noch ein Capture), ein Web-Sollwert-Schreibvorgang auf einer Anlage, die den Eintrag unter einer anderen ID führt, die signierte Sauber-Installations-Checkliste aus `RELEASE_SMOKE_TEST.md` gegen das veröffentlichte ZIP und eine mehrtägige Beobachtung.
+
 ## Release-Entscheidung zu 0.33.2
 
 Der Patch für #801 basiert auf 0.33.1. Home Assistant 2026.11.0 verwirft die erneute DHCP-Meldung für einen manuell eingerichteten Anschluss und öffnet für eine andere IP-Adresse das Formular. Der Test verwendet einen simulierten Navigator. Die betroffene Anlage wurde nicht vor Ort geprüft.
@@ -770,7 +776,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.34.0-b2` und `idm-heatpump-api` `2.21.0rc1` bilden das aktuelle exakt
+Integration im Quellstand `0.34.0` und `idm-heatpump-api` `2.21.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

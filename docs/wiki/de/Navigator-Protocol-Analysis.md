@@ -603,7 +603,7 @@ Wo die Warmwasser-Parameter auf diesem Regler lagen:
 `FW030` ist die Zapftemperatur der Frischwasserstation, die die Integration
 schreibt. `FW027`/`FW028` sind die Ladegrenzen des Speichers; ihre Bereiche
 entsprechen den Modbus-Registern 1033 und 1034 — ein Schluss aus den Bereichen,
-keine Aussage eines iDM-Dokuments. `idm-heatpump-api` 2.21.0rc1 kapselt die
+keine Aussage eines iDM-Dokuments. `idm-heatpump-api` 2.21.0 kapselt die
 Auflistung (`read_setting_overview()`, `find_setting_item()`) und liest den
 Warmwasser-Sollwert über den Namen, wenn eine Anlage die ID 13256 nicht
 bereitstellt
@@ -611,7 +611,7 @@ bereitstellt
 
 Ein Blatt antwortet auf `setting/overview` mit `no children found for setting
 id [X]!` und einem `redirect` zu der Seite, auf der es liegt; eine Anfrage ohne
-`settingId` antwortet mit `data is empty!`. Seit 2.21.0rc1 lösen die drei
+`settingId` antwortet mit `data is empty!`. Seit 2.21.0 lösen die drei
 Fehlermeldungen oben `IdmWebSettingUnavailableError` mit Grund aus, nicht mehr
 den allgemeinen Antwortfehler — ein Konsument kann also aufhören zu fragen.
 

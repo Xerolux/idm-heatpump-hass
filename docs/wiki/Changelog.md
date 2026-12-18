@@ -5,9 +5,9 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
-## v0.34.0-b2 — 2026-12-18
+## v0.34.0 — 2026-12-18
 
-The web hot-water setpoint is located by name in the Navigator 10 settings tree, and a controller that does not serve it is asked once per connection (#804). An unset GLT readback is logged once instead of on every update (#805). Pins `idm-heatpump-api` 2.21.0rc1. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b2)
+Four Read buttons show the AI adviser's saved reports from its device page. The Navigator 10 web supplement locates the hot-water setpoint by name in the controller's settings tree and asks once per connection when a controller does not serve it (#804); an unset GLT readback is logged once instead of on every update (#805). Includes the 0.33.2 DHCP discovery fix (#801) and pins `idm-heatpump-api` 2.21.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0)
 
 ## v0.34.0-b1 — 2026-12-16
 
