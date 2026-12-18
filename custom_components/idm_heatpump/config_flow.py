@@ -1536,7 +1536,8 @@ def _has_duplicate_endpoint(
         if current_entry_id is not None and getattr(entry, "entry_id", None) == current_entry_id:
             continue
         data = getattr(entry, "data", {})
-        if not isinstance(data, dict):
+        # Home Assistant exposes ConfigEntry.data as a read-only mapping.
+        if not isinstance(data, Mapping):
             continue
         entry_host = str(data.get(CONF_HOST, "")).strip()
         if not entry_host:

@@ -3,6 +3,7 @@
 import json
 import socket
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -4119,7 +4120,7 @@ async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
     duplicate_flow = IdmHeatpumpConfigFlow()
     duplicate_flow.hass = MagicMock()
     duplicate_flow.hass.config_entries.async_entries.return_value = [
-        MagicMock(entry_id="existing", data={"host": "192.168.1.50", "port": 502, "slave_id": 1})
+        MagicMock(entry_id="existing", data=MappingProxyType({"host": "192.168.1.50", "port": 502, "slave_id": 1}))
     ]
     duplicate_flow.context = {}
     duplicate_result = await duplicate_flow.async_step_dhcp(discovery)

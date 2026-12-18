@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.33.2
+
+Der Patch für #801 basiert auf 0.33.1. Home Assistant 2026.11.0 verwirft die erneute DHCP-Meldung für einen manuell eingerichteten Anschluss und öffnet für eine andere IP-Adresse das Formular. Der Test verwendet einen simulierten Navigator. Die betroffene Anlage wurde nicht vor Ort geprüft.
+
 ## Release-Entscheidung zu 0.33.1
 
 Veröffentlicht die 0.33.0-Funktionslinie als 0.33.1, weil die Validierungsstufe das Tag `v0.33.0` verweigerte und kein Release-Artefakt erzeugt wurde: Carnot-Wirkungsgrad und Heizkurven-Vorschau, ein externer elektrischer Leistungszähler, der HeatpumpMonitor-Export-Dienst, DHCP-Autoerkennung mit eindeutig-kennungsgeschütztem Flow, sieben Automations-Blueprints, fünf zusätzliche UI-Sprachen, KNX-Laufzeitdiagnostik und erneutes Senden, erweiterte KI-Berater-Schwerpunkte und statistisches Lernen, Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern und die `idm-heatpump-api`-Pin 2.20.0. Das komplette Quality-Gate — Unit-Suite mit 98 % Abdeckung, Config-Flow mit 100 %, mypy strict, ruff, die Real-Home-Assistant-Smoke-Suite, Hassfest und der Sensitive-Data-Guard — lief auf dem Release-Commit grün. Vor dem Release nicht geprüft: die neuen Sensoren und Dienste an physischer Hardware und eine mehrtägige Beobachtung.

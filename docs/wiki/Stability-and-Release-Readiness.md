@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.33.2 release decision
+
+This patch for #801 builds on 0.33.1. Home Assistant 2026.11.0 dismissed a DHCP discovery for an existing manual entry and opened the form for another IP address. The test used a simulated Navigator. Field confirmation is pending.
+
 ## 0.33.1 release decision
 
 Publishes the 0.33.0 feature line as 0.33.1 because the validation gate refused the `v0.33.0` tag and no release artifact was created: Carnot efficiency and heating-curve previews, an external electric power meter, the HeatpumpMonitor export service, DHCP auto-discovery with a unique-ID-protected flow, seven automation blueprints, five additional UI languages, KNX runtime diagnostics and resend, expanded AI adviser highlights and statistical learning, Assist PV and learning answers, firmware failure tracking, and the `idm-heatpump-api` 2.20.0 pin. The full quality gate — unit suite at 98 % coverage, config-flow at 100 %, mypy strict, ruff, the real-Home-Assistant smoke suite, hassfest and the sensitive-data guard — ran green on the release commit. Not verified before the release: the new sensors and services against physical hardware and a multi-day soak.
