@@ -1972,14 +1972,26 @@
       "ai_report_daily": {
         "name": "Dzienny raport AI (eksperymentalny)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "Wyjaśnienie efektywności AI (eksperymentalne)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "Wyjaśnienie kondycji AI (eksperymentalne)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "Tygodniowy raport AI (eksperymentalny)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Przeładuj połączenie"

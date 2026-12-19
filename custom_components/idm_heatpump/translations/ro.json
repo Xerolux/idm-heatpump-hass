@@ -1061,14 +1061,26 @@
       "ai_report_daily": {
         "name": "Raport IA zilnic (experimental)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "Explicație de eficiență IA (experimentală)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "Explicație de sănătate IA (experimentală)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "Raport IA săptămânal (experimental)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Reîncarcă conexiunea"
@@ -2112,11 +2124,20 @@
       "web_nav20_dhw_boost_target": {
         "name": "Ținta boostului de apă caldă (Web)"
       },
+      "web_nav20_dhw_setpoint": {
+        "name": "Hot water setpoint (Web)"
+      },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Setpoint eco răcire circuit A (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
         "name": "Setpoint normal răcire circuit A (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heating circuit A heating setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heating circuit A heating setpoint normal (Web)"
       },
       "web_navigator_version": {
         "name": "Versiunea Navigator (Web)"

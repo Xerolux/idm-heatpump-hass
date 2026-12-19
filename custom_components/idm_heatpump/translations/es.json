@@ -1061,14 +1061,26 @@
       "ai_report_daily": {
         "name": "Informe IA diario (experimental)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "Explicación de eficiencia IA (experimental)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "Explicación de salud IA (experimental)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "Informe IA semanal (experimental)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Recargar la conexión"
@@ -2112,11 +2124,20 @@
       "web_nav20_dhw_boost_target": {
         "name": "Objetivo de refuerzo de agua caliente (Web)"
       },
+      "web_nav20_dhw_setpoint": {
+        "name": "Hot water setpoint (Web)"
+      },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Consigna eco refrigeración circuito A (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
         "name": "Consigna normal refrigeración circuito A (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heating circuit A heating setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heating circuit A heating setpoint normal (Web)"
       },
       "web_navigator_version": {
         "name": "Versión de Navigator (Web)"

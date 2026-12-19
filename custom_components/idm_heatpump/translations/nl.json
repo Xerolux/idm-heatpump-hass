@@ -1972,14 +1972,26 @@
       "ai_report_daily": {
         "name": "Dagelijks AI-rapport (experimenteel)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "AI-efficiëntie-uitleg (experimenteel)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "AI-gezondheidsuitleg (experimenteel)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "Wekelijks AI-rapport (experimenteel)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Verbinding herladen"
