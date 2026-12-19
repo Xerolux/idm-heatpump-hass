@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## Changes on main
+
+**After 0.35.0 on [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — The plant report, health score, three more blueprints, Spanish and Romanian UI and expanded Assist languages are newer than the 0.35.0 release. Check the [release notes](https://github.com/Xerolux/idm-heatpump-hass/releases) for your version.
+
 ## v0.35.0 — 2026-12-19
 
 Navigator 2.0 reads flow targets, the domestic hot water target and circuit A normal and eco heating targets over HTTP. Diagnostics distinguish Pro zoning from the web protocol. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0)

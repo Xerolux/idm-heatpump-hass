@@ -391,6 +391,8 @@ data:
 
 ## generate_plant_report
 
+**Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
+
 Liefert eine schreibgeschützte Zusammenfassung der lokal erfassten Energie,
 COP, Kosten, CO₂ und Betriebsanalyse als strukturierte Daten und Markdown. Sie
 bündelt die persistenten `EnergyStatistics` und die neustartsichere

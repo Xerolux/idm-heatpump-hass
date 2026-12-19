@@ -4,7 +4,7 @@
 
 Der detaillierte Modell- und Firmware-Status wird in der [Kompatibilitätsmatrix](Compatibility-Matrix) gepflegt. Die Tabelle unten ist eine kurze, installationsorientierte Zusammenfassung.
 
-## iDM-Wärmepumpenmodelle für Home Assistantfamilien
+## Unterstützte Reglerfamilien
 
 | Gerät | Firmware | Heizkreise | Zonenmodule | Status |
 |--------|----------|------------------|--------------|--------|
@@ -14,6 +14,8 @@ Der detaillierte Modell- und Firmware-Status wird in der [Kompatibilitätsmatrix
 | IDM Navigator 1.0 / 1.7 | n1.x-Firmware | A–G nach installiertem Umfang | eigene 1.x-Familie; nicht mit der 2.0/10-Zonenmap gleichsetzen | Offizielle 1.x-Sensor-/Coilmap und schreibbarer Holding-Block; Warmwasserkarte und Einmalaktionen nach verfügbarer Map. Breitere Firmware-/Hardwarebestätigung bleibt offen. |
 
 ## Voraussetzungen
+
+Für den vollen Funktionsumfang ist Modbus TCP erforderlich. Der [reine Webbetrieb](Local-Web-Interface) bietet weniger Funktionen.
 
 - **Modbus TCP** muss im Navigator-Regler aktiviert sein
   - Einstellung: *Kommunikation → Modbus TCP* auf der Installateur-Ebene des
@@ -92,8 +94,7 @@ Kompatibilitätsnachweise und Berichtsfelder: [Kompatibilitätsmatrix](Compatibi
 ## Lokale Web-Kompatibilität
 
 - Navigator 2.0 nutzt den lokalen HTTP/CSRF-Client (intern `nav20`).
-- Navigator 10 und Navigator Pro nutzen den Navigator-10-WebSocket-Client
-  (intern `nav10`).
+- Navigator 10 nutzt WebSocket. Pro-Zonenregelung ist mit HTTP (`nav20`) und WebSocket (`nav10`) möglich. Das erkannte Protokoll steht in der Diagnose.
 - Setup/Rekonfiguration können beide Varianten testen; die normale Abfrage bleibt
   auf der Variante, die tatsächlich erfolgreich war. Siehe
   [Lokale Navigator-Weboberfläche](Local-Web-Interface).

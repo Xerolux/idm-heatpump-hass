@@ -12,7 +12,9 @@ Modbus is unavailable and a working web PIN is configured.
 | Modbus only | yes | no | Full supported Modbus entities, controls and actions |
 | Modbus + web supplement | yes | yes | Modbus functions plus additional web data |
 | Web only, Navigator 10/Pro | no | yes | Web data, system mode, DHW setpoint, error acknowledgement, circuit mode/setpoint and climate/water-heater cards when exposed by the controller |
-| Web only, Navigator 2.0 | no | yes | Read-only values returned by the local HTTP interface |
+| Web only, Navigator 2.0 | no | yes | HTTP readings and separate clock action, no setpoint control |
+
+Navigator 2.0 HTTP can report flow targets, the DHW target and circuit A normal and eco heating targets when the controller supplies them. The integration reads these values without changing them. The separate `set_controller_clock` action can set the clock. Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics.
 
 Navigator 2.0 can report the domestic hot water boost target and heating circuit A
 normal/eco cooling setpoints as read-only sensors. They are available when the

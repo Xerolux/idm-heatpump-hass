@@ -347,8 +347,7 @@ Attribut am Sensor *Navigator-Version (Web)* — siehe [Entitäten](Entities).)
   ursprüngliche Wärmepumpen-IP als **Web-Host** ein, damit das lokale
   Navigator-Webinterface weiterhin erreichbar bleibt.
 
-Der Navigator 2.0 verwendet einen lokalen HTTP/CSRF-Login; Navigator 10 und
-Navigator Pro verwenden die WebSocket-Login-Familie des Navigator 10. Siehe
+Navigator 2.0 verwendet HTTP, Navigator 10 nutzt WebSocket. Pro-Zonenregelung ist bei beiden Protokollen möglich. Siehe
 [Lokales Navigator-Webinterface](Local-Web-Interface) für die vollständige
 Zustandsmaschine aus Erkennung und Wiederherstellung.
 
@@ -736,15 +735,7 @@ nutzen darf:
 - **Modbus + Web-Ergänzung** legt beide Pfade fest und deaktiviert den
   Web-only-Fallback beim Einrichten: Eine scheiternde Modbus-Verbindung wird
   erneut versucht, statt auf Web-only zurückzufallen.
-- **Nur Web** betreibt den Eintrag vollständig über die lokale
-  Web-Oberfläche — beim Einrichten wird keine Modbus-Verbindung aufgebaut.
-  Auf einem Navigator 10 werden **Betriebsart** und
-  **Störungsquittierung** über die Web-Oberfläche gesteuert (gleiche
-  Numerierung wie Modbus, vor dem Senden validiert); Sollwerte und weitere
-  Steuermöglichkeiten erfordern weiterhin Modbus. Er benötigt eine
-  konfigurierte Web-PIN und ist mit den Web-Oberflächen von Navigator 10/Pro
-  (WebSocket) und Navigator 2.0 (HTTP) verfügbar — die Web-Steuerung braucht
-  die WebSocket-Variante.
+- **Nur Web** verwendet die lokale PIN und baut keine Modbus-Verbindung auf. Mit Navigator-10-WebSocket sind je nach Anlage Betriebsart, Störungsquittierung, Warmwassertemperatur sowie Modus und Sollwert der Heizkreise verfügbar. Navigator 2.0 kann Sollwerte über HTTP auslesen, aber nicht ändern. Beide Webclients unterstützen eine separate Aktion zum Stellen der Regleruhr. GLT-Weiterleitung und einmaliger Warmwasser-Boost benötigen Modbus.
 - **Nur Modbus** kontaktiert niemals die Web-Oberfläche, auch nicht mit
   konfigurierter PIN; die Web-Entitäten werden für diesen Eintrag nicht
   erstellt.
@@ -821,7 +812,7 @@ Integration, kein Home-Assistant-Add-on.
 Die Integration bringt einen lokalen Assist-Agenten mit (Entität *Assistent*
 unter dem Wärmepumpen-Gerät). Wähle ihn unter **Einstellungen → Geräte &
 Dienste → Assist** als bevorzugten Agenten — oder sprich ihn gezielt an — und
-frage auf Deutsch oder Englisch:
+frage auf main in einer dieser Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch.
 
 - „Warum läuft die Wärmepumpe gerade?" — beantwortet vom Betriebsgrund-
   Erklärer: Betriebsmodus, Leistungsaufnahme, Temperaturen und der eigene

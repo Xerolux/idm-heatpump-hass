@@ -12,7 +12,7 @@
 
 ## Modbus TCP
 
-- Es wird nur **Modbus TCP** unterstützt (kein serielles Modbus RTU)
+- Registerzugriffe benötigen **Modbus TCP**. Serielles Modbus RTU wird nicht unterstützt. Der Webzugriff bietet eigene Funktionen.
 - Port und Slave-ID müssen korrekt konfiguriert sein
 - Manche Regler-/Firmware-Kombinationen erlauben nur begrenzt parallele Modbus-Clients. Wenn Timeouts mit einem anderen Automationssystem zusammenhängen, teste mit gestopptem Client oder erhöhe das Abfrageintervall
 

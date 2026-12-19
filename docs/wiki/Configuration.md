@@ -316,8 +316,7 @@ Important behavior:
   heat pump IP as **Web host** so the local Navigator web interface can still
   be reached.
 
-Navigator 2.0 uses a local HTTP/CSRF login; Navigator 10 and Navigator Pro use
-the Navigator-10 WebSocket login family. See [Local Navigator Web
+Navigator 2.0 uses HTTP, Navigator 10 uses WebSocket. Pro zoning can occur with either protocol. See [Local Navigator Web
 Interface](Local-Web-Interface) for the complete detection and recovery state
 machine.
 
@@ -666,13 +665,7 @@ use:
 - **Modbus + web supplement** pins both paths on and disables the web-only
   setup fallback: a failing Modbus connection retries instead of degrading to
   web-only.
-- **Web only** runs the entry entirely through the local web interface —
-  setup does not attempt a Modbus connection. On a Navigator 10 the
-  **operating mode** and **error acknowledgement** are controlled through the
-  web interface (same numbering as Modbus, validated before sending);
-  setpoints and further controls still require Modbus. It needs a configured
-  web PIN and is available on Navigator 10/Pro (WebSocket) and Navigator 2.0
-  (HTTP) web interfaces — the web controls need the WebSocket variant.
+- **Web only** uses a local PIN and skips the Modbus connection. With Navigator 10 WebSocket, available controls can include system mode, error acknowledgement, DHW temperature and heating circuit mode and setpoint. Navigator 2.0 HTTP can report targets but cannot change them. Both clients support a separate clock action. GLT forwarding and one-shot DHW boost require Modbus.
 - **Modbus only** never contacts the web interface, even with a PIN configured;
   the web entities are not created for this entry.
 
@@ -741,7 +734,7 @@ integration, not a Home Assistant add-on.
 
 The integration ships a local Assist agent (entity *Assistant* under the heat
 pump device). Select it under **Settings → Devices & Services → Assist** as
-the preferred agent — or address it explicitly — and ask in German or English:
+the preferred agent — or address it explicitly — and ask in one of these languages on main: English, German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian.
 
 - "Why is the heat pump running?" — answered by the operation-reason
   composer: operating mode, power draw, temperatures and the controller's own
