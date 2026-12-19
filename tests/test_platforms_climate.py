@@ -60,7 +60,8 @@ def _make_coordinator(data=None, last_update_success=True):
 def _entry(coord):
     entry = MagicMock()
     entry.runtime_data.coordinator = coord
-    # No KNX bridge by default; the resend-button test opts in explicitly.
+    # These platform tests do not exercise the KNX bridge; a truthy MagicMock
+    # here would silently add the KNX resend button and shift the button list.
     entry.runtime_data.knx_bridge = None
     return entry
 

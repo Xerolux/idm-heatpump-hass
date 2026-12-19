@@ -183,6 +183,24 @@ async def test_handler_rejects_empty_plant() -> None:
         await _handle_generate_dashboard(hass, _make_call("test_entry"))
 
 
+def test_health_view_composes_score_checks_and_report() -> None:
+    entry = "test_entry"
+    entities = {
+        ("sensor", f"{entry}_health_score"): "sensor.health_score",
+        ("sensor", f"{entry}_health_report"): "sensor.health_report",
+        ("binary_sensor", f"{entry}_health_communication"): "binary_sensor.health_communication",
+        ("binary_sensor", f"{entry}_health_low_cop"): "binary_sensor.health_low_cop",
+    }
+    dashboard = build_plant_dashboard(entry, _registry(entities), ["a"])
+    health = next(view for view in dashboard["views"] if view["path"] == "idm-health")
+    assert health["cards"][0]["type"] == "gauge"
+    assert health["cards"][0]["entity"] == "sensor.health_score"
+    checks = health["cards"][1]["entities"]
+    assert "binary_sensor.health_communication" in checks
+    assert "binary_sensor.health_low_cop" in checks
+    assert health["cards"][2]["type"] == "markdown"
+
+
 def test_flow_card_and_knx_resend_button_inclusion() -> None:
     from custom_components.idm_heatpump.dashboard_generator import build_plant_dashboard
 

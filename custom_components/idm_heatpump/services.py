@@ -134,6 +134,7 @@ _GET_STATISTIC_HISTORY_SCHEMA = vol.Schema(
         vol.Optional("period", default=DEFAULT_STATISTIC_PERIOD): vol.In(STATISTIC_PERIODS),
     }
 )
+_GENERATE_PLANT_REPORT_SCHEMA = vol.Schema({vol.Required("entry_id"): cv.string})
 
 
 def _encoded_registers_from_safety_result(safety_result: object) -> list[JsonValueType] | None:
@@ -260,6 +261,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         "export_heatpump_monitor",
         partial(_handle_export_heatpump_monitor, hass),
         schema=vol.Schema({vol.Required("entry_id"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "generate_plant_report",
+        partial(_handle_generate_plant_report, hass),
+        schema=_GENERATE_PLANT_REPORT_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
@@ -989,6 +997,16 @@ async def _handle_generate_dashboard(hass: HomeAssistant, call: ServiceCall) -> 
         )
         + yaml.dump(dashboard, sort_keys=False, allow_unicode=True),
     }
+
+
+async def _handle_generate_plant_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return a read-only summary of the observed energy and operation trackers."""
+    from .annual_report import build_plant_report
+
+    entry = hass.config_entries.async_get_entry(call.data["entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.state != ConfigEntryState.LOADED:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
+    return build_plant_report(entry.runtime_data.coordinator)
 
 
 async def _handle_generate_ai_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:

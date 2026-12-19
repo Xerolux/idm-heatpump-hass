@@ -443,8 +443,11 @@ entities. It checks communication failures, unusual compressor start
 frequency, unusually low current COP, a clearly missed DHW target,
 implausible temperature values, and a defrost cycle longer than 45 minutes.
 The health-report sensor exposes `ok` or
-`problem` and lists active checks in its attributes. It does not change any
-heat-pump setting and does not replace a technician diagnosis.
+`problem` and lists active checks in its attributes, and the **Plant health
+score** (`health_score`) collapses them into a single 0–100 number (100 minus
+the summed severity weight of every active check) with `top_issues` as
+attributes. Both are heuristics for a quick glance — they do not change any
+heat-pump setting and do not replace a technician diagnosis.
 
 The eight checks are communication failures, frequent compressor starts, low
 instantaneous COP, DHW below target, implausible temperatures, long defrost,

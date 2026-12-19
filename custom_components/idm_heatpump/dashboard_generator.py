@@ -46,6 +46,19 @@ _DIAGNOSTIC_KEYS: tuple[tuple[str, str], ...] = (
     ("knx_resend_values", "button"),
 )
 
+_HEALTH_KEYS: tuple[tuple[str, str], ...] = (
+    ("health_score", "sensor"),
+    ("health_report", "sensor"),
+    ("health_communication", "binary_sensor"),
+    ("health_many_compressor_starts", "binary_sensor"),
+    ("health_low_cop", "binary_sensor"),
+    ("health_dhw_not_reaching_target", "binary_sensor"),
+    ("health_implausible_sensor", "binary_sensor"),
+    ("health_long_defrost", "binary_sensor"),
+    ("health_shortening_cycles", "binary_sensor"),
+    ("health_recurrent_alarms", "binary_sensor"),
+)
+
 _FLOW_CARD_ENTITY_MAP: tuple[tuple[str, str], ...] = (
     ("outdoor_temp", "outdoor_temp"),
     ("flow_temp", "hp_flow_temp"),
@@ -195,6 +208,39 @@ class PlantDashboardBuilder:
             return None
         return {"title": "Diagnostics", "path": "idm-diagnostics", "cards": [card]}
 
+    def health_view(self) -> dict[str, Any] | None:
+        """Compose the health view from the score, report and problem sensors."""
+        score = self.entity("health_score")
+        report = self.entity("health_report")
+        problems = [self.entity(key, "binary_sensor") for key, _ in _HEALTH_KEYS[2:]]
+        cards: list[dict[str, Any]] = []
+        if score:
+            cards.append(
+                {
+                    "type": "gauge",
+                    "entity": score,
+                    "min": 0,
+                    "max": 100,
+                    "name": "Plant health",
+                }
+            )
+        if card := self._entities_card(problems, "Health checks"):
+            cards.append(card)
+        if report:
+            cards.append(
+                {
+                    "type": "markdown",
+                    "content": "Health report: {{ states('"
+                    + report
+                    + "') }} — {{ state_attr('"
+                    + report
+                    + "', 'summary') or '' }}",
+                }
+            )
+        if cards:
+            return {"title": "Health", "path": "idm-health", "cards": cards}
+        return None
+
     def build(self, *, include_flow_card: bool = False) -> dict[str, Any]:
         """Return the complete dashboard, skipping views without entities."""
         views = [
@@ -204,6 +250,7 @@ class PlantDashboardBuilder:
                 self.heating_view(),
                 self.hot_water_view(),
                 self.energy_view(),
+                self.health_view(),
                 self.advisor_view(),
                 self.diagnostics_view(),
             )

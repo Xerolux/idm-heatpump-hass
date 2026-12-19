@@ -68,6 +68,7 @@ def _load_module(name: str, path: Path) -> ModuleType:
 
 
 entity_names = _load_module("idm_entity_names", INTEGRATION / "entity_names.py")
+entity_names_i18n = _load_module("idm_entity_names_i18n", INTEGRATION / "entity_names_i18n.py")
 adapter_names = _load_module("idm_adapter_names", INTEGRATION / "adapter_names.py")
 adapter_glt = _load_module("idm_adapter_glt", INTEGRATION / "adapter_glt.py")
 adapter_registers = _load_module("idm_adapter_registers", INTEGRATION / "adapter_registers.py")
@@ -240,6 +241,44 @@ def build_entity_blocks() -> tuple[dict[str, dict[str, dict[str, str]]], dict[st
     return english, german
 
 
+def build_language_block(language: str) -> dict[str, dict[str, dict[str, str]]]:
+    """Return the entity block for one extra language with English fallback.
+
+    A translation key the language does not override keeps the English name, so
+    a partial translation is always valid. Register-backed keys are matched by
+    key across platforms (a writable register the override table lists under
+    ``sensor`` still lands on its ``number``/``select`` platform); hand-written
+    keys that the register/derived tables do not cover keep their declared
+    platform.
+    """
+    english, _german = build_entity_blocks()
+    overrides = entity_names_i18n.EXTRA_LANGUAGE_NAMES[language]
+    # Flatten overrides to ``key -> (platform, name)``; each key is declared
+    # under exactly one platform, so a dict preserves the last write only for
+    # accidental duplicates.
+    flat: dict[str, str] = {}
+    declared_platform: dict[str, str] = {}
+    for platform, keys in overrides.items():
+        for key, name in keys.items():
+            flat[key] = name
+            declared_platform[key] = platform
+
+    block: dict[str, dict[str, dict[str, str]]] = {}
+    english_keys: set[str] = set()
+    for platform, keys in english.items():
+        for key, payload in keys.items():
+            english_keys.add(key)
+            translated = flat.get(key)
+            block.setdefault(platform, {})[key] = {"name": translated or payload["name"]}
+    # Hand-written keys (health checks, energy statistics, one-shot buttons)
+    # are not in the register/derived tables; publish them on their declared
+    # platform.
+    for key, name in flat.items():
+        if key not in english_keys:
+            block.setdefault(declared_platform[key], {})[key] = {"name": name}
+    return block
+
+
 def _merge(existing: dict[str, Any], generated: dict[str, dict[str, dict[str, str]]]) -> dict[str, Any]:
     """Merge generated names into an entity block, keeping state translations."""
     merged: dict[str, Any] = json.loads(json.dumps(existing))
@@ -278,6 +317,10 @@ def main(argv: list[str] | None = None) -> int:
     for language, path in TARGET_FILES.items():
         generated = german if language == "de" else english
         payload = _merge(json.loads(path.read_text(encoding="utf-8")), generated)
+        up_to_date &= _write(path, payload, check=args.check)
+    for language in entity_names_i18n.PUBLISHED_LANGUAGES:
+        path = INTEGRATION / "translations" / f"{language}.json"
+        payload = _merge(json.loads(path.read_text(encoding="utf-8")), build_language_block(language))
         up_to_date &= _write(path, payload, check=args.check)
     return 0 if up_to_date else 1
 

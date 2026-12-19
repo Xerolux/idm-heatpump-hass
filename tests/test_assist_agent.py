@@ -51,6 +51,8 @@ def test_language_matching() -> None:
     assert _match_language("de") == "de"
     assert _match_language("de-DE") == "de"
     assert _match_language("en-US") == "en"
+    assert _match_language("fr") == "fr"
+    assert _match_language("fr-FR") == "fr"
     assert _match_language(None) == "en"
 
 
@@ -132,7 +134,7 @@ async def test_entity_identity_and_circuits() -> None:
     entity = IdmHeatpumpConversationEntity(_coordinator({}, circuits=["a", "d"]), None)
     assert entity._attr_unique_id == "test_entry_assist_agent"
     assert entity.circuits == ("a", "d")
-    assert entity.supported_languages == ["de", "en"]
+    assert entity.supported_languages == ["de", "en", "fr", "es", "it", "nl", "pl", "cs", "ro"]
     fallback = IdmHeatpumpConversationEntity(_coordinator({}), None)
     assert fallback.circuits == ("a",)
 
@@ -221,3 +223,37 @@ def test_assist_routes_and_answers_pv_and_learning() -> None:
     assert "4.8 kW" in entity._answer("pv", "en")
     assert "nicht aktiviert" in entity._answer("learning", "de")
     assert "not enabled" in entity._answer("learning", "en")
+
+
+def test_french_routing_maps_utterances() -> None:
+    assert _route_intent("Pourquoi la pompe à chaleur tourne ?") == "why_running"
+    assert _route_intent("Quelle est la température de départ ?") == "temperature"
+    assert _route_intent("Comment va l'eau chaude ?") == "hot_water"
+    assert _route_intent("Quelle est la consommation ?") == "energy"
+    assert _route_intent("Y a-t-il une panne ?") == "status"
+    assert _route_intent("Une recommandation ?") == "recommendation"
+    assert _route_intent("Aide") == "help"
+
+
+async def test_french_help_and_temperature_answers() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
+    help_fr = await _answer(entity, "Aide", "fr")
+    assert "pompe à chaleur" in help_fr
+
+    data = {"outdoor_temp": 3.5, "hp_flow_temp": 40.2}
+    entity_temp = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity_temp, "Quelle est la température ?", "fr")
+    assert "température extérieure: 3,5" in answer or "température extérieure: 3.5" in answer
+    assert "°C" in answer
+
+
+async def test_french_energy_and_fault_answers() -> None:
+    data = {"power_consumption_hp": 2.1, "calculated_cop": 3.8}
+    entity = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity, "Quelle est la consommation ?", "fr")
+    assert "kW" in answer
+    assert "COP" in answer
+
+    fault = IdmHeatpumpConversationEntity(_coordinator({"hp_sum_alarm": 1}), None)
+    ans = await _answer(fault, "Y a-t-il une panne ?", "fr")
+    assert "alarme" in ans

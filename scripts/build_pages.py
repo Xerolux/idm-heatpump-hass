@@ -122,7 +122,7 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
     },
     "automation-blueprints": {
         "title": "Automation-Blueprints",
-        "description": "Sieben fertige Home-Assistant-Automation-Blueprints für PV-Überschuss-Warmwasser, dynamische Tarife, Sommerkühlen, Nachtabsenkung, Abwesenheitsmodus und Taktalarme.",
+        "description": "Sofort importierbare Home-Assistant-Automation-Blueprints für PV-Überschuss, dynamische Tarife, Kühlung, Nachtabsenkung sowie Störungs- und Zustandsmeldungen.",
     },
     "knx-bridge": {
         "title": "KNX-Bridge",
@@ -267,7 +267,7 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "file": "Automation-Blueprints.md",
         "group": "automation",
         "title": "Automation Blueprints",
-        "description": "Seven ready-to-import Home Assistant automation blueprints for PV surplus hot-water boosts, dynamic-tariff preheating, summer cooling, night setback, away mode and short-cycling alerts.",
+        "description": "Ready-to-import Home Assistant automation blueprints for PV surplus, dynamic tariffs, cooling, night setback, fault and health alerts.",
     },
     {
         "slug": "knx-bridge",

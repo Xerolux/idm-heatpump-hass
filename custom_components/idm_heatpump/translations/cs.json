@@ -1836,16 +1836,16 @@
   "entity": {
     "binary_sensor": {
       "advisor_anomaly_detected": {
-        "name": "Advisor anomaly detected"
+        "name": "Zjištěna anomálie (Advisor)"
       },
       "advisor_optimization_available": {
-        "name": "Advisor optimization available"
+        "name": "Dostupná optimalizace (Advisor)"
       },
       "analysis_last_cycle_short": {
-        "name": "Last compressor cycle too short"
+        "name": "Poslední cyklus kompresoru příliš krátký"
       },
       "calculated_pv_surplus_operation": {
-        "name": "PV surplus operation"
+        "name": "Provoz na přebytku PV"
       },
       "compressor_status_1": {
         "name": "Compressor 1"
@@ -1860,106 +1860,106 @@
         "name": "Compressor 4"
       },
       "cooling_demand": {
-        "name": "Cooling demand"
+        "name": "Požadavek chlazení"
       },
       "dhw_demand": {
-        "name": "Hot water demand"
+        "name": "Požadavek teplé vody"
       },
       "fault_heat_source_circuit": {
         "name": "Heat source circuit fault"
       },
       "firmware_update_observed": {
-        "name": "Newer firmware observed (unconfirmed)"
+        "name": "Pozorován novější firmware (nepotvrzeno)"
       },
       "health_communication": {
-        "name": "Communication problem"
+        "name": "Problém s komunikací"
       },
       "health_dhw_not_reaching_target": {
-        "name": "DHW does not reach target"
+        "name": "Teplá voda nedosahuje žádané hodnoty"
       },
       "health_implausible_sensor": {
-        "name": "Implausible sensor value"
+        "name": "Neuvěřitelná hodnota čidla"
       },
       "health_long_defrost": {
-        "name": "Defrost cycle unusually long"
+        "name": "Cyklus odmrazování nepřirozeně dlouhý"
       },
       "health_low_cop": {
-        "name": "COP unusually low"
+        "name": "COP nepřirozeně nízký"
       },
       "health_many_compressor_starts": {
-        "name": "Too many compressor starts"
+        "name": "Příliš mnoho startů kompresoru"
       },
       "health_recurrent_alarms": {
-        "name": "Recurring heat-pump alarms"
+        "name": "Opakující se alarmy TČ"
       },
       "health_shortening_cycles": {
-        "name": "Compressor cycles getting shorter"
+        "name": "Zkracující se cykly kompresoru"
       },
       "heating_demand": {
-        "name": "Heating demand"
+        "name": "Požadavek topení"
       },
       "hp_sum_alarm": {
         "name": "Collective fault"
       },
       "web_compressor_1": {
-        "name": "Compressor 1 (Web)"
+        "name": "Kompresor 1 (Web)"
       },
       "web_compressor_heating": {
-        "name": "Compressor heater (Web)"
+        "name": "Ohřev kompresoru (Web)"
       },
       "web_demand_reason_pv": {
-        "name": "PV demand reason (Web)"
+        "name": "Důvod požadavku PV (Web)"
       },
       "web_dewpoint_humidity_alarm": {
-        "name": "Dew point humidity alarm (Web)"
+        "name": "Alarm vlhkosti rosného bodu (Web)"
       },
       "web_dhw_circulation_active": {
-        "name": "Hot water circulation (Web)"
+        "name": "Cirkulace teplé vody (Web)"
       },
       "web_diff_temp_pump_active": {
-        "name": "Differential temp. control pump (Web)"
+        "name": "Čerpadlo diferenciální regulace (Web)"
       },
       "web_ew_evu_lock_contact": {
-        "name": "Utility lock contact (Web)"
+        "name": "Kontakt blokace dodavatele (Web)"
       },
       "web_ext_hotwater_signal": {
-        "name": "External hot water request (Web)"
+        "name": "Externí požadavek teplé vody (Web)"
       },
       "web_external_request": {
-        "name": "External request (Web)"
+        "name": "Externí požadavek (Web)"
       },
       "web_failure_eheating": {
-        "name": "Electric heater fault (Web)"
+        "name": "Porucha elektrického ohřívače (Web)"
       },
       "web_flow_pump_on": {
-        "name": "Flow pump (Web)"
+        "name": "Oběhové čerpadlo (Web)"
       },
       "web_heat_generator_2nd": {
-        "name": "Second heat generator (Web)"
+        "name": "Druhý zdroj tepla (Web)"
       },
       "web_heat_generator_2nd_3rd": {
-        "name": "Second or third heat generator (Web)"
+        "name": "Druhý nebo třetí zdroj tepla (Web)"
       },
       "web_high_pressure_error": {
-        "name": "High-pressure fault (Web)"
+        "name": "Porucha vysokého tlaku (Web)"
       },
       "web_hotwater_circulation_pump": {
-        "name": "Hot water circulation pump (Web)"
+        "name": "Cirkulační čerpadlo teplé vody (Web)"
       },
       "web_hotwater_station_flow_switch": {
-        "name": "Hot water station flow switch (Web)"
+        "name": "Průtokový spínač stanice teplé vody (Web)"
       },
       "web_hp_heating_rod": {
-        "name": "Heating rod (Web)"
+        "name": "Topná tyč (Web)"
       },
       "web_ion_active": {
-        "name": "iON optimization active (Web)"
+        "name": "Aktivní optimalizace iON (Web)"
       },
       "web_pump_heating_circuit": {
-        "name": "Heating circuit {circuit} pump (Web)"
+        "name": "Čerpadlo okruh {circuit} (Web)"
       },
       "web_siphon_heating": {
-        "name": "Siphon heater (Web)"
+        "name": "Ohřev sifonu (Web)"
       },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
@@ -1970,28 +1970,40 @@
         "name": "Potvrdit chyby"
       },
       "ai_report_daily": {
-        "name": "AI daily report (experimental)"
+        "name": "Denní AI report (experimentální)"
+      },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
       },
       "ai_report_efficiency": {
-        "name": "AI efficiency explanation (experimental)"
+        "name": "Vysvětlení účinnosti AI (experimentální)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
-        "name": "AI health explanation (experimental)"
+        "name": "Vysvětlení kondice AI (experimentální)"
+      },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
       },
       "ai_report_weekly": {
-        "name": "AI weekly report (experimental)"
+        "name": "Týdenní AI report (experimentální)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
-        "name": "Reload connection"
+        "name": "Znovu načíst připojení"
       },
       "dhw_boost_cancel": {
-        "name": "Zrušit ohřev TUV"
+        "name": "Zrušit boost teplé vody"
       },
       "dhw_boost_start": {
-        "name": "Spustit ohřev TUV"
+        "name": "Spustit boost teplé vody"
       },
       "dhw_priority_charge": {
-        "name": "Request DHW priority charge"
+        "name": "Vyžádat prioritní ohřev teplé vody"
       },
       "knx_resend_values": {
         "name": "Znovu odeslat hodnoty KNX"
@@ -2002,7 +2014,7 @@
         "name": "Heating Circuit {circuit}"
       },
       "web_hc_climate": {
-        "name": "Heating circuit {circuit} (Web)"
+        "name": "Topný okruh {circuit} (Web)"
       },
       "zone_room": {
         "name": "Zone {zone} Room {room}"
@@ -2010,15 +2022,15 @@
     },
     "conversation": {
       "assist_agent": {
-        "name": "Assistant"
+        "name": "Asistent"
       }
     },
     "number": {
       "battery_discharge": {
-        "name": "Battery discharge (external setpoint)"
+        "name": "Vybíjení baterie"
       },
       "battery_soc": {
-        "name": "Battery state of charge (external setpoint)"
+        "name": "Stav nabití baterie"
       },
       "bivalence_point_1_17": {
         "name": "Bivalence point 1"
@@ -2075,13 +2087,13 @@
         "name": "Cascade minimum power heating"
       },
       "dhw_charge_off_temp": {
-        "name": "Hot water charge stop temperature"
+        "name": "Teplota ukončení ohřevu teplé vody"
       },
       "dhw_charge_on_temp": {
-        "name": "Hot water charge start temperature"
+        "name": "Teplota spuštění ohřevu teplé vody"
       },
       "dhw_setpoint": {
-        "name": "Hot water setpoint"
+        "name": "Žádaná hodnota teplé vody"
       },
       "electric_heater_power": {
         "name": "Electric heater power (external setpoint)"
@@ -2129,40 +2141,40 @@
         "name": "BMS temperature demand heating"
       },
       "hc_cooling_limit": {
-        "name": "Heating circuit {circuit} cooling limit"
+        "name": "Limit chlazení okruh {circuit}"
       },
       "hc_ext_room_temp": {
-        "name": "Heating circuit {circuit} external room temperature"
+        "name": "Externí pokojová teplota okruh {circuit}"
       },
       "hc_heating_curve": {
-        "name": "Heating circuit {circuit} heating curve"
+        "name": "Topná křivka okruh {circuit}"
       },
       "hc_heating_limit": {
-        "name": "Heating circuit {circuit} heating limit"
+        "name": "Limit topení okruh {circuit}"
       },
       "hc_parallel_shift": {
-        "name": "Heating circuit {circuit} parallel shift"
+        "name": "Paralelní posun okruh {circuit}"
       },
       "hc_room_setpoint_cool_eco": {
-        "name": "Heating circuit {circuit} room setpoint cooling eco"
+        "name": "Eko žádaná hodnota chlazení okruh {circuit}"
       },
       "hc_room_setpoint_cool_normal": {
-        "name": "Heating circuit {circuit} room setpoint cooling normal"
+        "name": "Normální žádaná hodnota chlazení okruh {circuit}"
       },
       "hc_room_setpoint_heat_eco": {
-        "name": "Heating circuit {circuit} room setpoint heating eco"
+        "name": "Eko žádaná hodnota topení okruh {circuit}"
       },
       "hc_room_setpoint_heat_normal": {
-        "name": "Heating circuit {circuit} room setpoint heating normal"
+        "name": "Normální žádaná hodnota topení okruh {circuit}"
       },
       "hc_setpoint_flow_constant": {
-        "name": "Heating circuit {circuit} constant flow setpoint"
+        "name": "Konstantní žádaná hodnota výstupu okruh {circuit}"
       },
       "hc_setpoint_flow_cooling": {
-        "name": "Heating circuit {circuit} cooling flow setpoint"
+        "name": "Žádaná hodnota výstupu chlazení okruh {circuit}"
       },
       "house_consumption": {
-        "name": "House consumption (external setpoint)"
+        "name": "Spotřeba domu"
       },
       "power_limit_cascade": {
         "name": "Cascade power limit"
@@ -2171,33 +2183,33 @@
         "name": "Heat pump power limit"
       },
       "pv_production": {
-        "name": "PV production (external setpoint)"
+        "name": "Výroba PV"
       },
       "pv_surplus": {
-        "name": "PV surplus (external setpoint)"
+        "name": "Přebytek PV"
       },
       "pv_target_value": {
         "name": "PV target value"
       },
       "web_dhw_setpoint": {
-        "name": "Hot water setpoint (Web)"
+        "name": "Žádaná hodnota teplé vody (Web)"
       },
       "web_hc_room_setpoint": {
-        "name": "Heating circuit {circuit} room setpoint (Web)"
+        "name": "Pokojová žádaná hodnota okruh {circuit} (Web)"
       },
       "zone_room_humidity": {
-        "name": "Zone {zone} room {room} humidity (external setpoint)"
+        "name": "Vlhkost zóna {zone} místnost {room}"
       },
       "zone_room_setpoint": {
-        "name": "Zone {zone} room {room} setpoint"
+        "name": "Žádaná hodnota zóna {zone} místnost {room}"
       },
       "zone_room_temp": {
-        "name": "Zone {zone} room {room} temperature (external setpoint)"
+        "name": "Teplota zóna {zone} místnost {room}"
       }
     },
     "select": {
       "hc_mode": {
-        "name": "Heating circuit {circuit} mode",
+        "name": "Režim okruh {circuit}",
         "state": {
           "off": "Off",
           "timed_program": "Time Program",
@@ -2216,7 +2228,7 @@
           "eco": "ECO",
           "heating_only": "Heating Only"
         },
-        "name": "Heating circuit {circuit} operating mode"
+        "name": "Provozní režim okruh {circuit}"
       },
       "solar_mode": {
         "state": {
@@ -2247,7 +2259,7 @@
           "hot_water_only": "Hot Water Only",
           "heating_cooling_only": "Heating/Cooling Only"
         },
-        "name": "System mode"
+        "name": "Provozní režim"
       },
       "system_mode_17": {
         "state": {
@@ -2259,10 +2271,10 @@
         "name": "System mode"
       },
       "web_hc_mode": {
-        "name": "Heating circuit {circuit} mode (Web)"
+        "name": "Režim okruh {circuit} (Web)"
       },
       "zone_room_mode": {
-        "name": "Zone {zone} room {room} mode",
+        "name": "Režim zóna {zone} místnost {room}",
         "state": {
           "off": "Off",
           "automatic": "Automatic",
@@ -2274,47 +2286,47 @@
     },
     "sensor": {
       "advisor_building_heat_loss": {
-        "name": "Advisor building heat loss"
+        "name": "Tepelná ztráta budovy (Advisor)"
       },
       "advisor_building_thermal_inertia": {
-        "name": "Advisor building thermal inertia"
+        "name": "Tepelná setrvačnost budovy (Advisor)"
       },
       "advisor_changes": {
-        "name": "Advisor changes"
+        "name": "Změny (Advisor)"
       },
       "advisor_confidence": {
-        "name": "Advisor confidence"
+        "name": "Spolehlivost (Advisor)"
       },
       "advisor_curve_recommendation": {
-        "name": "Advisor heating curve {circuit} recommendation"
+        "name": "Doporučení topné křivky okruh {circuit} (Advisor)"
       },
       "advisor_dhw_recommendation": {
-        "name": "Advisor hot water recommendation"
+        "name": "Doporučení teplé vody (Advisor)"
       },
       "advisor_efficiency_score": {
-        "name": "Advisor efficiency score"
+        "name": "Skóre účinnosti (Advisor)"
       },
       "advisor_expected_cop": {
-        "name": "Advisor expected COP"
+        "name": "Očekávaný COP (Advisor)"
       },
       "advisor_health_score": {
-        "name": "Advisor health score"
+        "name": "Skóre kondice (Advisor)"
       },
       "advisor_next_24h": {
-        "name": "Advisor 24 hour plan",
+        "name": "Plán 24 h (Advisor)",
         "state": {
           "ok": "OK",
           "attention": "Attention"
         }
       },
       "advisor_operation_reason": {
-        "name": "Advisor operation reason"
+        "name": "Důvod provozu (Advisor)"
       },
       "advisor_optimal_flow_temp": {
-        "name": "Advisor optimal flow temperature"
+        "name": "Optimální výstupní teplota (Advisor)"
       },
       "advisor_optimization_review": {
-        "name": "Advisor optimization review",
+        "name": "Vyhodnocení optimalizace (Advisor)",
         "state": {
           "no_change_recorded": "No change recorded",
           "collecting_after": "Collecting after change",
@@ -2327,13 +2339,13 @@
         }
       },
       "advisor_predicted_heat_demand": {
-        "name": "Advisor predicted heat demand 24h"
+        "name": "Předpokládaná potřeba tepla 24 h (Advisor)"
       },
       "advisor_recommendations": {
-        "name": "Advisor recommendations"
+        "name": "Doporučení (Advisor)"
       },
       "advisor_status": {
-        "name": "Advisor status",
+        "name": "Stav (Advisor)",
         "state": {
           "collecting": "Collecting data",
           "early_hints": "Early hints",
@@ -2342,19 +2354,19 @@
         }
       },
       "ai_coverage": {
-        "name": "AI observed coverage"
+        "name": "Pozorované pokrytí (AI)"
       },
       "ai_learning_status": {
-        "name": "Stav učení AI"
+        "name": "Stav učení (AI)"
       },
       "ai_observed_cop": {
-        "name": "AI observed COP"
+        "name": "Pozorovaný COP (AI)"
       },
       "ai_report": {
-        "name": "Zpráva AI"
+        "name": "AI report (experimentální)"
       },
       "ai_storage_used": {
-        "name": "AI storage used"
+        "name": "Využité úložiště AI"
       },
       "air_heat_exchanger_temp": {
         "name": "Air heat exchanger temperature"
@@ -2366,58 +2378,58 @@
         "name": "Air intake temperature 2"
       },
       "analysis_average_cycle_duration": {
-        "name": "Average cycle runtime"
+        "name": "Průměrná délka cyklu"
       },
       "analysis_current_cycle_duration": {
-        "name": "Current cycle runtime"
+        "name": "Délka aktuálního cyklu"
       },
       "analysis_defrost_starts_recorded": {
-        "name": "Defrost cycles recorded"
+        "name": "Zaznamenaná odmrazování"
       },
       "analysis_defrost_starts_today": {
-        "name": "Defrost cycles today"
+        "name": "Odmrazování dnes"
       },
       "analysis_heat_pump_cycles_2h": {
-        "name": "Heat pump cycles last 2 hours"
+        "name": "Cykly TČ za 2 hodiny"
       },
       "analysis_heat_pump_cycles_4h": {
-        "name": "Heat pump cycles last 4 hours"
+        "name": "Cykly TČ za 4 hodiny"
       },
       "analysis_heat_pump_cycles_recorded": {
-        "name": "Heat pump cycles recorded"
+        "name": "Zaznamenané cykly TČ"
       },
       "analysis_heat_pump_cycles_today": {
-        "name": "Heat pump cycles today"
+        "name": "Cykly TČ dnes"
       },
       "analysis_last_compressor_start": {
-        "name": "Last compressor start"
+        "name": "Poslední start kompresoru"
       },
       "analysis_last_cycle_duration": {
-        "name": "Last cycle runtime"
+        "name": "Délka posledního cyklu"
       },
       "analysis_last_defrost_start": {
-        "name": "Last defrost start"
+        "name": "Poslední odmrazení"
       },
       "analysis_operating_share_cooling": {
-        "name": "Operating share cooling"
+        "name": "Podíl provozu chlazení"
       },
       "analysis_operating_share_defrost": {
-        "name": "Operating share defrost"
+        "name": "Podíl provozu odmrazování"
       },
       "analysis_operating_share_dhw": {
-        "name": "Operating share hot water"
+        "name": "Podíl provozu teplá voda"
       },
       "analysis_operating_share_heating": {
-        "name": "Operating share heating"
+        "name": "Podíl provozu topení"
       },
       "analysis_time_since_last_defrost": {
-        "name": "Time since last defrost start"
+        "name": "Čas od posledního odmrazení"
       },
       "battery_discharge": {
-        "name": "Battery discharge"
+        "name": "Vybíjení baterie"
       },
       "battery_soc": {
-        "name": "Battery state of charge"
+        "name": "Stav nabití baterie"
       },
       "bivalence_state": {
         "name": "Bivalence operating state"
@@ -2479,23 +2491,29 @@
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"
       },
+      "calculated_carnot_efficiency": {
+        "name": "Carnotova účinnost"
+      },
       "calculated_cop": {
-        "name": "Coefficient of performance (current)"
+        "name": "Topný faktor (aktuální)"
       },
       "calculated_dhw_setpoint_deviation": {
-        "name": "Hot water deviation from setpoint"
+        "name": "Odchylka teplé vody od žádané hodnoty"
       },
       "calculated_hc_flow_deviation": {
-        "name": "Heating circuit {circuit} flow deviation"
+        "name": "Odchylka výstupu okruh {circuit}"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Náhled křivky okruh {circuit} (-10 °C)"
       },
       "calculated_heat_source_temperature_delta": {
-        "name": "Heat source temperature spread"
+        "name": "Teplotní rozdíl zdroje tepla"
       },
       "calculated_hp_flow_deviation": {
-        "name": "Heat pump flow deviation"
+        "name": "Odchylka výstupu TČ"
       },
       "calculated_hp_temperature_delta": {
-        "name": "Heat pump temperature spread"
+        "name": "Teplotní rozdíl TČ"
       },
       "cascade_available_cooling": {
         "name": "Cascade available for cooling"
@@ -2558,97 +2576,97 @@
         "name": "Compressor stages heating"
       },
       "connection_mode": {
-        "name": "Connection mode"
+        "name": "Režim připojení"
       },
       "current_electricity_price": {
-        "name": "Current electricity price"
+        "name": "Aktuální cena elektřiny"
       },
       "current_power": {
-        "name": "Current thermal power"
+        "name": "Aktuální tepelný výkon"
       },
       "current_power_solar": {
         "name": "Current solar power"
       },
       "dhw_tapping_temp": {
-        "name": "Hot water tapping temperature"
+        "name": "Teplota odběru teplé vody"
       },
       "dhw_temp": {
-        "name": "Domestic hot water temperature"
+        "name": "Teplota teplé užitkové vody"
       },
       "dhw_temp_bottom": {
-        "name": "Hot water tank bottom"
+        "name": "Spodek zásobníku teplé vody"
       },
       "dhw_temp_top": {
-        "name": "Hot water tank top"
+        "name": "Vršek zásobníku teplé vody"
       },
       "electric_heater_power": {
         "name": "Electric heater power"
       },
       "energy_co2_month": {
-        "name": "Heat pump CO₂ emissions this month"
+        "name": "Emise CO₂ TČ tento měsíc"
       },
       "energy_co2_total": {
-        "name": "Heat pump CO₂ emissions total"
+        "name": "Emise CO₂ TČ celkem"
       },
       "energy_cooling": {
-        "name": "Cooling energy"
+        "name": "Energie chlazení"
       },
       "energy_cop_dhw_month": {
-        "name": "Heat pump COP hot water this month"
+        "name": "COP TČ teplá voda tento měsíc"
       },
       "energy_cop_dhw_today": {
-        "name": "Heat pump COP hot water today"
+        "name": "COP TČ teplá voda dnes"
       },
       "energy_cop_dhw_total": {
-        "name": "Heat pump COP hot water total"
+        "name": "COP TČ teplá voda celkem"
       },
       "energy_cop_heating_month": {
-        "name": "Heat pump COP heating this month"
+        "name": "COP TČ topení tento měsíc"
       },
       "energy_cop_heating_today": {
-        "name": "Heat pump COP heating today"
+        "name": "COP TČ topení dnes"
       },
       "energy_cop_heating_total": {
-        "name": "Heat pump COP heating total"
+        "name": "COP TČ topení celkem"
       },
       "energy_cop_month": {
-        "name": "Heat pump COP this month"
+        "name": "COP TČ tento měsíc"
       },
       "energy_cop_today": {
-        "name": "Heat pump COP today"
+        "name": "COP TČ dnes"
       },
       "energy_cop_total": {
-        "name": "Heat pump COP total"
+        "name": "COP TČ celkem"
       },
       "energy_cost_month": {
-        "name": "Heat pump electricity cost this month"
+        "name": "Náklady na elektřinu TČ tento měsíc"
       },
       "energy_cost_today": {
-        "name": "Heat pump electricity cost today"
+        "name": "Náklady na elektřinu TČ dnes"
       },
       "energy_cost_total": {
-        "name": "Heat pump electricity cost total"
+        "name": "Náklady na elektřinu TČ celkem"
       },
       "energy_defrost": {
-        "name": "Defrost energy"
+        "name": "Energie odmrazování"
       },
       "energy_dhw": {
-        "name": "Hot water energy"
+        "name": "Energie teplé vody"
       },
       "energy_electric_heater": {
         "name": "Electric heater energy"
       },
       "energy_electrical_month": {
-        "name": "Heat pump electrical energy this month"
+        "name": "Elektrická energie TČ tento měsíc"
       },
       "energy_electrical_today": {
-        "name": "Heat pump electrical energy today"
+        "name": "Elektrická energie TČ dnes"
       },
       "energy_electrical_total": {
-        "name": "Heat pump electrical energy total"
+        "name": "Elektrická energie TČ celkem"
       },
       "energy_heating": {
-        "name": "Heating energy"
+        "name": "Energie topení"
       },
       "energy_hgl": {
         "name": "HGL energy total"
@@ -2657,34 +2675,34 @@
         "name": "Passive cooling energy"
       },
       "energy_pv_self_consumed_month": {
-        "name": "Heat pump PV self-consumption this month"
+        "name": "Vlastní spotřeba PV TČ tento měsíc"
       },
       "energy_pv_self_consumed_today": {
-        "name": "Heat pump PV self-consumption today"
+        "name": "Vlastní spotřeba PV TČ dnes"
       },
       "energy_pv_self_consumed_total": {
-        "name": "Heat pump PV self-consumption total"
+        "name": "Vlastní spotřeba PV TČ celkem"
       },
       "energy_solar": {
-        "name": "Solar energy"
+        "name": "Solární energie"
       },
       "energy_thermal_month": {
-        "name": "Heat pump thermal energy this month"
+        "name": "Tepelná energie TČ tento měsíc"
       },
       "energy_thermal_today": {
-        "name": "Heat pump thermal energy today"
+        "name": "Tepelná energie TČ dnes"
       },
       "energy_thermal_total": {
-        "name": "Heat pump thermal energy total"
+        "name": "Tepelná energie TČ celkem"
       },
       "energy_total": {
-        "name": "Total energy"
+        "name": "Celková energie"
       },
       "error_number": {
-        "name": "Error number"
+        "name": "Číslo chyby"
       },
       "evu_lock": {
-        "name": "Utility lock"
+        "name": "Blokace dodavatele energie"
       },
       "fault_charging_pump_1_intermediate": {
         "name": "Charging pump 1 intermediate circuit fault"
@@ -2707,7 +2725,7 @@
         }
       },
       "firmware_version": {
-        "name": "Navigator firmware version"
+        "name": "Verze firmwaru Navigator"
       },
       "groundwater_inlet_temp_1": {
         "name": "Groundwater inlet temperature 1"
@@ -2719,7 +2737,7 @@
         "name": "Groundwater pump flow counter"
       },
       "hc_active_mode": {
-        "name": "Heating circuit {circuit} active mode",
+        "name": "Aktivní režim okruh {circuit}",
         "state": {
           "off": "Off",
           "heating": "Heating",
@@ -2728,7 +2746,7 @@
         }
       },
       "hc_differential_status": {
-        "name": "Differential control status HC {circuit}",
+        "name": "Stav diferenciální regulace okruh {circuit}",
         "state": {
           "off": "Off",
           "heating": "Heating",
@@ -2737,49 +2755,52 @@
         }
       },
       "hc_flow_temp": {
-        "name": "Heating circuit {circuit} flow temperature"
+        "name": "Výstupní teplota okruh {circuit}"
       },
       "hc_reference_temp": {
-        "name": "Reference temperature HC {circuit}"
+        "name": "Referenční teplota okruh {circuit}"
       },
       "hc_room_device_temp": {
-        "name": "Heating circuit {circuit} room device temperature"
+        "name": "Teplota pokojového zařízení okruh {circuit}"
       },
       "hc_room_temp": {
-        "name": "Heating circuit {circuit} room temperature"
+        "name": "Pokojová teplota okruh {circuit}"
       },
       "hc_setpoint_flow_temp": {
-        "name": "Heating circuit {circuit} flow temperature setpoint"
+        "name": "Žádaná hodnota výstupní teploty okruh {circuit}"
       },
       "hc_status": {
-        "name": "Heating circuit {circuit} status"
+        "name": "Stav okruh {circuit}"
       },
       "hc_storage_temp": {
-        "name": "Storage temperature HC {circuit}"
+        "name": "Teplota zásobníku okruh {circuit}"
       },
       "hc_temperature_difference": {
-        "name": "Temperature difference HC {circuit}"
+        "name": "Teplotní rozdíl okruh {circuit}"
       },
       "health_report": {
-        "name": "iDM health report"
+        "name": "Zpráva o kondici iDM"
+      },
+      "health_score": {
+        "name": "Skóre kondice instalace"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
       },
       "heat_sink_flow_rate": {
-        "name": "Heat sink flow rate (B2)"
+        "name": "Průtok tepelného jímače (B2)"
       },
       "heat_sink_flow_temp": {
-        "name": "Heat sink flow temperature (B125)"
+        "name": "Výstupní teplota tepelného jímače (B125)"
       },
       "heat_sink_return_temp": {
-        "name": "Heat sink return temperature (B124)"
+        "name": "Vstupní teplota tepelného jímače (B124)"
       },
       "heat_source_inlet_temp": {
-        "name": "Heat source inlet"
+        "name": "Vstup zdroje tepla"
       },
       "heat_source_outlet_temp": {
-        "name": "Heat source outlet"
+        "name": "Výstup zdroje tepla"
       },
       "heat_source_pump_operating_hours": {
         "name": "Heat source pump operating hours"
@@ -2788,37 +2809,37 @@
         "name": "Heat source pump M15"
       },
       "heating_curve_advice": {
-        "name": "Heating curve advice"
+        "name": "Rada k topné křivce"
       },
       "hgl_flow_temp": {
         "name": "HGL flow temperature (B35)"
       },
       "hot_gas_temp": {
-        "name": "Hot gas temperature"
+        "name": "Teplota horkého plynu"
       },
       "house_consumption": {
-        "name": "House consumption"
+        "name": "Spotřeba domu"
       },
       "hp_flow_temp": {
-        "name": "Heat pump flow temperature"
+        "name": "Výstupní teplota TČ"
       },
       "hp_operating_mode": {
-        "name": "Heat pump operating mode"
+        "name": "Provozní režim TČ"
       },
       "hp_return_temp": {
-        "name": "Heat pump return temperature"
+        "name": "Vstupní teplota TČ"
       },
       "humidity_sensor": {
-        "name": "Humidity sensor"
+        "name": "Čidlo vlhkosti"
       },
       "idm_api_version": {
-        "name": "IDM Heatpump API version"
+        "name": "Verze API IDM Heatpump"
       },
       "intermediate_circuit_pump_status": {
         "name": "Intermediate circuit pump status"
       },
       "internal_message": {
-        "name": "Internal message"
+        "name": "Interní zpráva"
       },
       "isc_charging_temp_cooling": {
         "name": "ISC charging temperature cooling"
@@ -2839,73 +2860,73 @@
         "name": "ISC recooling temperature"
       },
       "modbus_active_registers": {
-        "name": "Active Modbus registers"
+        "name": "Aktivní registry Modbus"
       },
       "modbus_consecutive_failures": {
-        "name": "Consecutive Modbus failures"
+        "name": "Po sobě jdoucí chyby Modbus"
       },
       "modbus_last_success": {
-        "name": "Last successful Modbus poll"
+        "name": "Poslední úspěšné dotazování Modbus"
       },
       "modbus_poll_duration": {
-        "name": "Modbus poll duration"
+        "name": "Doba dotazování Modbus"
       },
       "modbus_request_metrics": {
-        "name": "Modbus request duration (window)"
+        "name": "Doba požadavků Modbus (okno)"
       },
       "outdoor_temp": {
-        "name": "Outdoor temperature"
+        "name": "Venkovní teplota"
       },
       "outdoor_temp_avg": {
-        "name": "Average outdoor temperature"
+        "name": "Průměrná venkovní teplota"
       },
       "power_consumption_hp": {
-        "name": "Heat pump power consumption"
+        "name": "Spotřeba TČ"
       },
       "power_consumption_hp_smartfox": {
         "name": "Smartfox power consumption"
       },
       "pv_production": {
-        "name": "PV production"
+        "name": "Výroba PV"
       },
       "pv_surplus": {
-        "name": "PV surplus"
+        "name": "Přebytek PV"
       },
       "smart_grid_status": {
-        "name": "Smart grid status"
+        "name": "Stav chytré sítě"
       },
       "solar_charging_temp": {
-        "name": "Solar charging temperature"
+        "name": "Solární nabíjecí teplota"
       },
       "solar_collector_return_temp": {
-        "name": "Solar collector return temperature"
+        "name": "Vstupní teplota solárního kolektoru"
       },
       "solar_collector_temp": {
-        "name": "Solar collector temperature"
+        "name": "Teplota solárního kolektoru"
       },
       "solar_mode": {
-        "name": "Solar mode"
+        "name": "Solární režim"
       },
       "solar_pool_temp": {
         "name": "Solar pool / heat source reference temperature"
       },
       "solar_return_temp": {
-        "name": "Solar return temperature"
+        "name": "Solární vstupní teplota"
       },
       "solar_wq_pool_temp": {
         "name": "Solar heat source reference/pool temperature"
       },
       "storage_temp": {
-        "name": "Heat storage temperature"
+        "name": "Teplota zásobníku"
       },
       "telemetry_latest_firmware": {
-        "name": "Latest reported firmware"
+        "name": "Poslední hlášený firmware"
       },
       "telemetry_report_status": {
-        "name": "Stav odesílání telemetrie"
+        "name": "Stav telemetrického hlášení"
       },
       "thermal_power_flow_sensor": {
-        "name": "Thermal power (flow sensor)"
+        "name": "Tepelný výkon (čidlo průtoku)"
       },
       "thermal_power_hgl_flow": {
         "name": "Thermal power HGL flow"
@@ -2917,7 +2938,7 @@
         "name": "Solar thermal power"
       },
       "thermal_power_total": {
-        "name": "Total thermal power"
+        "name": "Celkový tepelný výkon"
       },
       "total_heat_energy": {
         "name": "Total heat energy (Vortex)"
@@ -2954,184 +2975,184 @@
         "name": "Variable input"
       },
       "weather_preheat_advice": {
-        "name": "Weather preheat advice"
+        "name": "Rada k předehřevu podle počasí"
       },
       "web_4way_valve_circuit1": {
-        "name": "4-way valve circuit 1 (Web)"
+        "name": "4cestný ventil okruh 1 (Web)"
       },
       "web_airsource_temperature": {
-        "name": "Air source temperature (Web)"
+        "name": "Teplota zdroje vzduchu (Web)"
       },
       "web_battery_voltage_central_unit": {
-        "name": "Central unit battery voltage (Web)"
+        "name": "Napětí baterie centrální jednotky (Web)"
       },
       "web_board_temperature": {
-        "name": "Board temperature (Web)"
+        "name": "Teplota desky (Web)"
       },
       "web_cold_water_temperature": {
-        "name": "Cold water temperature (Web)"
+        "name": "Teplota studené vody (Web)"
       },
       "web_condenser_pressure": {
-        "name": "Condenser pressure (Web)"
+        "name": "Kondenzační tlak (Web)"
       },
       "web_condenser_temperature": {
-        "name": "Condenser temperature (Web)"
+        "name": "Kondenzační teplota (Web)"
       },
       "web_controller_clock": {
-        "name": "Controller clock (Web)"
+        "name": "Hodiny regulátoru (Web)"
       },
       "web_controller_online_hours": {
-        "name": "Controller online time (Web)"
+        "name": "Doba provozu regulátoru (Web)"
       },
       "web_current_electrical_power": {
-        "name": "Current electrical power (Web)"
+        "name": "Aktuální elektrický výkon (Web)"
       },
       "web_current_expected_power_cooling": {
-        "name": "Current/projected cooling power (Web)"
+        "name": "Aktuální/předpokládaný chladicí výkon (Web)"
       },
       "web_current_expected_power_heating": {
-        "name": "Current/projected heating power (Web)"
+        "name": "Aktuální/předpokládaný topný výkon (Web)"
       },
       "web_current_expected_power_hotwater": {
-        "name": "Current/projected hot water power (Web)"
+        "name": "Aktuální/předpokládaný výkon teplé vody (Web)"
       },
       "web_demand_reason": {
-        "name": "Demand reason (Web)"
+        "name": "Důvod požadavku (Web)"
       },
       "web_dhw_circulation_active": {
         "name": "Hot water circulation (Web)"
       },
       "web_dhw_status_info": {
-        "name": "Hot water status info (Web)"
+        "name": "Stavová informace teplé vody (Web)"
       },
       "web_diff_temp_buffer_temp": {
-        "name": "Differential temp. control sensor (B84, Web)"
+        "name": "Čidlo diferenciální regulace (B84, Web)"
       },
       "web_diff_temp_pump_active": {
         "name": "Differential temp. control pump (Web)"
       },
       "web_diff_temp_pump_signal": {
-        "name": "Differential temp. control pump signal (M88, Web)"
+        "name": "Signál čerpadla diferenciální regulace (M88, Web)"
       },
       "web_diff_temp_reference_temp": {
-        "name": "Differential temp. control reference (Web)"
+        "name": "Reference diferenciální regulace (Web)"
       },
       "web_energyflow_grid": {
-        "name": "Grid power (Web)"
+        "name": "Výkon sítě (Web)"
       },
       "web_energyflow_pv": {
-        "name": "PV power (Web)"
+        "name": "Výkon PV (Web)"
       },
       "web_evaporation_temperature": {
-        "name": "Evaporation temperature (Web)"
+        "name": "Teplota vypařování (Web)"
       },
       "web_evaporator_outlet_temperature": {
-        "name": "Evaporator outlet temperature (Web)"
+        "name": "Výstupní teplota výparníku (Web)"
       },
       "web_ext_switch_heating_cooling": {
-        "name": "External heating/cooling changeover (Web)"
+        "name": "Externí přepínání topení/chlazení (Web)"
       },
       "web_flow_pump_output": {
-        "name": "Flow pump output (Web)"
+        "name": "Výstup oběhového čerpadla (Web)"
       },
       "web_flow_pump_percentage": {
-        "name": "Flow pump signal (Web)"
+        "name": "Signál oběhového čerpadla (Web)"
       },
       "web_flow_temp_hc": {
-        "name": "Heating circuit {circuit} flow temperature (Web)"
+        "name": "Výstupní teplota okruh {circuit} (Web)"
       },
       "web_flow_temperature": {
-        "name": "Flow temperature (Web)"
+        "name": "Výstupní teplota (Web)"
       },
       "web_flowmeter": {
-        "name": "Flow meter (Web)"
+        "name": "Průtokoměr (Web)"
       },
       "web_heat_quantity_heating_today": {
-        "name": "Heat quantity heating today (Web)"
+        "name": "Množství tepla topení dnes (Web)"
       },
       "web_heat_quantity_heating_total": {
-        "name": "Heat quantity heating total (Web)"
+        "name": "Množství tepla topení celkem (Web)"
       },
       "web_heat_quantity_hotwater_today": {
-        "name": "Heat quantity hot water today (Web)"
+        "name": "Množství tepla teplá voda dnes (Web)"
       },
       "web_heat_quantity_hotwater_total": {
-        "name": "Heat quantity hot water total (Web)"
+        "name": "Množství tepla teplá voda celkem (Web)"
       },
       "web_heat_sink_intermediate_circuit_pump_signal": {
-        "name": "Heat sink intermediate circuit pump signal (Web)"
+        "name": "Signál čerpadla meziokruhu tepelného jímače (Web)"
       },
       "web_heating_water_outlet_temperature": {
-        "name": "Heating water outlet temperature (Web)"
+        "name": "Výstupní teplota topné vody (Web)"
       },
       "web_heatstore_temperature": {
-        "name": "Heat storage temperature (Web)"
+        "name": "Teplota zásobníku (Web)"
       },
       "web_hgl_mixer_signal": {
-        "name": "HGL mixer control signal (M71, Web)"
+        "name": "Signál směšovače HGL (M71, Web)"
       },
       "web_hotgas_temperature": {
-        "name": "Hot gas temperature (Web)"
+        "name": "Teplota horkého plynu (Web)"
       },
       "web_hotwater_circulation_heat_quantity": {
-        "name": "Circulation heat quantity (Web)"
+        "name": "Množství tepla cirkulace (Web)"
       },
       "web_hotwater_station_flowmeter": {
-        "name": "Hot water station flow (Web)"
+        "name": "Průtok stanice teplé vody (Web)"
       },
       "web_hotwater_station_pump_percentage": {
-        "name": "Hot water station pump (Web)"
+        "name": "Čerpadlo stanice teplé vody (Web)"
       },
       "web_hotwater_tapping_heat_quantity": {
-        "name": "Tapping heat quantity (Web)"
+        "name": "Množství tepla odběru (Web)"
       },
       "web_hotwater_temperature": {
-        "name": "Hot water temperature (Web)"
+        "name": "Teplota teplé vody (Web)"
       },
       "web_hp_power_consumption": {
-        "name": "Heat pump power consumption (Web)"
+        "name": "Spotřeba TČ (Web)"
       },
       "web_hp_power_environment": {
-        "name": "Heat pump environment power (Web)"
+        "name": "Výkon okolí TČ (Web)"
       },
       "web_infosystem_notification_count": {
-        "name": "Info system notification count (Web)"
+        "name": "Počet oznámení infosystému (Web)"
       },
       "web_infosystem_notifications": {
-        "name": "Info system notifications (Web)"
+        "name": "Oznámení infosystému (Web)"
       },
       "web_intermediate_flow_temperature": {
-        "name": "Intermediate circuit flow temperature (Web)"
+        "name": "Výstupní teplota meziokruhu (Web)"
       },
       "web_intermediate_return_temperature": {
-        "name": "Intermediate circuit return temperature (Web)"
+        "name": "Vstupní teplota meziokruhu (Web)"
       },
       "web_last_success": {
-        "name": "Last web update (Web)"
+        "name": "Poslední webová aktualizace (Web)"
       },
       "web_liquid_line_temperature": {
-        "name": "Liquid line temperature (Web)"
+        "name": "Teplota kapalinového potrubí (Web)"
       },
       "web_loading_temperature": {
-        "name": "Charging temperature (Web)"
+        "name": "Nabíjecí teplota (Web)"
       },
       "web_mixer_heating_circuit": {
-        "name": "Heating circuit {circuit} mixer (Web)"
+        "name": "Směšovač okruh {circuit} (Web)"
       },
       "web_myidm_id": {
-        "name": "myIDM ID (Web)"
+        "name": "Identifikátor myIDM (Web)"
       },
       "web_nav20_dhw_boost_target": {
-        "name": "Hot water boost target (Web)"
+        "name": "Cíl boostu teplé vody (Web)"
       },
       "web_nav20_dhw_setpoint": {
         "name": "Hot water setpoint (Web)"
       },
       "web_nav20_hc_a_cooling_eco_setpoint": {
-        "name": "Heating circuit A cooling setpoint eco (Web)"
+        "name": "Eko žádaná hodnota chlazení okruh A (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
-        "name": "Heating circuit A cooling setpoint normal (Web)"
+        "name": "Normální žádaná hodnota chlazení okruh A (Web)"
       },
       "web_nav20_hc_a_heat_eco_setpoint": {
         "name": "Heating circuit A heating setpoint eco (Web)"
@@ -3140,115 +3161,115 @@
         "name": "Heating circuit A heating setpoint normal (Web)"
       },
       "web_navigator_version": {
-        "name": "Navigator version (Web)"
+        "name": "Verze Navigator (Web)"
       },
       "web_outside_air_temperature": {
-        "name": "Outside air temperature (Web)"
+        "name": "Teplota venkovního vzduchu (Web)"
       },
       "web_return_temperature": {
-        "name": "Return temperature (Web)"
+        "name": "Vstupní teplota (Web)"
       },
       "web_room_temperature_hc": {
-        "name": "Heating circuit {circuit} room temperature (Web)"
+        "name": "Pokojová teplota okruh {circuit} (Web)"
       },
       "web_runtime_cooling_hours": {
-        "name": "Cooling runtime (Web)"
+        "name": "Doba chlazení (Web)"
       },
       "web_runtime_defrosting_hours": {
-        "name": "Defrost runtime (Web)"
+        "name": "Doba odmrazování (Web)"
       },
       "web_runtime_heating_hours": {
-        "name": "Heating runtime (Web)"
+        "name": "Doba topení (Web)"
       },
       "web_runtime_hotwater_hours": {
-        "name": "Hot water runtime (Web)"
+        "name": "Doba teplé vody (Web)"
       },
       "web_runtime_second_heat_generator_hours": {
-        "name": "Second heat generator runtime (Web)"
+        "name": "Doba druhého zdroje tepla (Web)"
       },
       "web_runtime_stage_1_hours": {
-        "name": "Stage 1 runtime (Web)"
+        "name": "Doba stupně 1 (Web)"
       },
       "web_software_version": {
-        "name": "Software version (Web)"
+        "name": "Verze softwaru (Web)"
       },
       "web_stat_elcons_total_cooling": {
-        "name": "Electrical energy cooling, total (Web 2.0)"
+        "name": "Elektrická energie chlazení, celkem (Web 2.0)"
       },
       "web_stat_elcons_total_defrost": {
-        "name": "Electrical energy defrost, total (Web 2.0)"
+        "name": "Elektrická energie odmrazování, celkem (Web 2.0)"
       },
       "web_stat_elcons_total_heating": {
-        "name": "Electrical energy heating, total (Web 2.0)"
+        "name": "Elektrická energie topení, celkem (Web 2.0)"
       },
       "web_stat_elcons_total_hotwater": {
-        "name": "Electrical energy hot water, total (Web 2.0)"
+        "name": "Elektrická energie teplá voda, celkem (Web 2.0)"
       },
       "web_stat_genheat_total_cooling": {
-        "name": "Heat quantity cooling, total (Web 2.0)"
+        "name": "Množství tepla chlazení, celkem (Web 2.0)"
       },
       "web_stat_genheat_total_defrost": {
-        "name": "Heat quantity defrost, total (Web 2.0)"
+        "name": "Množství tepla odmrazování, celkem (Web 2.0)"
       },
       "web_stat_genheat_total_heating": {
-        "name": "Heat quantity heating, total (Web 2.0)"
+        "name": "Množství tepla topení, celkem (Web 2.0)"
       },
       "web_stat_genheat_total_hotwater": {
-        "name": "Heat quantity hot water, total (Web 2.0)"
+        "name": "Množství tepla teplá voda, celkem (Web 2.0)"
       },
       "web_stat_runtime_total_cooling": {
-        "name": "Runtime cooling, total (Web 2.0)"
+        "name": "Doba chlazení, celkem (Web 2.0)"
       },
       "web_stat_runtime_total_defrost": {
-        "name": "Runtime defrost, total (Web 2.0)"
+        "name": "Doba odmrazování, celkem (Web 2.0)"
       },
       "web_stat_runtime_total_heating": {
-        "name": "Runtime heating, total (Web 2.0)"
+        "name": "Doba topení, celkem (Web 2.0)"
       },
       "web_stat_runtime_total_hotwater": {
-        "name": "Runtime hot water, total (Web 2.0)"
+        "name": "Doba teplé vody, celkem (Web 2.0)"
       },
       "web_switch_cycles_second_heat_generator": {
-        "name": "Second heat generator switch cycles (Web)"
+        "name": "Spínací cykly druhého zdroje tepla (Web)"
       },
       "web_switch_cycles_stage_1": {
-        "name": "Stage 1 switch cycles (Web)"
+        "name": "Spínací cykly stupně 1 (Web)"
       },
       "web_valve_heating_cooling": {
-        "name": "Heating/cooling valve (Web)"
+        "name": "Ventil topení/chlazení (Web)"
       },
       "web_valve_heating_hotwater": {
-        "name": "Heating/hot water valve (Web)"
+        "name": "Ventil topení/teplá voda (Web)"
       },
       "web_ventilator_direction_1": {
-        "name": "Fan direction 1 (Web)"
+        "name": "Směr ventilátoru 1 (Web)"
       },
       "web_ventilator_voltage": {
-        "name": "Fan voltage (Web)"
+        "name": "Napětí ventilátoru (Web)"
       },
       "web_verdamper_pressure": {
-        "name": "Evaporator pressure (Web)"
+        "name": "Tlak výparníku (Web)"
       },
       "web_water_temp_bottom": {
-        "name": "Tank temperature bottom (Web)"
+        "name": "Teplota spodku nádrže (Web)"
       },
       "web_water_temp_top": {
-        "name": "Tank temperature top (Web)"
+        "name": "Teplota vršku nádrže (Web)"
       },
       "web_weather_forecast": {
-        "name": "Weather forecast (Web)"
+        "name": "Předpověď počasí (Web)"
       },
       "zone_dehumidification": {
-        "name": "Zone {zone} dehumidification"
+        "name": "Odvlhčování zóna {zone}"
       },
       "zone_mode_heat_cool": {
-        "name": "Zone {zone} heating/cooling changeover"
+        "name": "Přepínání topení/chlazení zóna {zone}"
       },
       "zone_room_humidity": {
-        "name": "Zone {zone} room {room} humidity"
+        "name": "Vlhkost zóna {zone} místnost {room}"
       },
       "zone_room_temp": {
-        "name": "Zone {zone} room {room} temperature"
+        "name": "Teplota zóna {zone} místnost {room}"
       }
     },
     "switch": {
@@ -3265,10 +3286,10 @@
         "name": "One-time hot water demand"
       },
       "room_temp_forwarding_active": {
-        "name": "Room temperature forwarding"
+        "name": "Předávání pokojové teploty"
       },
       "room_temp_source": {
-        "name": "Room temperature source {circuit} {source}"
+        "name": "Zdroj pokojové teploty {circuit} {source}"
       }
     },
     "water_heater": {
@@ -3276,7 +3297,7 @@
         "name": "Domestic Hot Water"
       },
       "web_water_heater": {
-        "name": "Hot water (Web)"
+        "name": "Teplá voda (Web)"
       }
     }
   },
