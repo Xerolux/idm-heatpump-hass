@@ -166,6 +166,7 @@ async def test_scheduler_manual_default_and_restart_safe_due_date():
     assert obj._scheduler is None
     obj._options[ai.CONF_AI_INTERVAL] = 24
     obj.start()
+    await asyncio.sleep(0)
     first = obj.next_run
     obj.start()
     assert first == obj.next_run and first > time.time()
@@ -175,6 +176,7 @@ async def test_scheduler_manual_default_and_restart_safe_due_date():
     restored._options[ai.CONF_AI_INTERVAL] = 24
     await restored.async_load()
     restored.start()
+    await asyncio.sleep(0)
     assert restored.next_run == first
     await restored.async_stop()
 
@@ -590,6 +592,7 @@ async def test_interval_change_resets_deadline_and_ai_sources_remain_polled():
     await obj.async_load()
     assert obj.next_run is None
     obj.start()
+    await asyncio.sleep(0)
     assert 3590 < obj.next_run - time.time() <= 3600
     await obj.async_stop()
     assert {"hp_flow_temp", "hp_return_temp", "hp_operating_mode"} <= _entity_dependencies("ai_report")

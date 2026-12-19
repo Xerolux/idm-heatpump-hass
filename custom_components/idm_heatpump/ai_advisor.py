@@ -915,9 +915,9 @@ class AiAdvisor:
         if self.next_run is None or self.next_run < time.time():
             self.next_run = time.time() + hours * 3600
         self._store.async_delay_save(self.storage_payload, 5)
-        coro = self._schedule_loop(hours * 3600)
         create_bg = getattr(self._hass, "async_create_background_task", None)
         if callable(create_bg):
+            coro = self._schedule_loop(hours * 3600)
             task = create_bg(coro, name=f"idm_heatpump_ai_advisor_{self._entry_id}")
             if isinstance(task, asyncio.Task):
                 self._scheduler = task

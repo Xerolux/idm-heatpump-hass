@@ -100,7 +100,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "2737800312efbaf2db21eb34bbe647553d87d26df9ef9267ea5358f0a4d6a333"
+      "reviewed_source_sha256": "f80925b1a6be2725cde45a62d4ed27814f5412c9dd5e38c2d36cc79a2c8a7ad2"
     },
     {
       "feature": "Energy and operating analysis",
@@ -181,7 +181,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "61e161002f12a729143e11377bbae6f92777c2f2ab2e8125228f82918e5c4b28"
+      "reviewed_source_sha256": "c2aec9b5ec2c8631158b8d02e1b60ede8cd2c94059a7fac52c948b172c45d593"
     },
     {
       "feature": "Diagnostics, health and repairs",
