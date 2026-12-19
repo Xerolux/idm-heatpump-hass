@@ -93,6 +93,7 @@ from .telemetry_entities import (
 )
 from .versions import RuntimeVersions, async_runtime_versions
 from .web_binary_sensors import WEB_BINARY_VALUE_KEYS
+from .web_data import HOTWATER_STATION_VALUE_KEYS, hotwater_station_absent
 from .web_demand_reason_entities import IdmWebDemandReasonSensor, web_demand_reason_sensor_entities
 from .web_status_entities import IdmWebControllerClockSensor, web_status_sensor_entities
 from .web_system_entities import WebSystemSensorEntity, web_system_sensor_entities
@@ -492,6 +493,8 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
         if key in seen:
             continue
         if not web_value_allowed(key, differential):
+            continue
+        if key in HOTWATER_STATION_VALUE_KEYS and hotwater_station_absent(coordinator.web_supplement):
             continue
         seen.add(key)
         if key in WEB_BINARY_VALUE_KEYS:

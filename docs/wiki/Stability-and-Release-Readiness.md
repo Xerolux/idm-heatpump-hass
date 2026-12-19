@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.34.1 release decision
+
+Cut as a stable patch on the maintainer's instruction, again without the seven-day soak the policy below asks for. What ships: the three hot water station entities (flow, flow switch, pump) are created only where the controller's end-user settings tree shows a station — its page entry or its tapping setpoint — or the hot-water setpoint read succeeded; a complete tree without them removes entities registered by an older version, at setup or once the web supplement arrives ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). No register, option, service or controller write changes; the API pin moves to the 2.22.0 package, which only adds the tree read.
+
+The decision rests on the controller's own interface dictionary — `N2_HWS_3` "Warmwasserstation 3.0", the tapping setpoint "in systems with an iDM hot water station", `N2_HOT_WATER_STATION` installer-level and "No" without a station — and on one plant with a station. Verified before the release: the local gates on the release commit (unit suite, strict mypy, ruff, documentation gates, real-Home-Assistant smoke suite) with the published 2.22.0 artifact, and CI at Home Assistant 2026.11.0 and 2026.12.2. Live and read-only on the station plant through the integration's own web poll: the setpoint read marks the station, the tree is never read and the poll keeps its 21 frames; with the station page and the setpoint hidden from the library on the same live frames, one tree walk ends in no station, one log line, and the second poll reads no frame for it. Not verified before the release: the settings tree of a plant without a station — the fix relies on it listing neither trace —, a station-2.0 plant, the signed clean-Home-Assistant smoke checklist against the published ZIP, and a multi-day soak.
+
 ## 0.34.0 release decision
 
 Cut as a stable release on the maintainer's instruction, without the seven-day soak the policy below asks for: 0.34.0-b1 was published on 2026-12-16, and this release changes candidate code and the runtime dependency (the `idm-heatpump-api` pin moves to 2.21.0), which would restart that clock. What ships: the AI adviser's four Read buttons from b1, the 0.33.2 DHCP discovery fix ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)), the hot-water setpoint located by name in the controller's settings tree with one request and one log line per connection when a controller does not serve it ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), and the unset-sentinel readback line written once per control and again on each erase ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). No new controller write path: the web setpoint write sends the same `system.freshwater/save` frame as before, validated against the device-declared range, and sends nothing without a definition.
@@ -732,7 +738,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.34.0` and `idm-heatpump-api` `2.21.0` form the current
+Source-tree integration `0.34.1` and `idm-heatpump-api` `2.22.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

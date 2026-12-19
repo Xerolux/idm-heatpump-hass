@@ -685,6 +685,54 @@ def test_model_cleanup_ignores_entities_of_other_entries() -> None:
     registry.async_remove.assert_not_called()
 
 
+def test_cleanup_removes_registered_station_entities_when_the_plant_has_no_station() -> None:
+    """Entities an older version registered survive an update until the setup removes them (#809)."""
+    from custom_components.idm_heatpump.device_hierarchy import cleanup_stale_web_sensor_entities
+    from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+    coordinator = MagicMock(spec=IdmCoordinator)
+    coordinator.config_entry = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.config_entry.options = {}
+    coordinator.active_registers = []
+    coordinator.web_variant = "nav10"
+    coordinator.model_name = "Navigator 10"
+
+    entities = []
+    for unique_id, entity_id, domain in (
+        ("entry_web_hotwater_station_flowmeter", "sensor.station_flow", "sensor"),
+        ("entry_web_hotwater_station_pump_percentage", "sensor.station_pump", "sensor"),
+        ("entry_web_hotwater_station_flow_switch", "binary_sensor.station_flow_switch", "binary_sensor"),
+        ("entry_web_hotwater_temperature", "sensor.hotwater_temperature", "sensor"),
+        ("entry_web_dhw_circulation_active", "binary_sensor.dhw_circulation", "binary_sensor"),
+        ("other_entry_web_hotwater_station_flowmeter", "sensor.other_station_flow", "sensor"),
+    ):
+        entity = _entity(unique_id, entity_id)
+        entity.domain = domain
+        entities.append(entity)
+
+    def removed(station: bool | None) -> set[str]:
+        coordinator.web_supplement = IdmWebSupplement(hotwater_station=station)
+        registry = MagicMock()
+        with (
+            patch("custom_components.idm_heatpump.device_hierarchy.er.async_get", return_value=registry),
+            patch(
+                "custom_components.idm_heatpump.device_hierarchy.er.async_entries_for_config_entry",
+                return_value=entities,
+            ),
+        ):
+            cleanup_stale_web_sensor_entities(MagicMock(), coordinator)
+        return {call.args[0] for call in registry.async_remove.call_args_list}
+
+    assert removed(None) == set()
+    assert removed(True) == set()
+    assert removed(False) == {
+        "sensor.station_flow",
+        "sensor.station_pump",
+        "binary_sensor.station_flow_switch",
+    }
+
+
 def test_web_sensor_cleanup_removes_heatpump_model_and_nav20_stats_on_nav10() -> None:
     """Retired web_heatpump_model and Nav 2.0 stat_* sensors are removed on Navigator 10."""
     from custom_components.idm_heatpump.device_hierarchy import cleanup_stale_web_sensor_entities

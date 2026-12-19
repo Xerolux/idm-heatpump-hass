@@ -13,6 +13,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.34.1] - 2026-12-19
+
+Plants without a hot water station no longer receive entities for one. The integration now asks the controller's own settings before it creates the three station entities, and the pinned device library reads those settings in one walk.
+
+### ⚠️ Upgrade notes
+
+- **No settings change, and rolling back to 0.34.0 is safe.** On a plant without a hot water station three entities disappear after the update; a rollback brings them back. This version pins `idm-heatpump-api` 2.22.0.
+
+### ✨ New
+
+- **The pinned device library is `idm-heatpump-api` 2.22.0.** It reads the Navigator 10 settings tree in one cached walk, so the integration can tell a hot water station from a storage-tank plant.
+
+### 🐛 Bugfixes
+
+- **No hot water station entities on a plant without a station.** The controller lists the station's flow, flow switch and pump rows whether or not one is installed, and an idle station reads like a missing one. The three entities now exist only where the controller's settings show a station; registered leftovers are removed ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)).
+
+### 💼 Maintenance
+
+- **Field confirmation is pending.** The reporting storage-tank installation has not yet confirmed that its settings show no station. If the three entities remain there, its diagnostics will show why.
+
+### ❤️ Thanks
+
+- **@Holzkuder reported the station entities on a plant without a station.** His storage-tank installation without a fresh-water station showed flow, flow switch and pump entities for hardware that is not built in (#809).
+
 ## [0.34.0] - 2026-12-18
 
 The 0.34 line adds four buttons that read the AI adviser's saved reports from its device page, and it makes the Navigator 10 web supplement quieter and more robust. The web hot-water setpoint is now located by name in the controller's own settings tree, and an unset GLT readback is logged once instead of on every update.

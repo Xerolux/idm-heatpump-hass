@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.34.1
+
+Auf Anweisung des Maintainers als stabiler Patch geschnitten, wieder ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: Die drei Entitäten der Warmwasserstation (Durchfluss, Strömungsschalter, Pumpe) werden nur angelegt, wenn der Endnutzer-Einstellungsbaum des Reglers eine Station zeigt — seinen Seiteneintrag oder seinen Zapf-Sollwert — oder der Warmwasser-Sollwert gelesen wurde; ein vollständiger Baum ohne beides entfernt von einer älteren Version angelegte Entitäten, beim Setup oder sobald das Web-Supplement eintrifft ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen; der API-Pin wechselt zum Paket 2.22.0, das nur den Baum-Lesevorgang ergänzt.
+
+Die Entscheidung stützt sich auf das Wörterbuch der eigenen Oberfläche des Reglers — `N2_HWS_3` „Warmwasserstation 3.0", der Zapf-Sollwert „bei Anlagen mit iDM Warmwasserstation", `N2_HOT_WATER_STATION` auf Installer-Ebene und „Nein" ohne Station — und auf eine Anlage mit Station. Vor dem Release geprüft: die lokalen Prüfungen auf dem Release-Commit (Testsuite, strenges mypy, ruff, Dokumentationsprüfungen, Real-Home-Assistant-Smoke-Suite) mit dem veröffentlichten Artefakt 2.22.0 sowie die CI unter Home Assistant 2026.11.0 und 2026.12.2. Live und lesend an der Anlage mit Station über den eigenen Web-Poll der Integration: Der Sollwert-Lesevorgang markiert die Station, der Baum wird nie gelesen und der Poll behält seine 21 Frames; mit der für die Bibliothek versteckten Stationsseite und dem versteckten Sollwert auf denselben Live-Frames endet ein Baum-Durchlauf mit „keine Station", einer Protokollzeile, und der zweite Poll liest dafür keinen Frame. Vor dem Release nicht geprüft: der Einstellungsbaum einer Anlage ohne Station — die Korrektur verlässt sich darauf, dass er keine der beiden Spuren enthält —, eine Anlage mit Station 2.0, die signierte Sauber-Installations-Checkliste gegen das veröffentlichte ZIP und eine mehrtägige Beobachtung.
+
 ## Release-Entscheidung zu 0.34.0
 
 Auf Anweisung des Maintainers als stabiles Release geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt: 0.34.0-b1 wurde am 2026-12-16 veröffentlicht, und dieses Release ändert Kandidatencode und Laufzeitabhängigkeit (der `idm-heatpump-api`-Pin wechselt zu 2.21.0), was diese Uhr neu starten würde. Enthalten: die vier Lesen-Buttons des KI-Anlagenberaters aus b1, die DHCP-Erkennungskorrektur aus 0.33.2 ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)), der über den Namen im Einstellungsbaum des Reglers gefundene Warmwasser-Sollwert mit einer Anfrage und einer Protokollzeile pro Verbindung, wenn ein Regler ihn nicht bereitstellt ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), und die einmal pro Element und bei jedem Löschen geschriebene Zeile über nicht gesetzte Rücklesewerte ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). Kein neuer Schreibpfad zum Regler: Der Web-Schreibvorgang für den Sollwert sendet denselben `system.freshwater/save`-Rahmen wie bisher, validiert gegen den vom Gerät deklarierten Bereich, und ohne Definition nichts.
@@ -776,7 +782,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.34.0` und `idm-heatpump-api` `2.21.0` bilden das aktuelle exakt
+Integration im Quellstand `0.34.1` und `idm-heatpump-api` `2.22.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

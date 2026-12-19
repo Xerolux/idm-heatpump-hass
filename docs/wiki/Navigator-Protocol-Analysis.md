@@ -608,6 +608,19 @@ and a `redirect` to the page it sits on; a request without `settingId` answers
 `IdmWebSettingUnavailableError` with a reason instead of the generic response
 error, so a consumer can stop asking.
 
+The controller also serves the dictionary of its own interface as
+`assets/translations/de.json` and `en.json` (about 11,000 keys each). Read from
+a live Navigator 10 in December 2026, it names what the tree lists: `N2_HWS_3`
+is "Hot water station 3.0", `N2D_HOT_WATER_DESIRED_TEMP` defines
+`N2_HOT_WATER_DESIRED_TEMP` as the tapping setpoint "in systems with an iDM hot
+water station", `N2D_HOTWATER_MAX_TEMP` is the switch-off temperature in the
+DHW buffer, and `N2D_HOT_WATER_STATION` describes the installer-level parameter
+that selects "Yes" (station 2.0), "WW-Station 3.0" or "Cascade" and "remains on
+No" for applications without a station. That parameter is not readable with the
+web PIN. The I/O pages list the station's flow (B108), flow switch (B1) and
+pump (M22) rows either way, so the tree — not a value — tells a station plant
+from a storage-tank plant (#809).
+
 One listing carries a secret: `N2_NETWORK_SETTINGS` shows the local network
 code — the web PIN — as the `displayValue` of `N2_NETWORK_LOCAL_CODE`. The
 API's parsed listing therefore holds no values at all. A raw listing of that

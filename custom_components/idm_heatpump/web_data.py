@@ -109,6 +109,12 @@ class IdmWebSupplement:
     # Navigator 10 hot-water setpoint parameter (the device's own declared
     # range with the current value); None on other variants or failure.
     dhw_setpoint: Any | None = None
+    # Whether the Navigator 10 settings tree shows a hot water station
+    # ("Warmwasserstation"). True: the tree lists the station page or its
+    # tapping setpoint. False: a complete tree lists neither, so the plant has
+    # none and the station's value entities are not created (#809). None: not
+    # determined (other variant, older API, incomplete or failed tree read).
+    hotwater_station: bool | None = None
     # Heating circuits of a Navigator 10 (system.heatingcircuit/detail per
     # configured circuit); empty on other variants or failure.
     heating_circuits: tuple[Any, ...] = ()
@@ -583,6 +589,110 @@ async def _read_optional_status(
 # asks once more (#804).
 _dhw_setpoint_unavailable: weakref.WeakSet[object] = weakref.WeakSet()
 
+#: Web values of the hot water station ("Warmwasserstation"): tapping flow
+#: (sensor row B108), flow switch (digital input B1) and pump output (analogue
+#: output M22). The controller lists these rows whether or not a station is
+#: installed, so they become entities only where the settings tree shows one.
+HOTWATER_STATION_VALUE_KEYS: tuple[str, ...] = (
+    "hotwater_station_flowmeter",
+    "hotwater_station_flow_switch",
+    "hotwater_station_pump_percentage",
+)
+
+# Clients whose complete settings tree showed no hot water station; the fact
+# is logged once per connection.
+_hotwater_station_absent_logged: weakref.WeakSet[object] = weakref.WeakSet()
+
+
+def _first_seen(seen: weakref.WeakSet[object], client: object) -> bool:
+    """Return True when the client is new to the set, and add it.
+
+    A client that cannot be referenced weakly is never remembered: the fact
+    is then reported again on the next cycle instead of leaking.
+    """
+    if client in seen:
+        return False
+    try:
+        seen.add(client)
+    except TypeError:
+        return True
+    return True
+
+
+def hotwater_station_absent(supplement: IdmWebSupplement | None) -> bool:
+    """True only when the controller's settings were read completely and show no station.
+
+    Everything else — no supplement yet, another Navigator variant, an
+    incomplete or failed tree read — keeps the station entities as before.
+    """
+    return supplement is not None and supplement.hotwater_station is False
+
+
+def _tree_shows_hotwater_station(tree: Any) -> bool:
+    """Return whether a Navigator 10 settings tree lists a hot water station.
+
+    Two traces, both named in the controller's own interface dictionary: the
+    tapping setpoint item, defined "for hot water tapping in systems with an
+    iDM hot water station", and a settings page of the station family
+    (``N2_HWS_3`` is "Warmwasserstation 3.0"). The station's information
+    entry ``N2_HWS_INFO`` is not counted: whether a plant without a station
+    lists it is not known.
+    """
+    from idm_heatpump import (
+        NAVIGATOR10_DHW_SETPOINT_SETTING_NAME,
+        NAVIGATOR10_HOT_WATER_STATION_NAME_PREFIX,
+        NAVIGATOR10_SETTING_PAGE_TYPES,
+    )
+
+    items = tree.items()
+    if any(item.name == NAVIGATOR10_DHW_SETPOINT_SETTING_NAME for item in items):
+        return True
+    return any(
+        item.name is not None
+        and item.name.startswith(NAVIGATOR10_HOT_WATER_STATION_NAME_PREFIX)
+        and item.type in NAVIGATOR10_SETTING_PAGE_TYPES
+        for item in items
+    )
+
+
+async def _read_optional_hotwater_station(
+    client: _IdmWebClient,
+    supplement: IdmWebSupplement,
+) -> IdmWebSupplement:
+    """Record whether the controller's settings show a hot water station.
+
+    The station's flow, flow switch and pump rows are listed whether or not a
+    station is installed, and an idle station reads like a missing one: 0.0
+    l/min, switch off, output off. The value entities for them are therefore
+    created only where the settings tree shows a station (#809). On the
+    confirmed firmware the hot-water setpoint read answers before any walk is
+    needed; otherwise the tree comes from the walk the setpoint lookup already
+    paid for, cached in the client. Strictly optional: any failure leaves the
+    flag ``None`` and the entities as before.
+    """
+    if supplement.web_variant != "nav10":
+        return supplement
+    if supplement.dhw_setpoint is not None:
+        return replace(supplement, hotwater_station=True)
+    read_tree = getattr(client, "read_settings_tree", None)
+    if not callable(read_tree):
+        return supplement
+    try:
+        async with asyncio.timeout(WEB_READ_TIMEOUT):
+            tree = await read_tree()
+    except Exception:
+        _LOGGER.debug("IDM web settings tree read failed", exc_info=True)
+        return supplement
+    if not getattr(tree, "complete", False):
+        return supplement
+    station = _tree_shows_hotwater_station(tree)
+    if not station and _first_seen(_hotwater_station_absent_logged, client):
+        _LOGGER.info(
+            "IDM Navigator settings show no hot water station; the hot water station "
+            "entities (flow, flow switch, pump) are left out on this plant"
+        )
+    return replace(supplement, hotwater_station=station)
+
 
 def _remember_dhw_setpoint_unavailable(client: object) -> None:
     """Latch the unanswered hot-water setpoint read for this client."""
@@ -789,6 +899,7 @@ async def _augment_web_supplement(
     supplement = await _read_optional_status(client, supplement)
     supplement = await _read_optional_home_overview(client, supplement)
     supplement = await _read_optional_dhw_setpoint(client, supplement)
+    supplement = await _read_optional_hotwater_station(client, supplement)
     supplement = await _read_optional_heatingcircuits(client, supplement)
     supplement = await _read_optional_system_frames(client, supplement)
     supplement = await _read_optional_system_overview(client, supplement)

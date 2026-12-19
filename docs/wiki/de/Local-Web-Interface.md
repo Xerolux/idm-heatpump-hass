@@ -183,6 +183,11 @@ M88-Signal), das HGL-Mischer-Steuersignal (M71) und das Ventil Heizen/Kühlen
   Verbindung einmal angefragt und danach ausgelassen, bis der Client neu
   aufgebaut wird. Das Protokoll meldet es einmal
   ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- Die drei Entitäten der Warmwasserstation werden nur angelegt, wenn der
+  Einstellungsbaum des Reglers eine Station zeigt ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). Auf Anlagen, die
+  den Sollwert bereitstellen, entscheidet dessen Lesevorgang; überall sonst
+  antwortet der bereits gelaufene Baum-Durchlauf, einmal pro Verbindung und
+  ohne zusätzliche Abfrage.
 
 ## Checkliste zur Fehlerbehebung
 
@@ -229,12 +234,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.21.0`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.22.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.21.0`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.22.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.
