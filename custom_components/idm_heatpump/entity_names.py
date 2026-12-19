@@ -552,6 +552,15 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "web_loading_temperature": ("Charging temperature (Web)", "Ladetemperatur (Web)"),
         "web_mixer_heating_circuit": ("Heating circuit {circuit} mixer (Web)", "Mischer Heizkreis {circuit} (Web)"),
         "web_myidm_id": ("myIDM ID (Web)", "myIDM ID (Web)"),
+        "web_nav20_dhw_setpoint": ("Hot water setpoint (Web)", "Warmwasser-Solltemperatur (Web)"),
+        "web_nav20_hc_a_heat_normal_setpoint": (
+            "Heating circuit A heating setpoint normal (Web)",
+            "Heizkreis A Heiz-Solltemperatur Normal (Web)",
+        ),
+        "web_nav20_hc_a_heat_eco_setpoint": (
+            "Heating circuit A heating setpoint eco (Web)",
+            "Heizkreis A Heiz-Solltemperatur Eco (Web)",
+        ),
         "web_nav20_dhw_boost_target": (
             "Hot water boost target (Web)",
             "Warmwasser-Boost-Solltemperatur (Web)",

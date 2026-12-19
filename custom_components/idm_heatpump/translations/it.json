@@ -3124,11 +3124,20 @@
       "web_nav20_dhw_boost_target": {
         "name": "Hot water boost target (Web)"
       },
+      "web_nav20_dhw_setpoint": {
+        "name": "Hot water setpoint (Web)"
+      },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Heating circuit A cooling setpoint eco (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
         "name": "Heating circuit A cooling setpoint normal (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heating circuit A heating setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heating circuit A heating setpoint normal (Web)"
       },
       "web_navigator_version": {
         "name": "Navigator version (Web)"

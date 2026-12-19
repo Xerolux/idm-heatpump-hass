@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "ee1b76725a2c57f4d3917921c7c961b964822d6ee7b4e0fb7bc4a542d6607b4b"
+      "reviewed_source_sha256": "47005b737cb252f271ef7de8a1b1a071e1e1fec45aa78d1f5c25d2dfa6b6cb41"
     },
     {
       "feature": "Model and register semantics",
@@ -39,7 +39,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "384e8d916f6459e20429b704bcb9c27d6eac0ae4554cfeffc4b8270fbb7bed09"
+      "reviewed_source_sha256": "5c1a6b0f247358c1cabf0d1cd42773a23105003701e31449cf02f47e8a6a4416"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -58,7 +58,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "ad99e050d0c65b50d2d314eb672f084077a4b2473d62b0603b4e84eb5f5d8719"
+      "reviewed_source_sha256": "700ca86cf2df265a3918c6e161cd5c46e06f0d37698c6a4c9e5cbaef1d609f52"
     },
     {
       "feature": "Core entities and device placement",
@@ -79,7 +79,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "097d66636fc258615affc1d6772766436caa5d988781195096a3f1908fac40d2"
+      "reviewed_source_sha256": "a691b54e046515c1dd2417af38cbbb071b113b50039442f13f0452e37ff7e870"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -100,7 +100,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "0d68c6627f7adbb1b67f0f9dd83902f58f92c0e3ea748d034afecb1fd6e8de88"
+      "reviewed_source_sha256": "2737800312efbaf2db21eb34bbe647553d87d26df9ef9267ea5358f0a4d6a333"
     },
     {
       "feature": "Energy and operating analysis",
@@ -202,7 +202,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "05b75d458d10dd02e938ace2dbca8cd5e25cbc04db44e1d9493f2ae29dfdb53e"
+      "reviewed_source_sha256": "82af6a209251a9cb7484bbd3e8507b3b418f4b911c63e4644c06a5848256b704"
     },
     {
       "feature": "KNX bridge and catalog",

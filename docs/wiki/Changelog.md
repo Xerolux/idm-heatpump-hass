@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.35.0 — 2026-12-19
+
+Navigator 2.0 reads flow targets, the domestic hot water target and circuit A normal and eco heating targets over HTTP. Diagnostics distinguish Pro zoning from the web protocol. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0)
+
 ## v0.34.1 — 2026-12-19
 
 Plants without a hot water station no longer receive the station's flow, flow switch and pump entities (#809); the controller's settings decide. Pins `idm-heatpump-api` 2.22.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.1)

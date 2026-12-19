@@ -2313,6 +2313,9 @@ class TestWebSensorDefinitionFiltering:
         coord.model_name = "Navigator 2.0"
         coord.active_registers = []
         expected = {
+            "nav20_dhw_setpoint",
+            "nav20_hc_a_heat_normal_setpoint",
+            "nav20_hc_a_heat_eco_setpoint",
             "nav20_dhw_boost_target",
             "nav20_hc_a_cooling_normal_setpoint",
             "nav20_hc_a_cooling_eco_setpoint",
@@ -2325,6 +2328,8 @@ class TestWebSensorDefinitionFiltering:
         coord.active_registers = [_make_register("hc_a_room_setpoint_cool_normal")]
         coord.update_interval = timedelta(seconds=30)
         assert nav20_keys() == expected - {"nav20_hc_a_cooling_normal_setpoint"}
+        coord.active_registers = [_make_register("dhw_setpoint"), _make_register("hc_a_room_setpoint_heat_normal")]
+        assert nav20_keys() == expected - {"nav20_dhw_setpoint", "nav20_hc_a_heat_normal_setpoint"}
         coord.web_variant = "nav10"
         assert not nav20_keys()
         coord.web_variant = None

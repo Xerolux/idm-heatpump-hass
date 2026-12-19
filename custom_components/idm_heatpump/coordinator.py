@@ -236,12 +236,14 @@ def _web_variant_from_family(family: str | None) -> str | None:
 def _expected_web_variant(families: set[str]) -> str | None:
     """Return the web variant the detected families imply, or None if ambiguous.
 
-    ``navigator_10`` and ``navigator_pro`` both answer the nav10 client, so a
-    Navigator Pro selection paired with a nav10 web variant is agreement, not a
-    conflict. Returns None when the families disagree among themselves or imply
+    Pro zoning can accompany HTTP or WebSocket. A default connection order
+    is not evidence for a protocol conflict. Return None for Pro alone,
+    or when the families disagree among themselves or imply
     nothing, so the caller does not read a second conflict out of the first.
     """
-    variants = {variant for family in families if (variant := _web_variant_from_family(family)) is not None}
+    variants = {
+        variant for family in families - {"navigator_pro"} if (variant := _web_variant_from_family(family)) is not None
+    }
     if len(variants) != 1:
         return None
     return variants.pop()
@@ -1010,7 +1012,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 continue
             bridged[register_name] = int(value) if isinstance(value, bool) else value
-        # Heating-circuit flow setpoints (temperatures.set of the detail frame)
+        # Navigator 10 flow setpoints (temperatures.set of the detail frame)
         # and the hot-water setpoint (FW030) have no plain web value entry.
         for circuit in supplement.heating_circuits or ():
             hc_id = str(getattr(circuit, "hc_id", "")).lower()

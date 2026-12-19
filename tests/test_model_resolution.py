@@ -273,6 +273,19 @@ class TestOverrideWins:
 
 
 class TestWebAgainstModbus:
+    @pytest.mark.parametrize("detected", [NAV10, MODEL_NAVIGATOR_PRO])
+    def test_http_pro_rooms_keep_the_configured_zones_without_selecting_nav10(self, detected):
+        plant = PlantShape(circuits=("a", "c"), zone_count=1, enable_cascade=False)
+        result = _resolve(
+            fresh=DetectionResult(model_name=detected, model_info=model_info_from_name(detected, plant)),
+            web=IdmWebSupplement(navigator_version=NAV20, web_variant="nav20", navigator_pro_zones_observed=True),
+            plant=plant,
+        )
+        assert result.model_name == NAV20
+        assert result.model_info.zone_modules == 1
+        assert result.model_info.active_heating_circuits == ["A", "C"]
+        assert result.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav20"
+
     @pytest.mark.parametrize("stored_name", [NAV10, "Navigator Pro"])
     def test_web_correction_survives_stale_stored_detection(self, stored_name):
         resolution = _resolve(

@@ -139,6 +139,7 @@ class IdmWebSupplement:
     # Navigator 10 energyflow/overview snapshot (grid/PV power of the
     # energy-flow widget); None on other variants or when the frame failed.
     energyflow: Any | None = None
+    navigator_pro_zones_observed: bool = False
 
     @property
     def model_name(self) -> str | None:
@@ -277,6 +278,8 @@ def _normalize_web_data(data: Any, web_variant: str | None = None) -> IdmWebSupp
         raw.clear()
     return IdmWebSupplement(
         legacy_firmware=legacy_firmware,
+        navigator_pro_zones_observed=web_variant == "nav20"
+        and getattr(data, "navigator_pro_zones_observed", False) is True,
         navigator_version=_read_str_attr(data, "navigator_version"),
         software_version=_read_str_attr(data, "software_version"),
         heatpump_model=_read_str_attr(data, "heatpump_model"),
@@ -977,6 +980,10 @@ def _is_authentication_error(err: Exception) -> bool:
 #: coordinator snapshot so register-keyed consumers (calculated sensors, the
 #: KNX bridge) keep working without a Modbus connection.
 WEB_TO_REGISTER_ALIASES: dict[str, str] = {
+    **{f"flow_setpoint_HK_{letter}": f"hc_{letter.lower()}_setpoint_flow_temp" for letter in "ABCDEFG"},
+    "nav20_dhw_setpoint": "dhw_setpoint",
+    "nav20_hc_a_heat_normal_setpoint": "hc_a_room_setpoint_heat_normal",
+    "nav20_hc_a_heat_eco_setpoint": "hc_a_room_setpoint_heat_eco",
     "flowmeter": "heat_sink_flow_rate",
     "flow_temperature": "hp_flow_temp",
     "intermediate_flow_temperature": "hp_flow_temp",

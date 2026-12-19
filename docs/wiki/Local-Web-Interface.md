@@ -90,7 +90,9 @@ names describe the protocol client and are not user-selectable settings.
 |------------------|------------------|-----------------|----------------|
 | Navigator 2.0 | `nav20` | HTTP, normally port 80 | Login form with CSRF token and local network code |
 | Navigator 10 | `nav10` | WebSocket, port 61220 | Authorization frame using the local network code as `auth_code` |
-| Navigator Pro | `nav10` | Navigator-10 WebSocket family | Same local authorization mechanism as Navigator 10 |
+| Navigator Pro zoning | `nav20` or `nav10` | Depends on the controller | Use the protocol of the connected interface |
+
+The diagnostic flag `navigator_pro_zones_observed` records structured Pro room entries on the HTTP interface. A false flag means no evidence was seen. Neither the page title nor zoning identifies the controller firmware. When reported, the HTTP flow target is matched by circuit letter, independently of the actual flow temperature. Missing circuits are skipped. The HTTP readback also supplies the DHW target (FW030) and circuit A normal and eco heating targets (HKA04 and HKA05) when present. This adds no write access.
 
 These transports are local controller interfaces. No cloud password, myIDM
 account login or two-factor code is accepted.
@@ -223,12 +225,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.22.0` web clients, which additionally expose
+`idm-heatpump-api[web]==2.23.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.22.0`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.23.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

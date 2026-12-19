@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.35.0 release decision
+
+This stable release with API 2.23.0 adds HTTP readback. Five targets across circuits A and C and domestic hot water matched Modbus in one capture. Two Navigator 10 captures show different access to the station setpoint. There is no evidence that HGL caused the difference. Automated tests cover both cases and startup in Home Assistant. A multi-day field trial remains outstanding.
+
 ## 0.34.1 release decision
 
 Cut as a stable patch on the maintainer's instruction, again without the seven-day soak the policy below asks for. What ships: the three hot water station entities (flow, flow switch, pump) are created only where the controller's end-user settings tree shows a station — its page entry or its tapping setpoint — or the hot-water setpoint read succeeded; a complete tree without them removes entities registered by an older version, at setup or once the web supplement arrives ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). No register, option, service or controller write changes; the API pin moves to the 2.22.0 package, which only adds the tree read.
@@ -738,7 +742,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.34.1` and `idm-heatpump-api` `2.22.0` form the current
+Source-tree integration `0.35.0` and `idm-heatpump-api` `2.23.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

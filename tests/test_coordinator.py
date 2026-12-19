@@ -2780,17 +2780,18 @@ class TestWebVariantModelConflict:
         assert summary["web_variant_conflict"] is False
         assert summary["conflict"] is False
 
-    def test_navigator_pro_on_the_nav10_client_is_not_a_conflict(self, mock_hass, mock_config_entry):
-        """Navigator Pro answers the nav10 client, so that pairing is agreement."""
+    @pytest.mark.parametrize("variant", ["nav10", "nav20"])
+    def test_pro_alone_does_not_determine_protocol(self, mock_hass, mock_config_entry, variant):
+        """Pro zoning can coexist with either local interface."""
         from custom_components.idm_heatpump.const import CONF_DETECTED_NAVIGATOR_VERSION
 
         mock_config_entry.data = {CONF_DETECTED_NAVIGATOR_VERSION: "Navigator Pro"}
         coord, _ = _make_coordinator(mock_hass, mock_config_entry, model_name="Navigator Pro")
-        coord._web_variant = "nav10"
+        coord._web_variant = variant
 
         summary = coord.model_conflict_summary
 
-        assert summary["expected_web_variant"] == "nav10"
+        assert summary["expected_web_variant"] is None
         assert summary["web_variant_conflict"] is False
         assert summary["conflict"] is False
 
@@ -3321,6 +3322,10 @@ class TestWebRegisterBridge:
                 "water_temp_top": SimpleNamespace(native_value=52.0),
                 "compressor_1": SimpleNamespace(native_value=1),
                 "flow_temp_HK_A": SimpleNamespace(native_value=33.0),
+                "flow_setpoint_HK_C": SimpleNamespace(native_value=29.0),
+                "nav20_dhw_setpoint": SimpleNamespace(native_value=49.0),
+                "nav20_hc_a_heat_normal_setpoint": SimpleNamespace(native_value=20.5),
+                "nav20_hc_a_heat_eco_setpoint": SimpleNamespace(native_value=17.0),
                 "room_temperature_HK_D": SimpleNamespace(native_value=21.4),
                 "hotgas_temperature": SimpleNamespace(native_value="31.0C"),
             },
@@ -3337,6 +3342,10 @@ class TestWebRegisterBridge:
         assert bridged["dhw_temp_top"] == 52.0
         assert bridged["compressor_status_1"] == 1
         assert bridged["hc_a_flow_temp"] == 33.0
+        assert bridged["hc_c_setpoint_flow_temp"] == 29.0
+        assert bridged["dhw_setpoint"] == 49.0
+        assert bridged["hc_a_room_setpoint_heat_normal"] == 20.5
+        assert bridged["hc_a_room_setpoint_heat_eco"] == 17.0
         assert bridged["hc_d_room_temp"] == 21.4
         # Values without a register alias stay out; non-numeric values too.
         assert "hotgas_temperature" not in bridged
