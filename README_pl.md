@@ -2,9 +2,9 @@
 
 > 🇬🇧 [English README](README.md) · 🇩🇪 [Deutsche README](README_de.md) · 🇪🇸 [Español](README_es.md) · 🇮🇹 [Italiano](README_it.md) · 🇷🇴 [Română](README_ro.md) · 🇨🇿 [Čeština](README_cs.md) · 🇵🇱 Polski
 
-Lokalna i bezpłatna integracja dla Home Assistant dla pomp ciepła IDM z regulatorem **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro**, przez **Modbus TCP** i lokalny interfejs web Navigatora. Bez chmury, 100 % lokalnie.
+Lokalna i bezpłatna integracja dla Home Assistant dla pomp ciepła IDM z regulatorem **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro**, przez **Modbus TCP**. Lokalny interfejs WWW jest opcjonalny i zależy od modelu. Chmura nie jest wymagana.
 
-**Interfejs integracji jest dostępny w językach:** Deutsch, English, Español, Italiano, Română, Čeština, Polski — Home Assistant wybiera język automatycznie. (Pełna dokumentacja web istnieje po angielsku i niemiecku; ta strona to podsumowanie.)
+**Interfejs integracji jest dostępny w językach:** Deutsch, English, Français, Nederlands, Italiano, Čeština, Polski · [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815) (+ Español, Română) — Home Assistant wybiera język automatycznie. (Pełna dokumentacja web istnieje po angielsku i niemiecku; ta strona to podsumowanie.)
 
 ## Główne funkcje
 
@@ -20,7 +20,7 @@ Lokalna i bezpłatna integracja dla Home Assistant dla pomp ciepła IDM z regula
 
 ## Instalacja (HACS)
 
-1. Dodaj to repozytorium do HACS jako integrację niestandardową.
+1. Wyszukaj **IDM Heatpump** w HACS, pobierz integrację i uruchom ponownie Home Assistant.
 2. Twój instalator włącza **Modbus TCP** na Navigatorze (*Zarządzanie budynkiem → Modbus TCP → On*, stały adres IP, port 502).
 3. Home Assistant → *Ustawienia → Urządzenia i usługi → Dodaj integrację* → **IDM Heatpump**.
 4. Kreator wykrywa instalację (model, obiegi, strefy) i konfiguruje wszystko krok po kroku.
@@ -28,7 +28,7 @@ Lokalna i bezpłatna integracja dla Home Assistant dla pomp ciepła IDM z regula
 ## Uwagi
 
 - Wymaga Home Assistant **2026.11** lub nowszego.
-- Pełna dokumentacja: [docs.xerolux.dev → IDM Heatpump](https://xerolux.github.io/idm-heatpump-hass/) (EN/DE).
+- Pełna dokumentacja: [IDM Heatpump](https://xerolux.github.io/idm-heatpump-hass/docs/) (EN/DE).
 - Problemy? Otwórz [issue](https://github.com/Xerolux/idm-heatpump-hass/issues) z raportem diagnostycznym.
 
 ---
