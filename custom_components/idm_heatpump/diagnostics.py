@@ -154,6 +154,9 @@ def _web_supplement_diagnostics(coordinator: Any) -> dict[str, Any]:
         "enabled": bool(getattr(coordinator, "web_enabled", False)),
         "available": getattr(coordinator, "web_supplement", None) is not None,
         "last_error": _sanitized_web_error(getattr(coordinator, "last_web_error", None)),
+        "navigator_pro_zones_observed": getattr(
+            getattr(coordinator, "web_supplement", None), "navigator_pro_zones_observed", False
+        ) is True,
         "available_values": list(getattr(coordinator, "web_value_keys", ()) or ()),
         "missing_core_values": list(getattr(coordinator, "missing_web_core_values", ()) or ()),
         "unavailable_heating_circuits": [

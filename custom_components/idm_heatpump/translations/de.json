@@ -3142,11 +3142,20 @@
       "web_nav20_dhw_boost_target": {
         "name": "Warmwasser-Boost-Solltemperatur (Web)"
       },
+      "web_nav20_dhw_setpoint": {
+        "name": "Warmwasser-Solltemperatur (Web)"
+      },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Heizkreis A Kühl-Solltemperatur Eco (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
         "name": "Heizkreis A Kühl-Solltemperatur Normal (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heizkreis A Heiz-Solltemperatur Eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heizkreis A Heiz-Solltemperatur Normal (Web)"
       },
       "web_navigator_version": {
         "name": "Navigator Version (Web)"

@@ -2494,3 +2494,34 @@ class TestHotwaterStationInSupplement:
         result = await async_read_web_supplement("192.0.2.10", "1234")
 
         assert result is not None and result.hotwater_station is None
+
+
+@pytest.mark.parametrize("station", [True, False])
+async def test_nav10_donations_station_visibility_is_plant_specific(station: bool) -> None:
+    items = [_tree_item("N2_HW_CIRCULATION", "sub"), _tree_item("N2_DHW_HEATING", "sub")]
+    if station:
+        items.extend([STATION_PAGE, STATION_SETPOINT])
+
+    async def read_settings_tree():
+        return _settings_tree(*items)
+
+    client = _Client(read_settings_tree=read_settings_tree)
+    # Both controllers report tank charging. Station visibility is independent.
+    supplement = IdmWebSupplement(web_variant="nav10", values={"water_temp_top": "51.0"})
+    result = await web_data._read_optional_hotwater_station(client, supplement)
+    assert result.hotwater_station is station
+    assert result.values["water_temp_top"] == "51.0"
+    assert "water_temp_top" not in web_data.HOTWATER_STATION_VALUE_KEYS
+
+
+def test_http_pro_zone_evidence_is_independent_of_controller_and_circuit_order() -> None:
+    from custom_components.idm_heatpump.diagnostics import _web_supplement_diagnostics
+
+    data = SimpleNamespace(navigator_version="Navigator 2.0", navigator_pro_zones_observed=True)
+    supplement = web_data._normalize_web_data(data, "nav20")
+    assert supplement.model_name == "Navigator 2.0"
+    assert _web_supplement_diagnostics(SimpleNamespace(web_supplement=supplement))["navigator_pro_zones_observed"]
+    assert not web_data._normalize_web_data(data, "nav10").navigator_pro_zones_observed
+    assert web_data.web_to_register_value("flow_setpoint_HK_A") == "hc_a_setpoint_flow_temp"
+    assert web_data.web_to_register_value("flow_setpoint_HK_C") == "hc_c_setpoint_flow_temp"
+    assert web_data.web_to_register_value("flow_setpoint_HK_X") is None

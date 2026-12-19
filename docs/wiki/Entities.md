@@ -1258,6 +1258,9 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_loading_temperature` | Charging temperature (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Heating circuit {circuit} mixer (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_setpoint` | Hot water setpoint (Web) |
+| `sensor` | `web_nav20_hc_a_heat_normal_setpoint` | Heating circuit A heating setpoint normal (Web) |
+| `sensor` | `web_nav20_hc_a_heat_eco_setpoint` | Heating circuit A heating setpoint eco (Web) |
 | `sensor` | `web_nav20_dhw_boost_target` | Hot water boost target (Web) |
 | `sensor` | `web_nav20_hc_a_cooling_normal_setpoint` | Heating circuit A cooling setpoint normal (Web) |
 | `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heating circuit A cooling setpoint eco (Web) |

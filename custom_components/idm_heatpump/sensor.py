@@ -143,6 +143,9 @@ class WebSensorDefinition:
 
 
 _NAV20_WEB_SETPOINTS: dict[str, str | None] = {
+    "nav20_dhw_setpoint": "dhw_setpoint",
+    "nav20_hc_a_heat_normal_setpoint": "hc_a_room_setpoint_heat_normal",
+    "nav20_hc_a_heat_eco_setpoint": "hc_a_room_setpoint_heat_eco",
     "nav20_dhw_boost_target": None,
     "nav20_hc_a_cooling_normal_setpoint": "hc_a_room_setpoint_cool_normal",
     "nav20_hc_a_cooling_eco_setpoint": "hc_a_room_setpoint_cool_eco",
@@ -504,7 +507,7 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
         if key in _NAV20_WEB_SETPOINTS:
             if not is_nav20:
                 continue
-            if key != "nav20_dhw_boost_target" and "a" in differential:
+            if key.startswith("nav20_hc_a_") and "a" in differential:
                 continue
             if has_modbus and _NAV20_WEB_SETPOINTS[key] in modbus_register_names:
                 continue

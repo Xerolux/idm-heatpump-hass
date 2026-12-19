@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.35.0 — 2026-12-19
+
+Navigator 2.0 liest Vorlauf-Sollwerte, den Warmwasser-Sollwert und die Heizsollwerte Normal und Eco für Heizkreis A per HTTP. Die Diagnose trennt Pro-Zonen vom Webprotokoll. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0)
+
 ## v0.34.1 — 2026-12-19
 
 Anlagen ohne Warmwasserstation erhalten keine Entitäten mehr für Stationsdurchfluss, Strömungsschalter und Pumpe (#809); die Einstellungen des Reglers entscheiden. Pinnt `idm-heatpump-api` 2.22.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.1)

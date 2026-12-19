@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.35.0
+
+Die Version mit API 2.23.0 erweitert das Auslesen über HTTP. Die fünf Sollwerte der Heizkreise A und C und der Warmwasserbereitung stimmten in einer Einsendung mit Modbus überein. Zwei Navigator-10-Aufnahmen zeigen unterschiedliche Zugriffsrechte auf den Stationssollwert. Ein Zusammenhang mit HGL ist nicht belegt. Automatisierte Tests prüfen beide Fälle und den Start in Home Assistant. Ein mehrtägiger Feldtest steht aus.
+
 ## Release-Entscheidung zu 0.34.1
 
 Auf Anweisung des Maintainers als stabiler Patch geschnitten, wieder ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: Die drei Entitäten der Warmwasserstation (Durchfluss, Strömungsschalter, Pumpe) werden nur angelegt, wenn der Endnutzer-Einstellungsbaum des Reglers eine Station zeigt — seinen Seiteneintrag oder seinen Zapf-Sollwert — oder der Warmwasser-Sollwert gelesen wurde; ein vollständiger Baum ohne beides entfernt von einer älteren Version angelegte Entitäten, beim Setup oder sobald das Web-Supplement eintrifft ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen; der API-Pin wechselt zum Paket 2.22.0, das nur den Baum-Lesevorgang ergänzt.
@@ -782,7 +786,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.34.1` und `idm-heatpump-api` `2.22.0` bilden das aktuelle exakt
+Integration im Quellstand `0.35.0` und `idm-heatpump-api` `2.23.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

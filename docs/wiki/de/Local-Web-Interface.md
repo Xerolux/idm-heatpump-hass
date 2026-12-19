@@ -90,7 +90,9 @@ Benutzer wählbaren Einstellungen.
 |-------------------|------------------|-------------------|-------------------|
 | Navigator 2.0 | `nav20` | HTTP, normalerweise Port 80 | Anmeldeformular mit CSRF-Token und Code für das lokale Netzwerk |
 | Navigator 10 | `nav10` | WebSocket, Port 61220 | Autorisierungsframe mit dem Code für das lokale Netzwerk als `auth_code` |
-| Navigator Pro | `nav10` | WebSocket-Familie des Navigator 10 | Dieselbe lokale Autorisierung wie beim Navigator 10 |
+| Navigator Pro mit Zonenregelung | `nav20` oder `nav10` | Abhängig vom Regler | Protokoll der verbundenen Schnittstelle |
+
+Das Diagnosefeld `navigator_pro_zones_observed` zeigt erkannte Pro-Raumeinträge der HTTP-Schnittstelle. Bei `false` fehlt dieser Nachweis. Weder der Seitentitel noch die Zonenregelung bestimmen die Reglerfirmware. Liefert der Regler den Vorlauf-Sollwert über HTTP, ordnet ihn die Integration unabhängig vom Istwert nach dem Heizkreisbuchstaben zu. Fehlende Kreise werden übersprungen. Bei vorhandenen Daten liest die Integration auch den Warmwasser-Sollwert (FW030) sowie die Heizsollwerte Normal und Eco für Kreis A (HKA04 und HKA05) über HTTP. Die Schreibrechte bleiben unverändert.
 
 Diese Transports sind lokale Regler-Schnittstellen. Weder ein Cloud-Passwort,
 ein myIDM-Kontologin noch ein Zwei-Faktor-Code wird akzeptiert.
@@ -234,12 +236,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.22.0`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.23.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.22.0`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.23.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.

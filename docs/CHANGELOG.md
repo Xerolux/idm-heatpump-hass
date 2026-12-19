@@ -13,6 +13,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.35.0] - 2026-12-19
+
+Navigator 2.0 now reads additional temperature targets from the local web interface. Diagnostics distinguish Navigator Pro rooms from the controller protocol.
+
+### ⚠️ Upgrade notes
+
+- **No configuration change is needed.** This release pins `idm-heatpump-api` 2.23.0. Rolling back to 0.34.1 removes the new web readings and diagnostic flag. No register addresses or write permissions change.
+
+### ✨ New
+
+- **Compare target and actual flow temperatures.** The HTTP client matches targets by circuit letter, so a system with A and C keeps those readings separate even when B is missing. Web-only consumers can use the existing register names.
+- **See three additional read-only targets.** Home Assistant shows the domestic hot water setpoint and circuit A normal and eco heating setpoints when supplied by the controller. Existing Modbus entities take precedence.
+- **Check Pro zoning in diagnostics.** The web supplement reports `navigator_pro_zones_observed` when structured HTTP room entries confirm zoning. A missing observation leaves the installation type open.
+
+### 🐛 Bugfixes
+
+- **Pro zoning alone no longer triggers a protocol conflict.** The controller can expose its rooms over HTTP. The integration keeps the connected protocol separate from the presence of room controls.
+
+### ❤️ Thanks
+
+- **Three voluntary contributions helped verify these changes.** Synthetic tests cover sparse circuits and Navigator 10 installations with different access to the hot water station. A hidden station setting does not rule out tank charging.
+
 ## [0.34.1] - 2026-12-19
 
 Plants without a hot water station no longer receive entities for one. The integration now asks the controller's own settings before it creates the three station entities, and the pinned device library reads those settings in one walk.
