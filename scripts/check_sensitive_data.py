@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import os
 import re
 import subprocess
 import sys
@@ -256,19 +257,17 @@ def _is_git_tracked(path: Path) -> bool:
         return False
 
 
-def _git_ignored_paths(root: Path) -> frozenset[Path] | None:
-    """Paths Git ignores under ``root``; ``None`` when Git cannot answer.
+def _git_committable_files(root: Path) -> list[Path] | None:
+    """Files Git can commit under ``root``; ``None`` when Git cannot answer.
 
-    Only files that can enter a commit are the guard's scope: a file ignored
-    through any ``.gitignore`` cannot be added by ``git add .``, while a file
-    that is force-added becomes tracked and disappears from this listing —
-    and lands back in the scan.
+    Using ``--cached --others --exclude-standard`` asks Git directly for
+    tracked files (including force-added ones) plus untracked files not
+    excluded by ``.gitignore``, without enumerating ignored cache/venv trees.
     """
     try:
         proc = subprocess.run(
-            ["git", "ls-files", "--others", "--ignored", "--exclude-standard"],
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
             capture_output=True,
-            text=True,
             check=False,
             cwd=root,
         )
@@ -276,7 +275,18 @@ def _git_ignored_paths(root: Path) -> frozenset[Path] | None:
         return None
     if proc.returncode != 0:
         return None
-    return frozenset((root / line).resolve() for line in proc.stdout.splitlines() if line)
+    return [root / raw.decode("utf-8", errors="surrogateescape") for raw in proc.stdout.split(b"\0") if raw]
+
+
+def _walk_files(root: Path) -> list[Path]:
+    """Walk ``root`` while pruning ``SKIP_DIRS`` and virtualenvs before descending."""
+    collected: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith((".venv", "venv")))
+        base = Path(dirpath)
+        for name in sorted(filenames):
+            collected.append(base / name)
+    return collected
 
 
 def scan_tree(root: Path, allowlist_path: Path | None = None) -> list[Finding]:
@@ -284,13 +294,13 @@ def scan_tree(root: Path, allowlist_path: Path | None = None) -> list[Finding]:
     if allowlist_path is None:
         allowlist_path = root / ".github" / ALLOWLIST_FILENAME
     allowlist = load_allowlist(allowlist_path)
-    ignored = _git_ignored_paths(root)
+    candidates = _git_committable_files(root)
+    if candidates is None:
+        candidates = _walk_files(root)
 
     findings: list[Finding] = []
-    for path in sorted(root.rglob("*")):
+    for path in sorted(candidates):
         if not path.is_file():
-            continue
-        if ignored is not None and path.resolve() in ignored:
             continue
         if path.name == ".env":
             if _is_git_tracked(path):
@@ -305,7 +315,7 @@ def scan_tree(root: Path, allowlist_path: Path | None = None) -> list[Finding]:
             continue
         if path.name in (ALLOWLIST_FILENAME, SCRIPT_FILENAME):
             continue
-        if any(part in SKIP_DIRS or part.startswith((".venv", "venv")) for part in path.parts):
+        if any(part in SKIP_DIRS or part.startswith((".venv", "venv")) for part in path.relative_to(root).parts):
             continue
         if path.suffix.lower() in SKIP_SUFFIXES:
             continue
