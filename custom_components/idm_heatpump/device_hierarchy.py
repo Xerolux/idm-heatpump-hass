@@ -980,6 +980,7 @@ def cleanup_stale_web_sensor_entities(hass: HomeAssistant, coordinator: IdmCoord
         _is_confirmed_navigator_10,
     )
     from .web_binary_sensors import WEB_BINARY_VALUE_KEYS
+    from .web_data import HOTWATER_STATION_VALUE_KEYS, hotwater_station_absent
 
     entry_id = config_entry.entry_id
     registry = er.async_get(hass)
@@ -987,9 +988,22 @@ def cleanup_stale_web_sensor_entities(hass: HomeAssistant, coordinator: IdmCoord
     if _is_confirmed_navigator_10(coordinator):
         stale_keys |= set(_WEB_NAV20_STAT_VALUE_NAMES)
     stale_unique_ids = {f"{entry_id}_web_{key}" for key in stale_keys}
+    # Registered station entities outlive an update: the plant has no station,
+    # so the platforms no longer add them (#809).
+    station_unique_ids = (
+        {f"{entry_id}_web_{key}" for key in HOTWATER_STATION_VALUE_KEYS}
+        if hotwater_station_absent(coordinator.web_supplement)
+        else set()
+    )
 
     for entity in list(er.async_entries_for_config_entry(registry, entry_id)):
-        if entity.domain == "sensor" and entity.unique_id in stale_unique_ids:
+        if entity.unique_id in station_unique_ids:
+            _LOGGER.info(
+                "Removing hot water station entity %s: the controller's settings show no station",
+                entity.entity_id,
+            )
+            registry.async_remove(entity.entity_id)
+        elif entity.domain == "sensor" and entity.unique_id in stale_unique_ids:
             _LOGGER.debug(
                 "Removing orphaned web sensor entity %s",
                 entity.entity_id,

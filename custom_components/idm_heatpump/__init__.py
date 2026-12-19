@@ -241,6 +241,7 @@ from .versions import async_runtime_versions
 from .web_data import (
     IdmWebAuthenticationFailed,
     async_read_web_supplement,
+    hotwater_station_absent,
     web_pin_configured,
 )
 from .whats_new import LAST_RUN_VERSION_DATA_KEY, NOTICE_SHOWN_DATA_KEY, async_note_release
@@ -425,6 +426,7 @@ async def _web_poll_loop(coordinator: IdmCoordinator, interval: int) -> None:
     """
     await asyncio.sleep(0.3)
     failures = 0
+    station_checked = False
     while True:
         try:
             await coordinator.async_refresh_web_supplement()
@@ -433,6 +435,13 @@ async def _web_poll_loop(coordinator: IdmCoordinator, interval: int) -> None:
             failures += 1
         else:
             failures = 0 if coordinator.last_web_error is None else failures + 1
+            # Setup usually knows the settings tree before the platforms are
+            # loaded. When the web supplement only arrived later and its tree
+            # shows no hot water station, the station entities registered
+            # meanwhile are removed once (#809).
+            if not station_checked and hotwater_station_absent(coordinator.web_supplement):
+                station_checked = True
+                cleanup_stale_web_sensor_entities(coordinator.hass, coordinator)
 
         if coordinator.web_auth_blocked:
             _LOGGER.warning(

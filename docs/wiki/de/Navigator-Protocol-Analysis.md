@@ -615,6 +615,20 @@ id [X]!` und einem `redirect` zu der Seite, auf der es liegt; eine Anfrage ohne
 Fehlermeldungen oben `IdmWebSettingUnavailableError` mit Grund aus, nicht mehr
 den allgemeinen Antwortfehler — ein Konsument kann also aufhören zu fragen.
 
+Der Regler liefert zusätzlich das Wörterbuch seiner eigenen Oberfläche als
+`assets/translations/de.json` und `en.json` (je rund 11.000 Schlüssel). Im
+Dezember 2026 von einem live Navigator 10 gelesen, benennt es, was der Baum
+listet: `N2_HWS_3` ist „Warmwasserstation 3.0", `N2D_HOT_WATER_DESIRED_TEMP`
+definiert `N2_HOT_WATER_DESIRED_TEMP` als Zapf-Solltemperatur „bei Anlagen mit
+iDM Warmwasserstation", `N2D_HOTWATER_MAX_TEMP` ist die Ausschalttemperatur im
+Trinkwarmwasserspeicher, und `N2D_HOT_WATER_STATION` beschreibt den
+Installer-Parameter, der „Ja" (Station 2.0), „WW-Station 3.0" oder „Kaskade"
+wählt und für Anwendungen ohne Station auf „Nein" bleibt. Dieser Parameter ist
+mit der Web-PIN nicht lesbar. Die E/A-Seiten listet die Zeilen für
+Stationsdurchfluss (B108), Strömungsschalter (B1) und Pumpe (M22) in beiden
+Fällen, daher trennt der Baum — kein Wert — eine Anlage mit Station von einer
+Speicheranlage (#809).
+
 Eine Auflistung trägt ein Geheimnis: `N2_NETWORK_SETTINGS` zeigt den lokalen
 Netzwerk-Code — die Web-PIN — als `displayValue` von `N2_NETWORK_LOCAL_CODE`.
 Die geparste Auflistung der API enthält daher gar keine Werte. Eine rohe

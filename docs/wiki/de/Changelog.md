@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.34.1 — 2026-12-19
+
+Anlagen ohne Warmwasserstation erhalten keine Entitäten mehr für Stationsdurchfluss, Strömungsschalter und Pumpe (#809); die Einstellungen des Reglers entscheiden. Pinnt `idm-heatpump-api` 2.22.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.1)
+
 ## v0.34.0 — 2026-12-18
 
 Vier Lesen-Buttons zeigen die gespeicherten Berichte des KI-Anlagenberaters auf seiner Geräteseite. Das Navigator-10-Web-Supplement findet den Warmwasser-Sollwert über den Namen im Einstellungsbaum des Reglers und fragt nur einmal pro Verbindung nach, wenn ein Regler ihn nicht bereitstellt (#804); ein nicht gesetzter GLT-Rücklesewert wird einmal protokolliert statt bei jeder Aktualisierung (#805). Enthält die DHCP-Erkennungskorrektur aus 0.33.2 (#801) und pinnt `idm-heatpump-api` 2.21.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0)

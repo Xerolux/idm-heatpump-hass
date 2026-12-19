@@ -175,6 +175,10 @@ the requests every web poll already makes; see
   a plant without it, for example — is asked for once per connection and then
   left out until the client is rebuilt. The log states it once
   ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- The three hot water station entities are created only where the controller's
+  settings tree shows a station ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). The setpoint read settles it on
+  plants that serve the setpoint; everywhere else the tree walk that already
+  ran answers it, once per connection and without an extra poll.
 
 ## Troubleshooting checklist
 
@@ -219,12 +223,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.21.0` web clients, which additionally expose
+`idm-heatpump-api[web]==2.22.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.21.0`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.22.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.
