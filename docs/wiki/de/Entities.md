@@ -716,6 +716,7 @@ Schreibgeschützte Problemprüfungen plus ein kombinierter Bericht. Jede Prüfun
 
 | Entität | Beschreibung |
 |---------|--------------|
+| Anlagen-Gesundheitswert (`health_score`) | Eine Zahl 0–100 aus den Snapshot-Prüfungen: 100 minus der summierten Schwere jedes aktiven Befunds, mit `top_issues` als Attributen. Eine Heuristik, keine Garantie |
 | iDM-Gesundheitsbericht (`health_report`) | Kombinierter Bericht aller Befunde, Details als Attribute |
 | Kommunikationsproblem (`health_communication`) | Wiederholte Modbus-Kommunikationsfehler |
 | Wiederkehrende Wärmepumpen-Alarme (`health_recurrent_alarms`) | Das Alarmsignal kehrt wiederholt zurück |
@@ -1018,6 +1019,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `analysis_operating_share_dhw` | Betriebsanteil Warmwasser |
 | `sensor` | `analysis_operating_share_cooling` | Betriebsanteil Kühlen |
 | `sensor` | `analysis_operating_share_defrost` | Betriebsanteil Abtauen |
+| `sensor` | `health_score` | Anlagen-Gesundheitswert |
 | `sensor` | `web_4way_valve_circuit1` | 4-Wege-Ventil Kreis 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Luftquellen Temperatur (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Batteriespannung Zentraleinheit (Web) |

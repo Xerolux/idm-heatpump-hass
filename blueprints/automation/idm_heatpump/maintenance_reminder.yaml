@@ -1,0 +1,72 @@
+blueprint:
+  name: "IDM Heatpump: Maintenance Reminder"
+  description: >
+    Send a notification when an operating-hours sensor exceeds a configurable
+    threshold, so you remember the periodic service (e.g. every 5000 runtime
+    hours or annually). Use a runtime sensor such as "Runtime heating, total"
+    from the web supplement, or your own helper counter. Optionally also notify
+    once a year on a fixed date.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/maintenance_reminder.yaml
+  input:
+    runtime_sensor:
+      name: Operating Hours Sensor
+      description: Sensor reporting total operating hours (or starts) to base the reminder on.
+      selector:
+        entity:
+          domain: sensor
+    hours_threshold:
+      name: Reminder Threshold
+      description: Notify when the sensor value rises above this value.
+      default: 5000
+      selector:
+        number:
+          min: 10
+          max: 100000
+          step: 100
+    annual_date:
+      name: Optional Annual Date (MM-DD)
+      description: Leave empty to disable the annual reminder, or enter MM-DD (e.g. 09-01) to also notify once a year on that date.
+      default: ""
+      selector:
+        text:
+    notify_service:
+      name: Notification Service
+      default: persistent_notification.create
+      selector:
+        text:
+
+mode: single
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input runtime_sensor
+    above: !input hours_threshold
+    id: hours
+  - platform: time
+    at: !input annual_date
+    id: annual
+
+variables:
+  notify_target: !input notify_service
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: hours
+        sequence:
+          - service: "{{ notify_target }}"
+            data:
+              title: "IDM Heatpump Maintenance Due"
+              message: "Operating hours ({{ trigger.to_state.state }}) exceeded the service threshold."
+      - conditions:
+          - condition: trigger
+            id: annual
+          - condition: template
+            value_template: "{{ annual_date != '' }}"
+        sequence:
+          - service: "{{ notify_target }}"
+            data:
+              title: "IDM Heatpump Annual Service Reminder"
+              message: "Annual heat-pump service date reached."

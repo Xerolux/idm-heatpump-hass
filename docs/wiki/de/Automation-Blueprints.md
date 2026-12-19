@@ -1,6 +1,6 @@
 # Automation-Blueprints
 
-Das Repository liefert sieben sofort importierbare Home-Assistant-Automation-Blueprints unter `blueprints/automation/idm_heatpump/`:
+Das Repository liefert zehn sofort importierbare Home-Assistant-Automation-Blueprints unter `blueprints/automation/idm_heatpump/`:
 
 | Blueprint | Zweck |
 |---|---|
@@ -11,6 +11,9 @@ Das Repository liefert sieben sofort importierbare Home-Assistant-Automation-Blu
 | `away_eco_mode.yaml` | Schaltet bei Abwesenheit in den Eco-Modus und bei Rückkehr zurück auf Automatik. |
 | `short_cycling_alert.yaml` | Meldet übermäßige Verdichterstarts (Taktungs-Warnung). |
 | `fault_notification.yaml` | Benachrichtigt bei aktiven Störungen und optional bei Entwarnung. |
+| `defrost_notification.yaml` | Benachrichtigt beim Start eines Abtauvorgangs (Zeit seit letztem Abtauen setzt zurück). |
+| `cop_drop_alert.yaml` | Benachrichtigt, wenn der Momentan-COP für eine Mindestdauer unter einem Schwellwert bleibt. |
+| `maintenance_reminder.yaml` | Benachrichtigt, wenn ein Betriebsstunden-Sensor einen Schwellwert überschreitet, optional mit jährlichem Datum. |
 
 ## Companion Flow Card
 

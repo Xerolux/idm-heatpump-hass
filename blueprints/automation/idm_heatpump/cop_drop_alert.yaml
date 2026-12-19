@@ -1,0 +1,57 @@
+blueprint:
+  name: "IDM Heatpump: Low COP Alert"
+  description: >
+    Send a notification when the instantaneous COP sensor stays below a
+    configurable threshold for a minimum duration, helping spot efficiency
+    drops (dirty evaporator, wrong heating curve, defrost-heavy weather) early.
+    The COP sensor is unavailable while the pump is idle or the power is too
+    low to be reliable, so the alert only fires during real operation.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/cop_drop_alert.yaml
+  input:
+    cop_sensor:
+      name: Instantaneous COP Sensor
+      description: The calculated COP sensor (e.g. calculated_cop).
+      selector:
+        entity:
+          domain: sensor
+    cop_threshold:
+      name: COP Threshold
+      default: 2.5
+      selector:
+        number:
+          min: 1.0
+          max: 5.0
+          step: 0.1
+    below_duration_minutes:
+      name: Minimum Duration (minutes)
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 240
+          step: 1
+          unit_of_measurement: min
+    notify_service:
+      name: Notification Service
+      default: persistent_notification.create
+      selector:
+        text:
+
+mode: single
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input cop_sensor
+    below: !input cop_threshold
+    for:
+      minutes: !input below_duration_minutes
+
+variables:
+  notify_target: !input notify_service
+
+action:
+  - service: "{{ notify_target }}"
+    data:
+      title: "IDM Heatpump Low COP"
+      message: "COP ({{ trigger.to_state.state }}) stayed below {{ cop_threshold }} for {{ below_duration_minutes }} minutes."

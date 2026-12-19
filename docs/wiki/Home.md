@@ -62,7 +62,7 @@ The current feature overview includes:
 | Voluntary plant reports | Separate opt-in for daily plant reports; [Telemetry and privacy](Telemetry) explains data scope, storage and deletion |
 | Independent firmware query | Compare installed firmware with community observations; separately enabled, without automatic installation or guaranteed availability |
 | PV zero-power workaround | Optionally forward valid production below the 5 W register resolution as an alternating 10/20 W heartbeat when the Navigator otherwise reports message 20300; controller PV displays and statistics may be affected |
-| Additional UI languages | Setup, options, actions, repairs and errors in Spanish, Italian, Romanian, Czech and Polish; entity names remain German/English |
+| Additional UI languages | Setup, options, actions, repairs and errors in Spanish, Italian, Romanian, Czech and Polish; entity names translated into German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian |
 | Installer checklist | [Printable preparation](Installer-Checklist) covering Modbus TCP, networking, GLT/PV and web access |
 
 This integration line requires **Home Assistant 2026.11.0 or newer**.
@@ -143,7 +143,7 @@ privacy and the dashboard.
 | **Climate** | per circuit + zone room | Heating/cooling mode + target temperature for heating circuits and zone-module rooms |
 | **Water Heater** | 1 | DHW target temperature with current temperature readback |
 | **Button** | model- and option-dependent | Acknowledge errors, reload the connection, supported DHW actions and optional AI reports |
-| **Conversation** | local agent | Deterministic Assist answers in German and English |
+| **Conversation** | local agent | Deterministic Assist answers in German, English and French |
 
 ---
 

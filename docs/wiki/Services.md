@@ -373,6 +373,53 @@ data:
   entry_id: YOUR_ENTRY_ID
 ```
 
+## generate_plant_report
+
+Returns a read-only summary of the locally observed energy, COP, cost, CO₂ and
+operating analysis as structured data plus Markdown. It aggregates the
+persistent `EnergyStatistics` and the restart-safe `OperationAnalysis`, so it
+covers the observation period since those trackers were enabled — it is **not**
+a calendar year and never writes to the heat pump.
+
+**Service:** `idm_heatpump.generate_plant_report`
+
+| Field | Required | Description |
+|---|---|---|
+| `entry_id` | yes | The IDM integration entry to summarize. |
+
+```yaml
+action: idm_heatpump.generate_plant_report
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: summary
+```
+
+The response carries `energy` (electrical/thermal kWh totals, per-domain COP,
+estimated cost and CO₂), `operation` (compressor/defrost/alarm starts, average
+cycle, operating shares) and a `report_markdown` rendering. `observation_scope`
+is `since_trackers_enabled`; `write_actions` is always `False`.
+
+## export_heatpump_monitor
+
+Returns a standardized JSON snapshot of temperatures, thermal/electrical power,
+COP, Carnot efficiency and cumulative energy totals compatible with
+OpenEnergyMonitor / HeatpumpMonitor.org. Read-only; returns a response.
+
+**Service:** `idm_heatpump.export_heatpump_monitor`
+
+| Field | Required | Description |
+|---|---|---|
+| `entry_id` | yes | The IDM integration entry to export. |
+
+## resend_knx_values
+
+Republishes the KNX bridge's current values on the bus immediately, without
+changing the heat pump. See [KNX Bridge](KNX-Bridge).
+
+**Service:** `idm_heatpump.resend_knx_values`
+
+**Target:** Entity or device of the integration
+
 ## export_knx_group_addresses
 
 Returns the IDM KNX object table for this controller so it can be recreated

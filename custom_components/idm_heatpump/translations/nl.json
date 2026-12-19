@@ -1836,16 +1836,16 @@
   "entity": {
     "binary_sensor": {
       "advisor_anomaly_detected": {
-        "name": "Advisor anomaly detected"
+        "name": "Anomalie gedetecteerd (Advisor)"
       },
       "advisor_optimization_available": {
-        "name": "Advisor optimization available"
+        "name": "Optimalisatie beschikbaar (Advisor)"
       },
       "analysis_last_cycle_short": {
-        "name": "Last compressor cycle too short"
+        "name": "Laatste compressorcyclus te kort"
       },
       "calculated_pv_surplus_operation": {
-        "name": "PV surplus operation"
+        "name": "Werking op PV-overschot"
       },
       "compressor_status_1": {
         "name": "Compressor 1"
@@ -1860,43 +1860,43 @@
         "name": "Compressor 4"
       },
       "cooling_demand": {
-        "name": "Cooling demand"
+        "name": "Koelvraag"
       },
       "dhw_demand": {
-        "name": "Hot water demand"
+        "name": "Warmwatervraag"
       },
       "fault_heat_source_circuit": {
         "name": "Heat source circuit fault"
       },
       "firmware_update_observed": {
-        "name": "Newer firmware observed (unconfirmed)"
+        "name": "Nieuwere firmware waargenomen (onbevestigd)"
       },
       "health_communication": {
-        "name": "Communication problem"
+        "name": "Communicatieprobleem"
       },
       "health_dhw_not_reaching_target": {
-        "name": "DHW does not reach target"
+        "name": "Warm water bereikt setpoint niet"
       },
       "health_implausible_sensor": {
-        "name": "Implausible sensor value"
+        "name": "Onplausibele sensorwaarde"
       },
       "health_long_defrost": {
-        "name": "Defrost cycle unusually long"
+        "name": "Ontdooicyclus abnormaal lang"
       },
       "health_low_cop": {
-        "name": "COP unusually low"
+        "name": "COP abnormaal laag"
       },
       "health_many_compressor_starts": {
-        "name": "Too many compressor starts"
+        "name": "Te veel compressorstarts"
       },
       "health_recurrent_alarms": {
-        "name": "Recurring heat-pump alarms"
+        "name": "Terugkerende WP-alarmen"
       },
       "health_shortening_cycles": {
-        "name": "Compressor cycles getting shorter"
+        "name": "Compressorcycli die korter worden"
       },
       "heating_demand": {
-        "name": "Heating demand"
+        "name": "Verwarmingsvraag"
       },
       "hp_sum_alarm": {
         "name": "Collective fault"
@@ -1905,61 +1905,61 @@
         "name": "Compressor 1 (Web)"
       },
       "web_compressor_heating": {
-        "name": "Compressor heater (Web)"
+        "name": "Compressorverwarming (Web)"
       },
       "web_demand_reason_pv": {
-        "name": "PV demand reason (Web)"
+        "name": "PV-vraagreden (Web)"
       },
       "web_dewpoint_humidity_alarm": {
-        "name": "Dew point humidity alarm (Web)"
+        "name": "Dauwpunt-vochtigheidsalarm (Web)"
       },
       "web_dhw_circulation_active": {
-        "name": "Hot water circulation (Web)"
+        "name": "Warmwatercirculatie (Web)"
       },
       "web_diff_temp_pump_active": {
-        "name": "Differential temp. control pump (Web)"
+        "name": "Pomp differentiaalregeling (Web)"
       },
       "web_ew_evu_lock_contact": {
-        "name": "Utility lock contact (Web)"
+        "name": "Vergrendelcontact leverancier (Web)"
       },
       "web_ext_hotwater_signal": {
-        "name": "External hot water request (Web)"
+        "name": "Externe warmwatervraag (Web)"
       },
       "web_external_request": {
-        "name": "External request (Web)"
+        "name": "Externe vraag (Web)"
       },
       "web_failure_eheating": {
-        "name": "Electric heater fault (Web)"
+        "name": "Storing elektrische verwarming (Web)"
       },
       "web_flow_pump_on": {
-        "name": "Flow pump (Web)"
+        "name": "Circulatiepomp (Web)"
       },
       "web_heat_generator_2nd": {
-        "name": "Second heat generator (Web)"
+        "name": "Tweede warmteopwekker (Web)"
       },
       "web_heat_generator_2nd_3rd": {
-        "name": "Second or third heat generator (Web)"
+        "name": "Tweede of derde warmteopwekker (Web)"
       },
       "web_high_pressure_error": {
-        "name": "High-pressure fault (Web)"
+        "name": "Hogedrukstoring (Web)"
       },
       "web_hotwater_circulation_pump": {
-        "name": "Hot water circulation pump (Web)"
+        "name": "Warmwatercirculatiepomp (Web)"
       },
       "web_hotwater_station_flow_switch": {
-        "name": "Hot water station flow switch (Web)"
+        "name": "Debietschakelaar warmwaterstation (Web)"
       },
       "web_hp_heating_rod": {
-        "name": "Heating rod (Web)"
+        "name": "Verwarmingselement (Web)"
       },
       "web_ion_active": {
-        "name": "iON optimization active (Web)"
+        "name": "iON-optimalisatie actief (Web)"
       },
       "web_pump_heating_circuit": {
-        "name": "Heating circuit {circuit} pump (Web)"
+        "name": "Pomp circuit {circuit} (Web)"
       },
       "web_siphon_heating": {
-        "name": "Siphon heater (Web)"
+        "name": "Sifonverwarming (Web)"
       },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
@@ -1970,28 +1970,28 @@
         "name": "Fouten bevestigen"
       },
       "ai_report_daily": {
-        "name": "AI daily report (experimental)"
+        "name": "Dagelijks AI-rapport (experimenteel)"
       },
       "ai_report_efficiency": {
-        "name": "AI efficiency explanation (experimental)"
+        "name": "AI-efficiëntie-uitleg (experimenteel)"
       },
       "ai_report_health": {
-        "name": "AI health explanation (experimental)"
+        "name": "AI-gezondheidsuitleg (experimenteel)"
       },
       "ai_report_weekly": {
-        "name": "AI weekly report (experimental)"
+        "name": "Wekelijks AI-rapport (experimenteel)"
       },
       "connection_reload": {
-        "name": "Reload connection"
+        "name": "Verbinding herladen"
       },
       "dhw_boost_cancel": {
-        "name": "Warmwater-boost annuleren"
+        "name": "Warmwaterboost annuleren"
       },
       "dhw_boost_start": {
-        "name": "Warmwater-boost starten"
+        "name": "Warmwaterboost starten"
       },
       "dhw_priority_charge": {
-        "name": "Request DHW priority charge"
+        "name": "Prioritaire warmwaterlading aanvragen"
       },
       "knx_resend_values": {
         "name": "KNX-waarden opnieuw verzenden"
@@ -2002,7 +2002,7 @@
         "name": "Heating Circuit {circuit}"
       },
       "web_hc_climate": {
-        "name": "Heating circuit {circuit} (Web)"
+        "name": "Verwarmingscircuit {circuit} (Web)"
       },
       "zone_room": {
         "name": "Zone {zone} Room {room}"
@@ -2010,15 +2010,15 @@
     },
     "conversation": {
       "assist_agent": {
-        "name": "Assistant"
+        "name": "Assistent"
       }
     },
     "number": {
       "battery_discharge": {
-        "name": "Battery discharge (external setpoint)"
+        "name": "Batterijontlading"
       },
       "battery_soc": {
-        "name": "Battery state of charge (external setpoint)"
+        "name": "Laadtoestand van de batterij"
       },
       "bivalence_point_1_17": {
         "name": "Bivalence point 1"
@@ -2075,13 +2075,13 @@
         "name": "Cascade minimum power heating"
       },
       "dhw_charge_off_temp": {
-        "name": "Hot water charge stop temperature"
+        "name": "Stoptemperatuur warmwaterlading"
       },
       "dhw_charge_on_temp": {
-        "name": "Hot water charge start temperature"
+        "name": "Starttemperatuur warmwaterlading"
       },
       "dhw_setpoint": {
-        "name": "Hot water setpoint"
+        "name": "Warmwatersetpoint"
       },
       "electric_heater_power": {
         "name": "Electric heater power (external setpoint)"
@@ -2129,40 +2129,40 @@
         "name": "BMS temperature demand heating"
       },
       "hc_cooling_limit": {
-        "name": "Heating circuit {circuit} cooling limit"
+        "name": "Koellimiet circuit {circuit}"
       },
       "hc_ext_room_temp": {
-        "name": "Heating circuit {circuit} external room temperature"
+        "name": "Externe kamertemperatuur circuit {circuit}"
       },
       "hc_heating_curve": {
-        "name": "Heating circuit {circuit} heating curve"
+        "name": "Verwarmingscurve circuit {circuit}"
       },
       "hc_heating_limit": {
-        "name": "Heating circuit {circuit} heating limit"
+        "name": "Verwarmingslimiet circuit {circuit}"
       },
       "hc_parallel_shift": {
-        "name": "Heating circuit {circuit} parallel shift"
+        "name": "Parallelle verschuiving circuit {circuit}"
       },
       "hc_room_setpoint_cool_eco": {
-        "name": "Heating circuit {circuit} room setpoint cooling eco"
+        "name": "Eco-koelsetpoint circuit {circuit}"
       },
       "hc_room_setpoint_cool_normal": {
-        "name": "Heating circuit {circuit} room setpoint cooling normal"
+        "name": "Normaal koelsetpoint circuit {circuit}"
       },
       "hc_room_setpoint_heat_eco": {
-        "name": "Heating circuit {circuit} room setpoint heating eco"
+        "name": "Eco-verwarmingssetpoint circuit {circuit}"
       },
       "hc_room_setpoint_heat_normal": {
-        "name": "Heating circuit {circuit} room setpoint heating normal"
+        "name": "Normaal verwarmingssetpoint circuit {circuit}"
       },
       "hc_setpoint_flow_constant": {
-        "name": "Heating circuit {circuit} constant flow setpoint"
+        "name": "Constante aanvoersetpoint circuit {circuit}"
       },
       "hc_setpoint_flow_cooling": {
-        "name": "Heating circuit {circuit} cooling flow setpoint"
+        "name": "Koelaanvoersetpoint circuit {circuit}"
       },
       "house_consumption": {
-        "name": "House consumption (external setpoint)"
+        "name": "Woningverbruik"
       },
       "power_limit_cascade": {
         "name": "Cascade power limit"
@@ -2171,33 +2171,33 @@
         "name": "Heat pump power limit"
       },
       "pv_production": {
-        "name": "PV production (external setpoint)"
+        "name": "PV-productie"
       },
       "pv_surplus": {
-        "name": "PV surplus (external setpoint)"
+        "name": "PV-overschot"
       },
       "pv_target_value": {
         "name": "PV target value"
       },
       "web_dhw_setpoint": {
-        "name": "Hot water setpoint (Web)"
+        "name": "Warmwatersetpoint (Web)"
       },
       "web_hc_room_setpoint": {
-        "name": "Heating circuit {circuit} room setpoint (Web)"
+        "name": "Kamersetpoint circuit {circuit} (Web)"
       },
       "zone_room_humidity": {
-        "name": "Zone {zone} room {room} humidity (external setpoint)"
+        "name": "Vochtigheid zone {zone} kamer {room}"
       },
       "zone_room_setpoint": {
-        "name": "Zone {zone} room {room} setpoint"
+        "name": "Setpoint zone {zone} kamer {room}"
       },
       "zone_room_temp": {
-        "name": "Zone {zone} room {room} temperature (external setpoint)"
+        "name": "Temperatuur zone {zone} kamer {room}"
       }
     },
     "select": {
       "hc_mode": {
-        "name": "Heating circuit {circuit} mode",
+        "name": "Modus circuit {circuit}",
         "state": {
           "off": "Off",
           "timed_program": "Time Program",
@@ -2216,7 +2216,7 @@
           "eco": "ECO",
           "heating_only": "Heating Only"
         },
-        "name": "Heating circuit {circuit} operating mode"
+        "name": "Bedrijfsmodus circuit {circuit}"
       },
       "solar_mode": {
         "state": {
@@ -2247,7 +2247,7 @@
           "hot_water_only": "Hot Water Only",
           "heating_cooling_only": "Heating/Cooling Only"
         },
-        "name": "System mode"
+        "name": "Bedrijfsmodus"
       },
       "system_mode_17": {
         "state": {
@@ -2259,10 +2259,10 @@
         "name": "System mode"
       },
       "web_hc_mode": {
-        "name": "Heating circuit {circuit} mode (Web)"
+        "name": "Modus circuit {circuit} (Web)"
       },
       "zone_room_mode": {
-        "name": "Zone {zone} room {room} mode",
+        "name": "Modus zone {zone} kamer {room}",
         "state": {
           "off": "Off",
           "automatic": "Automatic",
@@ -2274,47 +2274,47 @@
     },
     "sensor": {
       "advisor_building_heat_loss": {
-        "name": "Advisor building heat loss"
+        "name": "Warmteverlies van het gebouw (Advisor)"
       },
       "advisor_building_thermal_inertia": {
-        "name": "Advisor building thermal inertia"
+        "name": "Thermische inertie van het gebouw (Advisor)"
       },
       "advisor_changes": {
-        "name": "Advisor changes"
+        "name": "Wijzigingen (Advisor)"
       },
       "advisor_confidence": {
-        "name": "Advisor confidence"
+        "name": "Betrouwbaarheid (Advisor)"
       },
       "advisor_curve_recommendation": {
-        "name": "Advisor heating curve {circuit} recommendation"
+        "name": "Advies verwarmingscurve circuit {circuit} (Advisor)"
       },
       "advisor_dhw_recommendation": {
-        "name": "Advisor hot water recommendation"
+        "name": "Advies warm water (Advisor)"
       },
       "advisor_efficiency_score": {
-        "name": "Advisor efficiency score"
+        "name": "Efficiëntiescore (Advisor)"
       },
       "advisor_expected_cop": {
-        "name": "Advisor expected COP"
+        "name": "Verwachte COP (Advisor)"
       },
       "advisor_health_score": {
-        "name": "Advisor health score"
+        "name": "Gezondheidsscore (Advisor)"
       },
       "advisor_next_24h": {
-        "name": "Advisor 24 hour plan",
+        "name": "Plan 24 u (Advisor)",
         "state": {
           "ok": "OK",
           "attention": "Attention"
         }
       },
       "advisor_operation_reason": {
-        "name": "Advisor operation reason"
+        "name": "Reden van werking (Advisor)"
       },
       "advisor_optimal_flow_temp": {
-        "name": "Advisor optimal flow temperature"
+        "name": "Optimale aanvoertemperatuur (Advisor)"
       },
       "advisor_optimization_review": {
-        "name": "Advisor optimization review",
+        "name": "Optimalisatiebeoordeling (Advisor)",
         "state": {
           "no_change_recorded": "No change recorded",
           "collecting_after": "Collecting after change",
@@ -2327,13 +2327,13 @@
         }
       },
       "advisor_predicted_heat_demand": {
-        "name": "Advisor predicted heat demand 24h"
+        "name": "Voorspelde warmtevraag 24 u (Advisor)"
       },
       "advisor_recommendations": {
-        "name": "Advisor recommendations"
+        "name": "Adviezen (Advisor)"
       },
       "advisor_status": {
-        "name": "Advisor status",
+        "name": "Status (Advisor)",
         "state": {
           "collecting": "Collecting data",
           "early_hints": "Early hints",
@@ -2342,19 +2342,19 @@
         }
       },
       "ai_coverage": {
-        "name": "AI observed coverage"
+        "name": "Waargenomen dekking (AI)"
       },
       "ai_learning_status": {
-        "name": "AI-leerstatus"
+        "name": "Leerstatus (AI)"
       },
       "ai_observed_cop": {
-        "name": "AI observed COP"
+        "name": "Waargenomen COP (AI)"
       },
       "ai_report": {
-        "name": "AI-rapport"
+        "name": "AI-rapport (experimenteel)"
       },
       "ai_storage_used": {
-        "name": "AI storage used"
+        "name": "Gebruikte AI-opslag"
       },
       "air_heat_exchanger_temp": {
         "name": "Air heat exchanger temperature"
@@ -2366,58 +2366,58 @@
         "name": "Air intake temperature 2"
       },
       "analysis_average_cycle_duration": {
-        "name": "Average cycle runtime"
+        "name": "Gemiddelde cyclusduur"
       },
       "analysis_current_cycle_duration": {
-        "name": "Current cycle runtime"
+        "name": "Huidige cyclusduur"
       },
       "analysis_defrost_starts_recorded": {
-        "name": "Defrost cycles recorded"
+        "name": "Geregistreerde ontdooiingen"
       },
       "analysis_defrost_starts_today": {
-        "name": "Defrost cycles today"
+        "name": "Ontdooiingen vandaag"
       },
       "analysis_heat_pump_cycles_2h": {
-        "name": "Heat pump cycles last 2 hours"
+        "name": "WP-cycli in 2 uur"
       },
       "analysis_heat_pump_cycles_4h": {
-        "name": "Heat pump cycles last 4 hours"
+        "name": "WP-cycli in 4 uur"
       },
       "analysis_heat_pump_cycles_recorded": {
-        "name": "Heat pump cycles recorded"
+        "name": "Geregistreerde WP-cycli"
       },
       "analysis_heat_pump_cycles_today": {
-        "name": "Heat pump cycles today"
+        "name": "WP-cycli vandaag"
       },
       "analysis_last_compressor_start": {
-        "name": "Last compressor start"
+        "name": "Laatste compressorstart"
       },
       "analysis_last_cycle_duration": {
-        "name": "Last cycle runtime"
+        "name": "Duur van de laatste cyclus"
       },
       "analysis_last_defrost_start": {
-        "name": "Last defrost start"
+        "name": "Laatste ontdooiing"
       },
       "analysis_operating_share_cooling": {
-        "name": "Operating share cooling"
+        "name": "Bedrijfsaandeel koelen"
       },
       "analysis_operating_share_defrost": {
-        "name": "Operating share defrost"
+        "name": "Bedrijfsaandeel ontdooien"
       },
       "analysis_operating_share_dhw": {
-        "name": "Operating share hot water"
+        "name": "Bedrijfsaandeel warm water"
       },
       "analysis_operating_share_heating": {
-        "name": "Operating share heating"
+        "name": "Bedrijfsaandeel verwarmen"
       },
       "analysis_time_since_last_defrost": {
-        "name": "Time since last defrost start"
+        "name": "Tijd sinds laatste ontdooiing"
       },
       "battery_discharge": {
-        "name": "Battery discharge"
+        "name": "Batterijontlading"
       },
       "battery_soc": {
-        "name": "Battery state of charge"
+        "name": "Laadtoestand van de batterij"
       },
       "bivalence_state": {
         "name": "Bivalence operating state"
@@ -2479,23 +2479,29 @@
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"
       },
+      "calculated_carnot_efficiency": {
+        "name": "Carnot-rendement"
+      },
       "calculated_cop": {
-        "name": "Coefficient of performance (current)"
+        "name": "Prestatiecoëfficiënt (actueel)"
       },
       "calculated_dhw_setpoint_deviation": {
-        "name": "Hot water deviation from setpoint"
+        "name": "Afwijking warm water t.o.v. setpoint"
       },
       "calculated_hc_flow_deviation": {
-        "name": "Heating circuit {circuit} flow deviation"
+        "name": "Aanvoerafwijking circuit {circuit}"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Curvevoorbeeld circuit {circuit} (-10 °C)"
       },
       "calculated_heat_source_temperature_delta": {
-        "name": "Heat source temperature spread"
+        "name": "Temperatuurverschil warmtebron"
       },
       "calculated_hp_flow_deviation": {
-        "name": "Heat pump flow deviation"
+        "name": "Aanvoerafwijking van de WP"
       },
       "calculated_hp_temperature_delta": {
-        "name": "Heat pump temperature spread"
+        "name": "Temperatuurverschil van de WP"
       },
       "cascade_available_cooling": {
         "name": "Cascade available for cooling"
@@ -2558,97 +2564,97 @@
         "name": "Compressor stages heating"
       },
       "connection_mode": {
-        "name": "Connection mode"
+        "name": "Verbindingsmodus"
       },
       "current_electricity_price": {
-        "name": "Current electricity price"
+        "name": "Actuele elektriciteitsprijs"
       },
       "current_power": {
-        "name": "Current thermal power"
+        "name": "Actueel thermisch vermogen"
       },
       "current_power_solar": {
         "name": "Current solar power"
       },
       "dhw_tapping_temp": {
-        "name": "Hot water tapping temperature"
+        "name": "Warmwatertaptemperatuur"
       },
       "dhw_temp": {
-        "name": "Domestic hot water temperature"
+        "name": "Warmwatertemperatuur"
       },
       "dhw_temp_bottom": {
-        "name": "Hot water tank bottom"
+        "name": "Onderkant warmwatervat"
       },
       "dhw_temp_top": {
-        "name": "Hot water tank top"
+        "name": "Bovenkant warmwatervat"
       },
       "electric_heater_power": {
         "name": "Electric heater power"
       },
       "energy_co2_month": {
-        "name": "Heat pump CO₂ emissions this month"
+        "name": "CO₂-uitstoot WP deze maand"
       },
       "energy_co2_total": {
-        "name": "Heat pump CO₂ emissions total"
+        "name": "CO₂-uitstoot WP totaal"
       },
       "energy_cooling": {
-        "name": "Cooling energy"
+        "name": "Koelenergie"
       },
       "energy_cop_dhw_month": {
-        "name": "Heat pump COP hot water this month"
+        "name": "COP WP warm water deze maand"
       },
       "energy_cop_dhw_today": {
-        "name": "Heat pump COP hot water today"
+        "name": "COP WP warm water vandaag"
       },
       "energy_cop_dhw_total": {
-        "name": "Heat pump COP hot water total"
+        "name": "COP WP warm water totaal"
       },
       "energy_cop_heating_month": {
-        "name": "Heat pump COP heating this month"
+        "name": "COP WP verwarmen deze maand"
       },
       "energy_cop_heating_today": {
-        "name": "Heat pump COP heating today"
+        "name": "COP WP verwarmen vandaag"
       },
       "energy_cop_heating_total": {
-        "name": "Heat pump COP heating total"
+        "name": "COP WP verwarmen totaal"
       },
       "energy_cop_month": {
-        "name": "Heat pump COP this month"
+        "name": "COP WP deze maand"
       },
       "energy_cop_today": {
-        "name": "Heat pump COP today"
+        "name": "COP WP vandaag"
       },
       "energy_cop_total": {
-        "name": "Heat pump COP total"
+        "name": "COP WP totaal"
       },
       "energy_cost_month": {
-        "name": "Heat pump electricity cost this month"
+        "name": "Elektriciteitskosten WP deze maand"
       },
       "energy_cost_today": {
-        "name": "Heat pump electricity cost today"
+        "name": "Elektriciteitskosten WP vandaag"
       },
       "energy_cost_total": {
-        "name": "Heat pump electricity cost total"
+        "name": "Elektriciteitskosten WP totaal"
       },
       "energy_defrost": {
-        "name": "Defrost energy"
+        "name": "Ontdooi-energie"
       },
       "energy_dhw": {
-        "name": "Hot water energy"
+        "name": "Warmwaterenergie"
       },
       "energy_electric_heater": {
         "name": "Electric heater energy"
       },
       "energy_electrical_month": {
-        "name": "Heat pump electrical energy this month"
+        "name": "Elektrische energie WP deze maand"
       },
       "energy_electrical_today": {
-        "name": "Heat pump electrical energy today"
+        "name": "Elektrische energie WP vandaag"
       },
       "energy_electrical_total": {
-        "name": "Heat pump electrical energy total"
+        "name": "Elektrische energie WP totaal"
       },
       "energy_heating": {
-        "name": "Heating energy"
+        "name": "Verwarmingsenergie"
       },
       "energy_hgl": {
         "name": "HGL energy total"
@@ -2657,34 +2663,34 @@
         "name": "Passive cooling energy"
       },
       "energy_pv_self_consumed_month": {
-        "name": "Heat pump PV self-consumption this month"
+        "name": "Eigen verbruik PV WP deze maand"
       },
       "energy_pv_self_consumed_today": {
-        "name": "Heat pump PV self-consumption today"
+        "name": "Eigen verbruik PV WP vandaag"
       },
       "energy_pv_self_consumed_total": {
-        "name": "Heat pump PV self-consumption total"
+        "name": "Eigen verbruik PV WP totaal"
       },
       "energy_solar": {
-        "name": "Solar energy"
+        "name": "Zonne-energie"
       },
       "energy_thermal_month": {
-        "name": "Heat pump thermal energy this month"
+        "name": "Thermische energie WP deze maand"
       },
       "energy_thermal_today": {
-        "name": "Heat pump thermal energy today"
+        "name": "Thermische energie WP vandaag"
       },
       "energy_thermal_total": {
-        "name": "Heat pump thermal energy total"
+        "name": "Thermische energie WP totaal"
       },
       "energy_total": {
-        "name": "Total energy"
+        "name": "Totale energie"
       },
       "error_number": {
-        "name": "Error number"
+        "name": "Foutnummer"
       },
       "evu_lock": {
-        "name": "Utility lock"
+        "name": "Vergrendeling energieleverancier"
       },
       "fault_charging_pump_1_intermediate": {
         "name": "Charging pump 1 intermediate circuit fault"
@@ -2707,7 +2713,7 @@
         }
       },
       "firmware_version": {
-        "name": "Navigator firmware version"
+        "name": "Navigator-firmwareversie"
       },
       "groundwater_inlet_temp_1": {
         "name": "Groundwater inlet temperature 1"
@@ -2719,7 +2725,7 @@
         "name": "Groundwater pump flow counter"
       },
       "hc_active_mode": {
-        "name": "Heating circuit {circuit} active mode",
+        "name": "Actieve modus circuit {circuit}",
         "state": {
           "off": "Off",
           "heating": "Heating",
@@ -2728,7 +2734,7 @@
         }
       },
       "hc_differential_status": {
-        "name": "Differential control status HC {circuit}",
+        "name": "Status differentiaalregeling circuit {circuit}",
         "state": {
           "off": "Off",
           "heating": "Heating",
@@ -2737,49 +2743,52 @@
         }
       },
       "hc_flow_temp": {
-        "name": "Heating circuit {circuit} flow temperature"
+        "name": "Aanvoertemperatuur circuit {circuit}"
       },
       "hc_reference_temp": {
-        "name": "Reference temperature HC {circuit}"
+        "name": "Referentietemperatuur circuit {circuit}"
       },
       "hc_room_device_temp": {
-        "name": "Heating circuit {circuit} room device temperature"
+        "name": "Temperatuur kamerapparaat circuit {circuit}"
       },
       "hc_room_temp": {
-        "name": "Heating circuit {circuit} room temperature"
+        "name": "Kamertemperatuur circuit {circuit}"
       },
       "hc_setpoint_flow_temp": {
-        "name": "Heating circuit {circuit} flow temperature setpoint"
+        "name": "Aanvoertemperatuursetpoint circuit {circuit}"
       },
       "hc_status": {
-        "name": "Heating circuit {circuit} status"
+        "name": "Status circuit {circuit}"
       },
       "hc_storage_temp": {
-        "name": "Storage temperature HC {circuit}"
+        "name": "Opslagtemperatuur circuit {circuit}"
       },
       "hc_temperature_difference": {
-        "name": "Temperature difference HC {circuit}"
+        "name": "Temperatuurverschil circuit {circuit}"
       },
       "health_report": {
-        "name": "iDM health report"
+        "name": "iDM-gezondheidsrapport"
+      },
+      "health_score": {
+        "name": "Gezondheidsscore van de installatie"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
       },
       "heat_sink_flow_rate": {
-        "name": "Heat sink flow rate (B2)"
+        "name": "Debiet warmteput (B2)"
       },
       "heat_sink_flow_temp": {
-        "name": "Heat sink flow temperature (B125)"
+        "name": "Aanvoertemperatuur warmteput (B125)"
       },
       "heat_sink_return_temp": {
-        "name": "Heat sink return temperature (B124)"
+        "name": "Retourtemperatuur warmteput (B124)"
       },
       "heat_source_inlet_temp": {
-        "name": "Heat source inlet"
+        "name": "Ingang warmtebron"
       },
       "heat_source_outlet_temp": {
-        "name": "Heat source outlet"
+        "name": "Uitgang warmtebron"
       },
       "heat_source_pump_operating_hours": {
         "name": "Heat source pump operating hours"
@@ -2788,37 +2797,37 @@
         "name": "Heat source pump M15"
       },
       "heating_curve_advice": {
-        "name": "Heating curve advice"
+        "name": "Advies verwarmingscurve"
       },
       "hgl_flow_temp": {
         "name": "HGL flow temperature (B35)"
       },
       "hot_gas_temp": {
-        "name": "Hot gas temperature"
+        "name": "Heetgastemperatuur"
       },
       "house_consumption": {
-        "name": "House consumption"
+        "name": "Woningverbruik"
       },
       "hp_flow_temp": {
-        "name": "Heat pump flow temperature"
+        "name": "Aanvoertemperatuur van de WP"
       },
       "hp_operating_mode": {
-        "name": "Heat pump operating mode"
+        "name": "Bedrijfsmodus van de WP"
       },
       "hp_return_temp": {
-        "name": "Heat pump return temperature"
+        "name": "Retourtemperatuur van de WP"
       },
       "humidity_sensor": {
-        "name": "Humidity sensor"
+        "name": "Vochtigheidssensor"
       },
       "idm_api_version": {
-        "name": "IDM Heatpump API version"
+        "name": "IDM Heatpump API-versie"
       },
       "intermediate_circuit_pump_status": {
         "name": "Intermediate circuit pump status"
       },
       "internal_message": {
-        "name": "Internal message"
+        "name": "Intern bericht"
       },
       "isc_charging_temp_cooling": {
         "name": "ISC charging temperature cooling"
@@ -2839,73 +2848,73 @@
         "name": "ISC recooling temperature"
       },
       "modbus_active_registers": {
-        "name": "Active Modbus registers"
+        "name": "Actieve Modbus-registers"
       },
       "modbus_consecutive_failures": {
-        "name": "Consecutive Modbus failures"
+        "name": "Opeenvolgende Modbus-storingen"
       },
       "modbus_last_success": {
-        "name": "Last successful Modbus poll"
+        "name": "Laatste geslaagde Modbus-poll"
       },
       "modbus_poll_duration": {
-        "name": "Modbus poll duration"
+        "name": "Modbus-pollduur"
       },
       "modbus_request_metrics": {
-        "name": "Modbus request duration (window)"
+        "name": "Modbus-verzoekduur (venster)"
       },
       "outdoor_temp": {
-        "name": "Outdoor temperature"
+        "name": "Buitentemperatuur"
       },
       "outdoor_temp_avg": {
-        "name": "Average outdoor temperature"
+        "name": "Gemiddelde buitentemperatuur"
       },
       "power_consumption_hp": {
-        "name": "Heat pump power consumption"
+        "name": "Verbruik van de WP"
       },
       "power_consumption_hp_smartfox": {
         "name": "Smartfox power consumption"
       },
       "pv_production": {
-        "name": "PV production"
+        "name": "PV-productie"
       },
       "pv_surplus": {
-        "name": "PV surplus"
+        "name": "PV-overschot"
       },
       "smart_grid_status": {
-        "name": "Smart grid status"
+        "name": "Smart-gridstatus"
       },
       "solar_charging_temp": {
-        "name": "Solar charging temperature"
+        "name": "Zonnelaadtemperatuur"
       },
       "solar_collector_return_temp": {
-        "name": "Solar collector return temperature"
+        "name": "Retourtemperatuur zonnecollector"
       },
       "solar_collector_temp": {
-        "name": "Solar collector temperature"
+        "name": "Temperatuur zonnecollector"
       },
       "solar_mode": {
-        "name": "Solar mode"
+        "name": "Zonmodus"
       },
       "solar_pool_temp": {
         "name": "Solar pool / heat source reference temperature"
       },
       "solar_return_temp": {
-        "name": "Solar return temperature"
+        "name": "Zonneretourtemperatuur"
       },
       "solar_wq_pool_temp": {
         "name": "Solar heat source reference/pool temperature"
       },
       "storage_temp": {
-        "name": "Heat storage temperature"
+        "name": "Opslagtemperatuur"
       },
       "telemetry_latest_firmware": {
-        "name": "Latest reported firmware"
+        "name": "Laatst gemelde firmware"
       },
       "telemetry_report_status": {
-        "name": "Status telemetrieverzending"
+        "name": "Status telemetrierapport"
       },
       "thermal_power_flow_sensor": {
-        "name": "Thermal power (flow sensor)"
+        "name": "Thermisch vermogen (debietmeter)"
       },
       "thermal_power_hgl_flow": {
         "name": "Thermal power HGL flow"
@@ -2917,7 +2926,7 @@
         "name": "Solar thermal power"
       },
       "thermal_power_total": {
-        "name": "Total thermal power"
+        "name": "Totaal thermisch vermogen"
       },
       "total_heat_energy": {
         "name": "Total heat energy (Vortex)"
@@ -2954,184 +2963,184 @@
         "name": "Variable input"
       },
       "weather_preheat_advice": {
-        "name": "Weather preheat advice"
+        "name": "Advies voorverwarmen op basis van weer"
       },
       "web_4way_valve_circuit1": {
-        "name": "4-way valve circuit 1 (Web)"
+        "name": "4-wegklep circuit 1 (Web)"
       },
       "web_airsource_temperature": {
-        "name": "Air source temperature (Web)"
+        "name": "Luchtbrontemperatuur (Web)"
       },
       "web_battery_voltage_central_unit": {
-        "name": "Central unit battery voltage (Web)"
+        "name": "Batterijspanning centrale eenheid (Web)"
       },
       "web_board_temperature": {
-        "name": "Board temperature (Web)"
+        "name": "Printtemperatuur (Web)"
       },
       "web_cold_water_temperature": {
-        "name": "Cold water temperature (Web)"
+        "name": "Koudwatertemperatuur (Web)"
       },
       "web_condenser_pressure": {
-        "name": "Condenser pressure (Web)"
+        "name": "Condensatiedruk (Web)"
       },
       "web_condenser_temperature": {
-        "name": "Condenser temperature (Web)"
+        "name": "Condensatietemperatuur (Web)"
       },
       "web_controller_clock": {
-        "name": "Controller clock (Web)"
+        "name": "Regelaarklok (Web)"
       },
       "web_controller_online_hours": {
-        "name": "Controller online time (Web)"
+        "name": "Bedrijfstijd regelaar (Web)"
       },
       "web_current_electrical_power": {
-        "name": "Current electrical power (Web)"
+        "name": "Actueel elektrisch vermogen (Web)"
       },
       "web_current_expected_power_cooling": {
-        "name": "Current/projected cooling power (Web)"
+        "name": "Actueel/verwacht koelvermogen (Web)"
       },
       "web_current_expected_power_heating": {
-        "name": "Current/projected heating power (Web)"
+        "name": "Actueel/verwacht verwarmingsvermogen (Web)"
       },
       "web_current_expected_power_hotwater": {
-        "name": "Current/projected hot water power (Web)"
+        "name": "Actueel/verwacht warmwatervermogen (Web)"
       },
       "web_demand_reason": {
-        "name": "Demand reason (Web)"
+        "name": "Reden van de vraag (Web)"
       },
       "web_dhw_circulation_active": {
         "name": "Hot water circulation (Web)"
       },
       "web_dhw_status_info": {
-        "name": "Hot water status info (Web)"
+        "name": "Statusinfo warm water (Web)"
       },
       "web_diff_temp_buffer_temp": {
-        "name": "Differential temp. control sensor (B84, Web)"
+        "name": "Sensor differentiaalregeling (B84, Web)"
       },
       "web_diff_temp_pump_active": {
         "name": "Differential temp. control pump (Web)"
       },
       "web_diff_temp_pump_signal": {
-        "name": "Differential temp. control pump signal (M88, Web)"
+        "name": "Pompsignaal differentiaalregeling (M88, Web)"
       },
       "web_diff_temp_reference_temp": {
-        "name": "Differential temp. control reference (Web)"
+        "name": "Referentie differentiaalregeling (Web)"
       },
       "web_energyflow_grid": {
-        "name": "Grid power (Web)"
+        "name": "Netvermogen (Web)"
       },
       "web_energyflow_pv": {
-        "name": "PV power (Web)"
+        "name": "PV-vermogen (Web)"
       },
       "web_evaporation_temperature": {
-        "name": "Evaporation temperature (Web)"
+        "name": "Verdampingstemperatuur (Web)"
       },
       "web_evaporator_outlet_temperature": {
-        "name": "Evaporator outlet temperature (Web)"
+        "name": "Uitlaattemperatuur verdamper (Web)"
       },
       "web_ext_switch_heating_cooling": {
-        "name": "External heating/cooling changeover (Web)"
+        "name": "Externe omschakeling verwarmen/koelen (Web)"
       },
       "web_flow_pump_output": {
-        "name": "Flow pump output (Web)"
+        "name": "Uitgang circulatiepomp (Web)"
       },
       "web_flow_pump_percentage": {
-        "name": "Flow pump signal (Web)"
+        "name": "Signaal circulatiepomp (Web)"
       },
       "web_flow_temp_hc": {
-        "name": "Heating circuit {circuit} flow temperature (Web)"
+        "name": "Aanvoertemperatuur circuit {circuit} (Web)"
       },
       "web_flow_temperature": {
-        "name": "Flow temperature (Web)"
+        "name": "Aanvoertemperatuur (Web)"
       },
       "web_flowmeter": {
-        "name": "Flow meter (Web)"
+        "name": "Debietmeter (Web)"
       },
       "web_heat_quantity_heating_today": {
-        "name": "Heat quantity heating today (Web)"
+        "name": "Hoeveelheid warmte verwarmen vandaag (Web)"
       },
       "web_heat_quantity_heating_total": {
-        "name": "Heat quantity heating total (Web)"
+        "name": "Hoeveelheid warmte verwarmen totaal (Web)"
       },
       "web_heat_quantity_hotwater_today": {
-        "name": "Heat quantity hot water today (Web)"
+        "name": "Hoeveelheid warmte warm water vandaag (Web)"
       },
       "web_heat_quantity_hotwater_total": {
-        "name": "Heat quantity hot water total (Web)"
+        "name": "Hoeveelheid warmte warm water totaal (Web)"
       },
       "web_heat_sink_intermediate_circuit_pump_signal": {
-        "name": "Heat sink intermediate circuit pump signal (Web)"
+        "name": "Pompsignaal tussencircuit warmteput (Web)"
       },
       "web_heating_water_outlet_temperature": {
-        "name": "Heating water outlet temperature (Web)"
+        "name": "Uitlaattemperatuur verwarmingswater (Web)"
       },
       "web_heatstore_temperature": {
-        "name": "Heat storage temperature (Web)"
+        "name": "Opslagtemperatuur (Web)"
       },
       "web_hgl_mixer_signal": {
-        "name": "HGL mixer control signal (M71, Web)"
+        "name": "Mengsignaal HGL (M71, Web)"
       },
       "web_hotgas_temperature": {
-        "name": "Hot gas temperature (Web)"
+        "name": "Heetgastemperatuur (Web)"
       },
       "web_hotwater_circulation_heat_quantity": {
-        "name": "Circulation heat quantity (Web)"
+        "name": "Hoeveelheid warmte circulatie (Web)"
       },
       "web_hotwater_station_flowmeter": {
-        "name": "Hot water station flow (Web)"
+        "name": "Debiet warmwaterstation (Web)"
       },
       "web_hotwater_station_pump_percentage": {
-        "name": "Hot water station pump (Web)"
+        "name": "Pomp warmwaterstation (Web)"
       },
       "web_hotwater_tapping_heat_quantity": {
-        "name": "Tapping heat quantity (Web)"
+        "name": "Hoeveelheid warmte tappen (Web)"
       },
       "web_hotwater_temperature": {
-        "name": "Hot water temperature (Web)"
+        "name": "Warmwatertemperatuur (Web)"
       },
       "web_hp_power_consumption": {
-        "name": "Heat pump power consumption (Web)"
+        "name": "Verbruik van de WP (Web)"
       },
       "web_hp_power_environment": {
-        "name": "Heat pump environment power (Web)"
+        "name": "Omgevingsvermogen WP (Web)"
       },
       "web_infosystem_notification_count": {
-        "name": "Info system notification count (Web)"
+        "name": "Aantal infosysteem-meldingen (Web)"
       },
       "web_infosystem_notifications": {
-        "name": "Info system notifications (Web)"
+        "name": "Infosysteem-meldingen (Web)"
       },
       "web_intermediate_flow_temperature": {
-        "name": "Intermediate circuit flow temperature (Web)"
+        "name": "Aanvoertemperatuur tussencircuit (Web)"
       },
       "web_intermediate_return_temperature": {
-        "name": "Intermediate circuit return temperature (Web)"
+        "name": "Retourtemperatuur tussencircuit (Web)"
       },
       "web_last_success": {
-        "name": "Last web update (Web)"
+        "name": "Laatste webupdate (Web)"
       },
       "web_liquid_line_temperature": {
-        "name": "Liquid line temperature (Web)"
+        "name": "Temperatuur vloeistofleiding (Web)"
       },
       "web_loading_temperature": {
-        "name": "Charging temperature (Web)"
+        "name": "Laadtemperatuur (Web)"
       },
       "web_mixer_heating_circuit": {
-        "name": "Heating circuit {circuit} mixer (Web)"
+        "name": "Menger circuit {circuit} (Web)"
       },
       "web_myidm_id": {
-        "name": "myIDM ID (Web)"
+        "name": "myIDM-identificatie (Web)"
       },
       "web_nav20_dhw_boost_target": {
-        "name": "Hot water boost target (Web)"
+        "name": "Warmwaterboost-doel (Web)"
       },
       "web_nav20_dhw_setpoint": {
         "name": "Hot water setpoint (Web)"
       },
       "web_nav20_hc_a_cooling_eco_setpoint": {
-        "name": "Heating circuit A cooling setpoint eco (Web)"
+        "name": "Koelsetpoint eco circuit A (Web)"
       },
       "web_nav20_hc_a_cooling_normal_setpoint": {
-        "name": "Heating circuit A cooling setpoint normal (Web)"
+        "name": "Koelsetpoint normaal circuit A (Web)"
       },
       "web_nav20_hc_a_heat_eco_setpoint": {
         "name": "Heating circuit A heating setpoint eco (Web)"
@@ -3140,115 +3149,115 @@
         "name": "Heating circuit A heating setpoint normal (Web)"
       },
       "web_navigator_version": {
-        "name": "Navigator version (Web)"
+        "name": "Navigator-versie (Web)"
       },
       "web_outside_air_temperature": {
-        "name": "Outside air temperature (Web)"
+        "name": "Buitenluchttemperatuur (Web)"
       },
       "web_return_temperature": {
-        "name": "Return temperature (Web)"
+        "name": "Retourtemperatuur (Web)"
       },
       "web_room_temperature_hc": {
-        "name": "Heating circuit {circuit} room temperature (Web)"
+        "name": "Kamertemperatuur circuit {circuit} (Web)"
       },
       "web_runtime_cooling_hours": {
-        "name": "Cooling runtime (Web)"
+        "name": "Bedrijfstijd koelen (Web)"
       },
       "web_runtime_defrosting_hours": {
-        "name": "Defrost runtime (Web)"
+        "name": "Bedrijfstijd ontdooien (Web)"
       },
       "web_runtime_heating_hours": {
-        "name": "Heating runtime (Web)"
+        "name": "Bedrijfstijd verwarmen (Web)"
       },
       "web_runtime_hotwater_hours": {
-        "name": "Hot water runtime (Web)"
+        "name": "Bedrijfstijd warm water (Web)"
       },
       "web_runtime_second_heat_generator_hours": {
-        "name": "Second heat generator runtime (Web)"
+        "name": "Bedrijfstijd tweede warmteopwekker (Web)"
       },
       "web_runtime_stage_1_hours": {
-        "name": "Stage 1 runtime (Web)"
+        "name": "Bedrijfstijd trap 1 (Web)"
       },
       "web_software_version": {
-        "name": "Software version (Web)"
+        "name": "Softwareversie (Web)"
       },
       "web_stat_elcons_total_cooling": {
-        "name": "Electrical energy cooling, total (Web 2.0)"
+        "name": "Elektrische energie koelen, totaal (Web 2.0)"
       },
       "web_stat_elcons_total_defrost": {
-        "name": "Electrical energy defrost, total (Web 2.0)"
+        "name": "Elektrische energie ontdooien, totaal (Web 2.0)"
       },
       "web_stat_elcons_total_heating": {
-        "name": "Electrical energy heating, total (Web 2.0)"
+        "name": "Elektrische energie verwarmen, totaal (Web 2.0)"
       },
       "web_stat_elcons_total_hotwater": {
-        "name": "Electrical energy hot water, total (Web 2.0)"
+        "name": "Elektrische energie warm water, totaal (Web 2.0)"
       },
       "web_stat_genheat_total_cooling": {
-        "name": "Heat quantity cooling, total (Web 2.0)"
+        "name": "Hoeveelheid warmte koelen, totaal (Web 2.0)"
       },
       "web_stat_genheat_total_defrost": {
-        "name": "Heat quantity defrost, total (Web 2.0)"
+        "name": "Hoeveelheid warmte ontdooien, totaal (Web 2.0)"
       },
       "web_stat_genheat_total_heating": {
-        "name": "Heat quantity heating, total (Web 2.0)"
+        "name": "Hoeveelheid warmte verwarmen, totaal (Web 2.0)"
       },
       "web_stat_genheat_total_hotwater": {
-        "name": "Heat quantity hot water, total (Web 2.0)"
+        "name": "Hoeveelheid warmte warm water, totaal (Web 2.0)"
       },
       "web_stat_runtime_total_cooling": {
-        "name": "Runtime cooling, total (Web 2.0)"
+        "name": "Bedrijfstijd koelen, totaal (Web 2.0)"
       },
       "web_stat_runtime_total_defrost": {
-        "name": "Runtime defrost, total (Web 2.0)"
+        "name": "Bedrijfstijd ontdooien, totaal (Web 2.0)"
       },
       "web_stat_runtime_total_heating": {
-        "name": "Runtime heating, total (Web 2.0)"
+        "name": "Bedrijfstijd verwarmen, totaal (Web 2.0)"
       },
       "web_stat_runtime_total_hotwater": {
-        "name": "Runtime hot water, total (Web 2.0)"
+        "name": "Bedrijfstijd warm water, totaal (Web 2.0)"
       },
       "web_switch_cycles_second_heat_generator": {
-        "name": "Second heat generator switch cycles (Web)"
+        "name": "Schakelcycli tweede warmteopwekker (Web)"
       },
       "web_switch_cycles_stage_1": {
-        "name": "Stage 1 switch cycles (Web)"
+        "name": "Schakelcycli trap 1 (Web)"
       },
       "web_valve_heating_cooling": {
-        "name": "Heating/cooling valve (Web)"
+        "name": "Klep verwarmen/koelen (Web)"
       },
       "web_valve_heating_hotwater": {
-        "name": "Heating/hot water valve (Web)"
+        "name": "Klep verwarmen/warm water (Web)"
       },
       "web_ventilator_direction_1": {
-        "name": "Fan direction 1 (Web)"
+        "name": "Ventilatorrichting 1 (Web)"
       },
       "web_ventilator_voltage": {
-        "name": "Fan voltage (Web)"
+        "name": "Ventilatorspanning (Web)"
       },
       "web_verdamper_pressure": {
-        "name": "Evaporator pressure (Web)"
+        "name": "Verdamperdruk (Web)"
       },
       "web_water_temp_bottom": {
-        "name": "Tank temperature bottom (Web)"
+        "name": "Temperatuur onderkant vat (Web)"
       },
       "web_water_temp_top": {
-        "name": "Tank temperature top (Web)"
+        "name": "Temperatuur bovenkant vat (Web)"
       },
       "web_weather_forecast": {
-        "name": "Weather forecast (Web)"
+        "name": "Weersverwachting (Web)"
       },
       "zone_dehumidification": {
-        "name": "Zone {zone} dehumidification"
+        "name": "Ontvochtiging zone {zone}"
       },
       "zone_mode_heat_cool": {
-        "name": "Zone {zone} heating/cooling changeover"
+        "name": "Omschakeling verwarmen/koelen zone {zone}"
       },
       "zone_room_humidity": {
-        "name": "Zone {zone} room {room} humidity"
+        "name": "Vochtigheid zone {zone} kamer {room}"
       },
       "zone_room_temp": {
-        "name": "Zone {zone} room {room} temperature"
+        "name": "Temperatuur zone {zone} kamer {room}"
       }
     },
     "switch": {
@@ -3265,10 +3274,10 @@
         "name": "One-time hot water demand"
       },
       "room_temp_forwarding_active": {
-        "name": "Room temperature forwarding"
+        "name": "Kamertemperatuur doorsturen"
       },
       "room_temp_source": {
-        "name": "Room temperature source {circuit} {source}"
+        "name": "Kamertemperatuurbron {circuit} {source}"
       }
     },
     "water_heater": {
@@ -3276,7 +3285,7 @@
         "name": "Domestic Hot Water"
       },
       "web_water_heater": {
-        "name": "Hot water (Web)"
+        "name": "Warm water (Web)"
       }
     }
   },

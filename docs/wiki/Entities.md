@@ -874,6 +874,7 @@ findings as attributes.
 
 | Entity | Description |
 |--------|-------------|
+| Plant health score (`health_score`) | One 0–100 number from the snapshot checks: 100 minus the summed severity weight of every active check, with `top_issues` as attributes. A heuristic, not a warranty |
 | iDM health report (`health_report`) | Combined report of all findings, with details as attributes |
 | Communication problem (`health_communication`) | Repeated Modbus communication failures |
 | Recurring heat-pump alarms (`health_recurrent_alarms`) | Alarm signal returns repeatedly |
@@ -1191,6 +1192,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `analysis_operating_share_dhw` | Operating share hot water |
 | `sensor` | `analysis_operating_share_cooling` | Operating share cooling |
 | `sensor` | `analysis_operating_share_defrost` | Operating share defrost |
+| `sensor` | `health_score` | Plant health score |
 | `sensor` | `web_4way_valve_circuit1` | 4-way valve circuit 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Air source temperature (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Central unit battery voltage (Web) |

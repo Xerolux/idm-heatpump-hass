@@ -535,3 +535,18 @@ export_heatpump_monitor:
       selector:
         config_entry:
           integration: idm_heatpump
+
+generate_plant_report:
+  name: "Generate plant summary report"
+  description: >-
+    Return a read-only summary of the locally observed energy, COP, cost, CO2
+    and operating analysis since the trackers were enabled, as structured data
+    and Markdown. It is not a calendar year and never writes to the heat pump.
+  fields:
+    entry_id:
+      name: "Heat pump"
+      description: "IDM heat pump config entry to summarize."
+      required: true
+      selector:
+        config_entry:
+          integration: idm_heatpump

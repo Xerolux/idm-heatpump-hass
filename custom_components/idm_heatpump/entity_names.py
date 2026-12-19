@@ -399,6 +399,8 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "analysis_operating_share_dhw": ("Operating share hot water", "Betriebsanteil Warmwasser"),
         "analysis_operating_share_cooling": ("Operating share cooling", "Betriebsanteil Kühlen"),
         "analysis_operating_share_defrost": ("Operating share defrost", "Betriebsanteil Abtauen"),
+        # === Health monitor ===
+        "health_score": ("Plant health score", "Anlagen-Gesundheitswert"),
         # === Local Navigator web supplement ===
         "web_4way_valve_circuit1": ("4-way valve circuit 1 (Web)", "4-Wege-Ventil Kreis 1 (Web)"),
         "web_airsource_temperature": ("Air source temperature (Web)", "Luftquellen Temperatur (Web)"),
