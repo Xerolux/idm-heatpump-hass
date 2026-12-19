@@ -15,6 +15,8 @@
 
 ---
 
+**Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
+
 ## Was ist die IDM-Heatpump-Integration?
 
 Die **IDM-Heatpump-Home-Assistant-Integration** verbindet [Home Assistant](https://www.home-assistant.io/) mit den IDM-Navigator-Reglern von IDM EnergieSysteme GmbH. Sie ermöglicht lokale Überwachung und unterstützte Steuerungen über **Modbus TCP — keine Cloud, kein Abo**. Der Navigator 10 ist direkt hardwareseitig bestätigt; Navigator 2.0 und Navigator Pro befinden sich noch in der breiteren Kompatibilitätsvalidierung.
@@ -22,7 +24,7 @@ Die **IDM-Heatpump-Home-Assistant-Integration** verbindet [Home Assistant](https
 | Funktion | Details |
 |---------|---------|
 | **Protokoll** | Modbus TCP (Port 502, Slave-ID 1) |
-| **Optionales Supplement** | Lokale Navigator-Web-API; PIN für Web-Zugriff erforderlich, unterstützte Steuerungen im Navigator-10/Pro-Modus `web_only` |
+| **Optionales Supplement** | Lokale Navigator-Web-API; PIN für Web-Zugriff erforderlich, ausgewählte Steuerungen mit Navigator-10-WebSocket im Modus `web_only` |
 | **Dokumentationsversion** | Quellstand `0.35.0`; [aktuellstes stabiles Release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
 | **Unterstützte/getestete HA-Baseline** | 2026.11.0 |
 | **Python** | 3.14+ (von Home Assistant verwaltet) |
@@ -53,7 +55,7 @@ CI, Release-Prüfung und Pages-Veröffentlichung gleichen aktuelle Angaben mit
 dem ausgecheckten Manifest ab. Die Bibliotheksautomatik synchronisiert sie;
 veröffentlichte Changelogs und Release-Nachweise bleiben historische Dokumente.
 
-### Aktuell in der 0.26-Reihe
+### Einrichtung, Diagnose und Berichte
 
 Die aktuelle Funktionsübersicht umfasst:
 
@@ -63,6 +65,7 @@ Die aktuelle Funktionsübersicht umfasst:
 | Freiwillige Anlagenberichte | Separates Opt-in für tägliche Anlagenberichte; Datenumfang, Speicherung und Löschung erklärt [Telemetrie und Datenschutz](Telemetry) |
 | Unabhängige Firmware-Abfrage | Installierte und von der Community beobachtete Firmware vergleichen; separat aktivierbar, ohne automatische Installation oder Verfügbarkeitsgarantie |
 | PV-Nullwert-Workaround | Optional gültige Produktion unter der 5-W-Registerauflösung als alternierender 10/20-W-Herzschlag weiterleiten, wenn der Navigator sonst Meldung 20300 ausgibt; kann die PV-Anzeige und Statistik des Reglers beeinflussen |
+| Lokaler Anlagenbericht (main) | [generate_plant_report](Services#generate-plant-report) fasst Energie- und Betriebsdaten ohne Telemetrieversand zusammen. Siehe auch [Automationsvorlagen](Automation-Blueprints). |
 | Weitere UI-Sprachen | Einrichtung, Optionen, Aktionen, Reparaturen und Fehlertexte zusätzlich auf Spanisch, Italienisch, Rumänisch, Tschechisch und Polnisch; Entitätsnamen übersetzt auf Deutsch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch |
 | Installateur-Checkliste | [Druckbare Vorbereitung](Installer-Checklist) für Modbus TCP, Netzwerk, GLT/PV und Web-Zugang |
 
@@ -144,7 +147,7 @@ Datenschutz und das Dashboard.
 | **Klima-Entität** | je Kreis + Zonenraum | Heiz-/Kühlmodus + Zieltemperatur für Heizkreise und Zonenmodul-Räume |
 | **Warmwasserbereiter** | 1 | Warmwasser-Zieltemperatur mit Rücklesen der aktuellen Temperatur |
 | **Button** | abhängig von Modell und Optionen | Fehler quittieren, Verbindung neu laden, unterstützte Warmwasseraktionen und optionale KI-Berichte |
-| **Conversation** | lokaler Agent | Deterministische Assist-Antworten auf Deutsch, Englisch und Französisch |
+| **Conversation** | lokaler Agent | Deterministische Assist-Antworten auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch |
 
 ---
 

@@ -4,7 +4,7 @@
 
 The detailed model and firmware status is maintained in the [Compatibility Matrix](Compatibility-Matrix). The table below is a short installation-oriented summary.
 
-## Supported Device Families
+## Supported controller families
 
 | Device | Firmware | Heating Circuits | Zone Modules | Status |
 |--------|----------|------------------|--------------|--------|
@@ -14,6 +14,8 @@ The detailed model and firmware status is maintained in the [Compatibility Matri
 | IDM Navigator 1.0 / 1.7 | n1.x firmware | A–G as installed | Separate 1.x family; do not assume the 2.0/10 zone map | Official 1.x sensor/coil map and writable holding block; water-heater card and one-shot actions where mapped. Broader firmware/hardware confirmation remains open. |
 
 ## Requirements
+
+For full control, use Modbus TCP. [Web-only mode](Local-Web-Interface) offers a smaller set of features.
 
 - **Modbus TCP** must be enabled in the Navigator controller
   - Setting: *Communication → Modbus TCP* at the controller's installer
@@ -91,8 +93,7 @@ Compatibility evidence and report fields: [Compatibility Matrix](Compatibility-M
 ## Local Web Compatibility
 
 - Navigator 2.0 uses the local HTTP/CSRF client (`nav20` internally).
-- Navigator 10 and Navigator Pro use the Navigator-10 WebSocket client
-  (`nav10` internally).
+- Navigator 10 uses WebSocket. Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics.
 - Setup/reconfiguration can test both variants; normal polling remains on the
   one that actually succeeded. See [Local Navigator Web
   Interface](Local-Web-Interface).

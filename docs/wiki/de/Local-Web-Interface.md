@@ -12,7 +12,9 @@ auf die Web-Verbindung ausweichen, wenn Modbus nicht verfügbar ist.
 | Nur Modbus | ja | nein | Alle unterstützten Modbus-Entitäten, Steuerelemente und Aktionen |
 | Modbus + Web-Supplement | ja | ja | Modbus-Funktionen plus zusätzliche Web-Daten |
 | Nur Web, Navigator 10/Pro | nein | ja | Web-Daten, Systemmodus, Warmwasser-Sollwert, Störungsquittierung, Heizkreismodus/-Sollwert und Klima-/Warmwasserkarten, soweit vom Regler bereitgestellt |
-| Nur Web, Navigator 2.0 | nein | ja | Ausschließlich lesbare Werte der lokalen HTTP-Oberfläche |
+| Nur Web, Navigator 2.0 | nein | ja | HTTP-Messwerte und separate Uhrzeitaktion, keine Sollwertsteuerung |
+
+Über HTTP kann Navigator 2.0 Vorlauf-Sollwerte, den Warmwasser-Sollwert sowie die Heizsollwerte Normal und Eco für Heizkreis A liefern. Die Integration liest diese Werte aus. Die separate Aktion `set_controller_clock` kann die Regleruhr stellen. Pro-Zonenregelung ist mit HTTP (`nav20`) und WebSocket (`nav10`) möglich. Das erkannte Protokoll steht in der Diagnose.
 
 Navigator 2.0 kann die Warmwasser-Boost-Solltemperatur und die Kühl-Sollwerte
 Normal und Eco von Heizkreis A als Sensoren anzeigen. Die Entitäten lesen die

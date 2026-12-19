@@ -15,6 +15,8 @@
 
 ---
 
+**After 0.35.0 on [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — The plant report, health score, three more blueprints, Spanish and Romanian UI and expanded Assist languages are newer than the 0.35.0 release. Check the [release notes](https://github.com/Xerolux/idm-heatpump-hass/releases) for your version.
+
 ## What is the IDM Heatpump Integration?
 
 The **IDM Heatpump Home Assistant Integration** connects [Home Assistant](https://www.home-assistant.io/) with IDM Navigator controllers by IDM EnergieSysteme GmbH. It enables local monitoring and supported controls via **Modbus TCP — no cloud, no subscription**. Navigator 10 has direct hardware confirmation; Navigator 2.0 and Navigator Pro remain under broader compatibility validation.
@@ -22,7 +24,7 @@ The **IDM Heatpump Home Assistant Integration** connects [Home Assistant](https:
 | Feature | Details |
 |---------|---------|
 | **Protocol** | Modbus TCP (Port 502, Slave ID 1) |
-| **Optional supplement** | Local Navigator web API; PIN required for web access, supported controls in Navigator 10/Pro `web_only` mode |
+| **Optional supplement** | Local Navigator web API; PIN required for web access, selected controls with Navigator 10 WebSocket in `web_only` mode |
 | **Documentation version** | `0.35.0` source tree; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
 | **Supported/tested HA baseline** | 2026.11.0 |
 | **Python** | 3.14+ (managed by Home Assistant) |
@@ -52,7 +54,7 @@ CI, release validation and Pages deployment check current version claims
 against the checked-out manifest. Dependency automation synchronizes those
 claims; published changelogs and release evidence remain unchanged history.
 
-### Current features in the 0.26 series
+### Setup, diagnostics and reporting
 
 The current feature overview includes:
 
@@ -62,6 +64,7 @@ The current feature overview includes:
 | Voluntary plant reports | Separate opt-in for daily plant reports; [Telemetry and privacy](Telemetry) explains data scope, storage and deletion |
 | Independent firmware query | Compare installed firmware with community observations; separately enabled, without automatic installation or guaranteed availability |
 | PV zero-power workaround | Optionally forward valid production below the 5 W register resolution as an alternating 10/20 W heartbeat when the Navigator otherwise reports message 20300; controller PV displays and statistics may be affected |
+| Local plant report (main) | [generate_plant_report](Services#generate-plant-report) summarizes observed energy and operation without submitting telemetry. See also [automation blueprints](Automation-Blueprints). |
 | Additional UI languages | Setup, options, actions, repairs and errors in Spanish, Italian, Romanian, Czech and Polish; entity names translated into German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian |
 | Installer checklist | [Printable preparation](Installer-Checklist) covering Modbus TCP, networking, GLT/PV and web access |
 
@@ -143,7 +146,7 @@ privacy and the dashboard.
 | **Climate** | per circuit + zone room | Heating/cooling mode + target temperature for heating circuits and zone-module rooms |
 | **Water Heater** | 1 | DHW target temperature with current temperature readback |
 | **Button** | model- and option-dependent | Acknowledge errors, reload the connection, supported DHW actions and optional AI reports |
-| **Conversation** | local agent | Deterministic Assist answers in German, English and French |
+| **Conversation** | local agent | Deterministic Assist answers in English, German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian |
 
 ---
 

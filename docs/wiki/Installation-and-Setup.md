@@ -5,13 +5,12 @@
 - **Home Assistant** 2026.11.0 or newer
 - **Marketplace** (built into Home Assistant) or
   [HACS](https://hacs.xyz/docs/setup/download) as an alternative
-- **IDM Navigator 2.0 / 10 / Pro** heat pump with Modbus TCP enabled
-- Modbus TCP must be enabled in the Navigator controller (Port 502, Slave ID 1)
+- **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro** on the local network.
+- Enable Modbus TCP for full operation (default port 502, unit ID 1). Navigator 1.x uses its own register map. With a supported web interface and local PIN you can also choose [web-only mode](Local-Web-Interface).
 
-## Installation via Marketplace or HACS (recommended)
+## Installation via Marketplace or HACS
 
-The integration is listed in the default HACS/Marketplace catalog. No custom
-repository is needed, and no GitHub account either.
+Search for **IDM Heatpump** in the default HACS catalog. No custom repository is required.
 
 **Home Assistant Marketplace (recommended):**
 
@@ -182,8 +181,7 @@ Menu wording can vary by Navigator generation and firmware. An empty value or
 `0` disables the local web interface. Entering cloud credentials or a temporary
 two-factor code in Home Assistant will therefore be rejected.
 
-Navigator 2.0 uses a local HTTP login with a CSRF token. Navigator 10 and
-Navigator Pro use the Navigator-10 WebSocket login family. Setup uses the
+Navigator 2.0 uses HTTP with or without CSRF, depending on firmware. Navigator 10 uses WebSocket. Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics. Setup uses the
 Modbus-detected model only to choose the first attempt, tries the other
 supported protocol if necessary and stores the protocol that actually works.
 Normal polling then stays on that known protocol. See [Local Navigator Web

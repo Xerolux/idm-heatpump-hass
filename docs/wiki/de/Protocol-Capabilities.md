@@ -14,8 +14,8 @@ und sie ergänzen einander. Tiefenwissen steht auf
 | Pfad | Port | Anmeldung | Familien | Rolle |
 |---|---|---|---|---|
 | **Modbus TCP** | 502 (Unit 1) | keine | 1.0/1.7 · 2.0 · 10/Pro | Das Rückgrat: volle Register-Telemetrie, *alle* validierten Schreibvorgänge |
-| **Web, alte Generation** (PHP, ohne CSRF) | 80 | Netzwerk-Code, einfache Login-Sitzung | 2.0 (ältere Firmware) | Nur-Lese-Ergänzung |
-| **Web, neuere Generation** (PHP + CSRF) | 80 | Netzwerk-Code + CSRF-Token | 2.0 (neuere Firmware) | Nur-Lese-Ergänzung |
+| **Web, alte Generation** (PHP, ohne CSRF) | 80 | Netzwerk-Code, einfache Login-Sitzung | 2.0 (ältere Firmware) | Messwerte und separate Uhrzeitaktion |
+| **Web, neuere Generation** (PHP + CSRF) | 80 | Netzwerk-Code + CSRF-Token | 2.0 (neuere Firmware) | Messwerte und separate Uhrzeitaktion |
 | **WebSocket** | 61220 | lokale PIN (`SYSLPIN`) | 10 / Pro | Vollwertiger zweiter Pfad: Werte, die Modbus fehlen + validierte Schreibvorgänge |
 
 Der Navigator-2.0-Web-Client der Integration deckt beide Web-Generationen
@@ -72,13 +72,13 @@ Pfad nicht vorhanden. Firmware-abhängige Zellen sagen das.
 | Warmwasser-Zirkulation / StatusInfo | — | — | — | — | **R** (`system.freshwater`) |
 | Regler-Uhr / jsonVersion / Benutzerebene | — | — | — | — | **R** (`status/overview`) |
 | Betriebsart (System) | R/W (Holding-Block) | R/W | — | R/W | **R/W** (`home/save`) |
-| Warmwasser-Sollwert | R/W (2152) | R/W | — | R/W | **R/W** (FW030, gegen Gerätegrenzen validiert, über den Namen gefunden) |
+| Warmwasser-Sollwert | R/W (2152) | R/W | R | R/W | **R/W** (FW030, gegen Gerätegrenzen validiert, über den Namen gefunden) |
 | Heizkreis-Betriebsart | R/W (Holding-Block) | R/W | — | R/W | **R/W** (HK\<x\>01) |
-| Raumsollwert (normal) | R/W (Holding-Block) | R/W | — | R/W | **R/W** (HK\<x\>04, gegen Gerätegrenzen validiert) |
+| Raumsollwert (normal) | R/W (Holding-Block) | R/W | R (A) | R/W | **R/W** (HK\<x\>04, gegen Gerätegrenzen validiert) |
 | Heizkurve / Grenzen / Verschiebung | R/W (Holding-Block) | R/W | — | R/W | W möglich *(Parameter-IDs bekannt, noch nicht gemappt)* |
 | Störungen quittieren | W (Coil c3000, FC05) | W (Register 1999) | — | W (Register 1999) | **W** (`notification/save`) |
 | Einmaliger Warmwasser-Boost | W (Anforderungs-Coil c3003) | W (Einmal-Anforderung 1713 + Sollwert) | — | W (Einmal-Anforderung 1713 + Sollwert) | **—** *(nur Wochen-Zeitplan, kein Einmal-Befehl)* |
-| GLT-Eingänge (ext. Raumtemperatur, Feuchte, PV-Überschuss) | W (PV-Block 74–88) | W | — | W | **—** *(GLT-Container antwortet auf Ebene 0 leer)* |
+| GLT-Eingänge (ext. Raumtemperatur, Feuchte, PV-Überschuss) | W (PV-Block 74/76/78/82) | W | — | W | **—** *(GLT-Container antwortet auf Ebene 0 leer)* |
 | Zonenmodul-Räume | — (eigene Familie) | R/W *(Register)* | — | R/W | R/W *(room-Controller; noch nicht gemappt)* |
 | KNX-Bridge | Serve *(nur gemeinsame Namen)* | Serve + Kommandos | — | Serve + Kommandos | Serve + Kommandos *(Alltagssteuerung per WS)* |
 | COP / Energie-Statistiken | — | teils | — | **ja** | **nein** *(braucht die Leistungs-Eingänge)* |
@@ -94,14 +94,9 @@ Pfad nicht vorhanden. Firmware-abhängige Zellen sagen das.
   Schreibvorgänge der Matrix oben. Nicht ersetzbar: COP/Energie-Statistiken
   (Leistungswerte), GLT-Weiterleitung und der einmalige Warmwasser-Boost —
   die brauchen Modbus.
-- **Navigator 2.0:** Modbus trägt die Last; die CSRF-Weboberfläche ist eine
-  Nur-Lese-Ergänzung (ihre Schreibsemantik wurde nie erfasst und validiert —
-  bewusst nicht angeboten).
-- **Navigator 1.0/1.7:** nur Modbus, inklusive des offiziellen
-  RW-Holding-Blocks und der Coil-Befehle. Ein Web-Modul existiert nicht; die
-  Web-Ergänzung sollte deaktiviert bleiben. Holding-Block-Schreibvorgänge
-  sind EEPROM-begrenzt — die Integration schützt sie mit Cooldowns und
-  EEPROM-Intervallen.
+- **Navigator 2.0:** Über HTTP kann Navigator 2.0 Vorlauf-Sollwerte, den Warmwasser-Sollwert sowie die Heizsollwerte Normal und Eco für Heizkreis A liefern. Die Integration liest diese Werte aus. Die separate Aktion `set_controller_clock` kann die Regleruhr stellen.
+- **Pro:** Pro-Zonenregelung ist mit HTTP (`nav20`) und WebSocket (`nav10`) möglich. Das erkannte Protokoll steht in der Diagnose.
+- **Navigator 1.0/1.7:** Modbus für Holding-Register und kurzzeitige Coil-Befehle verwenden. EEPROM-Grenzen beachten. Ein nachgerüstetes Webmodul kann einzelne Messwerte liefern.
 
 ## Schreibsicherheit auf jedem Pfad
 

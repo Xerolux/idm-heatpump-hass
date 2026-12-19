@@ -372,7 +372,7 @@
               <a href="docs/de/experimental-ai-adviser/">KI-Berichte entdecken →</a>
             </article>
           </div>
-          <p class="release-note">Alle Funktionen dieser Sektion sind seit v0.18.0 Teil der Integration. Schreibende Funktionen bleiben standardmäßig aus und erfordern eine Bestätigung; der KI-Anlagenberater ist experimentell und nur lesend.</p>
+          <p class="release-note">Der KI-Anlagenberater wertet Messdaten aus und steuert die Anlage nicht. Welche Bedienelemente verfügbar sind, hängt vom Regler und der <a href="docs/de/protocol-capabilities/">gewählten Verbindung</a> ab.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="docs/de/smart-energy-and-comfort/">Smart Energy &amp; Comfort entdecken</a>
             <a class="button button-secondary" href="docs/de/installation-and-setup/">Installationsanleitung öffnen</a>
@@ -440,7 +440,7 @@
               <div class="diagnostic-head"><div><small>Systemdiagnose</small><h3>Alles arbeitet wie erwartet</h3></div><span class="health-score">100 %</span></div>
               <div class="diagnostic-list">
                 <div><span class="check">✓</span><p><strong>Modbus TCP</strong><small>Verbindung stabil · 2 ms</small></p><span>Port 502</span></div>
-                <div><span class="check">✓</span><p><strong>IDM Heatpump API</strong><small>Bibliothek erfolgreich geladen</small></p><span data-api-version>v2.0.0</span></div>
+                <div><span class="check">✓</span><p><strong>IDM Heatpump API</strong><small>Bibliothek erfolgreich geladen</small></p><span data-api-version>v2.23.0</span></div>
                 <div><span class="check">✓</span><p><strong>Entitäten</strong><small>Alle verfügbaren Register eingelesen</small></p><span>Modellabhängig</span></div>
                 <div><span class="check">✓</span><p><strong>Interne Meldungen</strong><small>Keine aktiven Fehler vorhanden</small></p><span>Bereit</span></div>
               </div>
@@ -456,17 +456,17 @@
           <div class="install-copy">
             <p class="eyebrow">In wenigen Minuten bereit</p>
             <h2>Einfach installieren.<br/><span>Lokal verbinden.</span></h2>
-            <p>Die Integration steht im Standard-Katalog: ab Home Assistant 2026.11 im eingebauten Marketplace, davor in HACS – direkt per Suche, ohne GitHub-Konto und ohne benutzerdefiniertes Repository. Danach brauchst du nur noch die IP-Adresse deiner IDM Navigator Steuerung.</p>
+            <p>Suche im Marketplace oder im HACS-Standardkatalog nach IDM Heatpump. Für den vollen Funktionsumfang brauchst du die IP-Adresse des Navigators und aktiviertes Modbus TCP.</p>
 
             <div class="install-steps">
-              <div><span>1</span><p><strong>Im Marketplace finden</strong><small>„IDM Heatpump“ suchen und herunterladen – bis HA 2026.10 über HACS.</small></p></div>
+              <div><span>1</span><p><strong>Integration installieren</strong><small>„IDM Heatpump“ suchen und herunterladen, danach Home Assistant neu starten.</small></p></div>
               <div><span>2</span><p><strong>Modbus TCP aktivieren</strong><small>In der Gebäudeleittechnik des Navigators einschalten.</small></p></div>
               <div><span>3</span><p><strong>Integration konfigurieren</strong><small>IP-Adresse, Port 502 und üblicherweise Slave-ID 1 eingeben.</small></p></div>
             </div>
 
             <div class="requirements">
               <span>Benötigt</span>
-              <p>Home Assistant <span data-minimum-home-assistant-version>2026.8.1+</span> · Marketplace/HACS · IDM Navigator 2.0 / 10 / Pro</p>
+              <p>Home Assistant <span data-minimum-home-assistant-version>2026.11.0+</span> · Marketplace/HACS · IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro</p>
             </div>
           </div>
 
@@ -475,10 +475,10 @@
               <span class="download-mark">
                 <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 7v18m0 0 7-7m-7 7-7-7M8 31h24" /></svg>
               </span>
-              <div><small data-release-label>Beta-Version</small><h3 data-integration-version>v0.17.2-b6</h3></div>
-              <span class="stable-badge" data-release-channel>Beta</span>
+              <div><small data-release-label>Stabile Version</small><h3 data-integration-version>v0.35.0</h3></div>
+              <span class="stable-badge" data-release-channel>Stabil</span>
             </div>
-            <a class="button button-primary button-full" data-release-download href="https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.17.2-b6" target="_blank" rel="noreferrer">
+            <a class="button button-primary button-full" data-release-download href="https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0" target="_blank" rel="noreferrer">
               Auf GitHub herunterladen
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
             </a>
@@ -490,7 +490,7 @@
             </a>
             <a class="hacs-link" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Xerolux&repository=idm-heatpump-hass&category=Integration" target="_blank" rel="noreferrer">
               <span class="hacs-symbol">H</span>
-              <span><strong>In HACS öffnen</strong><small>Bis HA 2026.10</small></span>
+              <span><strong>In HACS öffnen</strong><small>Im HACS-Standardkatalog</small></span>
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
             </a>
 

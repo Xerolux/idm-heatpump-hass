@@ -790,7 +790,7 @@ Die Buttons zum Erzeugen stehen auch unter [Button](#button). Bei deaktivierter 
 Eine lokale, deterministische Konversations-Entität. Sie beantwortet
 Fragen in natürlicher Sprache zur laufenden Anlage — warum die Wärmepumpe
 läuft, Advisor-Empfehlungen, Temperaturen, Warmwasser, Verbrauch/COP und
-Status — auf Deutsch oder Englisch. Alles wird aus dem lokalen
+Status — auf main in folgenden Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch. Alles wird aus dem lokalen
 Coordinator-Snapshot per Keyword-Routing berechnet; keine Anfrage verlässt
 die Instanz, kein Sprachmodell ist beteiligt. Siehe [Konfiguration →
 Assist](Configuration#assist-text-und-sprache).
