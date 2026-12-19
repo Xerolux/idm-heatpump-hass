@@ -1,10 +1,10 @@
-# IDM Heatpump für Home Assistant — Español
+# IDM Heatpump para Home Assistant — Español
 
 > 🇬🇧 [English README](README.md) · 🇩🇪 [Deutsche README](README_de.md) · 🇪🇸 Español · 🇮🇹 [Italiano](README_it.md) · 🇷🇴 [Română](README_ro.md) · 🇨🇿 [Čeština](README_cs.md) · 🇵🇱 [Polski](README_pl.md)
 
-Integración local y gratuita de Home Assistant para bombas de calor IDM con control **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro**, vía **Modbus TCP** y la interfaz web local del Navigator. Sin nube, 100 % local.
+Integración local y gratuita de Home Assistant para bombas de calor IDM con control **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro**, vía **Modbus TCP**. La interfaz web local es opcional según el modelo. No se necesita la nube.
 
-**La interfaz de la integración está disponible en:** Deutsch, English, Español, Italiano, Română, Čeština, Polski — Home Assistant elige el idioma automáticamente. (La documentación web completa existe en inglés y alemán; esta página es un resumen.)
+**La interfaz de la integración está disponible en:** Deutsch, English, Français, Nederlands, Italiano, Čeština, Polski · [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815) (+ Español, Română) — Home Assistant elige el idioma automáticamente. (La documentación web completa existe en inglés y alemán; esta página es un resumen.)
 
 ## Funciones principales
 
@@ -20,7 +20,7 @@ Integración local y gratuita de Home Assistant para bombas de calor IDM con con
 
 ## Instalación (HACS)
 
-1. Añade este repositorio a HACS como integración personalizada.
+1. Busca **IDM Heatpump** en HACS, descarga la integración y reinicia Home Assistant.
 2. Tu instalador activa **Modbus TCP** en el Navigator (*Gestión del edificio → Modbus TCP → On*, IP fija, puerto 502).
 3. Home Assistant → *Ajustes → Dispositivos y servicios → Añadir integración* → **IDM Heatpump**.
 4. El asistente detecta la instalación (modelo, circuitos, zonas) y configura todo guiado.
@@ -28,7 +28,7 @@ Integración local y gratuita de Home Assistant para bombas de calor IDM con con
 ## Notas
 
 - Requiere Home Assistant **2026.11** o más reciente.
-- Configuración y documentación completas: [docs.xerolux.dev → IDM Heatpump](https://xerolux.github.io/idm-heatpump-hass/) (EN/DE).
+- Configuración y documentación completas: [IDM Heatpump](https://xerolux.github.io/idm-heatpump-hass/docs/) (EN/DE).
 - ¿Problemas? Abre un [issue](https://github.com/Xerolux/idm-heatpump-hass/issues) con el informe de diagnóstico.
 
 ---
