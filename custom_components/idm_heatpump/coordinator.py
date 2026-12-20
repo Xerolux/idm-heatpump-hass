@@ -338,6 +338,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_connection_state: str | None = None
         self._unused_registers: set[str] = set()
         self._web_fallback_registers: set[str] = set()
+        self._logged_web_fallback: frozenset[str] = frozenset()
         self._unused_module_suggestion_seconds = unused_module_suggestion_seconds
         self._solar_unused_since: float | None = None
         self._solar_suggestion_dismissed: bool = False
@@ -957,17 +958,22 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         not-present readings are replaced; a real Modbus value always wins
         over the slower web supplement. Web-only mode bridges these values
         wholesale already and never runs this method.
+
+        The debug line names the filled registers once per change: a plant
+        that never serves a register over Modbus fills it on every poll and
+        every web refresh, and repeating the line made it most of the log
+        (#804).
         """
         supplement = self._web_supplement
         if supplement is None or self.update_interval is None:
             if from_modbus_poll:
                 self._web_fallback_registers.clear()
+                self._logged_web_fallback = frozenset()
             return data
         from .web_data import web_to_register_value
 
         if from_modbus_poll:
             self._web_fallback_registers.clear()
-        replaced: list[str] = []
         for name, entry in (supplement.sensor_values or {}).items():
             register_name = web_to_register_value(name)
             if register_name is None or register_name not in data:
@@ -980,9 +986,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) or self._register_reports_not_present(register_name, data[register_name], data):
                 data[register_name] = value
                 self._web_fallback_registers.add(register_name)
-                replaced.append(f"{name}->{register_name}")
-        if replaced:
-            _LOGGER.debug("Web supplement filled not-present registers: %s", ", ".join(sorted(replaced)))
+        filled = frozenset(self._web_fallback_registers)
+        if filled != self._logged_web_fallback:
+            self._logged_web_fallback = filled
+            if filled:
+                _LOGGER.debug("Web supplement fills not-present registers: %s", ", ".join(sorted(filled)))
         return data
 
     def _web_register_bridge_data(self) -> dict[str, Any]:
