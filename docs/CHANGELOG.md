@@ -13,21 +13,32 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.36.0] - 2026-12-20
+
+0.36.0 completes the room temperature forwarding and widens the read-only side of the integration: a plant summary report, a plant health score, three more automation blueprints, and interface, entity names and Assist agent in more languages.
 
 ### ⚠️ Upgrade notes
 
-- **No settings change.** The pinned device library moves to `idm-heatpump-api` 2.24.0, whose one new write option is used only for the sentinel below.
+- **Worth switching on.** The plant report service needs the Smart profile's statistics, the health score and the dashboard's Health view the health monitor; both are integration options. The three new blueprints appear in Home Assistant's blueprint chooser. An entry that keeps both off changes only by the fixes below.
+- **Rolling back is safe.** This release pins `idm-heatpump-api` 2.24.0, whose one new write option is used only for the sentinel below. Rolling back to 0.35.0 removes the new reports and returns the room temperature forwarding to its blocked sentinel write. No register addresses change.
 - **One new write reaches the heat pump.** With every source of a heating circuit unavailable, the register's "no value" sentinel is now written; it had been blocked before it was ever sent. A Navigator 10 accepted it in one guarded test. A controller that refuses it is reported once per heating circuit and keeps the last value.
+
+### ✨ New
+
+- **Read the plant's record as a report.** The `generate_plant_report` service returns a read-only summary of the energy, COP, cost, CO₂ and operating analysis observed since the trackers were enabled, as structured data and Markdown. It is no calendar year and writes nothing to the heat pump.
+- **See one number for the plant's health.** The *Plant health score* sensor distils the health checks into a value from 0 to 100; a check that does not apply to the plant costs nothing. The generated dashboard gains a Health view with the score, the report and the problem sensors.
+- **Start with three more automation blueprints.** *Defrost Started Notification*, *Low COP Alert* and *Maintenance Reminder* join the existing blueprints and are importable from the blueprint chooser.
+- **Use the integration in more languages.** Entity names arrive in French, Spanish, Italian, Dutch, Polish, Czech and Romanian, the interface in Spanish and Romanian, and the Assist agent answers in nine languages.
 
 ### 🐛 Bugfixes
 
 - **The "no value" sentinel of the room temperature forwarding is written.** With every source of a circuit unavailable or switched off, the documented sentinel is sent so the controller falls back to its own regulation instead of trusting a stale room temperature. The library's range check had blocked that write since 0.28.3 ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)).
 - **A refused sentinel is reported once per heating circuit.** A library or controller that refuses the sentinel produces a single warning and is asked again only after a source was valid. The log no longer fills with the same line on every interval ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- **No coroutine leaks from the AI adviser's schedule loop.** The climate entities import `ClimateEntityFeature` from where current Home Assistant keeps it, and the repository's sensitive-data scan is faster ([#814](https://github.com/Xerolux/idm-heatpump-hass/pull/814)).
 
 ### ❤️ Thanks
 
-- **@Holzkuder attached the log that showed it.** Three unusable source sensors on a Navigator 10 with two heating circuits produced 128 warnings in two and a half hours.
+- **Two and a half hours of log from @Holzkuder located the cause.** It showed the blocked write on every interval and confirmed the 0.34.x corrections on a storage-tank plant that runs the same firmware as the reference plant.
 
 ## [0.35.0] - 2026-12-19
 

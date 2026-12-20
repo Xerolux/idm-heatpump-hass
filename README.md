@@ -52,7 +52,7 @@
 
 Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local PIN, `auto` can fall back to web access. Web-only operation excludes raw register writes and one-shot DHW boost.
 
-**Release availability.** [0.35.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0) includes the Navigator 2.0 target readings. The features marked **main** below were [merged later](https://github.com/Xerolux/idm-heatpump-hass/pull/815). Check the [latest release][releases] before installing.
+**Release availability.** [0.36.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0) includes the plant report, the health score, three more automation blueprints, the Spanish and Romanian interface and the Navigator 2.0 target readings. Check the [latest release][releases] before installing.
 
 ## ⚡ Quick Start
 
@@ -202,10 +202,10 @@ KNX bridge**. Full details: **[KNX Bridge documentation][wiki-knx]**.
 | **🧭 Guided Setup Diagnostics** | Distinguishes unknown hosts, refused/disabled Modbus TCP, timeouts, unreachable networks, wrong slave IDs, invalid web PINs and unavailable web interfaces |
 | **🌱 Live Plant Detection** | After the connection test the setup wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and prefills every setup profile with it |
 | **🔍 Network Scan & DHCP Discovery** | Automatic DHCP discovery (`idm*`, `navigator*`) plus manual LAN subnet scan (port 502, no Modbus data sent) — detected hosts prefill the connection form |
-| **Automation blueprints** | [Browse blueprints](blueprints/automation/idm_heatpump/). **main** adds COP alerts, defrost notifications and maintenance reminders to the seven in 0.35.0. |
-| **Languages** | English, German, French, Dutch, Italian, Polish and Czech. **main** adds Spanish and Romanian. |
-| **Assist and dashboards** | Ask local questions in English or German. **main** accepts all nine languages. Use `generate_dashboard` to build a dashboard. See also [Heatpump Flow Card](https://github.com/Xerolux/heatpump-flow-card). |
-| **Plant report (main)** | `idm_heatpump.generate_plant_report` summarizes recorded energy and operation. The health score (0–100) lists the main issues in its attributes. |
+| **Automation blueprints** | [Browse blueprints](blueprints/automation/idm_heatpump/). Ten templates, including COP alerts, defrost notifications and maintenance reminders. |
+| **Languages** | English, German, French, Dutch, Italian, Polish, Czech, Spanish and Romanian. |
+| **Assist and dashboards** | Ask local questions in nine languages. Use `generate_dashboard` to build a dashboard. See also [Heatpump Flow Card](https://github.com/Xerolux/heatpump-flow-card). |
+| **Plant report** | `idm_heatpump.generate_plant_report` summarizes recorded energy and operation. The health score (0–100) lists the main issues in its attributes. |
 | **Modbus TCP** | Uses Home Assistant’s shared connection when available, with a private connection as fallback. |
 | **🧪 Reconfigure & Read-only Connection Test** | Full reconfigure menu (connection, features, plant model, diagnostics, telemetry, firmware) with read-only Modbus/web testing, fresh model-hint detection on host changes and preserved consent timestamps |
 | **📦 Runtime Versions** | Diagnostic sensor and export show the installed integration, `idm-heatpump-api`, `modbus-connection` and `tmodbus` versions |

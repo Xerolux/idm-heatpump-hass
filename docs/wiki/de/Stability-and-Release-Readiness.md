@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.36.0
+
+Auf Anweisung des Maintainers als stabiles Release geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: der schreibgeschützte Anlagenbericht (`generate_plant_report`), der Anlagen-Gesundheitswert mit Gesundheitsansicht im erzeugten Dashboard, drei weitere Automatisierungs-Blueprints (Abtauung gestartet, niedriger COP, Wartungserinnerung), Entitätsnamen in sieben weiteren Sprachen, eine spanische und rumänische Oberfläche, ein Assist-Agent in neun Sprachen sowie die Korrektur der Raumtemperatur-Weiterleitung ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)): Sind alle Quellen eines Heizkreises nicht verfügbar, wird der für das Register deklarierte Kein-Wert-Sentinel geschrieben — die Bereichsprüfung der Bibliothek hatte diesen Schreibvorgang seit 0.28.3 blockiert —, und ein Sentinel, den die Bibliothek oder der Regler ablehnt, wird je Heizkreis einmal gemeldet. Der `idm-heatpump-api`-Pin wechselt zu 2.24.0, das die Schreiboption `allow_sentinel` ergänzt; keine weitere Änderung an Schreibzugriffen auf den Regler.
+
+Vor dem Release geprüft: die lokalen Prüfungen auf dem Release-Commit — die Testsuite (4.006 Tests, 98 % Integrationsabdeckung, 100 % Konfigurationsfluss) ohne importierbares pymodbus, strenges mypy, ruff, die Dokumentationsprüfungen und die Real-Home-Assistant-Smoke-Suite (21 Tests) gegen Home Assistant 2026.11.0 mit dem veröffentlichten Artefakt 2.24.0; die kontinuierliche Integration läuft dieselben Prüfungen auf dem Pull-Request und erneut im Release-Workflow, bevor das Artefakt veröffentlicht wird. Live an einem Navigator 10 (Firmware `T_NAV10_20.24-2614-g9d3f130d0`, Heizkreise A und D): drei lesende Modbus-Abfragen über 114 Register erfolgreich, und ein bewachter Schreibvorgang des Sentinels −1.0 auf die externe Raumtemperatur von Heizkreis A wurde angenommen — keine Modbus-Ausnahme nach 53 ms, Rücklesen −1.0, Raumtemperatur und Vorlaufsollwert des Kreises innerhalb des üblichen Rauschens (19,77 → 19,78 °C und 47,86 → 47,85 °C), Heizkreis D nicht berührt. Das Register hielt bereits −1.0; damit ist belegt, dass der Regler den Rahmen akzeptiert, nicht der Wechsel von einer weitergeleiteten Temperatur zum Sentinel. Vor dem Release nicht geprüft: die betroffene Installation aus #819 mit der neuen Version, ein Regler, der den Sentinel ablehnt (nur durch automatisierte Tests abgedeckt), Bericht, Gesundheitswert und die drei Blueprints auf einem laufenden Home Assistant, die signierte Sauber-Installations-Checkliste aus `RELEASE_SMOKE_TEST.md` gegen das veröffentlichte ZIP und eine mehrtägige Beobachtung.
+
 ## Release-Entscheidung zu 0.35.0
 
 Die Version mit API 2.23.0 erweitert das Auslesen über HTTP. Die fünf Sollwerte der Heizkreise A und C und der Warmwasserbereitung stimmten in einer Einsendung mit Modbus überein. Zwei Navigator-10-Aufnahmen zeigen unterschiedliche Zugriffsrechte auf den Stationssollwert. Ein Zusammenhang mit HGL ist nicht belegt. Automatisierte Tests prüfen beide Fälle und den Start in Home Assistant. Ein mehrtägiger Feldtest steht aus.
@@ -786,7 +792,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.35.0` und `idm-heatpump-api` `2.24.0` bilden das aktuelle exakt
+Integration im Quellstand `0.36.0` und `idm-heatpump-api` `2.24.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

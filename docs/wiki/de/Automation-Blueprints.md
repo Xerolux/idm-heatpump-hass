@@ -1,7 +1,5 @@
 # Automation-Blueprints
 
-**Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
-
 Das Repository liefert zehn sofort importierbare Home-Assistant-Automation-Blueprints unter `blueprints/automation/idm_heatpump/`:
 
 | Blueprint | Zweck |
