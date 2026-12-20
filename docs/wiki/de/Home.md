@@ -15,8 +15,6 @@
 
 ---
 
-**Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
-
 ## Was ist die IDM-Heatpump-Integration?
 
 Die **IDM-Heatpump-Home-Assistant-Integration** verbindet [Home Assistant](https://www.home-assistant.io/) mit den IDM-Navigator-Reglern von IDM EnergieSysteme GmbH. Sie ermöglicht lokale Überwachung und unterstützte Steuerungen über **Modbus TCP — keine Cloud, kein Abo**. Der Navigator 10 ist direkt hardwareseitig bestätigt; Navigator 2.0 und Navigator Pro befinden sich noch in der breiteren Kompatibilitätsvalidierung.
@@ -25,7 +23,7 @@ Die **IDM-Heatpump-Home-Assistant-Integration** verbindet [Home Assistant](https
 |---------|---------|
 | **Protokoll** | Modbus TCP (Port 502, Slave-ID 1) |
 | **Optionales Supplement** | Lokale Navigator-Web-API; PIN für Web-Zugriff erforderlich, ausgewählte Steuerungen mit Navigator-10-WebSocket im Modus `web_only` |
-| **Dokumentationsversion** | Quellstand `0.35.0`; [aktuellstes stabiles Release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
+| **Dokumentationsversion** | Quellstand `0.36.0`; [aktuellstes stabiles Release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
 | **Unterstützte/getestete HA-Baseline** | 2026.11.0 |
 | **Python** | 3.14+ (von Home Assistant verwaltet) |
 | **Verbindungsbibliothek** | modbus-connection>=4.12.7 |

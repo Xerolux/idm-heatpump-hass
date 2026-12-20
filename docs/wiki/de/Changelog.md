@@ -5,11 +5,9 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
-## Änderungen auf main
+## v0.36.0 — 2026-12-20
 
-**Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
-
-**Nach 0.35.0, Raumtemperatur-Weiterleitung ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804))** — Sind alle Quellen eines Heizkreises nicht verfügbar, wird ein Register, das seinen Kein-Wert-Sentinel ablehnt, je Heizkreis einmal gefragt. Die Ablehnung wird einmal protokolliert statt in jedem Intervall, und der zuletzt weitergegebene Wert bleibt beim Regler, bis eine Quelle wieder gültig ist.
+Anlagenbericht (`generate_plant_report`), Anlagen-Gesundheitswert mit Gesundheitsansicht im Dashboard, drei weitere Automatisierungs-Blueprints (Abtauung gestartet, niedriger COP, Wartung), Entitätsnamen in sieben weiteren Sprachen, eine spanische und rumänische Oberfläche sowie ein Assist-Agent in neun Sprachen. Die Raumtemperatur-Weiterleitung schreibt ihren Kein-Wert-Sentinel jetzt wirklich; ein abgelehnter Sentinel wird je Heizkreis einmal gemeldet ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804), [#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Pinnt `idm-heatpump-api` 2.24.0. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0)
 
 ## v0.35.0 — 2026-12-19
 

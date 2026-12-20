@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.36.0 release decision
+
+Cut as a stable release on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the read-only plant summary report (`generate_plant_report`), the plant health score with a Health view in the generated dashboard, three more automation blueprints (defrost started, low COP alert, maintenance reminder), entity names in seven more languages, a Spanish and Romanian interface, an Assist agent in nine languages, and the room temperature forwarding fix ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)): with every source of a heating circuit unavailable, the register's declared "no value" sentinel is written — the library's range check had blocked that write since 0.28.3 — and a sentinel that the library or the controller refuses is reported once per heating circuit. The `idm-heatpump-api` pin moves to 2.24.0, which adds the `allow_sentinel` write option; no other controller write changes.
+
+Verified before the release: the local gates on the release commit — the unit suite (4,006 tests, 98 % integration coverage, 100 % config flow) without an importable pymodbus, strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.11.0 with the published 2.24.0 artifact; continuous integration runs the same gates on the pull request and again in the release workflow before the artifact is published. Live on one Navigator 10 (firmware `T_NAV10_20.24-2614-g9d3f130d0`, heating circuits A and D): three read-only Modbus polls of 114 registers succeeded, and one guarded write of the sentinel −1.0 to the external room temperature of heating circuit A was accepted — no Modbus exception after 53 ms, readback −1.0, the circuit's room temperature and flow setpoint within their normal noise (19.77 → 19.78 °C and 47.86 → 47.85 °C), heating circuit D untouched. The register already held −1.0, so this confirms that the controller accepts the frame, not the change from a forwarded temperature to the sentinel. Not verified before the release: the affected installation of #819 running the new version, a controller that refuses the sentinel (covered by automated tests only), the report, the health score and the three blueprints on a running Home Assistant, the signed clean-Home-Assistant smoke checklist against the published ZIP, and a multi-day soak.
+
 ## 0.35.0 release decision
 
 This stable release with API 2.23.0 adds HTTP readback. Five targets across circuits A and C and domestic hot water matched Modbus in one capture. Two Navigator 10 captures show different access to the station setpoint. There is no evidence that HGL caused the difference. Automated tests cover both cases and startup in Home Assistant. A multi-day field trial remains outstanding.
@@ -742,7 +748,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.35.0` and `idm-heatpump-api` `2.24.0` form the current
+Source-tree integration `0.36.0` and `idm-heatpump-api` `2.24.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to
