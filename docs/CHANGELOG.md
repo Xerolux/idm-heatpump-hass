@@ -13,6 +13,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **No settings change.** The pinned device library stays `idm-heatpump-api` 2.23.0.
+
+### 🐛 Bugfixes
+
+- **One warning instead of a warning per poll.** With every source of a heating circuit unavailable, the forwarder tried to write the register's "no value" sentinel on every interval; the library refuses it for the external room temperature because the sentinel lies below the permitted range. The register is now asked once per circuit and the refusal reported once ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+### ❤️ Thanks
+
+- **@Holzkuder attached the log that showed it.** Three unusable source sensors on a Navigator 10 with two heating circuits produced 128 warnings in two and a half hours.
+
 ## [0.35.0] - 2026-12-19
 
 Navigator 2.0 now reads additional temperature targets from the local web interface. Diagnostics distinguish Navigator Pro rooms from the controller protocol.

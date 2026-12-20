@@ -378,7 +378,12 @@ zum Beispiel `hc_a_ext_room_temp`.
 - Sind alle Quellen eines Heizkreises nicht verfügbar oder abgeschaltet, wird
   der dokumentierte Kein-Wert-Sentinel des Registers geschrieben, damit der
   Regler auf seine eigene Regelung zurückfällt, statt einer veralteten
-  Raumtemperatur zu vertrauen.
+  Raumtemperatur zu vertrauen. Ein Register, dessen Validierung seinen eigenen
+  Sentinel ablehnt, wird je Heizkreis einmal gefragt: Die Ablehnung erscheint
+  als eine einzige Warnung und wird nicht wiederholt, der zuletzt weitergegebene
+  Wert bleibt, bis eine Quelle wieder gültig ist. Die externe Raumtemperatur ist
+  so ein Register – ihr Sentinel liegt unterhalb des zulässigen Bereichs
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - Der optionale Offset je Heizkreis wird nach der Mittelung addiert und auf
   ±5 K begrenzt; ein Ergebnis außerhalb der Registergrenzen wird nie
   geschrieben.
@@ -423,7 +428,8 @@ Home-Assistant-Neustart über eine lokale Speichersammlung:
 - **Raumtemperatur-Quelle** (`switch.<eintrag>_room_temp_source_<heizkreis>_<sensor>`,
   eine je konfigurierter Quelle): nimmt diesen Sensor in den Mittelwert seines
   Heizkreises auf oder nimmt ihn heraus. Wird die letzte Quelle eines
-  Heizkreises abgeschaltet, wird der Kein-Wert-Sentinel sofort geschrieben.
+  Heizkreises abgeschaltet, wird der Kein-Wert-Sentinel sofort geschrieben,
+  sofern das Register ihn annimmt.
 
 Solange der Hauptschalter aus ist oder heute außerhalb des Saisonfensters
 liegt, wird nichts geschrieben und auch kein Sentinel gesendet: Pause heißt

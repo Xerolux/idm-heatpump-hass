@@ -9,6 +9,8 @@ Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
 **Nach 0.35.0 auf [main](https://github.com/Xerolux/idm-heatpump-hass/pull/815)** — Anlagenbericht, Zustandswert, drei weitere Blueprints, die spanische und rumänische Oberfläche sowie zusätzliche Assist-Sprachen kamen nach Version 0.35.0 hinzu. Prüfe die [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases) für deine Installation.
 
+**Nach 0.35.0, Raumtemperatur-Weiterleitung ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804))** — Sind alle Quellen eines Heizkreises nicht verfügbar, wird ein Register, das seinen Kein-Wert-Sentinel ablehnt, je Heizkreis einmal gefragt. Die Ablehnung wird einmal protokolliert statt in jedem Intervall, und der zuletzt weitergegebene Wert bleibt beim Regler, bis eine Quelle wieder gültig ist.
+
 ## v0.35.0 — 2026-12-19
 
 Navigator 2.0 liest Vorlauf-Sollwerte, den Warmwasser-Sollwert und die Heizsollwerte Normal und Eco für Heizkreis A per HTTP. Die Diagnose trennt Pro-Zonen vom Webprotokoll. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0)

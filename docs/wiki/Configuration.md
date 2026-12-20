@@ -344,7 +344,11 @@ Important behavior:
   invalid sensors are skipped, so a single dead sensor never stalls a circuit.
 - When every source of a circuit is unavailable or switched off, the register's
   documented "no value" sentinel is written so the controller falls back to its
-  own regulation instead of trusting a stale room temperature.
+  own regulation instead of trusting a stale room temperature. A register whose
+  validation refuses its own sentinel is asked once per circuit: the refusal is
+  reported as one warning and not retried, and the last forwarded value stays
+  until a source is valid again. The external room temperature is such a
+  register — its sentinel lies below the permitted range ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - The optional per-circuit offset is added after averaging and bounded to
   ±5 K; a result outside the register bounds is never written.
 - Invalid, unavailable, non-numeric or out-of-range values are skipped.
@@ -386,7 +390,7 @@ collection:
 - **Room temperature source** (`switch.<entry>_room_temp_source_<circuit>_<sensor>`,
   one per configured source): include or exclude that sensor from its circuit's
   average. Switching the last source of a circuit off writes the "no value"
-  sentinel right away.
+  sentinel right away, where the register takes it.
 
 While the master switch is off or today lies outside the season window,
 nothing is written and no sentinel is sent: paused means hands off, so a

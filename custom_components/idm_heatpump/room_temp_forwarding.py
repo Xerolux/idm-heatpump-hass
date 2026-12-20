@@ -345,6 +345,7 @@ class RoomTempForwarder:
         self._disabled_sources: set[tuple[str, str]] = set()
         self._controls_loaded = False
         self._reported_unit_mismatches: set[str] = set()
+        self._sentinel_taken: dict[str, bool] = {}
         self._last_written: dict[str, float] = {}
         self._last_write_monotonic: dict[str, float] = {}
         self._unsub_state: list[Callable[[], None]] = []
@@ -498,6 +499,41 @@ class RoomTempForwarder:
             self._value_label,
         )
 
+    def _register_takes_sentinel(self, circuit: str, reg: RegisterDef, sentinel: float) -> bool:
+        """Return whether the register takes its own "no value" sentinel.
+
+        The API refuses a value outside a register's range, and for some
+        external inputs the documented sentinel lies below that range (#804).
+        A refused sentinel was retried on every interval - two warnings per
+        cycle and circuit - so the register is asked once, the refusal is
+        reported once, and the circuit stays quiet until a source is valid
+        again.
+        """
+        known = self._sentinel_taken.get(circuit)
+        if known is None:
+            try:
+                self._coordinator.simulate_write(reg, sentinel)
+            except ValueError as err:
+                if classify_write_error(err) != "write_out_of_range":
+                    # Not a refused sentinel: the write attempt below reports it.
+                    return True
+                known = False
+            else:
+                known = True
+            self._sentinel_taken[circuit] = known
+            if not known:
+                _LOGGER.warning(
+                    "IDM %s forwarding for %s %s: every source is unusable and register %s does not take its "
+                    "'no value' sentinel %.1f. The last forwarded value stays with the controller until a "
+                    "source is valid again. Check the source sensors",
+                    self._value_label,
+                    self._key_label,
+                    circuit,
+                    reg.name,
+                    sentinel,
+                )
+        return known
+
     async def _async_write_circuit(self, circuit: str, temperature: float | None, origin: str) -> None:
         reg = self._register_for_key(self._coordinator, circuit)
         if reg is None:
@@ -521,6 +557,8 @@ class RoomTempForwarder:
                 )
                 return
             temperature = float(sentinels[0])
+            if not self._register_takes_sentinel(circuit, reg, temperature):
+                return
         else:
             if reg.min_val is not None and temperature < float(reg.min_val):
                 _LOGGER.warning(
