@@ -17,7 +17,11 @@ All notable changes to this project will be documented in this file.
 
 ### ⚠️ Upgrade notes
 
-- **Rolling back is safe.** This change only adds the two manifest categories below; nothing resets and no register, option or controller write changes.
+- **Rolling back is safe.** Neither change below alters a register, option or controller write; nothing resets.
+
+### 🐛 Bugfixes
+
+- **The web fallback is no longer logged on every poll.** A register that Modbus reports as not present and the web supplement fills is named in one debug line when the set of filled registers changes. On a plant without a plate heat exchanger the same line was 781 of 1,249 log lines in under four hours ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 
 ### 💼 Maintenance
 

@@ -4517,6 +4517,45 @@ class TestWebNotPresentFallback:
         coord._apply_web_not_present_fallback(real, from_modbus_poll=True)
         assert coord.web_fallback_registers == set()
 
+    def test_filled_registers_are_logged_once_until_the_set_changes(self, mock_hass, mock_config_entry, caplog):
+        """#804: the reporter's log carried the same line on every poll and web refresh."""
+        from custom_components.idm_heatpump.web_data import IdmWebSensorValue
+
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {"flowmeter": IdmWebSensorValue("33.9", 33.9, "l/min")},
+            registers=(RegisterDef(address=1072, datatype=DataType.FLOAT, name="heat_sink_flow_rate"),),
+        )
+        not_present = {"heat_sink_flow_rate": -1.0}
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.coordinator"):
+            first = coord._apply_web_not_present_fallback(dict(not_present), from_modbus_poll=True)
+            second = coord._apply_web_not_present_fallback(dict(not_present))
+            third = coord._apply_web_not_present_fallback(dict(not_present), from_modbus_poll=True)
+
+        messages = [record.getMessage() for record in caplog.records if "not-present registers" in record.getMessage()]
+        assert messages == ["Web supplement fills not-present registers: heat_sink_flow_rate"]
+        assert [snapshot["heat_sink_flow_rate"] for snapshot in (first, second, third)] == [33.9, 33.9, 33.9]
+
+    def test_a_recovered_register_is_logged_again_when_it_drops_out(self, mock_hass, mock_config_entry, caplog):
+        """A real Modbus reading ends the fallback silently; the next fill is news again."""
+        from custom_components.idm_heatpump.web_data import IdmWebSensorValue
+
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {"flowmeter": IdmWebSensorValue("33.9", 33.9, "l/min")},
+            registers=(RegisterDef(address=1072, datatype=DataType.FLOAT, name="heat_sink_flow_rate"),),
+        )
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.coordinator"):
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": -1.0}, from_modbus_poll=True)
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": 12.4}, from_modbus_poll=True)
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": -1.0}, from_modbus_poll=True)
+
+        messages = [record.getMessage() for record in caplog.records if "not-present registers" in record.getMessage()]
+        line = "Web supplement fills not-present registers: heat_sink_flow_rate"
+        assert messages == [line, line]
+
     async def test_web_refresh_fills_not_present_sentinel_and_clears_unused_immediately(
         self, mock_hass, mock_config_entry
     ):
