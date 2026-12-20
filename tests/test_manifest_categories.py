@@ -29,8 +29,19 @@ MAX_CATEGORIES = 3
 EXPECTED_CATEGORIES = ("climate.heat_pumps_air_conditioning", "climate.water_heaters")
 
 
+def _manifest() -> Any:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
 def _categories() -> Any:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))["categories"]
+    return _manifest()["categories"]
+
+
+def test_manifest_keys_keep_the_order_hassfest_demands() -> None:
+    """hassfest rejects any order but domain, name, then the rest alphabetically."""
+    keys = list(_manifest())
+    assert keys[:2] == ["domain", "name"]
+    assert keys[2:] == sorted(keys[2:]), keys
 
 
 def test_manifest_names_the_product_categories_primary_first() -> None:
