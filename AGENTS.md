@@ -190,6 +190,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_knx_group_address_export.py
 │   ├── test_library_client.py
 │   ├── test_log_filter.py
+│   ├── test_manifest_categories.py  # Manifest categories: pinned values and the shape hassfest/HACS accept
 │   ├── test_modbus_client.py
 │   ├── test_modbus_shared_transport.py
 │   ├── test_modbus_transport.py

@@ -13,6 +13,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **Rolling back is safe.** This change only adds the two manifest categories below; nothing resets and no register, option or controller write changes.
+
+### 💼 Maintenance
+
+- **The manifest names its categories.** HACS reported the integration manifest as having none. It now declares heat pumps and air conditioning as its category and water heaters as its second one — the values Home Assistant passes to the Marketplace catalog. No behavior changes.
+
 ## [0.36.0] - 2026-12-20
 
 0.36.0 completes the room temperature forwarding and widens the read-only side of the integration: a plant summary report, a plant health score, three more automation blueprints, and interface, entity names and Assist agent in more languages.
