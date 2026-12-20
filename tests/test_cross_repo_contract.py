@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from idm_heatpump import MODEL_NAVIGATOR_10, MODEL_NAVIGATOR_20, IdmModelInfo, build_register_map
+from idm_heatpump.transport import IdmModbusTransport
 
 from custom_components.idm_heatpump.registers import (
     collect_all_registers,
@@ -176,3 +178,33 @@ def test_system_mode_selector_options_pass_api_validation(model_info: IdmModelIn
     assert set(slugs) == set(reg.enum_options)
     for value in slugs:
         assert IdmModbusClient._suspect_reason(reg, value) is None
+
+
+@pytest.mark.parametrize("model_info", [_navigator_20(), _navigator_10()])
+def test_forwarding_sentinel_passes_api_validation_only_on_request(model_info: IdmModelInfo) -> None:
+    """Issue #819: room temperature forwarding writes each circuit's declared "no value"
+    sentinel when every source is unavailable. That sentinel lies outside the
+    register's valid range, so the write depends on the API opt-in of 2.24.0;
+    an older API must fail here instead of blocking the write on every interval."""
+    from idm_heatpump import IdmModbusClient
+
+    # Home Assistant's runtime has no pymodbus, so the client must not build
+    # its built-in transport. This test only validates; nothing is sent.
+    transport = MagicMock(spec=IdmModbusTransport)
+    transport.connected = True
+    client = IdmModbusClient("192.0.2.1", transport=transport)
+    room_registers = {
+        name: reg for name, reg in build_register_map(model_info=model_info).items() if name.endswith("_ext_room_temp")
+    }
+    assert room_registers
+    for reg in room_registers.values():
+        sentinel = float(reg.sentinel_values[0])
+        assert reg.min_val is not None and sentinel < reg.min_val
+        # Default: the sentinel is an out-of-range value like any other.
+        with pytest.raises(ValueError, match="below minimum"):
+            client.simulate_write(reg, sentinel)
+        # On request: the declared sentinel alone is admitted.
+        plan = client.simulate_write(reg, sentinel, allow_sentinel=True)
+        assert list(plan.encoded_registers) == client.encode_value(sentinel, reg)
+        with pytest.raises(ValueError, match="below minimum"):
+            client.simulate_write(reg, float(reg.min_val) - 0.5, allow_sentinel=True)

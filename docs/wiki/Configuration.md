@@ -344,11 +344,15 @@ Important behavior:
   invalid sensors are skipped, so a single dead sensor never stalls a circuit.
 - When every source of a circuit is unavailable or switched off, the register's
   documented "no value" sentinel is written so the controller falls back to its
-  own regulation instead of trusting a stale room temperature. A register whose
-  validation refuses its own sentinel is asked once per circuit: the refusal is
-  reported as one warning and not retried, and the last forwarded value stays
-  until a source is valid again. The external room temperature is such a
-  register — its sentinel lies below the permitted range ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+  own regulation instead of trusting a stale room temperature. That sentinel
+  lies outside the register's valid range (a room temperature is valid from
+  15 °C, its sentinel is -1), so the write carries the device library's
+  explicit opt-in for a declared sentinel. Up to 0.35.0 the range check refused
+  the write, the last value stayed and a warning appeared on every interval
+  ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). A sentinel
+  that the library or the controller refuses is reported once per circuit and
+  asked again only after a source was valid
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - The optional per-circuit offset is added after averaging and bounded to
   ±5 K; a result outside the register bounds is never written.
 - Invalid, unavailable, non-numeric or out-of-range values are skipped.
@@ -390,7 +394,7 @@ collection:
 - **Room temperature source** (`switch.<entry>_room_temp_source_<circuit>_<sensor>`,
   one per configured source): include or exclude that sensor from its circuit's
   average. Switching the last source of a circuit off writes the "no value"
-  sentinel right away, where the register takes it.
+  sentinel right away.
 
 While the master switch is off or today lies outside the season window,
 nothing is written and no sentinel is sent: paused means hands off, so a
@@ -708,11 +712,11 @@ This project has two independently versioned packages:
 | Home Assistant custom integration | See the current source-tree version on [Home](Home) | Integration code, config flow, diagnostics, entities or bundled user documentation changes |
 | Connection library | `modbus-connection>=4.12.7` | Transport contract, connection lifecycle or error semantics change |
 | Direct socket backend | `tmodbus[async-serial]>=1.1.0` | Wire/backend implementation changes |
-| Python register/web library | `idm-heatpump-api[web]==2.23.0` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
+| Python register/web library | `idm-heatpump-api[web]==2.24.0` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
 
 The manifest lists the tested runtime in this order:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.23.0`. The first two packages own the direct
+and `idm-heatpump-api[web]==2.24.0`. The first two packages own the direct
 socket. `idm-heatpump-api` remains responsible for IDM-specific device logic
 and owns its exception hierarchy; the integration no longer installs
 pymodbus. `4.12.7` is the version of `modbus-connection`, not an IDM integration
