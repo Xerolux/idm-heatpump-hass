@@ -9,8 +9,10 @@ htmlcov/
 test_ha/
 .claude/
 .codex-remote-attachments/
+.codex-attachments/
 .zcode/
 .zcodeignore
+.mimosa/
 
 # Tool output logs
 mypy.log
