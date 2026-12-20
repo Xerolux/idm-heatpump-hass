@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 ### ⚠️ Upgrade notes
 
 - **No settings change.** The pinned device library moves to `idm-heatpump-api` 2.24.0, whose one new write option is used only for the sentinel below.
-- **One new write reaches the heat pump.** With every source of a heating circuit unavailable, the register's "no value" sentinel is now really written; it had been blocked before it was ever sent. A controller that refuses it is reported once per heating circuit and keeps the last value.
+- **One new write reaches the heat pump.** With every source of a heating circuit unavailable, the register's "no value" sentinel is now written; it had been blocked before it was ever sent. A Navigator 10 accepted it in one guarded test. A controller that refuses it is reported once per heating circuit and keeps the last value.
 
 ### 🐛 Bugfixes
 
