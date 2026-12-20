@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.36.1 release decision
+
+Cut as a stable patch hours after 0.36.0, without the seven-day soak the policy below asks for. What ships: the debug line that names the registers the web supplement fills because Modbus reports them as not present is written once per changed set instead of on every poll and every web refresh ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)) — the fill itself is unchanged, and a real Modbus reading still wins as soon as the controller serves one. The manifest declares its categories, `climate.heat_pumps_air_conditioning` and `climate.water_heaters`, which HACS validation had reported as missing. No register, option, service or controller write changes; the API pin stays at 2.24.0.
+
+The decision rests on the reporter's log of 2026-12-20, taken with the old line: 781 identical lines of 1,249 in under four hours on a plant without a plate heat exchanger, with all 329 polls successful. Verified before the release: the local gates on the release commit — the unit suite (4,011 tests, 98 % integration coverage, 100 % config flow) without an importable pymodbus, strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.11.0; continuous integration runs the same gates on the pull requests and again in the release workflow. The categories were checked against the list HACS generates from Home Assistant core and against hassfest's rules, including its key order, which rejected the first attempt on the pull request. Not verified before the release: the new line on a running plant — the change is covered by the unit suite only — and the Marketplace catalog's use of the categories.
+
 ## 0.36.0 release decision
 
 Cut as a stable release on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the read-only plant summary report (`generate_plant_report`), the plant health score with a Health view in the generated dashboard, three more automation blueprints (defrost started, low COP alert, maintenance reminder), entity names in seven more languages, a Spanish and Romanian interface, an Assist agent in nine languages, and the room temperature forwarding fix ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)): with every source of a heating circuit unavailable, the register's declared "no value" sentinel is written — the library's range check had blocked that write since 0.28.3 — and a sentinel that the library or the controller refuses is reported once per heating circuit. The `idm-heatpump-api` pin moves to 2.24.0, which adds the `allow_sentinel` write option; no other controller write changes.
@@ -748,7 +754,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.36.0` and `idm-heatpump-api` `2.24.0` form the current
+Source-tree integration `0.36.1` and `idm-heatpump-api` `2.24.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

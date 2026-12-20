@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.36.1
+
+Stunden nach 0.36.0 als stabiler Patch geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: Die Debug-Zeile, die die Register nennt, die das Web-Supplement füllt, weil Modbus sie als nicht vorhanden meldet, wird einmal pro geändertem Satz geschrieben statt bei jeder Modbus-Abfrage und jeder Web-Aktualisierung ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)) — das Füllen selbst ist unverändert, und ein echter Modbus-Wert gewinnt weiterhin, sobald der Regler einen liefert. Das Manifest nennt seine Kategorien, `climate.heat_pumps_air_conditioning` und `climate.water_heaters`, die die HACS-Validierung als fehlend gemeldet hatte. Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen auf den Regler; der API-Pin bleibt bei 2.24.0.
+
+Die Entscheidung stützt sich auf das Protokoll des Melders vom 20.12.2026, das mit der alten Zeile entstand: 781 gleiche Zeilen von 1.249 in knapp vier Stunden an einer Anlage ohne Plattenwärmetauscher, bei 329 erfolgreichen Abfragen. Vor dem Release geprüft: die lokalen Prüfungen auf dem Release-Commit — die Testsuite (4.011 Tests, 98 % Integrationsabdeckung, 100 % Konfigurationsfluss) ohne importierbares pymodbus, strenges mypy, ruff, die Dokumentationsprüfungen und die Real-Home-Assistant-Smoke-Suite (21 Tests) gegen Home Assistant 2026.11.0; die kontinuierliche Integration läuft dieselben Prüfungen auf den Pull-Requests und erneut im Release-Workflow. Die Kategorien wurden gegen die Liste geprüft, die HACS aus Home Assistant Core erzeugt, und gegen die Regeln von hassfest einschließlich seiner Schlüsselreihenfolge, die den ersten Versuch auf dem Pull-Request abgelehnt hatte. Vor dem Release nicht geprüft: die neue Zeile auf einer laufenden Anlage — die Änderung ist nur durch die Unit-Suite abgedeckt — und die Verwendung der Kategorien durch den Marketplace-Katalog.
+
 ## Release-Entscheidung zu 0.36.0
 
 Auf Anweisung des Maintainers als stabiles Release geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: der schreibgeschützte Anlagenbericht (`generate_plant_report`), der Anlagen-Gesundheitswert mit Gesundheitsansicht im erzeugten Dashboard, drei weitere Automatisierungs-Blueprints (Abtauung gestartet, niedriger COP, Wartungserinnerung), Entitätsnamen in sieben weiteren Sprachen, eine spanische und rumänische Oberfläche, ein Assist-Agent in neun Sprachen sowie die Korrektur der Raumtemperatur-Weiterleitung ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)): Sind alle Quellen eines Heizkreises nicht verfügbar, wird der für das Register deklarierte Kein-Wert-Sentinel geschrieben — die Bereichsprüfung der Bibliothek hatte diesen Schreibvorgang seit 0.28.3 blockiert —, und ein Sentinel, den die Bibliothek oder der Regler ablehnt, wird je Heizkreis einmal gemeldet. Der `idm-heatpump-api`-Pin wechselt zu 2.24.0, das die Schreiboption `allow_sentinel` ergänzt; keine weitere Änderung an Schreibzugriffen auf den Regler.
@@ -792,7 +798,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.36.0` und `idm-heatpump-api` `2.24.0` bilden das aktuelle exakt
+Integration im Quellstand `0.36.1` und `idm-heatpump-api` `2.24.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

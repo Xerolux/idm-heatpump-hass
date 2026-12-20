@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.36.1 — 2026-12-20
+
+Ein Patch: Die Debug-Zeile, die die Register nennt, die das Web-Supplement füllt, weil Modbus sie als nicht vorhanden meldet, wird einmal pro geändertem Satz geschrieben statt bei jeder Abfrage ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)); das Manifest nennt seine Kategorien (Wärmepumpen und Klimageräte, Warmwasserbereiter). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.1)
+
 ## v0.36.0 — 2026-12-20
 
 Anlagenbericht (`generate_plant_report`), Anlagen-Gesundheitswert mit Gesundheitsansicht im Dashboard, drei weitere Automatisierungs-Blueprints (Abtauung gestartet, niedriger COP, Wartung), Entitätsnamen in sieben weiteren Sprachen, eine spanische und rumänische Oberfläche sowie ein Assist-Agent in neun Sprachen. Die Raumtemperatur-Weiterleitung schreibt ihren Kein-Wert-Sentinel jetzt wirklich; ein abgelehnter Sentinel wird je Heizkreis einmal gemeldet ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804), [#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Pinnt `idm-heatpump-api` 2.24.0. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0)

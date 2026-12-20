@@ -13,7 +13,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.36.1] - 2026-12-20
+
+0.36.1 quiets the debug log and names the integration's categories in its manifest. No register, option or controller write changes.
 
 ### ⚠️ Upgrade notes
 
