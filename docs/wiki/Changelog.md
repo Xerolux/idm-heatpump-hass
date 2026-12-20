@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.36.1 — 2026-12-20
+
+A patch: the debug line naming the registers the web supplement fills because Modbus reports them as not present is written once per changed set instead of on every poll ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), and the manifest declares its categories (heat pumps and air conditioning, water heaters). No register, option or controller write changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.1)
+
 ## v0.36.0 — 2026-12-20
 
 A plant summary report (`generate_plant_report`), a plant health score with a Health view in the dashboard, three more automation blueprints (defrost started, low COP alert, maintenance reminder), entity names in seven more languages, a Spanish and Romanian interface and an Assist agent in nine languages. The room temperature forwarding now writes its "no value" sentinel; a refused sentinel is reported once per heating circuit ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804), [#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Pins `idm-heatpump-api` 2.24.0. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0)
