@@ -13,7 +13,7 @@ This file provides guidance for AI assistants working on this codebase.
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
 - **Python**: 3.14+ (Home Assistant 2026.11 requires `>=3.14.2`)
 - **Direct Modbus Runtime**: `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-- **Device Logic**: `idm-heatpump-api[web]==2.23.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
+- **Device Logic**: `idm-heatpump-api[web]==2.24.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
 - **Completed audit**: `docs/dev/code-audit-2026-09.md` — the September 2026 full-read audit.
   Every work package shipped (D5 was attempted and closed as won't-fix); the document stays as
   the historical record of what was reviewed and why each change was made. The 0.20.0 web-first
@@ -289,7 +289,7 @@ Home Assistant
     ├── IdmCoordinator (DataUpdateCoordinator) [coordinator.py]
     │       │
     │       ├── IdmModbusConnectionClient (modbus_client.py)
-    │       │       ├── idm-heatpump-api 2.23.0 (device logic)
+    │       │       ├── idm-heatpump-api 2.24.0 (device logic)
     │       │       ├── SharedModbusUnitTransport (HA shared connection)
     │       │       └── ModbusConnectionTransport (modbus-connection + tmodbus socket, fallback/probe)
     │       │
@@ -397,7 +397,7 @@ mypy). Recreate it and check through it with:
 py -3.14 -m venv test_ha
 test_ha/Scripts/python -m pip install homeassistant==2026.11.0 \
     "modbus-connection>=4.12.7" "tmodbus[async-serial]>=1.1.0" \
-    "idm-heatpump-api[web]==2.23.0" mypy
+    "idm-heatpump-api[web]==2.24.0" mypy
 test_ha/Scripts/python -m mypy custom_components/idm_heatpump/
 ```
 
@@ -566,7 +566,7 @@ generated blocks are out of date. Heating circuits and zone rooms deliberately s
   same. Tag the API repository with the PEP 440 version (`v2.0.0b1`).
 - **The manifest pins the exact published API version** in PEP 440 form,
   because that is what pip resolves. The manifest currently pins
-  `idm-heatpump-api[web]==2.23.0`.
+  `idm-heatpump-api[web]==2.24.0`.
 
 #### Release notes
 
@@ -607,7 +607,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Self-healing Modbus outages | `recovery_watchdog.py`, `coordinator.py` | Calm auto-clearing repair notice while web data flows; background watchdog reloads entries stuck in HA's setup-retry backoff once the endpoint answers again (only runs while an entry waits) |
 | tmodbus transport | `modbus_client.py`, `modbus_transport.py`, `modbus_shared_transport.py` | Shared central connection (`modbus.async_get_unit`, timeout/pacing negotiated per unit); private per-entry socket as fallback and for the config-flow probe |
 | KNX bridge | `knx_bridge.py`, `knx_catalog.py` | Optional. Serves the 654 IDM KNX communication objects through the **Home Assistant `knx` integration** (`knx.send`, `knx.event_register`, `knx_event`) so the Weinzierl BAOS gateway module is not needed. Never implement a KNX stack here — tunnelling, routing and KNX Secure belong to the `knx` integration. Group addresses are `base + object number`, with per-register overrides |
-| Room temp forwarding | `room_temp_forwarding.py` | Forwards HA room sensor temps (per heating circuit) to GLT registers. Several sensors per circuit are averaged; an optional per-circuit offset biases the value, a season window gates forwarding by date (one border alone is an open-ended season: to 31 December, or from 1 January), and circuits whose sources are all dead receive the documented "no value" sentinel where the register takes it; a register whose validation refuses its own sentinel is asked once per circuit and the refusal is warned about once instead of on every interval (#804) |
+| Room temp forwarding | `room_temp_forwarding.py` | Forwards HA room sensor temps (per heating circuit) to GLT registers. Several sensors per circuit are averaged; an optional per-circuit offset biases the value, a season window gates forwarding by date (one border alone is an open-ended season: to 31 December, or from 1 January), and circuits whose sources are all dead receive the documented "no value" sentinel, written with the API's `allow_sentinel` opt-in because that sentinel lies outside the register's range (#819); a sentinel that the library or the controller refuses is reported once per circuit instead of on every interval (#804) |
 | Humidity forwarding | `room_temp_forwarding.py` | Forwards one HA humidity sensor (global `ext_humidity`) to the GLT humidity register |
 | Forwarding runtime controls | `room_forwarding_entities.py` | Master switch (pause/resume without an entry reload, restart-safe via storage) plus one switch per configured source sensor; both act on the running `RoomTempForwarder` (`entry.runtime_data.room_temp_forwarder`). The forwarder object is created in `async_setup_entry` **before** the platforms are forwarded, because the switch platform reads it during its own setup; creating it afterwards (0.28.3) left the switches out of every real setup. A real-HA test in `tests_ha/` pins the order |
 | Climate entities | `climate.py` | Heating-circuit + zone-module room climates; routes writes through `coordinator.async_write_register` |

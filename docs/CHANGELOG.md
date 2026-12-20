@@ -17,11 +17,13 @@ All notable changes to this project will be documented in this file.
 
 ### ⚠️ Upgrade notes
 
-- **No settings change.** The pinned device library stays `idm-heatpump-api` 2.23.0.
+- **No settings change.** The pinned device library moves to `idm-heatpump-api` 2.24.0, whose one new write option is used only for the sentinel below.
+- **One new write reaches the heat pump.** With every source of a heating circuit unavailable, the register's "no value" sentinel is now really written; it had been blocked before it was ever sent. A controller that refuses it is reported once per heating circuit and keeps the last value.
 
 ### 🐛 Bugfixes
 
-- **One warning instead of a warning per poll.** With every source of a heating circuit unavailable, the forwarder tried to write the register's "no value" sentinel on every interval; the library refuses it for the external room temperature because the sentinel lies below the permitted range. The register is now asked once per circuit and the refusal reported once ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- **The "no value" sentinel of the room temperature forwarding is written.** With every source of a circuit unavailable or switched off, the documented sentinel is sent so the controller falls back to its own regulation instead of trusting a stale room temperature. The library's range check had blocked that write since 0.28.3 ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)).
+- **A refused sentinel is reported once per heating circuit.** A library or controller that refuses the sentinel produces a single warning and is asked again only after a source was valid. The log no longer fills with the same line on every interval ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 
 ### ❤️ Thanks
 

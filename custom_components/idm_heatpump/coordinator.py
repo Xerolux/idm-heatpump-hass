@@ -2002,8 +2002,21 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         *,
         dry_run: bool = True,
         allow_custom_register: bool = False,
+        allow_sentinel: bool = False,
     ) -> Any:
-        """Validate a write through the API's write-safety hooks."""
+        """Validate a write through the API's write-safety hooks.
+
+        ``allow_sentinel`` lets the register's own declared sentinel pass the
+        range check; the API keeps every other validation (API 2.24.0, #819).
+        """
+        if allow_sentinel:
+            return self._client.simulate_write(
+                reg,
+                value,
+                dry_run=dry_run,
+                allow_custom_register=allow_custom_register,
+                allow_sentinel=True,
+            )
         if allow_custom_register:
             return self._client.simulate_write(
                 reg,
@@ -2203,7 +2216,15 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         *,
         allow_custom_register: bool = False,
         confirm: bool = True,
+        allow_sentinel: bool = False,
     ) -> Any:
+        """Write one register after the API's local write safety has passed.
+
+        ``allow_sentinel`` admits exactly the register's own declared sentinel,
+        which lies outside its valid range: the "no value" state a forwarding
+        hands back to the controller (#819). It relaxes nothing else, and an
+        ordinary value write must never pass it.
+        """
         if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
             # Web-only operation: the write goes through the local web
             # interface exactly like the official UI (validated, confirmed
@@ -2235,12 +2256,24 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # it as "the heat pump rejected the write" sent users hunting for a
         # device fault that does not exist (#237).
         try:
-            safety_result = self.simulate_write(reg, value, allow_custom_register=allow_custom_register)
+            safety_result = self.simulate_write(
+                reg,
+                value,
+                allow_custom_register=allow_custom_register,
+                allow_sentinel=allow_sentinel,
+            )
         except Exception as err:
             self._record_write_error(reg, value, err, reached_device=False)
             raise
         try:
-            if allow_custom_register:
+            if allow_sentinel:
+                await self._client.write_register(
+                    reg,
+                    value,
+                    allow_custom_register=allow_custom_register,
+                    allow_sentinel=True,
+                )
+            elif allow_custom_register:
                 await self._client.write_register(reg, value, allow_custom_register=True)
             else:
                 await self._client.write_register(reg, value)

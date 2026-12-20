@@ -378,12 +378,16 @@ zum Beispiel `hc_a_ext_room_temp`.
 - Sind alle Quellen eines Heizkreises nicht verfügbar oder abgeschaltet, wird
   der dokumentierte Kein-Wert-Sentinel des Registers geschrieben, damit der
   Regler auf seine eigene Regelung zurückfällt, statt einer veralteten
-  Raumtemperatur zu vertrauen. Ein Register, dessen Validierung seinen eigenen
-  Sentinel ablehnt, wird je Heizkreis einmal gefragt: Die Ablehnung erscheint
-  als eine einzige Warnung und wird nicht wiederholt, der zuletzt weitergegebene
-  Wert bleibt, bis eine Quelle wieder gültig ist. Die externe Raumtemperatur ist
-  so ein Register – ihr Sentinel liegt unterhalb des zulässigen Bereichs
-  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+  Raumtemperatur zu vertrauen. Dieser Sentinel liegt außerhalb des zulässigen
+  Wertebereichs des Registers (eine Raumtemperatur ist ab 15 °C gültig, ihr
+  Sentinel ist -1), deshalb trägt der Schreibvorgang das ausdrückliche Opt-in
+  der Gerätebibliothek für einen deklarierten Sentinel. Bis 0.35.0 lehnte die
+  Bereichsprüfung den Schreibvorgang ab: Der letzte Wert blieb stehen, und in
+  jedem Intervall erschien eine Warnung
+  ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Lehnt die
+  Bibliothek oder der Regler den Sentinel ab, erscheint das je Heizkreis einmal
+  als Warnung; erneut versucht wird er erst wieder, nachdem eine Quelle gültig
+  war ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - Der optionale Offset je Heizkreis wird nach der Mittelung addiert und auf
   ±5 K begrenzt; ein Ergebnis außerhalb der Registergrenzen wird nie
   geschrieben.
@@ -428,8 +432,7 @@ Home-Assistant-Neustart über eine lokale Speichersammlung:
 - **Raumtemperatur-Quelle** (`switch.<eintrag>_room_temp_source_<heizkreis>_<sensor>`,
   eine je konfigurierter Quelle): nimmt diesen Sensor in den Mittelwert seines
   Heizkreises auf oder nimmt ihn heraus. Wird die letzte Quelle eines
-  Heizkreises abgeschaltet, wird der Kein-Wert-Sentinel sofort geschrieben,
-  sofern das Register ihn annimmt.
+  Heizkreises abgeschaltet, wird der Kein-Wert-Sentinel sofort geschrieben.
 
 Solange der Hauptschalter aus ist oder heute außerhalb des Saisonfensters
 liegt, wird nichts geschrieben und auch kein Sentinel gesendet: Pause heißt
@@ -785,11 +788,11 @@ Dieses Projekt hat zwei unabhängig versionierte Pakete:
 | Benutzerdefinierte Home-Assistant-Integration | Aktueller Quellstand: siehe [Übersicht](Home) | Änderungen an Integrationscode, Konfigurationsfluss, Diagnose, Entitäten oder der mitgelieferten Nutzerdokumentation |
 | Verbindungsbibliothek | `modbus-connection>=4.12.7` | Änderungen am Transportvertrag, am Verbindungslebenszyklus oder an der Fehlersemantik |
 | Direktes Socket-Backend | `tmodbus[async-serial]>=1.1.0` | Änderungen an der Leitungs-/Backend-Implementierung |
-| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.23.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
+| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.24.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
 
 Das Manifest listet die getestete Laufzeit in dieser Reihenfolge:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.23.0`. Die ersten beiden Pakete besitzen den
+und `idm-heatpump-api[web]==2.24.0`. Die ersten beiden Pakete besitzen den
 direkten Socket. `idm-heatpump-api` bleibt für die IDM-spezifische
 Gerätelogik verantwortlich und besitzt ihre eigene Ausnahmehierarchie; die
 Integration installiert kein pymodbus mehr. `4.12.7` ist die Version von

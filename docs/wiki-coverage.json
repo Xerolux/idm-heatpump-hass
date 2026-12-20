@@ -59,7 +59,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "700ca86cf2df265a3918c6e161cd5c46e06f0d37698c6a4c9e5cbaef1d609f52"
+      "reviewed_source_sha256": "537affb15592007c69707068a3d26c9dce11c451bf2d62edda0904f03b648d49"
     },
     {
       "feature": "Core entities and device placement",
@@ -133,7 +133,7 @@
         "Installation-and-Setup.md",
         "Smart-Energy-and-Comfort.md"
       ],
-      "reviewed_source_sha256": "6ec06e107431d6ade8c4537dfa118238f28ddcd62043f839b55295794a29100e"
+      "reviewed_source_sha256": "b3b38d5d6a648fe40e8c90611bcf6224dccd0ed1ce2ceb5f1d5b3e197cd6ef84"
     },
     {
       "feature": "Comfort and hot water automation",
