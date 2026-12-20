@@ -1,6 +1,7 @@
 """Tests for external room temperature forwarding."""
 
 import asyncio
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -1135,6 +1136,59 @@ class TestMultiSourceAveraging:
         await forwarder.async_forward_all()
         coord.async_write_register.assert_awaited_once_with(reg, -1.0)
         assert forwarder._last_written["a"] == -1.0
+
+    async def test_the_sentinel_is_asked_for_dry_before_it_is_written(self):
+        coord, reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(return_value=None)
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        await forwarder.async_forward_all()
+        coord.simulate_write.assert_called_once_with(reg, -1.0)
+        coord.async_write_register.assert_awaited_once_with(reg, -1.0)
+
+    async def test_a_sentinel_the_register_refuses_is_reported_once_and_not_retried(self, caplog):
+        # The real coordinator validates the way the API does: a value below
+        # the register's minimum is refused before anything is sent (#804).
+        coord, reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(
+            side_effect=ValueError("Value -1.0 for 'hc_a_ext_room_temp' is below minimum 15")
+        )
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        logger = "custom_components.idm_heatpump.room_temp_forwarding"
+        with caplog.at_level(logging.WARNING, logger=logger):
+            await forwarder.async_forward_all()
+            await forwarder.async_forward_all()
+            await forwarder.async_forward_all()
+        coord.async_write_register.assert_not_awaited()
+        refusals = [record for record in caplog.records if "does not take" in record.getMessage()]
+        assert len(refusals) == 1
+        assert reg.name in refusals[0].getMessage()
+        assert "a" not in forwarder._last_written
+
+    async def test_any_other_dry_run_error_leaves_the_write_path_its_own_report(self):
+        # A register that is missing on the detected model is not a refused
+        # sentinel: the write attempt that follows reports it, as before.
+        coord, _reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(
+            side_effect=ValueError("Register 'hc_a_ext_room_temp' is not available for detected model Navigator 2.0")
+        )
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        await forwarder.async_forward_all()
+        coord.async_write_register.assert_awaited_once()
 
     async def test_no_sentinel_documented_means_no_write(self):
         coord, _reg = _make_coordinator_with_sentinel(sentinel=None)
