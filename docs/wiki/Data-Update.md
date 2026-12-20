@@ -94,7 +94,11 @@ Each circuit accepts several source entities; the forwarder averages them
 (rounded to 0.1 K), adds the circuit's configured offset and writes the result.
 When every source of a circuit is unavailable or switched off, the register's
 documented "no value" sentinel is written instead, so the controller falls back
-to its own regulation rather than trusting a stale room temperature. A runtime
+to its own regulation rather than trusting a stale room temperature. Where the
+register's validation refuses that sentinel — the external room temperature is
+one, its sentinel lies below the permitted range — the refusal is reported once
+and not retried on every interval
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)). A runtime
 master switch and one switch per source pause or reshape the forwarding
 without reloading the entry; a configured season window additionally gates the
 writes by date. See [Configuration](Configuration#room-temperature-forwarding)
