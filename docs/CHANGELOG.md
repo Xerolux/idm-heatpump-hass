@@ -13,6 +13,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.37.0] - 2026-12-21
+
+Navigator 2.0 gains 17 optional local web readings.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.25.0. Enable the local web connection and reload with the controller online. Rolling back to 0.36.1 removes the new readings. No settings are migrated.
+
+### ✨ New
+
+- **Check source temperatures and pump outputs.** Labelled B43 and B36 distinguish inlet from outlet. Digital M15 and M16 show the controller outputs independently of fault inputs with the same identifiers.
+- **Inspect solar and hot water settings.** Read collector, return, charging and R2 temperatures, solar limits, mode, sensor type, recooling settings and DHW charging thresholds where available. Active Modbus registers retain precedence. No new controls or writes.
+
 ## [0.36.1] - 2026-12-20
 
 0.36.1 quiets the debug log and names the integration's categories in its manifest. No register, option or controller write changes.

@@ -3145,8 +3145,17 @@
       "web_nav20_dhw_boost_target": {
         "name": "Warmwasser-Boost-Solltemperatur (Web)"
       },
+      "web_nav20_dhw_charge_off_temp": {
+        "name": "Warmwasser-Ausschalttemperatur (Web)"
+      },
+      "web_nav20_dhw_charge_on_temp": {
+        "name": "Warmwasser-Einschalttemperatur (Web)"
+      },
       "web_nav20_dhw_setpoint": {
         "name": "Warmwasser-Solltemperatur (Web)"
+      },
+      "web_nav20_groundwater_pump_output": {
+        "name": "Grundwasserpumpe Ausgang M15 (Web)"
       },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Heizkreis A Kühl-Solltemperatur Eco (Web)"
@@ -3159,6 +3168,48 @@
       },
       "web_nav20_hc_a_heat_normal_setpoint": {
         "name": "Heizkreis A Heiz-Solltemperatur Normal (Web)"
+      },
+      "web_nav20_heat_source_inlet_temp": {
+        "name": "Wärmequelle Eintrittstemperatur (Web)"
+      },
+      "web_nav20_heat_source_outlet_temp": {
+        "name": "Wärmequelle Austrittstemperatur (Web)"
+      },
+      "web_nav20_solar_buffer_max": {
+        "name": "Solar Pufferspeicher-Maximaltemperatur (Web)"
+      },
+      "web_nav20_solar_buffer_r2": {
+        "name": "Solar Puffertemperatur R2 (Web)"
+      },
+      "web_nav20_solar_charging_temp": {
+        "name": "Solarladetemperatur (Web)"
+      },
+      "web_nav20_solar_collector_temp": {
+        "name": "Solarkollektortemperatur (Web)"
+      },
+      "web_nav20_solar_defrost_minutes": {
+        "name": "Solar Rückkühl- oder Abtauzeit (Web)"
+      },
+      "web_nav20_solar_defrost_mode": {
+        "name": "Solar Rückkühlen oder Abtauen (Code) (Web)"
+      },
+      "web_nav20_solar_dhw_max": {
+        "name": "Solar Warmwasser-Maximaltemperatur (Web)"
+      },
+      "web_nav20_solar_dhw_r2": {
+        "name": "Solar Warmwassertemperatur R2 (Web)"
+      },
+      "web_nav20_solar_mode": {
+        "name": "Solar Betriebsart (Code) (Web)"
+      },
+      "web_nav20_solar_return_temp": {
+        "name": "Solarkollektor Rücklauftemperatur (Web)"
+      },
+      "web_nav20_solar_sensor_type": {
+        "name": "Kollektorfühlertyp (Code) (Web)"
+      },
+      "web_nav20_source_pump_output": {
+        "name": "Wärmequellenpumpe Ausgang M16 (Web)"
       },
       "web_navigator_version": {
         "name": "Navigator Version (Web)"

@@ -1260,6 +1260,23 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_loading_temperature` | Charging temperature (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Heating circuit {circuit} mixer (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_charge_on_temp` | DHW charging start temperature (Web) |
+| `sensor` | `web_nav20_dhw_charge_off_temp` | DHW charging stop temperature (Web) |
+| `sensor` | `web_nav20_heat_source_inlet_temp` | Heat source inlet temperature (Web) |
+| `sensor` | `web_nav20_heat_source_outlet_temp` | Heat source outlet temperature (Web) |
+| `sensor` | `web_nav20_solar_collector_temp` | Solar collector temperature (Web) |
+| `sensor` | `web_nav20_solar_return_temp` | Solar collector return temperature (Web) |
+| `sensor` | `web_nav20_solar_charging_temp` | Solar charging temperature (Web) |
+| `sensor` | `web_nav20_solar_dhw_r2` | Solar DHW temperature R2 (Web) |
+| `sensor` | `web_nav20_solar_buffer_r2` | Solar buffer temperature R2 (Web) |
+| `sensor` | `web_nav20_solar_dhw_max` | Solar DHW maximum temperature (Web) |
+| `sensor` | `web_nav20_solar_buffer_max` | Solar buffer maximum temperature (Web) |
+| `sensor` | `web_nav20_solar_mode` | Solar operating mode code (Web) |
+| `sensor` | `web_nav20_solar_sensor_type` | Collector sensor type code (Web) |
+| `sensor` | `web_nav20_solar_defrost_minutes` | Solar recooling or defrost time (Web) |
+| `sensor` | `web_nav20_solar_defrost_mode` | Solar recooling or defrost code (Web) |
+| `sensor` | `web_nav20_groundwater_pump_output` | Groundwater pump output M15 (Web) |
+| `sensor` | `web_nav20_source_pump_output` | Heat source pump output M16 (Web) |
 | `sensor` | `web_nav20_dhw_setpoint` | Hot water setpoint (Web) |
 | `sensor` | `web_nav20_hc_a_heat_normal_setpoint` | Heating circuit A heating setpoint normal (Web) |
 | `sensor` | `web_nav20_hc_a_heat_eco_setpoint` | Heating circuit A heating setpoint eco (Web) |

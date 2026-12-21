@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.37.0 — 2026-12-21
+
+Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.0)
+
 ## v0.36.1 — 2026-12-20
 
 A patch: the debug line naming the registers the web supplement fills because Modbus reports them as not present is written once per changed set instead of on every poll ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)), and the manifest declares its categories (heat pumps and air conditioning, water heaters). No register, option or controller write changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.1)

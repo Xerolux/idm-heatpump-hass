@@ -1,5 +1,19 @@
 # Lokale Navigator-Weboberfläche
 
+## Navigator 2.0 ab 0.37.0
+
+Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang.
+
+Bei fehlenden Werten die Integration mit erreichbarem Regler neu laden.
+
+- B43 / B36 zeigen Eintritt und Austritt der Wärmequelle. Nur die beschrifteten Eingänge zählen, da srcout und srcin in der geprüften Aufnahme in umgekehrter Reihenfolge vorliegen.
+- M15 / M16 zeigen die digitalen Ausgänge für Grundwasser- und Wärmequellenpumpe. Der Ausgang belegt keinen mechanischen Betrieb.
+- FW027 / FW028 zeigen Ein- und Ausschalttemperatur der Warmwasserladung, unabhängig vom Zapfsollwert.
+- B73 / B75 / B74 intern zeigen Kollektor, Rücklauf und Solarladung. B127 / B128 liefern die Solartemperaturen R2 für Warmwasser und Puffer.
+- SC006 / SC007 zeigen die solaren Maximaltemperaturen für Warmwasser und Puffer. SC002 nennt die Betriebsart (0 Automatik, 1 Warmwasser, 2 Heizung, 3 beide), SC020 den Kollektorfühler (0 PT1000, 1 KTY). SC133 / SC134 zeigen Rückkühl- oder Abtauzeit in Minuten und Freigabe (0 nein, 1 ja).
+
+Antworten auf 4122 und 4126 allein belegen keinen Navigator 10. Die verbundene Navigator-2.0-Webschnittstelle kann eine solche Modbus-Erkennung korrigieren. Ohne Webverbindung bleibt die Zuordnung unter Umständen mehrdeutig.
+
 ## Zweck und Grenzen
 
 Die optionale lokale Web-Verbindung liefert Navigator-Metadaten und Diagnose
@@ -238,12 +252,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.24.0`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.25.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.24.0`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.25.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.

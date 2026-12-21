@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.37.0
+
+Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang. Geprüft mit einer gespeicherten Aufnahme und synthetischen Testfällen. Kein Langzeittest oder Schreibtest an der Anlage.
+
 ## Release-Entscheidung zu 0.36.1
 
 Stunden nach 0.36.0 als stabiler Patch geschnitten, ohne die Sieben-Tage-Beobachtung, die die Richtlinie unten verlangt. Enthalten: Die Debug-Zeile, die die Register nennt, die das Web-Supplement füllt, weil Modbus sie als nicht vorhanden meldet, wird einmal pro geändertem Satz geschrieben statt bei jeder Modbus-Abfrage und jeder Web-Aktualisierung ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)) — das Füllen selbst ist unverändert, und ein echter Modbus-Wert gewinnt weiterhin, sobald der Regler einen liefert. Das Manifest nennt seine Kategorien, `climate.heat_pumps_air_conditioning` und `climate.water_heaters`, die die HACS-Validierung als fehlend gemeldet hatte. Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen auf den Regler; der API-Pin bleibt bei 2.24.0.
@@ -798,7 +802,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.36.1` und `idm-heatpump-api` `2.24.0` bilden das aktuelle exakt
+Integration im Quellstand `0.37.0` und `idm-heatpump-api` `2.25.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

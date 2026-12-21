@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.37.0 release decision
+
+Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence. Verified by capture replay and synthetic tests. No long soak or live write test.
+
 ## 0.36.1 release decision
 
 Cut as a stable patch hours after 0.36.0, without the seven-day soak the policy below asks for. What ships: the debug line that names the registers the web supplement fills because Modbus reports them as not present is written once per changed set instead of on every poll and every web refresh ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)) — the fill itself is unchanged, and a real Modbus reading still wins as soon as the controller serves one. The manifest declares its categories, `climate.heat_pumps_air_conditioning` and `climate.water_heaters`, which HACS validation had reported as missing. No register, option, service or controller write changes; the API pin stays at 2.24.0.
@@ -754,7 +758,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.36.1` and `idm-heatpump-api` `2.24.0` form the current
+Source-tree integration `0.37.0` and `idm-heatpump-api` `2.25.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

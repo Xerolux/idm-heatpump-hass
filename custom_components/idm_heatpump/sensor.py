@@ -147,6 +147,26 @@ class WebSensorDefinition:
     enabled_by_default: bool = True
 
 
+_NAV20_OBSERVED: dict[str, str | None] = {
+    "nav20_dhw_charge_on_temp": "dhw_charge_on_temp",
+    "nav20_dhw_charge_off_temp": "dhw_charge_off_temp",
+    "nav20_heat_source_inlet_temp": "heat_source_inlet_temp",
+    "nav20_heat_source_outlet_temp": "heat_source_outlet_temp",
+    "nav20_solar_collector_temp": "solar_collector_temp",
+    "nav20_solar_return_temp": "solar_return_temp",
+    "nav20_solar_charging_temp": "solar_charging_temp",
+    "nav20_solar_dhw_r2": None,
+    "nav20_solar_buffer_r2": None,
+    "nav20_solar_dhw_max": None,
+    "nav20_solar_buffer_max": None,
+    "nav20_solar_mode": "solar_mode",
+    "nav20_solar_sensor_type": None,
+    "nav20_solar_defrost_minutes": None,
+    "nav20_solar_defrost_mode": None,
+    "nav20_groundwater_pump_output": None,
+    "nav20_source_pump_output": None,
+}
+
 _NAV20_WEB_SETPOINTS: dict[str, str | None] = {
     "nav20_dhw_setpoint": "dhw_setpoint",
     "nav20_hc_a_heat_normal_setpoint": "hc_a_room_setpoint_heat_normal",
@@ -159,6 +179,7 @@ _NAV20_WEB_SETPOINTS: dict[str, str | None] = {
 
 _WEB_VALUE_NAMES: tuple[str, ...] = (
     *_NAV20_WEB_SETPOINTS,
+    *_NAV20_OBSERVED,
     "4way_valve_circuit1",
     "airsource_temperature",
     "battery_voltage_central_unit",
@@ -509,6 +530,12 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
             continue
         if is_nav10 and key in _WEB_NAV20_STAT_VALUE_NAMES:
             continue
+        if key in _NAV20_OBSERVED:
+            supplement = coordinator.web_supplement
+            if not is_nav20 or supplement is None or key not in supplement.sensor_values:
+                continue
+            if has_modbus and _NAV20_OBSERVED[key] in modbus_register_names:
+                continue
         if key in _NAV20_WEB_SETPOINTS:
             if not is_nav20:
                 continue

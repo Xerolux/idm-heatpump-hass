@@ -554,6 +554,50 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "web_loading_temperature": ("Charging temperature (Web)", "Ladetemperatur (Web)"),
         "web_mixer_heating_circuit": ("Heating circuit {circuit} mixer (Web)", "Mischer Heizkreis {circuit} (Web)"),
         "web_myidm_id": ("myIDM ID (Web)", "myIDM ID (Web)"),
+        "web_nav20_dhw_charge_on_temp": (
+            "DHW charging start temperature (Web)",
+            "Warmwasser-Einschalttemperatur (Web)",
+        ),
+        "web_nav20_dhw_charge_off_temp": (
+            "DHW charging stop temperature (Web)",
+            "Warmwasser-Ausschalttemperatur (Web)",
+        ),
+        "web_nav20_heat_source_inlet_temp": (
+            "Heat source inlet temperature (Web)",
+            "Wärmequelle Eintrittstemperatur (Web)",
+        ),
+        "web_nav20_heat_source_outlet_temp": (
+            "Heat source outlet temperature (Web)",
+            "Wärmequelle Austrittstemperatur (Web)",
+        ),
+        "web_nav20_solar_collector_temp": ("Solar collector temperature (Web)", "Solarkollektortemperatur (Web)"),
+        "web_nav20_solar_return_temp": (
+            "Solar collector return temperature (Web)",
+            "Solarkollektor Rücklauftemperatur (Web)",
+        ),
+        "web_nav20_solar_charging_temp": ("Solar charging temperature (Web)", "Solarladetemperatur (Web)"),
+        "web_nav20_solar_dhw_r2": ("Solar DHW temperature R2 (Web)", "Solar Warmwassertemperatur R2 (Web)"),
+        "web_nav20_solar_buffer_r2": ("Solar buffer temperature R2 (Web)", "Solar Puffertemperatur R2 (Web)"),
+        "web_nav20_solar_dhw_max": ("Solar DHW maximum temperature (Web)", "Solar Warmwasser-Maximaltemperatur (Web)"),
+        "web_nav20_solar_buffer_max": (
+            "Solar buffer maximum temperature (Web)",
+            "Solar Pufferspeicher-Maximaltemperatur (Web)",
+        ),
+        "web_nav20_solar_mode": ("Solar operating mode code (Web)", "Solar Betriebsart (Code) (Web)"),
+        "web_nav20_solar_sensor_type": ("Collector sensor type code (Web)", "Kollektorfühlertyp (Code) (Web)"),
+        "web_nav20_solar_defrost_minutes": (
+            "Solar recooling or defrost time (Web)",
+            "Solar Rückkühl- oder Abtauzeit (Web)",
+        ),
+        "web_nav20_solar_defrost_mode": (
+            "Solar recooling or defrost code (Web)",
+            "Solar Rückkühlen oder Abtauen (Code) (Web)",
+        ),
+        "web_nav20_groundwater_pump_output": (
+            "Groundwater pump output M15 (Web)",
+            "Grundwasserpumpe Ausgang M15 (Web)",
+        ),
+        "web_nav20_source_pump_output": ("Heat source pump output M16 (Web)", "Wärmequellenpumpe Ausgang M16 (Web)"),
         "web_nav20_dhw_setpoint": ("Hot water setpoint (Web)", "Warmwasser-Solltemperatur (Web)"),
         "web_nav20_hc_a_heat_normal_setpoint": (
             "Heating circuit A heating setpoint normal (Web)",
