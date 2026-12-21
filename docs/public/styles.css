@@ -2020,6 +2020,22 @@ html[data-theme="light"] .moon-icon {
   background: var(--bg);
 }
 
+.sponsor-panel {
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.sponsor-panel p { margin: 1rem 0 1.5rem; }
+.sponsor-panel > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.sponsor-panel a:not(.button) { text-decoration: underline; }
+
 .footer-main {
   display: grid;
   padding-top: 58px;
