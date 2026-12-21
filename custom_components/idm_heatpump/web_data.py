@@ -981,6 +981,14 @@ def _is_authentication_error(err: Exception) -> bool:
 #: KNX bridge) keep working without a Modbus connection.
 WEB_TO_REGISTER_ALIASES: dict[str, str] = {
     **{f"flow_setpoint_HK_{letter}": f"hc_{letter.lower()}_setpoint_flow_temp" for letter in "ABCDEFG"},
+    "nav20_dhw_charge_on_temp": "dhw_charge_on_temp",
+    "nav20_dhw_charge_off_temp": "dhw_charge_off_temp",
+    "nav20_heat_source_inlet_temp": "heat_source_inlet_temp",
+    "nav20_heat_source_outlet_temp": "heat_source_outlet_temp",
+    "nav20_solar_collector_temp": "solar_collector_temp",
+    "nav20_solar_return_temp": "solar_return_temp",
+    "nav20_solar_charging_temp": "solar_charging_temp",
+    "nav20_solar_mode": "solar_mode",
     "nav20_dhw_setpoint": "dhw_setpoint",
     "nav20_hc_a_heat_normal_setpoint": "hc_a_room_setpoint_heat_normal",
     "nav20_hc_a_heat_eco_setpoint": "hc_a_room_setpoint_heat_eco",

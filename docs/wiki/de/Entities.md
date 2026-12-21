@@ -1087,6 +1087,23 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_loading_temperature` | Ladetemperatur (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Mischer Heizkreis {circuit} (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_charge_on_temp` | Warmwasser-Einschalttemperatur (Web) |
+| `sensor` | `web_nav20_dhw_charge_off_temp` | Warmwasser-Ausschalttemperatur (Web) |
+| `sensor` | `web_nav20_heat_source_inlet_temp` | Wärmequelle Eintrittstemperatur (Web) |
+| `sensor` | `web_nav20_heat_source_outlet_temp` | Wärmequelle Austrittstemperatur (Web) |
+| `sensor` | `web_nav20_solar_collector_temp` | Solarkollektortemperatur (Web) |
+| `sensor` | `web_nav20_solar_return_temp` | Solarkollektor Rücklauftemperatur (Web) |
+| `sensor` | `web_nav20_solar_charging_temp` | Solarladetemperatur (Web) |
+| `sensor` | `web_nav20_solar_dhw_r2` | Solar Warmwassertemperatur R2 (Web) |
+| `sensor` | `web_nav20_solar_buffer_r2` | Solar Puffertemperatur R2 (Web) |
+| `sensor` | `web_nav20_solar_dhw_max` | Solar Warmwasser-Maximaltemperatur (Web) |
+| `sensor` | `web_nav20_solar_buffer_max` | Solar Pufferspeicher-Maximaltemperatur (Web) |
+| `sensor` | `web_nav20_solar_mode` | Solar Betriebsart (Code) (Web) |
+| `sensor` | `web_nav20_solar_sensor_type` | Kollektorfühlertyp (Code) (Web) |
+| `sensor` | `web_nav20_solar_defrost_minutes` | Solar Rückkühl- oder Abtauzeit (Web) |
+| `sensor` | `web_nav20_solar_defrost_mode` | Solar Rückkühlen oder Abtauen (Code) (Web) |
+| `sensor` | `web_nav20_groundwater_pump_output` | Grundwasserpumpe Ausgang M15 (Web) |
+| `sensor` | `web_nav20_source_pump_output` | Wärmequellenpumpe Ausgang M16 (Web) |
 | `sensor` | `web_nav20_dhw_setpoint` | Warmwasser-Solltemperatur (Web) |
 | `sensor` | `web_nav20_hc_a_heat_normal_setpoint` | Heizkreis A Heiz-Solltemperatur Normal (Web) |
 | `sensor` | `web_nav20_hc_a_heat_eco_setpoint` | Heizkreis A Heiz-Solltemperatur Eco (Web) |

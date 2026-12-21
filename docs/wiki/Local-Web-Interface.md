@@ -1,5 +1,19 @@
 # Local Navigator Web Interface
 
+## Navigator 2.0 from 0.37.0
+
+Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence.
+
+For missing readings, reload the integration with the controller online.
+
+- B43 / B36 show source inlet and outlet. Only labelled inputs are used because srcout and srcin appeared in reverse order on the observed system.
+- M15 / M16 show groundwater and source pump digital outputs. They cannot establish physical operation.
+- FW027 / FW028 show DHW charging start and stop temperatures independently of the tapping target.
+- B73 / B75 / B74 intern show collector, return and solar charging temperatures. B127 / B128 give solar R2 DHW and buffer temperatures.
+- SC006 / SC007 show solar DHW and buffer limits. SC002 describes mode (0 automatic, 1 DHW, 2 heating, 3 both), SC020 the collector sensor (0 PT1000, 1 KTY). SC133 / SC134 provide recooling or defrost time in minutes and enable code (0 no, 1 yes).
+
+Replies at 4122 and 4126 alone cannot prove Navigator 10. A connected Navigator 2.0 web client can correct this Modbus detection. Without web access the family may remain ambiguous.
+
 ## Purpose and boundaries
 
 The optional local web connection supplies Navigator metadata and diagnostics
@@ -227,12 +241,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.24.0` web clients, which additionally expose
+`idm-heatpump-api[web]==2.25.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.24.0`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.25.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

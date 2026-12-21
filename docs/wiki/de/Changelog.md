@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.37.0 — 2026-12-21
+
+Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.0)
+
 ## v0.36.1 — 2026-12-20
 
 Ein Patch: Die Debug-Zeile, die die Register nennt, die das Web-Supplement füllt, weil Modbus sie als nicht vorhanden meldet, wird einmal pro geändertem Satz geschrieben statt bei jeder Abfrage ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)); das Manifest nennt seine Kategorien (Wärmepumpen und Klimageräte, Warmwasserbereiter). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.1)

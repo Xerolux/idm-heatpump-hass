@@ -2305,6 +2305,25 @@ class TestWebSensorDefinitionFiltering:
         # Web-only values survive the filter.
         assert "myidm_id" in keys
 
+    def test_nav20_observed_source_readings_and_precedence(self):
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.web_variant = "nav20"
+        coord.model_name = "Navigator 2.0"
+        coord.active_registers = []
+        inlet = "nav20_heat_source_inlet_temp"
+        coord.web_supplement = IdmWebSupplement(sensor_values={inlet: IdmWebSensorValue("9 °C", 9.0, "°C")})
+        keys = {x.key for x in _web_sensor_definitions(coord)}
+        assert inlet in keys
+        assert "nav20_heat_source_outlet_temp" not in keys
+        coord.active_registers = [_make_register("heat_source_inlet_temp")]
+        coord.update_interval = timedelta(seconds=30)
+        assert inlet not in {x.key for x in _web_sensor_definitions(coord)}
+        coord.active_registers = []
+        coord.web_variant = "nav10"
+        assert inlet not in {x.key for x in _web_sensor_definitions(coord)}
+
     def test_nav20_read_only_setpoints_and_modbus_precedence(self):
         from custom_components.idm_heatpump.sensor import _web_sensor_definitions
 

@@ -339,7 +339,8 @@ class TestWebAgainstModbus:
         assert resolution.data_updates[CONF_DETECTED_NAVIGATOR_VERSION] == NAV10
         assert resolution.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav10"
 
-    def test_a_connected_nav20_client_corrects_a_nav10_misdetection(self):
+    @pytest.mark.parametrize("firmware", ["m_20.23-165-ga41ba74fb", "s_20.24-116"])
+    def test_a_connected_nav20_client_corrects_a_nav10_misdetection(self, firmware):
         """The nav20 web client only answers on the Navigator 2.0 family.
 
         A Navigator 2.0 whose Modbus probe answered the Navigator-10-only
@@ -348,14 +349,14 @@ class TestWebAgainstModbus:
         """
         resolution = _resolve(
             fresh=DetectionResult(model_name=NAV10, model_info=_info(NAV10)),
-            web=_web(model_name=NAV20, software_version="m_20.23-165-ga41ba74fb", web_variant="nav20"),
+            web=_web(model_name=NAV20, software_version=firmware, web_variant="nav20"),
         )
 
         assert resolution.model_name == NAV20
         assert resolution.model_info.model_name == MODEL_NAVIGATOR_20
         assert resolution.data_updates[CONF_DETECTED_NAVIGATOR_VERSION] == NAV20
         assert resolution.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav20"
-        assert resolution.data_updates[CONF_DETECTED_SOFTWARE_VERSION] == "m_20.23-165-ga41ba74fb"
+        assert resolution.data_updates[CONF_DETECTED_SOFTWARE_VERSION] == firmware
         assert any(
             level == logging.INFO and "based on the connected %s web client" in message and "nav20" in str(args)
             for level, message, args in resolution.log_lines

@@ -3145,8 +3145,17 @@
       "web_nav20_dhw_boost_target": {
         "name": "Warmwaterboost-doel (Web)"
       },
+      "web_nav20_dhw_charge_off_temp": {
+        "name": "DHW charging stop temperature (Web)"
+      },
+      "web_nav20_dhw_charge_on_temp": {
+        "name": "DHW charging start temperature (Web)"
+      },
       "web_nav20_dhw_setpoint": {
         "name": "Hot water setpoint (Web)"
+      },
+      "web_nav20_groundwater_pump_output": {
+        "name": "Groundwater pump output M15 (Web)"
       },
       "web_nav20_hc_a_cooling_eco_setpoint": {
         "name": "Koelsetpoint eco circuit A (Web)"
@@ -3159,6 +3168,48 @@
       },
       "web_nav20_hc_a_heat_normal_setpoint": {
         "name": "Heating circuit A heating setpoint normal (Web)"
+      },
+      "web_nav20_heat_source_inlet_temp": {
+        "name": "Heat source inlet temperature (Web)"
+      },
+      "web_nav20_heat_source_outlet_temp": {
+        "name": "Heat source outlet temperature (Web)"
+      },
+      "web_nav20_solar_buffer_max": {
+        "name": "Solar buffer maximum temperature (Web)"
+      },
+      "web_nav20_solar_buffer_r2": {
+        "name": "Solar buffer temperature R2 (Web)"
+      },
+      "web_nav20_solar_charging_temp": {
+        "name": "Solar charging temperature (Web)"
+      },
+      "web_nav20_solar_collector_temp": {
+        "name": "Solar collector temperature (Web)"
+      },
+      "web_nav20_solar_defrost_minutes": {
+        "name": "Solar recooling or defrost time (Web)"
+      },
+      "web_nav20_solar_defrost_mode": {
+        "name": "Solar recooling or defrost code (Web)"
+      },
+      "web_nav20_solar_dhw_max": {
+        "name": "Solar DHW maximum temperature (Web)"
+      },
+      "web_nav20_solar_dhw_r2": {
+        "name": "Solar DHW temperature R2 (Web)"
+      },
+      "web_nav20_solar_mode": {
+        "name": "Solar operating mode code (Web)"
+      },
+      "web_nav20_solar_return_temp": {
+        "name": "Solar collector return temperature (Web)"
+      },
+      "web_nav20_solar_sensor_type": {
+        "name": "Collector sensor type code (Web)"
+      },
+      "web_nav20_source_pump_output": {
+        "name": "Heat source pump output M16 (Web)"
       },
       "web_navigator_version": {
         "name": "Navigator-versie (Web)"
