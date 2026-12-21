@@ -201,24 +201,18 @@ jobs:
               )
               release_notes = "\n".join(changelog_lines[start:end]).strip()
 
-          # Keep the voluntary data request in every release, including curated
-          # notes. A changelog that already carries it must not duplicate it.
-          donation_marker = "> **Help improve IDM Heatpump: share a diagnostic capture.**"
-          if donation_marker not in release_notes:
-              donation_callout = Path("docs/DATA-DONATION-CALLOUT.md").read_text(encoding="utf-8").strip()
-              note_lines = release_notes.splitlines()
-              first_section = next(
-                  (index for index, line in enumerate(note_lines) if line.startswith("###")),
-                  len(note_lines),
-              )
-              note_lines[first_section:first_section] = ["", donation_callout, ""]
-              release_notes = "\n".join(note_lines).strip()
-
-          # The star callout rides right below the intro narrative, before
-          # the first section heading — on every release, curated notes
-          # included. The support footer repeats it at the bottom; the
-          # duplication is deliberate.
-          star_callout = (
+          # Keep support links above the first section in automatic and curated notes.
+          support_callout = (
+              "> ☕ **Your heat pump runs on electricity. I run on coffee.** "
+              "If IDM Heatpump keeps you cozy, fancy fueling the next update?\n"
+              ">\n"
+              "> ❤️ **[Sponsor on GitHub](https://github.com/sponsors/xerolux)**"
+              " · [Patreon](https://www.patreon.com/c/Xerolux)"
+              " · [Ko-fi](https://ko-fi.com/xerolux)"
+              " · [Buy Me a Coffee](https://www.buymeacoffee.com/xerolux)"
+              " · [PayPal](https://paypal.me/xerolux)"
+              " · [Tesla Referral](https://ts.la/sebastian564489)\n"
+              ">\n"
               "> ⭐ **[Leave a star on GitHub — costs nothing]"
               "(https://github.com/Xerolux/idm-heatpump-hass/stargazers)**"
           )
@@ -231,7 +225,7 @@ jobs:
               ),
               len(note_lines),
           )
-          note_lines[first_section:first_section] = ["", star_callout, ""]
+          note_lines[first_section:first_section] = ["", support_callout, ""]
           release_notes = "\n".join(note_lines).strip()
 
           # Every release carries the support links, curated notes included.
@@ -244,9 +238,10 @@ jobs:
 
           ### ☕ Support the project
 
-          This integration keeps your heat pump **100 % local** — no cloud, no telemetry, just Modbus and spare time. If it keeps your home warm, consider keeping its developer caffeinated:
+          Your support helps me test firmware changes, fix bugs and keep the setup guides up to date. Thank you!
 
           [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor%20on%20GitHub-ea4aaa?logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/xerolux)
+          [![Join on Patreon](https://img.shields.io/badge/Join%20on-Patreon-141518?logo=patreon&logoColor=white&style=for-the-badge)](https://www.patreon.com/c/Xerolux)
           [![Tip on Ko-fi](https://img.shields.io/badge/Tip%20on-Ko--fi-ff5e5b?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/xerolux)
           [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-xerolux-ffdd00?logo=buy-me-a-coffee&logoColor=black&style=for-the-badge)](https://www.buymeacoffee.com/xerolux)
           [![PayPal](https://img.shields.io/badge/PayPal-xerolux-0070ba?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/xerolux)

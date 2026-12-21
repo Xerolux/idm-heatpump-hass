@@ -591,6 +591,7 @@ HOME_TRANSLATIONS = {
     "Projekt": "Project",
     "Hilfe": "Help",
     "Inoffizielles Community-Projekt · Nicht mit IDM Energiesysteme GmbH verbunden · MIT-Lizenz": "Unofficial community project · Not affiliated with IDM Energiesysteme GmbH · MIT License",
+    "Deine Wärmepumpe läuft mit Strom, ich mit Kaffee. ☕": "Your heat pump runs on electricity. I run on coffee. ☕",
     "Projekt unterstützen": "Support the project",
     "Repository-URL kopiert": "Repository URL copied",
 }
