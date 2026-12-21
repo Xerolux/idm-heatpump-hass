@@ -592,6 +592,7 @@ HOME_TRANSLATIONS = {
     "Hilfe": "Help",
     "Inoffizielles Community-Projekt · Nicht mit IDM Energiesysteme GmbH verbunden · MIT-Lizenz": "Unofficial community project · Not affiliated with IDM Energiesysteme GmbH · MIT License",
     "Deine Wärmepumpe läuft mit Strom, ich mit Kaffee. ☕": "Your heat pump runs on electricity. I run on coffee. ☕",
+    "Stern auf GitHub geben": "Leave a star on GitHub",
     "Projekt unterstützen": "Support the project",
     "Repository-URL kopiert": "Repository URL copied",
 }
@@ -853,6 +854,7 @@ def _english_homepage(german_homepage: str) -> str:
         f'<link rel="canonical" href="{SITE_URL}" />': f'<link rel="canonical" href="{SITE_URL}en/" />',
         f'<meta property="og:url" content="{SITE_URL}" />': f'<meta property="og:url" content="{SITE_URL}en/" />',
         f'"url": "{SITE_URL}"': f'"url": "{SITE_URL}en/"',
+        'src="assets/': 'src="../assets/',
         'href="assets/': 'href="../assets/',
         'href="styles.css"': 'href="../styles.css"',
         'src="script.js"': 'src="../script.js"',
