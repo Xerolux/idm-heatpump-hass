@@ -87,6 +87,42 @@ API is available: `source: homeassistant.modbus`, `owns_socket: false`,
 active path before investigating parallel clients. Other independent Modbus
 clients can still add load to the controller.
 
+When the connection recovers, registers that the device library stopped
+reading after repeated error answers during the outage are read again. The log
+says so once: `Reading 2 IDM register(s) again that the library had given up on
+while the connection was down: ...`. Without that, their entities stayed
+unavailable until the integration was reloaded.
+
+### "Modbus gateway or proxy reported that the IDM controller did not respond"
+
+The exception codes 0x0A (*Gateway Path Unavailable*) and 0x0B (*Gateway
+Target Device Failed To Respond*) come from the gateway between Home Assistant
+and the heat pump, never from the heat pump itself: the request reached no
+device that could answer it. A proxy answers this way when it cannot reach its
+target or when its own protective circuit breaker is open. ModBridge, for
+example, opens the breaker after five consecutive failed requests and answers
+every further request with 0x0B until its timeout has passed or the target
+accepts connections again.
+
+The integration treats such an answer as a connection outage, not as a
+register problem:
+
+- Short outages are retried quietly and the entities keep their last value;
+  a longer one raises the usual connection repair issue and the entities
+  become unavailable until the next successful poll.
+- A write that meets this answer is reported as *not delivered* (*IDM register
+  write connection failed*), not as a rejected register. Check the proxy, not
+  the GLT access list.
+- No register is skipped afterwards. Before 0.37.1 the library counted these
+  answers against the registers of the first poll group and stopped reading
+  them for the rest of the session, which made those entities flap between
+  unavailable and a value with every scan.
+
+Check the proxy's log for the cause. In ModBridge, `Forward error: failed
+after ...` names what the target did (for example `connect: connection
+refused`) and `Circuit breaker is OPEN` says when the proxy stopped forwarding.
+Then check the route from the proxy to the Navigator.
+
 ### "No valid IDM register response"
 
 - Check the **Slave ID** (default: 1)
@@ -346,7 +382,8 @@ Use it to answer questions a whole-poll duration cannot: which request class
 dominates the cycle, how many extra requests the resilient bisect path adds on a
 plant with unsupported registers, and how request durations behave when a second
 Modbus client shares the connection. The measurement is passive — it never sends
-an additional request.
+an additional request. Gateway exceptions count as `transport`, not `device`:
+a proxy's 0x0A/0x0B says that no device answered.
 
 
 Since 0.27.1, `network_error_reasons` adds reason counts to that same request window, both in the sensor attributes and the diagnostic export. Existing `outcomes` are unchanged. Reasons are derived only from typed exceptions and operating-system error codes through a bounded cause chain; raw exception text, endpoints and credentials are never included. An empty mapping means no classified reason in this window, not proof that no earlier failure occurred. Counters expire with the 100-request window and are not sent in telemetry.
@@ -369,8 +406,8 @@ circuit in the climate card) fails immediately, Home Assistant shows a write
 error, and the Navigator does not change. Reading the same register keeps
 working.
 
-The integration distinguishes two very different causes, and the message says
-which one applies:
+The integration distinguishes three causes, and the message says which one
+applies:
 
 **1. The write was blocked before it was sent.** No Modbus request left Home
 Assistant. Typical reasons and their messages:
@@ -411,8 +448,15 @@ name, the address, the value and the technical reason, for example:
 
 ```text
 The IDM controller refused the write of 24.0 to hc_c_room_setpoint_heat_normal
-(address 1405): IdmDeviceError: ... [Modbus exception code 4 (Server Device Failure)]
+(address 1405): Modbus exception code 4 (Server Device Failure): IdmDeviceError: ...
 ```
+
+**3. The write could not be delivered.** A Modbus connection failure, or a
+gateway answer that says no device was reached (exception 0x0A/0x0B, see
+[Connection Problems](#connection-problems)), produces *IDM register write
+connection failed* and the log line `could not be delivered to the IDM
+controller`. Nothing was refused: check the connection and the proxy instead
+of the register's access setting.
 
 ## EEPROM Warnings
 

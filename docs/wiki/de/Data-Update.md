@@ -59,6 +59,7 @@ Zahl-, Auswahl- und Schalter-Entitäten können Werte auf die Wärmepumpe schrei
 - Der DataUpdateCoordinator protokolliert Verbindungsfehler einmalig (nicht in jedem fehlgeschlagenen Zyklus)
 - Füllt das Web-Supplement Register, die Modbus als nicht vorhanden meldet, wird der gefüllte Satz in einer Debug-Zeile genannt, sobald er sich ändert — nicht bei jeder Abfrage ([#516](https://github.com/Xerolux/idm-heatpump-hass/discussions/516), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804))
 - Ausgeschöpfte Timeout-/Keine-Antwort-Fehlschläge brechen die Abfrage ab und lösen den normalen Reparaturablauf aus; sie zählen nie als dauerhafte Fehler einzelner Register
+- Gateway-Exceptions (0x0A/0x0B) – ein Proxy, der den Regler nicht erreicht, oder dessen Schutzschalter offen ist – brechen die Abfrage ebenso ab und zählen nie gegen einzelne Register. Register, die die Bibliothek während eines Ausfalls aufgegeben hat, werden gelesen, sobald die Verbindung wieder steht ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278))
 - Nicht unterstützte optionale Adressen werden isoliert und bei späteren Abfragen übersprungen, statt sämtliche unterstützten Daten fehlschlagen zu lassen
 - Web-Supplement-Fehler werden separat protokolliert und brechen den Modbus-Aktualisierungspfad nie ab. Eine falsche PIN wird direkt während der Einrichtung/Rekonfiguration gemeldet.
 

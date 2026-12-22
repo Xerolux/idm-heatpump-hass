@@ -89,6 +89,42 @@ und `supports_shared_connection: false` den privaten Fallback. Unterscheide
 beide Fälle in der Diagnose, bevor du parallele Clients untersuchst.
 Andere eigenständige Modbus-Clients können den Regler weiterhin zusätzlich belasten.
 
+Sobald die Verbindung wieder steht, werden Register wieder gelesen, die die
+Gerätebibliothek während des Ausfalls nach wiederholten Fehlerantworten nicht
+mehr angefragt hat. Das Protokoll sagt das einmal an: `Reading 2 IDM register(s)
+again that the library had given up on while the connection was down: ...`.
+Ohne das blieben ihre Entitäten bis zum Neuladen der Integration nicht verfügbar.
+
+### „Modbus-Gateway oder Proxy meldet, der IDM-Regler hat nicht geantwortet“
+
+Die Exception-Codes 0x0A (*Gateway Path Unavailable*) und 0x0B (*Gateway Target
+Device Failed to Respond*) stammen vom Gateway zwischen Home Assistant und der
+Wärmepumpe, nie von der Wärmepumpe selbst: Die Anfrage hat kein Gerät erreicht,
+das hätte antworten können. Ein Proxy antwortet so, wenn er sein Ziel nicht
+erreicht oder wenn sein eigener Schutzschalter (Circuit Breaker) offen ist.
+ModBridge öffnet den Breaker zum Beispiel nach fünf fehlgeschlagenen Anfragen
+in Folge und beantwortet jede weitere mit 0x0B, bis seine Wartezeit vorbei ist
+oder das Ziel wieder Verbindungen annimmt.
+
+Die Integration behandelt eine solche Antwort als Verbindungsausfall, nicht als
+Registerproblem:
+
+- Kurze Ausfälle werden still wiederholt, und die Entitäten behalten ihren letzten
+  Wert; ein längerer Ausfall löst wie sonst die Verbindungs-Reparaturmeldung aus,
+  und die Entitäten sind bis zur nächsten erfolgreichen Abfrage nicht verfügbar.
+- Ein Schreibvorgang, der auf diese Antwort trifft, gilt als *nicht zugestellt*
+  (*IDM-Verbindung beim Registerschreiben fehlgeschlagen*), nicht als abgelehntes
+  Register. Prüfe den Proxy, nicht die GLT-Freigabeliste.
+- Danach bleibt kein Register übersprungen. Vor 0.37.1 rechnete die Bibliothek
+  diese Antworten den Registern der ersten Abfragegruppe an und las sie bis zum
+  Neuladen nicht mehr; dadurch wechselten diese Entitäten bei jedem Abfrageintervall
+  zwischen nicht verfügbar und einem Wert.
+
+Die Ursache steht im Protokoll des Proxys. Bei ModBridge nennt `Forward error:
+failed after ...`, was das Ziel getan hat (zum Beispiel `connect: connection
+refused`), und `Circuit breaker is OPEN` sagt, wann der Proxy das Weiterleiten
+eingestellt hat. Prüfe danach die Route vom Proxy zum Navigator.
+
 ### „Keine gültige IDM-Registerantwort“
 
 - Prüfe die **Slave-ID** (Standard: 1)
@@ -359,7 +395,8 @@ Damit lassen sich Fragen beantworten, die eine Abfragedauer des Gesamtpolls nich
 welche Anfrageart den Zyklus dominiert, wie viele zusätzliche Anfragen der robuste
 Bisektionspfad auf Anlagen mit nicht unterstützten Registern erzeugt und wie sich die
 Anfragedauern verhalten, wenn ein zweiter Modbus-Client die Verbindung teilt. Die Messung
-ist passiv — sie sendet selbst keine zusätzliche Anfrage.
+ist passiv — sie sendet selbst keine zusätzliche Anfrage. Gateway-Exceptions zählen als
+`transport`, nicht als `device`: Die 0x0A/0x0B eines Proxys sagt aus, dass kein Gerät geantwortet hat.
 
 
 Seit 0.27.1 ergänzt `network_error_reasons` die Ursachenzähler desselben Anfragefensters in den Sensorattributen und im Diagnose-Export. Die bisherigen `outcomes` bleiben unverändert. Grundlage sind ausschließlich Exception-Typen und Betriebssystem-Fehlercodes aus einer begrenzten Fehlerkette; Fehlermeldungstexte, Zieladressen und Zugangsdaten werden nicht übernommen. Eine leere Zuordnung bedeutet keine eingeordnete Ursache im aktuellen Fenster, nicht den Nachweis eines fehlerfreien bisherigen Betriebs. Die Zähler laufen mit dem 100-Anfragen-Fenster aus und werden nicht mit der Telemetrie übertragen.
@@ -381,7 +418,7 @@ Symptom: Das Ändern eines Werts (zum Beispiel der Zieltemperatur eines Heizkrei
 Klima-Karte) schlägt sofort fehl, Home Assistant zeigt einen Schreibfehler, und der Navigator
 ändert sich nicht. Das Lesen desselben Registers funktioniert weiterhin.
 
-Die Integration unterscheidet zwei sehr unterschiedliche Ursachen, und die Meldung sagt,
+Die Integration unterscheidet drei Ursachen, und die Meldung sagt,
 welche davon zutrifft:
 
 **1. Der Schreibvorgang wurde vor dem Senden blockiert.** Es hat keine Modbus-Anfrage Home
@@ -421,8 +458,15 @@ Adresse, den Wert und den technischen Grund, zum Beispiel:
 
 ```text
 The IDM controller refused the write of 24.0 to hc_c_room_setpoint_heat_normal
-(address 1405): IdmDeviceError: ... [Modbus exception code 4 (Server Device Failure)]
+(address 1405): Modbus exception code 4 (Server Device Failure): IdmDeviceError: ...
 ```
+
+**3. Der Schreibvorgang konnte nicht zugestellt werden.** Ein Modbus-Verbindungsfehler
+oder eine Gateway-Antwort, nach der kein Gerät erreicht wurde (Exception 0x0A/0x0B, siehe
+[Verbindungsprobleme](#verbindungsprobleme)), führt zu *IDM-Verbindung beim
+Registerschreiben fehlgeschlagen* und zur Protokollzeile `could not be delivered to the
+IDM controller`. Nichts wurde abgelehnt: Prüfe die Verbindung und den Proxy statt der
+Zugriffseinstellung des Registers.
 
 ## EEPROM-Warnungen
 

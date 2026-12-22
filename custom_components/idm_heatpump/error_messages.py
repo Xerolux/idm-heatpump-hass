@@ -27,6 +27,12 @@ MODBUS_EXCEPTION_NAMES: dict[int, str] = {
     11: "Gateway Target Device Failed To Respond",
 }
 
+# Exception codes a gateway raises on behalf of a target it could not reach.
+# They never describe a register the controller refused: the request did not
+# reach a device that could refuse it. A proxy that has opened its circuit
+# breaker answers every request with 0x0B (Xerolux/modbridge#278).
+GATEWAY_EXCEPTION_CODES = frozenset({10, 11})
+
 # Upper bound for the technical detail shown in a Home Assistant message. Long
 # library messages must not push the actionable part of the text off screen.
 _MAX_DETAIL_LENGTH = 200
@@ -45,6 +51,10 @@ def _error_chain_text(err: BaseException) -> str:
 def classify_communication_error(err: Exception) -> str:
     """Map communication errors to Home Assistant repair issue IDs."""
     message = _error_chain_text(err)
+    if modbus_exception_code(err) in GATEWAY_EXCEPTION_CODES:
+        # The gateway reached nobody: a connection-class failure, whatever
+        # exception type the transport chose for it.
+        return "modbus_timeout"
     if isinstance(err, socket.gaierror) or any(
         marker in message
         for marker in (
@@ -88,6 +98,15 @@ def friendly_communication_error(issue_id: str, host: str, port: int | None, err
     """Return an actionable communication error for the Home Assistant log."""
     endpoint = f"{host}:{port}" if port is not None else host
     technical_message = _error_chain_text(err)
+    gateway_code = modbus_exception_code(err)
+    if gateway_code in GATEWAY_EXCEPTION_CODES:
+        name = MODBUS_EXCEPTION_NAMES.get(gateway_code)
+        described = f"{gateway_code}: {name}" if name else str(gateway_code)
+        return (
+            f"The Modbus gateway or proxy at {endpoint} reported that the IDM controller behind it did not "
+            f"respond (exception code {described}). The controller was not reached. Check the proxy and its "
+            "connection to the Navigator: a proxy that answers every request this way has lost its target"
+        )
     messages = {
         "host_not_found": (
             f"The configured IDM address {host} could not be found. "
@@ -225,7 +244,9 @@ def write_error_detail(err: BaseException) -> str:
         name = MODBUS_EXCEPTION_NAMES.get(code)
         rendered = f"Modbus exception code {code}" + (f" ({name})" if name else "")
         if rendered.casefold() not in detail.casefold():
-            detail = f"{detail} [{rendered}]"
+            # First, not last: the bound below must not cut off the one part
+            # of the detail that names the cause.
+            detail = f"{rendered}: {detail}"
     if len(detail) > _MAX_DETAIL_LENGTH:
         detail = f"{detail[: _MAX_DETAIL_LENGTH - 1]}\u2026"
     return detail
@@ -261,6 +282,11 @@ def classify_write_error(err: Exception) -> str:
         return "write_not_supported"
     if any(marker in message for marker in ("invalid value", "invalid type", "cannot encode", "conversion")):
         return "write_invalid_value"
+    # A gateway exception (0x0A/0x0B) means the gateway reached no device.
+    # Reported as a controller rejection it sent users to check GLT write
+    # permissions for a register that was never asked (Xerolux/modbridge#278).
+    if modbus_exception_code(err) in GATEWAY_EXCEPTION_CODES:
+        return "write_connection_failed"
     # The controller answered and refused the write; that is a different
     # problem from "no connection". Recognised structurally via the library's
     # device-error type, and by a rendered exception code as a fallback.

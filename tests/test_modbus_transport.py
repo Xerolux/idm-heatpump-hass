@@ -6,7 +6,7 @@ from dataclasses import FrozenInstanceError
 from typing import Any
 
 import pytest
-from idm_heatpump import IdmModbusError, IdmTransportError, IllegalAddressError
+from idm_heatpump import IdmDeviceError, IdmModbusError, IdmTransportError, IllegalAddressError
 from idm_heatpump.transport import IdmModbusTransport
 from modbus_connection import (
     AcknowledgeError,
@@ -495,19 +495,40 @@ def _make_failing_transport(exception_code: int) -> ModbusConnectionTransport:
 
 @pytest.mark.asyncio
 async def test_transport_translates_transient_codes_to_modbus_exception() -> None:
-    """Codes 5/6/10/11 must surface as IdmModbusError (retry-in-place path).
+    """Codes 5/6 must surface as IdmDeviceError (retry-in-place path).
 
     IdmTransportError derives from IdmModbusError but triggers the API's hard
-    reconnect path; the API 1.0 contract assigns codes 5/6/10/11 to the
+    reconnect path; the API 1.0 contract assigns codes 5/6 to the
     retry-in-place path, so they must not surface as IdmTransportError.
     """
-    for code in (5, 6, 10, 11):
+    for code in (5, 6):
         transport = _make_failing_transport(code)
 
         with pytest.raises(IdmModbusError, match=f"exception_code={code}") as exc_info:
             await transport.read_holding_registers(address=2000, count=1)
 
-        assert not isinstance(exc_info.value, IdmTransportError)
+        assert type(exc_info.value) is IdmDeviceError
+        assert exc_info.value.exception_code == code
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", [10, 11])
+async def test_transport_translates_gateway_codes_to_transport_error(code: int) -> None:
+    """Gateway codes 10/11 report that no device answered (Xerolux/modbridge#278).
+
+    As a device error the API would fall back to per-register reads and count
+    the gateway's silence against every register of the group; after three
+    polls those registers would not be read again for the rest of the session.
+    The numeric marker stays in the message so the coordinator can name it.
+    """
+    transport = _make_failing_transport(code)
+
+    with pytest.raises(IdmTransportError, match=rf"exception_code={code}\)$"):
+        await transport.read_holding_registers(address=2000, count=1)
+    with pytest.raises(IdmTransportError, match=rf"exception_code={code}\)$"):
+        await transport.read_input_registers(address=74, count=6)
+    with pytest.raises(IdmTransportError, match=rf"exception_code={code}\)$"):
+        await transport.write_registers(address=76, values=[0, 0])
 
 
 @pytest.mark.asyncio
