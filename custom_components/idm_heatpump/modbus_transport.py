@@ -11,8 +11,10 @@ optional ``IdmCoilTransportExtension`` (``read_coils``/``write_coil`` for
 the Navigator 1.x FC01/FC05 coil block).  Backend-neutral ``ModbusError``
 failures are translated to the API's established exception contract
 (:class:`~idm_heatpump.IllegalAddressError` for code 2,
-:class:`~idm_heatpump.IdmDeviceError` carrying the device's ``exception_code``
-for any other refusal, :class:`~idm_heatpump.IdmConnectionError` /
+:class:`~idm_heatpump.IdmTransportError` for the gateway codes 10/11 that
+report no device answer, :class:`~idm_heatpump.IdmDeviceError` carrying the
+device's ``exception_code`` for any other refusal,
+:class:`~idm_heatpump.IdmConnectionError` /
 :class:`~idm_heatpump.IdmTransportError` / ``TimeoutError`` for transport
 failures) before they leave the transport, so the API retry loop classifies
 them correctly.
@@ -61,6 +63,12 @@ _LOGGER = logging.getLogger(__name__)
 
 _ILLEGAL_DATA_ADDRESS_CODE = 2
 
+# Gateway Path Unavailable (0x0A) and Gateway Target Device Failed To Respond
+# (0x0B) come from the gateway in front of the controller - a Modbus proxy that
+# cannot reach its target or has opened its circuit breaker - not from the
+# controller. They say the request produced no device answer at all.
+_GATEWAY_AVAILABILITY_CODES = frozenset({10, 11})
+
 _T = TypeVar("_T")
 
 
@@ -88,13 +96,20 @@ def _translate_backend_error(error: ModbusError, operation: str, address: int) -
         code = _exception_code(error)
         if isinstance(error, IllegalDataAddressError) or code == _ILLEGAL_DATA_ADDRESS_CODE:
             return IllegalAddressError(f"Illegal Data Address (exception_code=2): {message}")
-        # Acknowledge, Server Device Busy, and gateway availability errors
-        # (codes 5/6/10/11) are transient for the endpoint, but they are still
-        # a device answer: ``IdmDeviceError`` keeps them on the API's
-        # retry-in-place path (same connection, backoff) without reconnecting,
-        # without fanning out into per-register reads, and without permanently
-        # quarantining registers.  Per the transport contract those codes must
-        # never be classified as an unsupported individual register.
+        if code in _GATEWAY_AVAILABILITY_CODES:
+            # No device answer: the gateway did not get one from the
+            # controller. Reported as a transport failure, the API treats the
+            # read like a lost link - retry, then reconnect - and leaves its
+            # per-register fallback out. That fallback would count the
+            # gateway's silence against every register of the group and stop
+            # reading them for the rest of the session (Xerolux/modbridge#278).
+            return IdmTransportError(f"{message} (exception_code={code})")
+        # Acknowledge and Server Device Busy (codes 5/6) are transient for the
+        # endpoint, but they are still a device answer: ``IdmDeviceError``
+        # keeps them on the API's retry-in-place path (same connection,
+        # backoff) without reconnecting.  Per the transport contract those
+        # codes must never be classified as an unsupported individual
+        # register.
         return IdmDeviceError(f"{message} (exception_code={code})", exception_code=code)
     if isinstance(error, ModbusTimeoutError):
         return TimeoutError(message)

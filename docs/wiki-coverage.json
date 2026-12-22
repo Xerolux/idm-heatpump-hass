@@ -59,7 +59,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "76beb475697cda31bc2e6a40b8ac7e3a2edc3c1ad034074299a72465d9788338"
+      "reviewed_source_sha256": "11f8eaf0f2aa6b032605d992164c6335d15e21a61bf6eea2d4c8ebecd94f08d3"
     },
     {
       "feature": "Core entities and device placement",
@@ -204,7 +204,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "da56ef2bf7ab5517460d4b0c3936ba4ae96ccbaf4eaf6c6564891990ff545a4a"
+      "reviewed_source_sha256": "f95445f769c143505b6a9d338dc1a936364fa29f57fd8f0fe9244d610d255eb6"
     },
     {
       "feature": "KNX bridge and catalog",

@@ -8,7 +8,7 @@ import types
 from typing import Any
 
 import pytest
-from idm_heatpump import IdmConnectionError, IdmDeviceError, IllegalAddressError
+from idm_heatpump import IdmConnectionError, IdmDeviceError, IdmTransportError, IllegalAddressError
 
 from custom_components.idm_heatpump.library_adapter import get_idm_client
 from custom_components.idm_heatpump.modbus_shared_transport import (
@@ -342,6 +342,37 @@ async def test_shared_transport_translates_illegal_address(
 
     with pytest.raises(IllegalAddressError, match="exception_code=2"):
         await transport.read_holding_registers(address=100, count=1)
+
+
+async def test_shared_transport_translates_gateway_codes_to_transport_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A gateway exception on the shared connection is "no device answer" too (Xerolux/modbridge#278)."""
+    from modbus_connection import GatewayTargetError
+
+    from custom_components.idm_heatpump.error_messages import classify_communication_error, classify_write_error
+
+    class _GatewayUnit(_FakeSharedUnit):
+        async def read_input_registers(self, address: int, count: int) -> list[int]:
+            raise GatewayTargetError(message="target silent")
+
+        async def write_registers(self, address: int, values: list[int]) -> None:
+            raise GatewayTargetError(message="target silent")
+
+    harness = _SharedModbusHarness(_GatewayUnit())
+    harness.install(monkeypatch)
+    harness.with_ha_version(monkeypatch, "2026.10.2")
+
+    transport = await create_shared_modbus_transport(_hass(), _entry(), _endpoint())
+    assert transport is not None
+
+    with pytest.raises(IdmTransportError, match=r"exception_code=11\)$") as read_error:
+        await transport.read_input_registers(address=74, count=6)
+    with pytest.raises(IdmTransportError, match=r"exception_code=11\)$") as write_error:
+        await transport.write_registers(address=76, values=[0, 0])
+
+    assert classify_communication_error(read_error.value) == "modbus_timeout"
+    assert classify_write_error(write_error.value) == "write_connection_failed"
 
 
 async def test_shared_transport_rejects_short_coil_response(

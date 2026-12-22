@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.37.1
+
+Als stabiler Patch auf Anweisung des Maintainers veröffentlicht, ohne den Sieben-Tage-Test, den die Richtlinie unten verlangt. Was ausgeliefert wird: Modbus-Gateway-Exceptions (0x0A/0x0B) — ein Proxy, der den Regler nicht erreicht, oder dessen Schutzschalter offen ist — werden als Transportfehler statt als Gerätefehler übersetzt ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Als Gerätefehler las die Bibliothek jedes Register einer fehlgeschlagenen Gruppe einzeln und strich die Register nach drei Abfragen, wodurch die Entitäten der ersten Abfragegruppe für den Rest der Sitzung bei jedem Abfrageintervall zwischen nicht verfügbar und einem Wert wechselten. Ein Schreibvorgang, der auf eine solche Antwort trifft, wird jetzt als nicht zugestellt gemeldet (Reparaturmeldung *IDM-Verbindung beim Registerschreiben fehlgeschlagen*) statt als abgelehntes Register; Register, die die Bibliothek während eines Ausfalls aufgegeben hat, werden gelesen, sobald die Verbindung wieder steht; und die eine Warnung der Bibliothek pro gestrichenem Register wird nicht mehr aus dem Protokoll gefiltert. Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen auf den Regler; der API-Pin bleibt bei 2.25.0.
+
+Die Entscheidung beruht auf der Schilderung des Meldenden vom 2026-12-22: zehn Wechsel zu nicht verfügbar pro Entität in zwei Minuten im 12-Sekunden-Takt für genau die vier External-Power-Register und den PV-Überschuss-Binärsensor, andere Entitäten aktualisierten sich zu denselben Abfragezeitpunkten, und im Protokoll des Proxys stand zwei Minuten lang `Circuit breaker is OPEN` nach einer zweisekündigen Verweigerung. Vor dem Release verifiziert: die lokalen Gates auf dem Release-Commit — die Unit-Testsuite (4.025 Tests, 98 % Abdeckung der Integration, 100 % Config Flow) mit der fest eingebundenen API unter der ältesten unterstützten Home-Assistant-Version, striktes mypy, ruff, die Dokumentations-Gates und die Smoke-Suite (21 Tests) unter echtem Home Assistant 2026.11.0; gegen die echte Bibliothek lassen fünf mit einem Transportfehler beantwortete Abfragen die Fehlerzähler leer, und dieselben Register werden wieder gelesen, sobald der Proxy antwortet; eine Gateway-Exception auf dem Schreibpfad führt zur Klassifikation als Verbindungsfehler. Die kontinuierliche Integration prüft dieselben Gates im Pull Request und erneut im Release-Workflow. Vor dem Release nicht verifiziert: die betroffene Installation mit der neuen Version hinter dem Proxy, und warum der Regler die Verbindungen überhaupt verweigert hat — diese Frage bleibt im Issue des Proxys.
+
 ## Release-Entscheidung zu 0.37.0
 
 Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang. Geprüft mit einer gespeicherten Aufnahme und synthetischen Testfällen. Kein Langzeittest oder Schreibtest an der Anlage.
@@ -802,7 +808,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.37.0` und `idm-heatpump-api` `2.25.0` bilden das aktuelle exakt
+Integration im Quellstand `0.37.1` und `idm-heatpump-api` `2.25.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

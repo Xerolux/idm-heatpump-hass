@@ -1618,6 +1618,36 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._client.host,
                 duration,
             )
+        if self._release_registers_failed_during_outage():
+            # The snapshot of the poll that ended the outage was read without
+            # the released registers; ask for one that has them right away
+            # instead of leaving their entities unavailable for a scan interval.
+            self._delayed_refresh_task = self._create_confirmation_task()
+
+    def _release_registers_failed_during_outage(self) -> bool:
+        """Let the library read registers again that it gave up on during the outage.
+
+        idm-heatpump-api stops reading a register for the rest of the session
+        after three device-error answers (``permanently failed``). A controller
+        that is restarting collects those for every register of a poll group
+        while the connection is unstable; from then on each poll returns a
+        snapshot without them and their entities are unavailable until the
+        integration is reloaded (Xerolux/modbridge#278). Registers the
+        controller does not implement stay skipped: the coordinator keeps them
+        in its own list, which the library's reset does not touch.
+
+        Returns whether any register was released.
+        """
+        failed = set(self._client.get_diagnostics().permanently_failed_registers) - self._unsupported_registers
+        if not failed:
+            return False
+        self._client.reset_failed_registers()
+        _LOGGER.info(
+            "Reading %d IDM register(s) again that the library had given up on while the connection was down: %s",
+            len(failed),
+            ", ".join(sorted(failed)),
+        )
+        return True
 
     def _log_connection_state_change(self) -> None:
         """Log the effective transport combination whenever it changes.

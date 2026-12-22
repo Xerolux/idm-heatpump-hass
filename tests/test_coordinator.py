@@ -1307,6 +1307,7 @@ class TestQuietOutageWindow:
         client = MagicMock()
         client.read_batch = AsyncMock(side_effect=IdmConnectionError("connection lost"))
         client.write_register = AsyncMock()
+        client.get_diagnostics = MagicMock(return_value=MagicMock(permanently_failed_registers=()))
         coord, _ = _make_coordinator(
             mock_hass,
             mock_config_entry,
@@ -1323,6 +1324,111 @@ class TestQuietOutageWindow:
             await coord.async_write_register(write_reg, 21.0)
         assert coord._outage_started is None
         assert "recovered after" in caplog.text
+
+    @staticmethod
+    def _library_with(permanently_failed: tuple[str, ...]) -> MagicMock:
+        """A library whose failure tracking reports the given registers."""
+        client = MagicMock()
+        client.get_diagnostics = MagicMock(return_value=MagicMock(permanently_failed_registers=permanently_failed))
+        client.reset_failed_registers = MagicMock()
+        return client
+
+    async def test_recovered_outage_releases_registers_the_library_gave_up_on(
+        self, mock_hass, mock_config_entry, caplog
+    ):
+        """A device error collected three times during an outage must not retire a register.
+
+        idm-heatpump-api stops reading a register after three device-error
+        answers. Behind a proxy with an open circuit breaker the first poll
+        group collected them while the connection was down, and its entities
+        flapped unavailable for the rest of the session (Xerolux/modbridge#278).
+        """
+        import logging
+
+        reg = RegisterDef(address=74, datatype=DataType.FLOAT, name="pv_surplus")
+        client = self._library_with(("pv_surplus",))
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"pv_surplus": 1.5}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"), caplog.at_level(logging.INFO):
+            await coord._async_update_data()
+            assert coord._outage_started is not None
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_called_once_with()
+        assert "given up on" in caplog.text
+        assert "pv_surplus" in caplog.text
+        # The recovering poll was read without the released register: a
+        # follow-up poll is scheduled instead of waiting for the scan interval.
+        follow_up = coord._delayed_refresh_task
+        assert follow_up is not None and not follow_up.done()
+        follow_up.cancel()
+
+    async def test_recovered_outage_leaves_unsupported_registers_skipped(self, mock_hass, mock_config_entry):
+        """Registers the controller does not implement stay skipped after a reset decision."""
+        reg = RegisterDef(address=1000, datatype=DataType.FLOAT, name="temp")
+        client = self._library_with(("optional_block",))
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"temp": 20.0}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+        coord._unsupported_registers.add("optional_block")
+        coord._delayed_refresh_task = None
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            await coord._async_update_data()
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_not_called()
+        assert coord._delayed_refresh_task is None
+
+    async def test_recovered_outage_without_failed_registers_resets_nothing(self, mock_hass, mock_config_entry):
+        reg = RegisterDef(address=1000, datatype=DataType.FLOAT, name="temp")
+        client = self._library_with(())
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"temp": 20.0}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+        coord._delayed_refresh_task = None
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            await coord._async_update_data()
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_not_called()
+        assert coord._delayed_refresh_task is None
+
+    async def test_gateway_write_exception_is_an_outage_not_a_rejection(self, mock_hass, mock_config_entry, caplog):
+        """0x0B from a proxy's open circuit breaker is "not delivered", not "refused" (Xerolux/modbridge#278)."""
+        import logging
+
+        write_reg = RegisterDef(address=76, datatype=DataType.FLOAT, name="electric_heater_power", writable=True)
+        client = self._library_with(())
+        client.read_batch = AsyncMock(return_value={"electric_heater_power": 0.0})
+        client.write_register = AsyncMock(
+            side_effect=IdmTransportError(
+                "Modbus write at address 76 failed: write_registers(76, [0, 0]): "
+                "Modbus Exception 0x0b for function code 0x10 (exception_code=11)"
+            )
+        )
+        coord, _ = _make_coordinator(
+            mock_hass, mock_config_entry, client=client, registers=[write_reg], write_cooldown_seconds=0
+        )
+        coord._quiet_outage_period = 0.0
+        coord.data = {"electric_heater_power": 0.0}
+
+        with (
+            patch("custom_components.idm_heatpump.coordinator.ir") as mock_ir,
+            caplog.at_level(logging.WARNING),
+            pytest.raises(IdmModbusError),
+        ):
+            await coord.async_write_register(write_reg, 0.0)
+
+        assert coord.last_write_error["translation_key"] == "write_connection_failed"
+        assert "Gateway Target Device Failed To Respond" in coord.last_write_error["detail"]
+        assert "refused the write" not in caplog.text
+        assert "could not be delivered to the IDM controller" in caplog.text
+        mock_ir.async_create_issue.assert_called_once()
+        assert mock_ir.async_create_issue.call_args.kwargs["translation_key"] == "write_connection_failed"
 
     async def test_write_failure_inside_window_skips_issue_and_logs_debug(self, mock_hass, mock_config_entry, caplog):
         import logging
