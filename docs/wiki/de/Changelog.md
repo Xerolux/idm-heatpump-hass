@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.37.1 — 2026-12-22
+
+Ein Patch für Anlagen hinter einem Modbus-Proxy: Die Gateway-Exception eines Proxys („keine Antwort vom Regler") gilt als verlorene Verbindung, statt gegen die Register der ersten Abfragegruppe gezählt zu werden, deren Entitäten daraufhin bei jeder Abfrage zwischen nicht verfügbar und Wert wechselten; ein Schreibvorgang, der auf sie trifft, wird als nicht zugestellt statt als abgelehnt gemeldet, und die Warnung der Bibliothek, ein Register nicht mehr zu lesen, wird nicht mehr aus dem Protokoll gefiltert ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.1)
+
 ## v0.37.0 — 2026-12-21
 
 Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.0)

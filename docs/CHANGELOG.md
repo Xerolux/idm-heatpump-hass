@@ -16,6 +16,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.37.1] - 2026-12-22
+
+0.37.1 keeps a proxy outage from leaving entities behind. A gateway's "no
+answer from the controller" is treated as the lost connection it is, no
+register stays unread once the connection is back, and a write that never
+reached the heat pump is no longer reported as one the heat pump refused.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** No register, option or controller write changes, and nothing resets. An installation whose entities are already affected recovers with the reload that installs this version. Rolling back to 0.37.0 is safe.
+
+### 🐛 Bugfixes
+
+- **Entities no longer flap unavailable after a proxy outage.** A proxy with an open circuit breaker answers every request with exception 0x0B; the library counted that against the first poll group's registers and stopped reading them, so their entities went unavailable each scan. Gateway exceptions are now connection failures and no register stays skipped ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+- **A gateway answer is no longer a rejected write.** When a proxy reports that the controller did not respond, the write is reported as not delivered (*IDM register write connection failed*) instead of *write rejected* with its GLT-permission advice. Log line and write error lead with the exception code and its meaning.
+- **A register the library stopped reading is visible again.** Its one warning per register is no longer filtered from the log; that filter hid why entities stayed unavailable after an outage.
+
+### ❤️ Thanks
+
+- **@7weazel7 separated the proxy outage from the register behaviour.** Passive captures, entity history at poll timestamps and a precise description of both patterns made the cause traceable in the code ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+
 ## [0.37.0] - 2026-12-21
 
 Navigator 2.0 gains 17 optional local web readings.

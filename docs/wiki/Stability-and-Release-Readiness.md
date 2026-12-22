@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.37.1 release decision
+
+Cut as a stable patch on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: Modbus gateway exceptions (0x0A/0x0B) — a proxy that cannot reach the controller, or whose circuit breaker is open — are translated as transport errors instead of device errors ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). As device errors the library read every register of a failed group individually and retired the registers after three polls, so the entities of the first poll group flapped between unavailable and a value with every scan for the rest of the session. A write that meets such an answer is now reported as not delivered (the *IDM register write connection failed* repair) instead of as a rejected register; registers the library gave up on during an outage are read again when the connection recovers; and the library's one warning per retired register is no longer filtered from the log. No register, option, service or controller write changes; the API pin stays at 2.25.0.
+
+The decision rests on the reporter's description of 2026-12-22: ten unavailable transitions per entity in two minutes at a 12-second cadence for exactly the four external-power registers and the PV-surplus binary sensor, other entities updating at the same poll timestamps, and a proxy log with `Circuit breaker is OPEN` for two minutes after a two-second refusal. Verified before the release: the local gates on the release commit — the unit suite (4,025 tests, 98 % integration coverage, 100 % config flow) with the pinned API at the minimum Home Assistant, strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.11.0; against the real library, five polls answered with a transport error leave the failure counters empty and the same registers are read again once the proxy answers, and a gateway exception on the write path yields the connection-failed classification. Continuous integration runs the same gates on the pull request and again in the release workflow. Not verified before the release: the affected installation running the new version behind the proxy, and why the controller refused the connections in the first place — that question stays in the proxy's issue.
+
 ## 0.37.0 release decision
 
 Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence. Verified by capture replay and synthetic tests. No long soak or live write test.
@@ -758,7 +764,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.37.0` and `idm-heatpump-api` `2.25.0` form the current
+Source-tree integration `0.37.1` and `idm-heatpump-api` `2.25.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to
