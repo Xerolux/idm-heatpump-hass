@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.37.1` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.37.2` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -345,7 +345,7 @@ Home Assistant
 
 9. **Connection Modes**: The `connection_mode` option picks `auto` (default), `modbus_web`, `web_only` or `modbus_only`. `web_only` is the fallback when Modbus is unavailable but a web PIN is configured — since 0.20.0 it is controllable, not just readable (mode select, DHW setpoint, acknowledge, heating-circuit setpoints, climate/water-heater cards). The Navigator 10 supplement speaks a WebSocket on port 61220 while Navigator 2.0 uses plain HTTP, and web values are bridged into the register snapshot so calculated sensors and KNX serving also work from web data.
 
-10. **Gateway Exceptions**: Modbus exception codes 10/11 (0x0A/0x0B) come from a proxy that reached no device, not from the controller. The transports raise them as `IdmTransportError` — the API then fails the read as a connection problem without its per-register fallback, which would retire the registers of a poll group after three polls (Xerolux/modbridge#278). `classify_write_error` reports them as `write_connection_failed`, and when a connection outage ends the coordinator calls the library's `reset_failed_registers()` for registers it is not already skipping as unsupported.
+10. **Answers for the whole endpoint**: Modbus exception codes 10/11 (0x0A/0x0B) come from a proxy that reached no device, not from the controller. The transports raise them as `IdmTransportError` — the API then fails the read as a connection problem without its per-register fallback, which would retire the registers of a poll group after three polls (Xerolux/modbridge#278). `classify_write_error` reports them as `write_connection_failed`, and when a connection outage ends the coordinator calls the library's `reset_failed_registers()` for registers it is not already skipping as unsupported. Acknowledge and Server Device Busy (5/6) stay `IdmDeviceError` so the API retries them in place; since idm-heatpump-api 2.26.0 the API raises them after those retries without the per-register fallback, and a model-detection probe answered either way fails detection instead of reporting a register as not implemented.
 
 ---
 

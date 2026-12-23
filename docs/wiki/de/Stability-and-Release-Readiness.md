@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.37.2
+
+Als stabiler Patch auf Anweisung des Maintainers veröffentlicht, ohne den Sieben-Tage-Test, den die Richtlinie unten verlangt. Was ausgeliefert wird: Der Pin von `idm-heatpump-api` wechselt zu 2.26.0; dessen einzige Änderung verhindert, dass Acknowledge- und Server-Device-Busy-Antworten (Codes 5/6) Register streichen. Eine solche Antwort auf eine Gruppenabfrage wird auf derselben Verbindung wiederholt und dann ausgelöst wie ein Transportfehler; vorher las die Bibliothek jedes Register der Gruppe einzeln und strich die Register nach drei Abfragen – derselbe Pfad, den das 0x0B eines Proxys vor 0.37.1 nahm ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Dieselbe Antwort während eines individuellen Fallback-Lesens oder einer Modell-Erkennungsprobe bricht diesen Schritt ab. Keine Änderung an Registerkarte, Dekodierung oder Schreibzugriffen.
+
+Die Entscheidung beruht auf dem mit 0.37.1 geteilten Codepfad und auf der Nachverfolgung des Meldenden, dass der Schutzschalter eines Proxys die vier Register der ersten Abfragegruppe auf die Streichliste der Bibliothek gesetzt hatte; ein Regler, der Busy antwortet, nimmt denselben Pfad. Vor dem Release verifiziert: die lokalen Gates auf dem Release-Commit — die Unit-Testsuite (4.026 Tests, 98 % Abdeckung der Integration, 100 % Config Flow) mit dem veröffentlichten 2.26.0-Paket unter der ältesten unterstützten Home-Assistant-Version, striktes mypy, ruff, die Dokumentations-Gates und die Smoke-Suite (21 Tests) unter echtem Home Assistant 2026.11.0; gegen die echte Bibliothek lassen fünf mit Server Device Busy beantwortete Abfragen die Fehlerzähler leer und fragen die Gruppe einmal pro Abfrage, ein Test, der gegen 2.25.0 fehlschlägt. Die eigene Suite der API (918 Tests) und die Vertrags-Tests der Integration gegen diese API sind in der kontinuierlichen Integration grün. Vor dem Release nicht verifiziert: ein Regler, der auf einer laufenden Anlage Busy oder Acknowledge antwortet.
+
 ## Release-Entscheidung zu 0.37.1
 
 Als stabiler Patch auf Anweisung des Maintainers veröffentlicht, ohne den Sieben-Tage-Test, den die Richtlinie unten verlangt. Was ausgeliefert wird: Modbus-Gateway-Exceptions (0x0A/0x0B) — ein Proxy, der den Regler nicht erreicht, oder dessen Schutzschalter offen ist — werden als Transportfehler statt als Gerätefehler übersetzt ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Als Gerätefehler las die Bibliothek jedes Register einer fehlgeschlagenen Gruppe einzeln und strich die Register nach drei Abfragen, wodurch die Entitäten der ersten Abfragegruppe für den Rest der Sitzung bei jedem Abfrageintervall zwischen nicht verfügbar und einem Wert wechselten. Ein Schreibvorgang, der auf eine solche Antwort trifft, wird jetzt als nicht zugestellt gemeldet (Reparaturmeldung *IDM-Verbindung beim Registerschreiben fehlgeschlagen*) statt als abgelehntes Register; Register, die die Bibliothek während eines Ausfalls aufgegeben hat, werden gelesen, sobald die Verbindung wieder steht; und die eine Warnung der Bibliothek pro gestrichenem Register wird nicht mehr aus dem Protokoll gefiltert. Keine Änderung an Registern, Optionen, Diensten oder Schreibzugriffen auf den Regler; der API-Pin bleibt bei 2.25.0.
@@ -808,7 +814,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.37.1` und `idm-heatpump-api` `2.26.0` bilden das aktuelle exakt
+Integration im Quellstand `0.37.2` und `idm-heatpump-api` `2.26.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit
