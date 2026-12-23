@@ -151,6 +151,30 @@ def test_calculated_cop_keeps_both_thermal_power_sources_polled(monkeypatch: pyt
     assert "unrelated_service_value" not in required
 
 
+def test_calculated_cop_keeps_the_navigator_17_thermal_power_polled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue #838: 1072 is the only thermal source a Navigator 1.x offers."""
+    required = _build(
+        monkeypatch,
+        [_RegistryEntry("entry_calculated_cop")],
+        {"outdoor_temp", "power_consumption_hp", "thermal_power_total", "unrelated_service_value"},
+    )
+
+    assert required == {"outdoor_temp", "power_consumption_hp", "thermal_power_total"}
+
+
+def test_assist_agent_keeps_every_thermal_power_source_polled(monkeypatch: pytest.MonkeyPatch) -> None:
+    sources = {"thermal_power_flow_sensor", "current_power", "thermal_power_total"}
+    required = _build(
+        monkeypatch,
+        [_RegistryEntry("entry_assist_agent")],
+        {"outdoor_temp", "power_consumption_hp", *sources, "unrelated_service_value"},
+    )
+
+    assert required is not None
+    assert sources <= required
+    assert "unrelated_service_value" not in required
+
+
 def test_heating_climate_adds_current_target_mode_and_status(monkeypatch: pytest.MonkeyPatch) -> None:
     known = {
         "outdoor_temp",
