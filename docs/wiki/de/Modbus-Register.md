@@ -62,14 +62,25 @@ Erkenntnisse aus der Community.
 | FC Schreiben | 16 (Write Multiple Registers) |
 
 Auf einem Navigator 10 antwortete jedes implementierte Register auf beide
-Lese-Funktionscodes mit denselben Daten: Lesend am 2026-12-23 ließen sich alle
-168 lesbaren Adressen der erkannten Karte gleichermaßen mit FC04 und FC03
-lesen, auch live Werte, wenn beide Codes unmittelbar hintereinander gelesen
-wurden; nur 4120 (`firmware_version`) wird auf beiden abgelehnt. Die
-Integration liest mit dem Registertyp, den die API vergibt. Ein Regler, der
-ein Register nur über einen Code beantwortet, ist kein Widerspruch — ein
-Navigator-1.x-Bericht beschreibt 4122 dort als Holding-Register
-([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). Siehe
+Lese-Funktionscodes mit denselben Daten: Lesend am 2026-12-23 ließ sich das
+erste Wort jedes der 168 lesbaren Register der erkannten Karte gleichermaßen mit
+FC04 und FC03 lesen, auch live Werte, wenn beide Codes unmittelbar
+hintereinander gelesen wurden; nur 4120 (`firmware_version`) wird auf beiden
+abgelehnt. Ein zweiter Durchlauf über jedes Wort in an Registergrenzen
+ausgerichteten Blöcken — 255 Wörter in 61 Blöcken — fand ebenfalls keinen
+Unterschied. Die Integration liest mit dem Registertyp, den die API vergibt. Ein
+Regler, der ein Register nur über einen Code beantwortet, ist kein Widerspruch —
+ein Navigator-1.x-Bericht beschreibt 4122 dort als Holding-Register
+([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)).
+
+Eine Leseanfrage muss am ersten Wort eines Registers beginnen. Auf demselben
+Regler wird ein Ein-Wort-Zugriff, der am zweiten Wort eines Zwei-Wörter-Registers
+beginnt, mit Exception 2 (Illegal Data Address) abgelehnt, obwohl das Wort in
+einem Block zurückgegeben wird, der am ersten Wort des Registers beginnt; die
+Anzahl darf überall enden, auch im nächsten Register. Ein Client, der einen
+scheiternden Bereich mitten im Register teilt, meldet deshalb vorhandene Wörter
+als fehlend. Die API bündelt ganze Register und fällt auf einzelne Register
+zurück, die Integration sendet solche Anfragen also nie. Siehe
 [Erkenntnisse und Dokumentation](Findings-and-Documentation).
 
 ## Zonen-Basisadressen
@@ -139,7 +150,7 @@ Batterie-SOC darf nicht als Float über zwei Register kodiert werden.
 | Adresse | Entität | Datentyp | Einheit | Anmerkungen |
 |---------|--------|----------|------|-------|
 | 74 | `pv_surplus` | FLOAT, wortgetauscht | kW | Beschreibbarer GLT-Eingang; kein EEPROM |
-| 76 | `electric_heater_power` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung; iDM dokumentiert keine Funktion, siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76) |
+| 76 | `electric_heater_power` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung; iDM dokumentiert keine Funktion, und ein Schreibtest auf einem Navigator 10 bewegte nichts in der Karte (2026-12-23), siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76) |
 | 78 | `pv_production` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung |
 | 82 | `house_consumption` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung |
 | 84 | `battery_discharge` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung; bei Batterie erforderlich, siehe unten |

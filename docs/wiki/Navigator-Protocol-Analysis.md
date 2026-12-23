@@ -20,11 +20,16 @@ not a complete protocol specification.
   (probe, verification, capture proxy) authenticated and answered on the same
   Navigator 10 without interference. This is a one-time observation under
   normal load, not a stress test.
-- Function codes: read-only on a Navigator 10 (2026-12-23), all 168 readable
-  addresses of the detected register map answered Read Input Registers (FC04)
-  and Read Holding Registers (FC03) with the same words; only 4120 was
-  rejected on both. The register type is no reading restriction on that
-  controller.
+- Function codes: read-only on a Navigator 10 (2026-12-23), the first word of
+  each of the 168 readable registers of the detected map answered Read Input
+  Registers (FC04) and Read Holding Registers (FC03) with the same words, and a
+  second sweep over every word in register-aligned blocks (255 words in 61
+  blocks) found no difference; only 4120–4121 was rejected on both. The
+  register type is no reading restriction on that controller.
+- Start address: a read must begin at the first word of a register. A one-word
+  read beginning at the second word of a two-word register is rejected with
+  exception 2 on all 17 registers tried, although the word answers inside a
+  block that starts at the register's first word; the count may end anywhere.
 
 The integration therefore keeps Modbus as the base path and uses the local web
 interface only as an optional supplement or fallback. No cloud logins are

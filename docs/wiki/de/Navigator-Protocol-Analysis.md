@@ -17,11 +17,18 @@ Sie ist keine vollständige Protokollspezifikation.
 - Webdaten werden als typisierte Werte mit Einheiten oder als übersetzter Status
   geliefert.
 - Parallele WebSocket-Sitzungen funktionieren: Am 2026-09-28 lief ein Live-Home-Assistant-Integrationpoll (eine Sitzung) und mehrere zusätzliche parallele Sitzungen (Sonde, Verifikation, Capture-Proxy) auf demselben Navigator 10 ohne Störung authentifiziert und antworteten. Das ist eine Einzelbeobachtung unter normaler Last, kein Stresstest.
-- Funktionscodes: Lesend auf einem Navigator 10 (2026-12-23) antworteten alle
-  168 lesbaren Adressen der erkannten Registerkarte auf Read Input Registers
-  (FC04) und Read Holding Registers (FC03) mit denselben Wörtern; nur 4120
+- Funktionscodes: Lesend auf einem Navigator 10 (2026-12-23) antwortete das
+  erste Wort jedes der 168 lesbaren Register der erkannten Karte auf Read Input
+  Registers (FC04) und Read Holding Registers (FC03) mit denselben Wörtern, und
+  ein zweiter Durchlauf über jedes Wort in an Registergrenzen ausgerichteten
+  Blöcken (255 Wörter in 61 Blöcken) fand keinen Unterschied; nur 4120–4121
   wurde auf beiden abgelehnt. Der Registertyp ist auf diesem Regler keine
   Lese-Einschränkung.
+- Startadresse: Ein Lesezugriff muss am ersten Wort eines Registers beginnen.
+  Ein Ein-Wort-Zugriff, der am zweiten Wort eines Zwei-Wörter-Registers beginnt,
+  wird auf allen 17 geprüften Registern mit Exception 2 abgelehnt, obwohl das
+  Wort in einem Block antwortet, der am ersten Wort des Registers beginnt; die
+  Anzahl darf überall enden.
 
 Die Integration behält daher Modbus als Basispfad bei und nutzt die lokale
 Weboberfläche nur als optionales Web-Supplement oder als Fallback. Cloud-Logins
