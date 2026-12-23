@@ -22,7 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from .advisor_analytics import AdvisorAnalytics, DailyBaseline
 from .advisor_inputs import room_temperature_celsius
-from .const import HeatPumpStatus
+from .const import THERMAL_POWER_REGISTERS, HeatPumpStatus, select_thermal_power
 from .predictive_advisor import (
     _ROOM_TEMP_RANGE,
     PredictiveAdvisor,
@@ -386,11 +386,7 @@ class AdvisorEngine:
         current = now if now is not None else _utcnow()
         outdoor = _number(data.get("outdoor_temp"))
         power = _number(data.get("power_consumption_hp"))
-        thermal = _number(data.get("thermal_power_flow_sensor"))
-        if thermal is None or thermal <= 0.0:
-            fallback_thermal = _number(data.get("current_power"))
-            if fallback_thermal is not None and (thermal is None or fallback_thermal > 0.0):
-                thermal = fallback_thermal
+        thermal = select_thermal_power(_number(data.get(key)) for key in THERMAL_POWER_REGISTERS)
         flow = _number(data.get("hp_flow_temp"))
         return_temp = _number(data.get("hp_return_temp"))
         room, _circuit = self._primary_room_temp(data)

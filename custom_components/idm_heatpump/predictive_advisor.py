@@ -31,6 +31,7 @@ from .const import (
     CONF_EXTERNAL_POWER_FORWARDING_ENTITIES,
     CONF_HEATING_CIRCUITS,
     DOMAIN,
+    THERMAL_POWER_REGISTERS,
 )
 from .coordinator import IdmCoordinator
 
@@ -610,7 +611,7 @@ def detect_capabilities(
     )
     return AdvisorCapabilities(
         has_power_meter="power_consumption_hp" in data,
-        has_heat_meter="thermal_power_flow_sensor" in data or "current_power" in data,
+        has_heat_meter=any(register in data for register in THERMAL_POWER_REGISTERS),
         has_room_temperature=has_room_temperature,
         # A spurious 0.0 from a no-TWT plant is not a flow sensor (#539).
         has_flow_sensor=not _no_twt_flow_signature(
@@ -707,7 +708,7 @@ class PredictiveAdvisor:
                 "setpoint_flow_temp",
             )
         )
-        return (*self._watched_keys, "current_power", "heat_sink_flow_temp", *circuit_keys)
+        return (*self._watched_keys, *THERMAL_POWER_REGISTERS, "heat_sink_flow_temp", *circuit_keys)
 
     @property
     def first_observed(self) -> datetime | None:
@@ -749,13 +750,15 @@ class PredictiveAdvisor:
                 return room_temperature_celsius(state)
         value = data.get(key)
         if key == "thermal_power_flow_sensor" and (value is None or value == 0.0):
-            fallback = data.get("current_power")
-            if (
-                not isinstance(fallback, bool)
-                and isinstance(fallback, (int, float))
-                and (value is None or float(fallback) > 0.0)
-            ):
-                return fallback
+            # The plant's other heat output registers feed the same quality track.
+            for register in THERMAL_POWER_REGISTERS[1:]:
+                fallback = data.get(register)
+                if (
+                    not isinstance(fallback, bool)
+                    and isinstance(fallback, (int, float))
+                    and (value is None or float(fallback) > 0.0)
+                ):
+                    return fallback
         if key == "heat_sink_flow_rate" and _no_twt_flow_signature(
             data,
             value,

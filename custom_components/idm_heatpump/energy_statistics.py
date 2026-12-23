@@ -12,14 +12,12 @@ from typing import Any, Final
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, HeatPumpStatus
+from .const import DOMAIN, THERMAL_POWER_REGISTERS, HeatPumpStatus, select_thermal_power
 
 _LOGGER = logging.getLogger(__name__)
 _STORAGE_VERSION = 1
 _MAX_INTERVAL_SECONDS = 180.0
 _ELECTRIC_KEY = "power_consumption_hp"
-_THERMAL_KEY = "thermal_power_flow_sensor"
-_FALLBACK_THERMAL_KEY = "current_power"
 _MODE_KEY: Final = "hp_operating_mode"
 # Per-mode attribution only for unambiguous operating modes; mixed,
 # defrost, cooling and unknown intervals stay in the all-mode totals.
@@ -40,7 +38,7 @@ def _power(value: Any) -> float | None:
 class EnergyStatistics:
     """Integrate validated electrical and thermal power readings in kWh."""
 
-    required_registers = frozenset({_ELECTRIC_KEY, _THERMAL_KEY, _FALLBACK_THERMAL_KEY, _MODE_KEY})
+    required_registers = frozenset({_ELECTRIC_KEY, *THERMAL_POWER_REGISTERS, _MODE_KEY})
 
     def __init__(
         self,
@@ -233,11 +231,7 @@ class EnergyStatistics:
             if self.electric_power_source
             else _power(data.get(_ELECTRIC_KEY))
         )
-        thermal = _power(data.get(_THERMAL_KEY))
-        if thermal is None or thermal == 0.0:
-            fallback_thermal = _power(data.get(_FALLBACK_THERMAL_KEY))
-            if fallback_thermal is not None and (thermal is None or fallback_thermal > 0.0):
-                thermal = fallback_thermal
+        thermal = select_thermal_power(_power(data.get(key)) for key in THERMAL_POWER_REGISTERS)
         self._ensure_periods(observed_at)
         domain = self._mode_domain(data.get(_MODE_KEY))
         if electric is None or thermal is None:

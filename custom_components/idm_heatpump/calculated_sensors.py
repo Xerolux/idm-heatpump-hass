@@ -20,6 +20,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from .const import THERMAL_POWER_REGISTERS, select_thermal_power
 from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .differential_circuits import configured_differential_circuits
@@ -129,8 +130,6 @@ def _difference(first_key: str, second_key: str) -> Callable[[Mapping[str, Any]]
 # these phases, and no smoothing is applied because estimating values is
 # explicitly disallowed by issue #135.
 _COP_ELECTRIC_POWER_REGISTER = "power_consumption_hp"
-_COP_THERMAL_POWER_REGISTER = "thermal_power_flow_sensor"
-_COP_FALLBACK_THERMAL_POWER_REGISTER = "current_power"
 # Very low electrical input (<50 W) indicates standby/commissioning rather
 # than real operation; refuse to emit a (misleading) high COP ratio in that
 # band. Real heating operation reads in the kW range.
@@ -149,13 +148,8 @@ def _power(data: Mapping[str, Any], key: str) -> float | None:
 
 
 def _thermal_power(data: Mapping[str, Any]) -> float | None:
-    """Return thermal power in kW, falling back to current_power (1790) when 4126 is 0 or absent."""
-    thermal = _power(data, _COP_THERMAL_POWER_REGISTER)
-    if thermal is None or thermal <= 0.0:
-        fallback = _power(data, _COP_FALLBACK_THERMAL_POWER_REGISTER)
-        if fallback is not None and (thermal is None or fallback > 0.0):
-            return fallback
-    return thermal
+    """Return thermal power in kW from the first source that reports output."""
+    return select_thermal_power(_power(data, register) for register in THERMAL_POWER_REGISTERS)
 
 
 def _cop(data: Mapping[str, Any]) -> float | None:
@@ -292,7 +286,7 @@ CALCULATED_SENSOR_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = (
     CalculatedSensorDefinition(
         key="calculated_cop",
         sources=(_COP_ELECTRIC_POWER_REGISTER,),
-        any_of_sources=(_COP_THERMAL_POWER_REGISTER, _COP_FALLBACK_THERMAL_POWER_REGISTER),
+        any_of_sources=THERMAL_POWER_REGISTERS,
         calculate=_cop,
         icon="mdi:gauge",
         suggested_display_precision=2,
@@ -303,7 +297,7 @@ CALCULATED_SENSOR_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = (
     CalculatedSensorDefinition(
         key="calculated_carnot_efficiency",
         sources=(_COP_ELECTRIC_POWER_REGISTER, "hp_flow_temp"),
-        any_of_sources=(_COP_THERMAL_POWER_REGISTER, _COP_FALLBACK_THERMAL_POWER_REGISTER),
+        any_of_sources=THERMAL_POWER_REGISTERS,
         calculate=_carnot_efficiency,
         extra_attributes=_carnot_efficiency_attributes,
         icon="mdi:percent-circle-outline",
