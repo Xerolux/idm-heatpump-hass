@@ -255,6 +255,40 @@ near the maximum can cause maximum-temperature or high-pressure faults. With
 that logic enabled, the controller and this automation both influence the
 hot-water temperature; how they interact has not been tested.
 
+### Electric heater power (register 76)
+
+iDM lists register 76 as *Leistung E-Heizstab* (electric heating element power,
+kW) in the Photovoltaik block of its Modbus TCP documentation for the Navigator
+2.0 (`812170` Rev. 10, p. 31) and the Navigator 10, without describing a
+function. Every iDM document that explains the PV control names register 74 as
+the value the heat pump evaluates, against its own current or forecast power
+draw (`812170` Rev. 10, section 4.3.9; `812184` Rev. 7, sections 2.2.5 and
+2.5). On the Navigator 2.0 the *PV Leistung* page shows two values with the
+*Gebäudeleittechnik/Smartfox* signal type — current PV surplus and the heat
+pump's power draw — and a longer list with *Solar-Log* (PV production, house
+consumption, surplus and the heat pump's power values); no list contains the
+heating element. The statistics menu of that controller holds running times,
+graphs and heat quantities, and *Wärmemenge Elektroheizeinsatz* (register
+1762) is its counter for the electric heating element. No document says
+whether power arriving through register 76 is added to that counter.
+
+A heating element that another energy manager controls — an AC THOR driven by
+evcc, a Fronius Ohmpilot — is therefore not expected to appear in a Navigator
+or myiDM energy view because register 76 is supplied. The controller accepts
+the value and returns it; its *GLT Monitor* shows the last written value. What
+the firmware does with it beyond that is not documented. iDM's only statement
+about an external heating-rod controller concerns the native Fronius path,
+where *Priorität bei Überschuss* lets the heat pump count the PV power the
+Ohmpilot uses as surplus when the heat pump has priority (`812184`, parameter
+`PVPRIO`). Reported in
+[#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839).
+
+Forwarding register 76 is optional. What the controller's PV decision needs is
+a register 74 that holds the surplus left over after such a heating element has
+taken its share, so that the heat pump and the heating element do not claim the
+same kilowatt. evcc's own `idm` template writes that allocated power to
+register 74 and does not use register 76. Keep one writer per register.
+
 ### Bidirectional grid meter as the surplus source
 
 A single bidirectional grid meter at the grid connection point can feed the

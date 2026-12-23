@@ -550,7 +550,11 @@ der PV-Erzeugung — in die IDM-GLT-Leistungsregister (`pv_surplus`,
   ohne diesen Zusatz (z. B. *Hausverbrauch*) den vom Regler zurückgemeldeten
   Messwert anzeigen. Um den exakt per Weiterleitung geschriebenen GLT-Wert in
   Home Assistant zu prüfen, aktiviere die entsprechende `number`-Entität mit
-  dem Zusatz *(Vorgabe)*.
+  dem Zusatz *(Vorgabe)*. Bei Messwerten — PV-Überschuss, Hausverbrauch,
+  E-Heizstab-Leistung — bezeichnet *(Vorgabe)* den Wert, der der Regelung als
+  Leittechnik-Eingang übergeben wird. Es ist kein Befehl, den die Regelung an
+  ein anderes Gerät weitergibt; siehe
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 GLT-Sensoren für externe Leistung werden auch angelegt, wenn ihr erster
 unterstützter Rücklesewert „nicht gesetzt“ meldet. Sie bleiben bis zu einem

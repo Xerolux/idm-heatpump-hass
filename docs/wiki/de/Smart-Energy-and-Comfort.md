@@ -281,6 +281,44 @@ Hochdruckstörungen auslösen können. Ist diese Logik aktiv, beeinflussen der
 Regler und diese Automation beide die Warmwassertemperatur; wie sie
 zusammenspielen, ist nicht getestet.
 
+### Leistung des E-Heizstabs (Register 76)
+
+iDM führt Register 76 als *Leistung E-Heizstab* (Leistung des elektrischen
+Heizelements, kW) im Block Photovoltaik seiner Modbus-TCP-Dokumentation für den
+Navigator 2.0 (`812170` Rev. 10, S. 31) und den Navigator 10, ohne eine
+Funktion zu beschreiben. Jede iDM-Unterlage, die die PV-Steuerung erklärt,
+nennt Register 74 als den Wert, den die Wärmepumpe auswertet — gegen ihre
+momentane oder prognostizierte Leistungsaufnahme (`812170` Rev. 10,
+Abschnitt 4.3.9; `812184` Rev. 7, Abschnitte 2.2.5 und 2.5). Auf dem
+Navigator 2.0 zeigt die Seite *PV Leistung* bei der Signalart
+*Gebäudeleittechnik/Smartfox* zwei Werte — aktuellen PV-Überschuss und
+Leistungsaufnahme der Wärmepumpe — und bei *Solar-Log* eine längere Liste
+(PV-Produktion, Hausverbrauch, Überschuss und die Leistungswerte der
+Wärmepumpe); keine Liste enthält den Heizstab. Das Statistikmenü dieses Reglers
+enthält Laufzeiten, Grafiken und Wärmemengen, und *Wärmemenge
+Elektroheizeinsatz* (Register 1762) ist sein Zähler für den
+Elektroheizeinsatz. Keine Unterlage sagt, ob eine über Register 76 eintreffende
+Leistung in diesen Zähler einfließt.
+
+Ein Heizstab, den ein anderer Energiemanager steuert — ein von evcc gesteuerter
+AC THOR, ein Fronius Ohmpilot —, ist deshalb nicht als Eintrag in einer
+Energieübersicht von Navigator oder myiDM zu erwarten, nur weil Register 76
+gespeist wird. Die Regelung nimmt den Wert an und liefert ihn zurück; ihr
+*GLT Monitor* zeigt den zuletzt geschriebenen Wert. Was die Firmware darüber
+hinaus damit tut, ist nicht dokumentiert. iDMs einzige Aussage zu einem
+externen Heizstab-Regler betrifft den nativen Fronius-Weg, auf dem *Priorität
+bei Überschuss* die Wärmepumpe die vom Ohmpilot genutzte PV-Leistung als
+Überschuss werten lässt, wenn die Wärmepumpe Vorrang hat (`812184`, Parameter
+`PVPRIO`). Gemeldet in
+[#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839).
+
+Das Weiterleiten von Register 76 ist optional. Für die PV-Entscheidung der
+Regelung braucht es ein Register 74, das den Überschuss enthält, der übrig
+bleibt, nachdem ein solcher Heizstab seinen Anteil genommen hat — damit
+Wärmepumpe und Heizstab nicht dasselbe Kilowatt beanspruchen. evccs eigenes
+`idm`-Template schreibt diese zugeteilte Leistung in Register 74 und verwendet
+Register 76 nicht. Halte pro Register einen Schreiber.
+
 ### Bidirektionaler Netzzähler als Überschussquelle
 
 Statt eines dedizierten Überschusssensors kann ein einzelner bidirektionaler
