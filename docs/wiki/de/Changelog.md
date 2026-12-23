@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.37.2 — 2026-12-23
+
+Bindet `idm-heatpump-api` 2.26.0 ein, das Acknowledge- und Server-Device-Busy-Antworten kein Register mehr streichen lässt: Die Bibliothek las bisher jedes Register einer betroffenen Gruppe einzeln und strich es nach drei Abfragen; eine solche Antwort bricht die Abfrage jetzt wie eine verlorene Verbindung ab, und die Modellerkennung meldet eine fehlgeschlagene Probe statt einer Anlage mit weniger Heizkreisen ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.2)
+
 ## v0.37.1 — 2026-12-22
 
 Ein Patch für Anlagen hinter einem Modbus-Proxy: Die Gateway-Exception eines Proxys („keine Antwort vom Regler") gilt als verlorene Verbindung, statt gegen die Register der ersten Abfragegruppe gezählt zu werden, deren Entitäten daraufhin bei jeder Abfrage zwischen nicht verfügbar und Wert wechselten; ein Schreibvorgang, der auf sie trifft, wird als nicht zugestellt statt als abgelehnt gemeldet, und die Warnung der Bibliothek, ein Register nicht mehr zu lesen, wird nicht mehr aus dem Protokoll gefiltert ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.1)

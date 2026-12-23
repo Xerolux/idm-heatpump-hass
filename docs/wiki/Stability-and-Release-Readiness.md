@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.37.2 release decision
+
+Cut as a stable patch on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the `idm-heatpump-api` pin moves to 2.26.0, whose only change stops Acknowledge and Server Device Busy answers (codes 5/6) from retiring registers. Such an answer to a group read is retried in place and then raised, as a transport failure is; before, the library read every register of the group individually and retired the registers after three polls — the path a proxy's 0x0B took before 0.37.1 ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). The same answer during an individual fallback read or a model-detection probe aborts that step. No register map, decode or write change.
+
+The decision rests on the code path shared with 0.37.1 and on the reporter's trace that a proxy's circuit breaker put the four registers of the first poll group on the library's retired list; a controller answering Busy takes the same path. Verified before the release: the local gates on the release commit — the unit suite (4,026 tests, 98 % integration coverage, 100 % config flow) with the published 2.26.0 package at the minimum Home Assistant, strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.11.0; against the real library, five polls answered with Server Device Busy leave the failure counters empty and ask the group once per poll, a test that fails against 2.25.0. The API's own suite (918 tests) and the integration contract tests against that API passed in continuous integration. Not verified before the release: a controller that answers Busy or Acknowledge on a running plant.
+
 ## 0.37.1 release decision
 
 Cut as a stable patch on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: Modbus gateway exceptions (0x0A/0x0B) — a proxy that cannot reach the controller, or whose circuit breaker is open — are translated as transport errors instead of device errors ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). As device errors the library read every register of a failed group individually and retired the registers after three polls, so the entities of the first poll group flapped between unavailable and a value with every scan for the rest of the session. A write that meets such an answer is now reported as not delivered (the *IDM register write connection failed* repair) instead of as a rejected register; registers the library gave up on during an outage are read again when the connection recovers; and the library's one warning per retired register is no longer filtered from the log. No register, option, service or controller write changes; the API pin stays at 2.25.0.
@@ -764,7 +770,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.37.1` and `idm-heatpump-api` `2.26.0` form the current
+Source-tree integration `0.37.2` and `idm-heatpump-api` `2.26.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

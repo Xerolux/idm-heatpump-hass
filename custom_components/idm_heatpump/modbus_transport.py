@@ -109,7 +109,9 @@ def _translate_backend_error(error: ModbusError, operation: str, address: int) -
         # keeps them on the API's retry-in-place path (same connection,
         # backoff) without reconnecting.  Per the transport contract those
         # codes must never be classified as an unsupported individual
-        # register.
+        # register.  Since idm-heatpump-api 2.26.0 the API raises them after
+        # those retries instead of falling back to per-register reads, so
+        # they retire no register either.
         return IdmDeviceError(f"{message} (exception_code={code})", exception_code=code)
     if isinstance(error, ModbusTimeoutError):
         return TimeoutError(message)

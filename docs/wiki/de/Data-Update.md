@@ -60,6 +60,7 @@ Zahl-, Auswahl- und Schalter-Entitäten können Werte auf die Wärmepumpe schrei
 - Füllt das Web-Supplement Register, die Modbus als nicht vorhanden meldet, wird der gefüllte Satz in einer Debug-Zeile genannt, sobald er sich ändert — nicht bei jeder Abfrage ([#516](https://github.com/Xerolux/idm-heatpump-hass/discussions/516), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804))
 - Ausgeschöpfte Timeout-/Keine-Antwort-Fehlschläge brechen die Abfrage ab und lösen den normalen Reparaturablauf aus; sie zählen nie als dauerhafte Fehler einzelner Register
 - Gateway-Exceptions (0x0A/0x0B) – ein Proxy, der den Regler nicht erreicht, oder dessen Schutzschalter offen ist – brechen die Abfrage ebenso ab und zählen nie gegen einzelne Register. Register, die die Bibliothek während eines Ausfalls aufgegeben hat, werden gelesen, sobald die Verbindung wieder steht ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278))
+- Acknowledge und Server Device Busy (0x05/0x06) werden auf derselben Verbindung wiederholt und brechen die Abfrage dann ebenso ab. Seit idm-heatpump-api 2.26.0 bewirken sie nicht mehr, dass die Bibliothek jedes Register der Gruppe einzeln liest und die Register nach drei Abfragen streicht
 - Nicht unterstützte optionale Adressen werden isoliert und bei späteren Abfragen übersprungen, statt sämtliche unterstützten Daten fehlschlagen zu lassen
 - Web-Supplement-Fehler werden separat protokolliert und brechen den Modbus-Aktualisierungspfad nie ab. Eine falsche PIN wird direkt während der Einrichtung/Rekonfiguration gemeldet.
 

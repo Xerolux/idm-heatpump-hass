@@ -16,6 +16,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.37.2] - 2026-12-23
+
+0.37.2 pins idm-heatpump-api 2.26.0, which stops a busy controller from retiring registers: an answer for the whole heat pump is retried and then fails the poll, exactly like the gateway answer of a proxy since 0.37.1.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.26.0. No register, option or controller write changes, and nothing resets. Rolling back to 0.37.1 restores the 2.25.0 pin.
+
+### 🐛 Bugfixes
+
+- **Acknowledge and Server Device Busy no longer retire registers.** The library used to read every register of an affected group on its own and retire it after three polls. Such answers are now retried and then fail the poll like a lost connection; model detection reports a failed probe instead of a plant with fewer circuits ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+- **Pins `idm-heatpump-api` 2.26.0.** No register map, decode or write change; the library's only change is the one above.
+
 ## [0.37.1] - 2026-12-22
 
 0.37.1 keeps a proxy outage from leaving entities behind. A gateway's "no
