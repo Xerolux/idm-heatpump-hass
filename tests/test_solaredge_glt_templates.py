@@ -141,6 +141,10 @@ def test_cli_emits_valid_yaml_and_mapping_without_overwriting(tmp_path: Path) ->
     assert yaml.safe_load(render_yaml(generate(_sources())[0]))["template"]
 
 
+def test_mapping_offers_no_forwarding_interval_the_options_page_no_longer_has() -> None:
+    assert "external_power_forwarding_interval" not in generate(_sources())[1]
+
+
 @pytest.mark.parametrize(
     "inverters,hybrid",
     [
