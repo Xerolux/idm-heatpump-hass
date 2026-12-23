@@ -303,8 +303,8 @@ register 74 and does not use register 76. Keep one writer per register.
 **Read on a plant (2026-12-23, read-only).** On a Navigator 10 (AERO ALM 6-15)
 registers 74, 76, 78, 82, 84, 86 and 88 exist and answer on both function
 codes. Register 76 held 0.000 kW in twelve samples over about a minute while
-78 and 82 carried forwarded values; nothing was written to 76, and
-`energy_electric_heater` (1762) reads −1.0 on that plant. The register is
+78 and 82 carried forwarded values; nothing was written to 76 in that step,
+and `energy_electric_heater` (1762) reads −1.0 on that plant. The register is
 implemented; the read says nothing about what the controller does with a value.
 
 **What the firmware itself says.** The controller serves the dictionary of its
@@ -329,13 +329,49 @@ texts describe:
 
 The controller therefore computes the surplus at the grid connection point
 from the values it is given, and a heating element's power is one term of that
-balance. That makes register 76 most likely the input for a heating element the
-controller does not switch itself — an inference from the register's place and
-these texts, not an observation. The live energy-flow widget of the web
-interface has no heating-element channel; the energy-management statistics
-have a heating-element series, fed by the controller's own counter. Whether
-the PV regulation, that statistic or no logic reads register 76 is untested;
-see [Findings and Documentation](Findings-and-Documentation).
+balance. The native Fronius path above is the one case iDM documents in which
+that term is counted, and it names the condition: the heat pump starts PV
+operation once the counted value exceeds its computed power draw (`812184`
+Rev. 7, section 2.2.6.1; `PVPRIO` appears with the PV signal type *Fronius*).
+That makes register 76 most likely the input for a heating element the
+controller does not switch itself — an inference from the register's place,
+these texts and that section, not an observation. The live energy-flow widget
+of the web interface has no heating-element channel; the energy-management
+statistics have a heating-element series, fed by the controller's own counter.
+
+**Written on a plant (2026-12-23, authorised by the plant's owner).** The same
+Navigator 10 received 0.10 kW and then 0.20 kW in register 76 over FC16, at
+night in heating mode without PV surplus, twice: first for 105 s, then again
+for 84 s with every word of every register captured in six snapshots (two
+before, two during, two after).
+
+- The controller accepted both writes without an exception and returned the
+  exact values.
+- Nobody else wrote the register: the value stayed for 105 s without a
+  refresh, so the integration on that plant forwards no heating-element
+  source, and the controller did not clear the input within that time.
+- Nothing in the Modbus map reacted. Of 256 words, 216 were identical in all
+  six snapshots. The 16 that changed only during the hold were register 76
+  itself, the PV substitute and the house consumption that Home Assistant keeps
+  forwarding (78 and 82), and temperatures and the power draw moving as they
+  did before and after — 1.84 to 1.87 kW throughout, so no heating-element
+  stage ran. `pv_surplus` (74) stayed 0.0, `pv_target_value` (88) 0.0,
+  `smart_grid_status` 1, `internal_message` 0, `hp_operating_mode` 1 and
+  `energy_electric_heater` (1762) −1.0 in every snapshot; the energy counters
+  advanced as usual.
+- Register 76 was set back to 0.000 kW and read back as its original words
+  `0000 0000`; it read the same in the two later snapshots and again two and a
+  half minutes later, on both function codes.
+
+That answers the first of the open questions for one condition only: without
+surplus, and with values far below the smallest heating-element stage, this
+firmware takes the value and does nothing observable with it over Modbus.
+Three things remain unobserved: what the controller's *PV Leistung* page shows
+for it, what happens under real surplus — where the Ohmpilot logic above would
+count a large value as surplus — and whether a threshold below which the input
+is ignored lies between 0.2 kW and the 1 kW stage. A larger value was
+deliberately not written: it could start a PV charge. See
+[Findings and Documentation](Findings-and-Documentation).
 
 ### Bidirectional grid meter as the surplus source
 

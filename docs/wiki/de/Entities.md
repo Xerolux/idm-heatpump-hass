@@ -132,7 +132,7 @@ thermische Leistung ≤ 0 veröffentlicht dort keinen Wert.
 
 Der Batterie SOC akzeptiert `0–100`; `-1` bedeutet, dass kein Batteriewert vorliegt. Wer Adresse 86 wie die umgebenden FLOAT-Werte über zwei Register behandelt, erhält ein unplausibles Ergebnis. Wenn eine Batterie genutzt wird, verlangt der IDM-Support zusätzlich das Schreiben von Register 84 (`battery_discharge`); nur den SOC zuzuordnen reicht nicht ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
 
-Alle sieben Register existieren auf einem Navigator 10 und antworten auf beiden Funktionscodes (gelesen am 2026-12-23). Register 76 ist der Eingang *Leistung E-Heizstab* des Reglers: Der Wert wird angenommen und zurückgegeben, und keine dokumentierte Ansicht zeigt ihn — was die Firmware damit tut, steht unter [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+Alle sieben Register existieren auf einem Navigator 10 und antworten auf beiden Funktionscodes (gelesen am 2026-12-23). Register 76 ist der Eingang *Leistung E-Heizstab* des Reglers: Der Wert wird angenommen und zurückgegeben, keine dokumentierte Ansicht zeigt ihn, und ein Schreibzugriff mit 0,10 und 0,20 kW nachts bewegte nichts in der Karte — was die Firmware damit tut, steht unter [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 #### PV-Überschussbetrieb (abgeleitete Diagnose)
 

@@ -60,13 +60,24 @@ Navigator controllers, and findings contributed by the community.
 | FC Write | 16 (Write Multiple Registers) |
 
 On a Navigator 10 every implemented register answered both read function codes
-with the same data: read-only on 2026-12-23, all 168 readable addresses of the
-detected map could be read with FC04 and FC03 alike, live values included when
-both codes were read back to back; only 4120 (`firmware_version`) is rejected
-on both. The integration reads with the register type the API assigns. A
-controller that answers only one code for a register is no contradiction — a
-Navigator 1.x report describes 4122 as a holding register there
-([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). See
+with the same data: read-only on 2026-12-23, the first word of each of the 168
+readable registers of the detected map could be read with FC04 and FC03 alike,
+live values included when both codes were read back to back; only 4120
+(`firmware_version`) is rejected on both. A second sweep over every word in
+register-aligned blocks — 255 words in 61 blocks — found no difference either.
+The integration reads with the register type the API assigns. A controller
+that answers only one code for a register is no contradiction — a Navigator
+1.x report describes 4122 as a holding register there
+([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)).
+
+A read request must start at the first word of a register. On the same
+controller a one-word read that begins at the second word of a two-word
+register is rejected with exception 2 (Illegal Data Address), although the word
+is returned inside a block that starts at the register's first word; the count
+may end anywhere, inside the next register included. A client that splits a
+failing range in the middle of a register therefore reports words that exist
+as missing. The API batches whole registers and falls back to single registers,
+so the integration never sends such a request. See
 [Findings and Documentation](Findings-and-Documentation).
 
 ## Zone Base Addresses
@@ -133,7 +144,7 @@ particular, battery SOC must not be encoded as a two-register float.
 | Address | Entity | Datatype | Unit | Notes |
 |---------|--------|----------|------|-------|
 | 74 | `pv_surplus` | FLOAT, word-swapped | kW | Writable GLT input; not EEPROM |
-| 76 | `electric_heater_power` | FLOAT, word-swapped | kW | Writable GLT measurement; iDM documents no function, see [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76) |
+| 76 | `electric_heater_power` | FLOAT, word-swapped | kW | Writable GLT measurement; iDM documents no function, and a write test on a Navigator 10 moved nothing in the map (2026-12-23), see [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76) |
 | 78 | `pv_production` | FLOAT, word-swapped | kW | Writable GLT measurement |
 | 82 | `house_consumption` | FLOAT, word-swapped | kW | Writable GLT measurement |
 | 84 | `battery_discharge` | FLOAT, word-swapped | kW | Writable GLT measurement; required when a battery is used, see below |

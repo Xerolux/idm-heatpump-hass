@@ -335,8 +335,8 @@ Register 76 nicht. Halte pro Register einen Schreiber.
 (AERO ALM 6-15) existieren die Register 74, 76, 78, 82, 84, 86 und 88 und
 antworten auf beiden Funktionscodes. Register 76 hielt in zwölf Proben über
 etwa eine Minute 0,000 kW, während 78 und 82 weitergeleitete Werte trugen; in
-76 wurde nichts geschrieben, und `energy_electric_heater` (1762) liest dort
-−1,0. Das Register ist implementiert; der Lesezugriff sagt nichts darüber, was
+diesem Schritt wurde nichts in 76 geschrieben, und `energy_electric_heater`
+(1762) liest dort −1,0. Das Register ist implementiert; der Lesezugriff sagt nichts darüber, was
 der Regler mit einem Wert darin tut.
 
 **Was die Firmware selbst sagt.** Der Regler liefert das Wörterbuch seiner
@@ -361,14 +361,51 @@ beschreiben:
   Stunden ohne Zählerdaten verwendet wird.
 
 Der Regler berechnet den Überschuss am Netzübergang also aus den Werten, die
-er erhält, und die Leistung eines Heizstabs ist ein Glied dieser Bilanz. Damit
-ist Register 76 höchstwahrscheinlich der Eingang für einen Heizstab, den der
-Regler nicht selbst schaltet — ein Schluss aus dem Platz des Registers und
-diesen Texten, keine Beobachtung. Das Live-Widget des Energieflusses der
-Weboberfläche hat keinen Heizstab-Kanal; die Statistiken des
-Energiemanagements haben eine Heizstab-Reihe, die vom eigenen Zähler des
-Reglers gespeist wird. Ob die PV-Regelung, diese Statistik oder gar keine Logik
-Register 76 liest, ist ungetestet; siehe
+er erhält, und die Leistung eines Heizstabs ist ein Glied dieser Bilanz. Der
+native Fronius-Weg oben ist der eine Fall, den iDM dokumentiert, in dem dieses
+Glied gezählt wird, und er nennt die Bedingung: Die Wärmepumpe startet den
+PV-Betrieb, sobald der gezählte Wert ihre berechnete Leistungsaufnahme
+übersteigt (`812184` Rev. 7, Abschnitt 2.2.6.1; `PVPRIO` erscheint beim
+PV-Signaltyp „Fronius"). Damit ist Register 76 höchstwahrscheinlich der Eingang
+für einen Heizstab, den der Regler nicht selbst schaltet — ein Schluss aus dem
+Platz des Registers, diesen Texten und jenem Abschnitt, keine Beobachtung. Das
+Live-Widget des Energieflusses der Weboberfläche hat keinen Heizstab-Kanal; die
+Statistiken des Energiemanagements haben eine Heizstab-Reihe, die vom eigenen
+Zähler des Reglers gespeist wird.
+
+**Auf eine Anlage geschrieben (2026-12-23, vom Besitzer der Anlage freigegeben).**
+Derselbe Navigator 10 erhielt 0,10 kW und danach 0,20 kW in Register 76 über
+FC16, nachts im Heizbetrieb ohne PV-Überschuss, zweimal: zuerst 105 s lang,
+dann noch einmal 84 s, wobei jedes Wort jedes Registers in sechs Schnappschüssen
+festgehalten wurde (zwei davor, zwei währenddessen, zwei danach).
+
+- Der Regler nahm beide Schreibzugriffe ohne Exception an und gab die Werte
+  exakt zurück.
+- Niemand sonst schrieb das Register: Der Wert blieb 105 s ohne Auffrischung
+  stehen, die Integration auf dieser Anlage leitet also keine Heizstab-Quelle
+  weiter, und der Regler löschte den Eingang in dieser Zeit nicht.
+- Nichts in der Modbus-Karte reagierte. Von 256 Wörtern waren 216 in allen
+  sechs Schnappschüssen identisch. Die 16, die sich nur während der Haltephase
+  änderten, waren Register 76 selbst, der PV-Ersatzwert und der Hausverbrauch,
+  die Home Assistant laufend weiterschreibt (78 und 82), sowie Temperaturen und
+  die Leistungsaufnahme, die sich so bewegten wie davor und danach —
+  durchgehend 1,84 bis 1,87 kW, es lief also keine Heizstabstufe. `pv_surplus`
+  (74) stand in jedem Schnappschuss auf 0,0, `pv_target_value` (88) auf 0,0,
+  `smart_grid_status` auf 1, `internal_message` auf 0, `hp_operating_mode` auf
+  1 und `energy_electric_heater` (1762) auf −1,0; die Energiezähler liefen wie
+  üblich weiter.
+- Register 76 wurde auf 0,000 kW zurückgesetzt und als seine ursprünglichen
+  Wörter `0000 0000` zurückgelesen; in den beiden späteren Schnappschüssen und
+  erneut zweieinhalb Minuten später las es ebenso, auf beiden Funktionscodes.
+
+Damit ist die erste der offenen Fragen für genau einen Zustand beantwortet: Ohne
+Überschuss und mit Werten weit unter der kleinsten Heizstabstufe nimmt diese
+Firmware den Wert an und tut über Modbus nichts Sichtbares damit. Drei Dinge
+blieben unbeobachtet: was die Seite *PV Leistung* des Reglers dafür zeigt, was
+bei echtem Überschuss passiert — wo die Ohmpilot-Logik oben einen großen Wert
+als Überschuss zählen würde — und ob zwischen 0,2 kW und der 1-kW-Stufe eine
+Schwelle liegt, unter der der Eingang ignoriert wird. Ein größerer Wert wurde
+bewusst nicht geschrieben: Er könnte eine PV-Ladung starten. Siehe
 [Erkenntnisse und Dokumentation](Findings-and-Documentation).
 
 ### Bidirektionaler Netzzähler als Überschussquelle
