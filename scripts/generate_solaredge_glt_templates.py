@@ -105,7 +105,6 @@ def generate(sources: Sources) -> tuple[list[dict[str, str]], dict[str, object]]
     ]
     mapping: dict[str, object] = {
         "external_power_forwarding": True,
-        "external_power_forwarding_interval": 30,
         "external_power_battery_sign": "as_is",
         "energy_manager": False,
         "external_power_forwarding_entities": {
