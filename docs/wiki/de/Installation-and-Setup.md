@@ -336,6 +336,24 @@ Anleitung (S. 50–54) beschreibt, wie der Regler mit PV-Werten umgeht:
   vom konfigurierten PV-Signal — neben der Leistung, die er für Heizen, Kühlen und
   Warmwasser erwartet. Dort lässt sich prüfen, ob die Weiterleitung ankommt.
 
+Die Parameter-Hilfetexte des Reglers selbst, die im Wörterbuch seiner
+Weboberfläche ausgeliefert werden (gelesen am 2026-12-23), ergänzen drei
+Einstellungen, die die Anleitung nicht beschreibt:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab* und `PV026`: Der Regler kann
+  Warmwasser mit seinem **eigenen** Heizstab aus PV-Überschuss überhöhen,
+  stufenweise mit 1 bis 6 kW oder direkt mit 6 kW; oberhalb der
+  Umschalttemperatur am Fühler B41 nur, solange der Überschuss die
+  Leistungsaufnahme der Wärmepumpe übersteigt. Das ist kein Heizstab, den ein
+  anderer Energiemanager schaltet; siehe
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+- `SYSPV030` und `SYSPV031`: Ohne Smart Meter berechnet der Regler den
+  Überschuss am Netzübergang aus dem PV-Ertrag und dem Hausverbrauch, den er
+  erhält, und zählt die Leistung der Wärmepumpe selbst hinzu; als Ersatz dient
+  ein statischer Hausverbrauch. Der Hausverbrauch ist auf dieser Generation
+  also ein Eingang der eigenen PV-Logik des Reglers; ob das weitergeleitete
+  Register 82 an die Stelle der Live-Werte des Zählers tritt, ist ungetestet.
+
 Die Anleitung nennt Digitaleingänge, 0–10 V, S0 und das Netzwerk als
 Signalquellen, sagt aber nicht, welche Einstellungen auf über Modbus geschriebene
 Werte wirken; das ist mit dieser Integration nicht getestet.

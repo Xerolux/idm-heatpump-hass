@@ -140,6 +140,15 @@ flow rate in automatically (see [Known Limitations](Known-Limitations)).
 | Power consumption HP | 4122 | kW |
 | Thermal power | 4126 | kW |
 
+`energy_electric_heater` (1762) reads −1.0 on a plant that does not meter its
+heating element, so the entity is unavailable there (Navigator 10, 2026-12-23).
+On the same controller `power_consumption_hp_smartfox` (4124) equalled
+`power_consumption_hp` (4122) in every sample, and one sample after a
+compressor start `current_power` (1790) equalled `thermal_power_flow_sensor`
+(4126). The thermal power read negative from that start to the end of the
+minute (−6.75 to −2.54 kW); the COP's thermal ≤ 0 guard publishes no value
+there.
+
 ### PV / Energy Management
 
 | Entity | Register | Datatype | Unit |
@@ -156,6 +165,12 @@ Treating address 86 like the surrounding two-register FLOAT values produces an
 implausible result. When a battery is used, IDM support also requires that
 register 84 (`battery_discharge`) is written; mapping SoC alone is not
 sufficient ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
+
+All seven registers exist on a Navigator 10 and answer on both function codes
+(read 2026-12-23). Register 76 is the controller's *Leistung E-Heizstab*
+input: the value is accepted and returned, and no documented view shows it —
+what the firmware does with it is described under
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 #### PV surplus operation (derived diagnostic)
 

@@ -244,6 +244,17 @@ which it exposes read-only as register 4122 — a useful reference when tuning
 the PV thresholds, because charging starts once the surplus exceeds what the
 heat pump itself consumes.
 
+The firmware's own help texts say how it works without a meter: it calculates
+the surplus at the grid connection point from the PV yield and the house
+consumption it receives, adding the heat pump's power itself; without a smart
+meter it uses a static house consumption (`SYSPV030`, kept permanently or only
+as a fallback after five hours without meter data — `SYSPV031`). Whether the
+forwarded register 82 takes the place of the meter's live values is implied by
+its place in the PV block and untested. The interface dictionary also names a
+power draw "plus PV offset" next to the plain total; registers 4122 and 4124
+returned the same value in every sample on a Navigator 10 (2026-12-23), where
+that offset is presumably zero.
+
 The controller has PV hot-water logic of its own. For the Navigator 10, iDM's
 operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 50–51)
 describes, under Photovoltaik, a switch (*Trinkwarmwasserbereitung*) that
@@ -288,6 +299,43 @@ a register 74 that holds the surplus left over after such a heating element has
 taken its share, so that the heat pump and the heating element do not claim the
 same kilowatt. evcc's own `idm` template writes that allocated power to
 register 74 and does not use register 76. Keep one writer per register.
+
+**Read on a plant (2026-12-23, read-only).** On a Navigator 10 (AERO ALM 6-15)
+registers 74, 76, 78, 82, 84, 86 and 88 exist and answer on both function
+codes. Register 76 held 0.000 kW in twelve samples over about a minute while
+78 and 82 carried forwarded values; nothing was written to 76, and
+`energy_electric_heater` (1762) reads −1.0 on that plant. The register is
+implemented; the read says nothing about what the controller does with a value.
+
+**What the firmware itself says.** The controller serves the dictionary of its
+web interface without a PIN (`assets/translations`). It has the entry
+`N2_POWER_EH` "Leistung E-Heizstab" in one family with *Leistung heizen*,
+*Leistung kühlen* and *Leistung vorrang*, and it names the built-in heating
+element as stages of 1, 2 and 3 kW (`N2_EHEATER1KW`, `2KW`, `3KW`). Its help
+texts describe:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab*: with sufficient PV surplus the
+  heating element can raise the hot-water heater to 70 °C, in stages of 1–6 kW
+  or directly with 6 kW depending on the heat pump; above the switchover
+  temperature `PV026` only while the surplus exceeds the heat pump's current or
+  forecast power draw and the hot-water sensor is at least 4 K below `PV005`.
+- `PV026`: the temperature at sensor B41 up to which the heat pump runs and
+  above which the heating element takes over up to `PV005`.
+- `SYSPV030`: the average house consumption without the heat pump — "the heat
+  pump's power is added automatically" — used to calculate the surplus at the
+  grid connection point when no smart meter is installed; `SYSPV031` decides
+  whether that static value is used permanently or only after five hours
+  without meter data.
+
+The controller therefore computes the surplus at the grid connection point
+from the values it is given, and a heating element's power is one term of that
+balance. That makes register 76 most likely the input for a heating element the
+controller does not switch itself — an inference from the register's place and
+these texts, not an observation. The live energy-flow widget of the web
+interface has no heating-element channel; the energy-management statistics
+have a heating-element series, fed by the controller's own counter. Whether
+the PV regulation, that statistic or no logic reads register 76 is untested;
+see [Findings and Documentation](Findings-and-Documentation).
 
 ### Bidirectional grid meter as the surplus source
 

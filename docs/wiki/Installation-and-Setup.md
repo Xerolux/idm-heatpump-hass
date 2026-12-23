@@ -320,6 +320,23 @@ manual (pp. 50–54) describes how the controller handles PV values:
   heating, cooling and hot water. It is the place to confirm that forwarding
   arrives.
 
+The controller's own parameter help texts, served in the dictionary of its web
+interface (read 2026-12-23), add three settings that the manual does not
+describe:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab* and `PV026`: the controller can
+  raise hot water with its **own** heating element from PV surplus, in stages
+  of 1–6 kW or directly with 6 kW; above the switchover temperature at sensor
+  B41 only while the surplus exceeds the heat pump's power draw. This is not a
+  heating element that another energy manager switches; see
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
+- `SYSPV030` and `SYSPV031`: without a smart meter the controller calculates
+  the surplus at the grid connection point from the PV yield and the house
+  consumption it receives, adding the heat pump's power itself, with a static
+  house consumption as the fallback. House consumption is therefore an input of
+  the controller's own PV logic on this generation; whether the forwarded
+  register 82 takes the place of the meter's live values is untested.
+
 The manual names digital inputs, 0–10 V, S0 and the network as signal sources
 but does not say which settings act on values written over Modbus; that has
 not been tested with this integration.

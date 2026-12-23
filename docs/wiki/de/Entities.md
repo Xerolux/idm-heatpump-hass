@@ -110,6 +110,15 @@ eigene Durchflusszeile, füllt deren Wert den Durchfluss automatisch auf
 | Elektrische Leistungsaufnahme Wärmepumpe | 4122 | kW |
 | Thermische Leistung | 4126 | kW |
 
+`energy_electric_heater` (1762) liest −1,0 auf einer Anlage, die ihren
+Heizstab nicht messtechnisch erfasst; die Entität ist dort nicht verfügbar
+(Navigator 10, 2026-12-23). Auf demselben Regler glich
+`power_consumption_hp_smartfox` (4124) in jeder Probe `power_consumption_hp`
+(4122), und eine Probe nach einem Verdichterstart glich `current_power` (1790)
+`thermal_power_flow_sensor` (4126). Die thermische Leistung las ab diesem
+Start bis zum Ende der Minute negativ (−6,75 bis −2,54 kW); der COP-Schutz für
+thermische Leistung ≤ 0 veröffentlicht dort keinen Wert.
+
 ### PV / Energiemanagement
 
 | Entität | Register | Datentyp | Einheit |
@@ -122,6 +131,8 @@ eigene Durchflusszeile, füllt deren Wert den Durchfluss automatisch auf
 | Batterie SOC | 86 | signed INT16, ein Register | % |
 
 Der Batterie SOC akzeptiert `0–100`; `-1` bedeutet, dass kein Batteriewert vorliegt. Wer Adresse 86 wie die umgebenden FLOAT-Werte über zwei Register behandelt, erhält ein unplausibles Ergebnis. Wenn eine Batterie genutzt wird, verlangt der IDM-Support zusätzlich das Schreiben von Register 84 (`battery_discharge`); nur den SOC zuzuordnen reicht nicht ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
+
+Alle sieben Register existieren auf einem Navigator 10 und antworten auf beiden Funktionscodes (gelesen am 2026-12-23). Register 76 ist der Eingang *Leistung E-Heizstab* des Reglers: Der Wert wird angenommen und zurückgegeben, und keine dokumentierte Ansicht zeigt ihn — was die Firmware damit tut, steht unter [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 #### PV-Überschussbetrieb (abgeleitete Diagnose)
 

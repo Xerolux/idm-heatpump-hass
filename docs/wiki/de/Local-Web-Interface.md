@@ -89,8 +89,13 @@ Navigator
 | Einstellungen → Gebäudeleittechnik → **GLT Monitor** | Registernummer, Zugriff, Reglerwert und empfangener GLT-Wert. Dazu gehören 74 (Überschuss), 78 (PV-Erzeugung), 82 (Hausverbrauch), 84 (Batterieentladung) und 86 (Akkustand). |
 | Einstellungen → Gebäudeleittechnik | Modbus TCP, KNX, BACnet IP, konfigurierte GLT-Fühlereingänge und GLT-Log. |
 | Einstellungen → Energiemonitoring → **S0-Zähler** | Konfiguration des S0-Impulszählers. |
+| Home → **Energiefluss** | Das Live-Widget des Energieflusses. Seine Kanäle sind PV, Netzbezug und Einspeisung, Batteriebezug, -abgabe und Akkustand, Haus, Wärmepumpe und Ladestation — kein Heizstab. |
+| Statistik → **Energiemanagement** | Energieherkunft (PV, Netz, Batterieentladung) und Energieverwendung (Hausverbrauch, Wärmepumpe, Netzeinspeisung, Batterieladung) je Zeitraum (iDM-Bedienungsanleitung `ba_de_812650`, S. 26). Die Oberfläche definiert für diese Diagramme außerdem eine Heizstab-Reihe und die Statistik *Elektrische Energie E-Heizstab* (`N2_EMEH`). |
 | Einstellungen → Konfiguration → **Stromzähler** | Laut Hilfetext aktiviert dieser Schalter die Anzeige der elektrischen Leistungsaufnahme der Wärmepumpe in der Statistik. |
 | Infosystem → Meldungen → Meldung aufklappen | Zeitpunkt und Beschreibung des Reglers. **20303** bezieht sich auf den Smart Meter der PV-Anlage. Ein sichtbarer GLT-Wert bestätigt den Empfang dieses Werts. Die Meldung nennt die genaue Auslösebedingung für 20303 nicht. |
+
+Register 76 (*Leistung E-Heizstab*) gehört zum PV-Block von iDM, steht aber in keiner der oben dokumentierten oder beobachteten Wertelisten, und keine Live-Seite ist bekannt, die ihn zeigt; was über das Register bekannt ist, steht unter
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 Relaistest, Fühlerabgleich und Reset sind Servicefunktionen. Für die Anbindung
 an Home Assistant und die Einordnung der GLT-Werte siehe

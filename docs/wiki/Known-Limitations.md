@@ -44,6 +44,7 @@
 - Navigator 10 has direct maintainer hardware coverage.
 - Navigator 2.0 and Navigator Pro remain dependent on complete community diagnostics across firmware variants.
 - A responding probe address alone may not prove an optional feature exists; unavailable sentinels are considered where hardware evidence exists.
+- The effect of a value in `electric_heater_power` (76) is unobserved: iDM documents none, and the register read 0.000 on the maintainer's Navigator 10 on 2026-12-23 without a write test ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). See [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 - See [Stability & Release Readiness](Stability-and-Release-Readiness) for the current blockers before removing the beta label.
 - Zone module configuration is adjustable via options after initial setup
 - Rooms without a physical sensor may return `-1.0` as a value (marked as unavailable)
@@ -58,6 +59,7 @@
 ## Firmware Version
 
 - The current firmware version is read as a diagnostic sensor (`firmware_version`)
+- On the maintainer's Navigator 10 the controller rejects register 4120 (exception 2, read 2026-12-23), so `firmware_version` is unavailable there and the version is known only from the local web interface
 - Firmware updates directly from Home Assistant are **not** possible
 - Updates are done via the **myIDM cloud portal** or via a **USB stick using the
   controller display's service menu**, which your heating installer or iDM
