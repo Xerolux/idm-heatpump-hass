@@ -16,6 +16,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+Navigator 1.0/1.7 controllers report their heat output under a register of their own, which COP, energy statistics, the advisor and the Assist agent did not know. They now accept it.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Nothing resets and no controller write changes. Rolling back is safe; the COP and energy entities of a Navigator 1.x then become unavailable again.
+
+### ✨ New
+
+- **COP and energy statistics on Navigator 1.0/1.7.** `thermal_power_total` (1072) counts as a thermal source when the shared family's registers are absent, also for the advisor and the Assist agent ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). The electrical value (4122) must be available as well; units without the PV block need an `idm-heatpump-api` release that detects it there.
+
 ## [0.37.2] - 2026-12-23
 
 0.37.2 pins idm-heatpump-api 2.26.0, which stops a busy controller from retiring registers: an answer for the whole heat pump is retried and then fails the poll, exactly like the gateway answer of a proxy since 0.37.1.
