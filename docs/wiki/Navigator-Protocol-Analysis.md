@@ -20,6 +20,11 @@ not a complete protocol specification.
   (probe, verification, capture proxy) authenticated and answered on the same
   Navigator 10 without interference. This is a one-time observation under
   normal load, not a stress test.
+- Function codes: read-only on a Navigator 10 (2026-12-23), all 168 readable
+  addresses of the detected register map answered Read Input Registers (FC04)
+  and Read Holding Registers (FC03) with the same words; only 4120 was
+  rejected on both. The register type is no reading restriction on that
+  controller.
 
 The integration therefore keeps Modbus as the base path and uses the local web
 interface only as an optional supplement or fallback. No cloud logins are
@@ -620,6 +625,24 @@ No" for applications without a station. That parameter is not readable with the
 web PIN. The I/O pages list the station's flow (B108), flow switch (B1) and
 pump (M22) rows either way, so the tree — not a value — tells a station plant
 from a storage-tank plant (#809).
+
+The same dictionary carries the PV and heating-element vocabulary of the
+firmware (read 2026-12-23; the web files on the controller were last modified
+2026-12-10): `N2_POWER_EH` "Leistung E-Heizstab" — Modbus register 76 — sits in
+a family with `N2_POWER_HEAT`, `N2_POWER_COOL` and `N2_POWER_PRIORITY`; the PV
+block's names are `N2_PV_EXCESS`, `N2_PV_YIELD`, `N2_PV_HOUSE`,
+`N2_PV_BAT_DISCHARGE`, `N2_PV_BAT_SOC` and `N2_PV_TARGET`; the built-in heating
+element appears as stages `N2_EHEATER1KW`, `N2_EHEATER2KW` and
+`N2_EHEATER3KW`, with `PV025` (`N2_BIVALENCE_WW`), `PV026`
+(`N2_ELEC_HEATING_SWITCHTEMP`) and the statistic `N2_EMEH`. The `N2D_` twins
+hold the controller's parameter help texts, which are newer than the printed
+manuals. None of these keys is referenced in the web interface's script bundle:
+the controller delivers them with its page definitions, so which of them a
+plant actually shows can only be read with the web PIN. The live energy-flow
+widget binds ten channels — `pv`, `gridTake`, `gridFeed`, `batTake`, `batFeed`,
+`batSoc`, `house`, `heatpump`, `chargePointTake`, `chargePointFeed` — and no
+heating element. See
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 One listing carries a secret: `N2_NETWORK_SETTINGS` shows the local network
 code — the web PIN — as the `displayValue` of `N2_NETWORK_LOCAL_CODE`. The

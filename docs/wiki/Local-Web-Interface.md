@@ -90,8 +90,15 @@ Navigator
 | Settings → Building management → **GLT Monitor** | Register number, access, controller value and received GLT value. Relevant rows include 74 (surplus), 78 (PV production), 82 (house consumption), 84 (battery discharge) and 86 (state of charge). |
 | Settings → Building management | Modbus TCP, KNX, BACnet IP, configured GLT sensor inputs and GLT logging. |
 | Settings → Energy monitoring → **S0-Zähler** | Configuration of the S0 pulse meter. |
+| Home → **Energiefluss** | The live flow widget. Its channels are PV, grid take and feed, battery take, feed and state of charge, house, heat pump and charging point — no heating element. |
+| Statistics → **Energiemanagement** | Energy origin (PV, grid, battery discharge) and use (house consumption, heat pump, grid feed-in, battery charging) per period (iDM manual `ba_de_812650`, p. 26). The interface also defines a heating-element series for these charts and the statistic *Elektrische Energie E-Heizstab* (`N2_EMEH`). |
 | Settings → Configuration → **Stromzähler** | The help text describes this as the switch for displaying the heat pump's electrical consumption in Statistics. |
 | Info system → Messages → expand a message | Timestamp and controller description. **20303** refers to the PV system's Smart Meter. A visible GLT value confirms that the controller received that value. The message does not identify the specific condition that triggered 20303. |
+
+Register 76 (*Leistung E-Heizstab*) belongs to iDM's PV block, but none of
+the documented or observed value lists above contains it, and no live page is
+known to show it; what is known about the register is in
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 Relay test, calibration and reset are service functions. For connecting
 Home Assistant and interpreting GLT readings, see [Installation and Setup](Installation-and-Setup)

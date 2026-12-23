@@ -15,8 +15,13 @@ Sie ist keine vollständige Protokollspezifikation.
 - Für den implementierten Webzugriff nutzt der Navigator Pro die WebSocket-Variante
   des Navigator 10.
 - Webdaten werden als typisierte Werte mit Einheiten oder als übersetzter Status
-- Parallele WebSocket-Sitzungen funktionieren: Am 2026-09-28 lief ein Live-Home-Assistant-Integrationpoll (eine Sitzung) und mehrere zusätzliche parallele Sitzungen (Sonde, Verifikation, Capture-Proxy) auf demselben Navigator 10 ohne Störung authentifiziert und antworteten. Das ist eine Einzelbeobachtung unter normaler Last, kein Stresstest.
   geliefert.
+- Parallele WebSocket-Sitzungen funktionieren: Am 2026-09-28 lief ein Live-Home-Assistant-Integrationpoll (eine Sitzung) und mehrere zusätzliche parallele Sitzungen (Sonde, Verifikation, Capture-Proxy) auf demselben Navigator 10 ohne Störung authentifiziert und antworteten. Das ist eine Einzelbeobachtung unter normaler Last, kein Stresstest.
+- Funktionscodes: Lesend auf einem Navigator 10 (2026-12-23) antworteten alle
+  168 lesbaren Adressen der erkannten Registerkarte auf Read Input Registers
+  (FC04) und Read Holding Registers (FC03) mit denselben Wörtern; nur 4120
+  wurde auf beiden abgelehnt. Der Registertyp ist auf diesem Regler keine
+  Lese-Einschränkung.
 
 Die Integration behält daher Modbus als Basispfad bei und nutzt die lokale
 Weboberfläche nur als optionales Web-Supplement oder als Fallback. Cloud-Logins
@@ -628,6 +633,23 @@ mit der Web-PIN nicht lesbar. Die E/A-Seiten listet die Zeilen für
 Stationsdurchfluss (B108), Strömungsschalter (B1) und Pumpe (M22) in beiden
 Fällen, daher trennt der Baum — kein Wert — eine Anlage mit Station von einer
 Speicheranlage (#809).
+
+Dasselbe Wörterbuch führt die PV- und Heizstab-Begriffe der Firmware (gelesen
+am 2026-12-23; die Webdateien auf dem Regler waren zuletzt am 2026-12-10
+geändert): `N2_POWER_EH` „Leistung E-Heizstab" — Modbus-Register 76 — steht in
+einer Familie mit `N2_POWER_HEAT`, `N2_POWER_COOL` und `N2_POWER_PRIORITY`; die
+Namen des PV-Blocks lauten `N2_PV_EXCESS`, `N2_PV_YIELD`, `N2_PV_HOUSE`,
+`N2_PV_BAT_DISCHARGE`, `N2_PV_BAT_SOC` und `N2_PV_TARGET`; der eigene Heizstab
+erscheint als Stufen `N2_EHEATER1KW`, `N2_EHEATER2KW` und `N2_EHEATER3KW`, dazu
+`PV025` (`N2_BIVALENCE_WW`), `PV026` (`N2_ELEC_HEATING_SWITCHTEMP`) und die
+Statistik `N2_EMEH`. Die `N2D_`-Zwillinge tragen die Parameter-Hilfetexte des
+Reglers, die neuer sind als die gedruckten Handbücher. Keiner dieser Schlüssel
+wird im Skript-Paket der Weboberfläche referenziert: Der Regler liefert sie mit
+seinen Seitendefinitionen, welche davon eine Anlage wirklich zeigt, lässt sich
+also nur mit der Web-PIN lesen. Das Live-Widget des Energieflusses bindet zehn
+Kanäle — `pv`, `gridTake`, `gridFeed`, `batTake`, `batFeed`, `batSoc`, `house`,
+`heatpump`, `chargePointTake`, `chargePointFeed` — und keinen Heizstab. Siehe
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 Eine Auflistung trägt ein Geheimnis: `N2_NETWORK_SETTINGS` zeigt den lokalen
 Netzwerk-Code — die Web-PIN — als `displayValue` von `N2_NETWORK_LOCAL_CODE`.

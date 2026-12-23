@@ -269,6 +269,18 @@ bereitstellt — eine nützliche Referenz beim Einstellen der PV-Schwellen, denn
 das Laden beginnt, sobald der Überschuss den Eigenverbrauch der Wärmepumpe
 übersteigt.
 
+Die Hilfetexte der Firmware selbst sagen, wie das ohne Zähler läuft: Der Regler
+berechnet den Überschuss am Netzübergang aus dem PV-Ertrag und dem
+Hausverbrauch, den er erhält, und zählt die Leistung der Wärmepumpe selbst
+hinzu; ohne Smart Meter nutzt er einen statischen Hausverbrauch (`SYSPV030`,
+dauerhaft oder nur als Ersatz nach fünf Stunden ohne Zählerdaten —
+`SYSPV031`). Ob das weitergeleitete Register 82 an die Stelle der Live-Werte
+des Zählers tritt, legt sein Platz im PV-Block nahe und ist ungetestet. Das
+Wörterbuch der Oberfläche nennt außerdem eine Leistungsaufnahme „plus PV-Offset"
+neben der schlichten Summe; die Register 4122 und 4124 lieferten auf einem
+Navigator 10 (2026-12-23) in jeder Probe denselben Wert, wo dieser Offset
+vermutlich null ist.
+
 Der Regler hat eine eigene PV-Logik für Warmwasser. Für den Navigator 10
 beschreibt die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung,
 S. 50–51) unter Photovoltaik einen Schalter (*Trinkwarmwasserbereitung*), der
@@ -318,6 +330,46 @@ bleibt, nachdem ein solcher Heizstab seinen Anteil genommen hat — damit
 Wärmepumpe und Heizstab nicht dasselbe Kilowatt beanspruchen. evccs eigenes
 `idm`-Template schreibt diese zugeteilte Leistung in Register 74 und verwendet
 Register 76 nicht. Halte pro Register einen Schreiber.
+
+**Auf einer Anlage gelesen (2026-12-23, nur lesend).** Auf einem Navigator 10
+(AERO ALM 6-15) existieren die Register 74, 76, 78, 82, 84, 86 und 88 und
+antworten auf beiden Funktionscodes. Register 76 hielt in zwölf Proben über
+etwa eine Minute 0,000 kW, während 78 und 82 weitergeleitete Werte trugen; in
+76 wurde nichts geschrieben, und `energy_electric_heater` (1762) liest dort
+−1,0. Das Register ist implementiert; der Lesezugriff sagt nichts darüber, was
+der Regler mit einem Wert darin tut.
+
+**Was die Firmware selbst sagt.** Der Regler liefert das Wörterbuch seiner
+Weboberfläche ohne PIN (`assets/translations`). Es enthält den Eintrag
+`N2_POWER_EH` „Leistung E-Heizstab" in einer Familie mit *Leistung heizen*,
+*Leistung kühlen* und *Leistung vorrang*, und es benennt den eigenen Heizstab
+als Stufen zu 1, 2 und 3 kW (`N2_EHEATER1KW`, `2KW`, `3KW`). Seine Hilfetexte
+beschreiben:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab*: Bei ausreichendem PV-Überschuss
+  kann der Heizstab den Trinkwarmwassererwärmer bis 70 °C überhöhen, je nach
+  Wärmepumpentyp stufenweise mit 1 bis 6 kW oder direkt mit 6 kW; oberhalb der
+  Umschalttemperatur `PV026` nur, solange der Überschuss die momentane oder
+  prognostizierte Leistungsaufnahme der Wärmepumpe übersteigt und der
+  Warmwasserfühler mindestens 4 K unter `PV005` liegt.
+- `PV026`: die Temperatur am Fühler B41, bis zu der die Wärmepumpe läuft und
+  ab der der Heizstab bis `PV005` übernimmt.
+- `SYSPV030`: der durchschnittliche Hausverbrauch ohne Wärmepumpe — „die
+  Wärmepumpenleistung wird automatisch dazugerechnet" —, mit dem der Überschuss
+  am Netzübergang berechnet wird, wenn kein Smart Meter eingebaut ist;
+  `SYSPV031` legt fest, ob dieser statische Wert dauerhaft oder nur nach fünf
+  Stunden ohne Zählerdaten verwendet wird.
+
+Der Regler berechnet den Überschuss am Netzübergang also aus den Werten, die
+er erhält, und die Leistung eines Heizstabs ist ein Glied dieser Bilanz. Damit
+ist Register 76 höchstwahrscheinlich der Eingang für einen Heizstab, den der
+Regler nicht selbst schaltet — ein Schluss aus dem Platz des Registers und
+diesen Texten, keine Beobachtung. Das Live-Widget des Energieflusses der
+Weboberfläche hat keinen Heizstab-Kanal; die Statistiken des
+Energiemanagements haben eine Heizstab-Reihe, die vom eigenen Zähler des
+Reglers gespeist wird. Ob die PV-Regelung, diese Statistik oder gar keine Logik
+Register 76 liest, ist ungetestet; siehe
+[Erkenntnisse und Dokumentation](Findings-and-Documentation).
 
 ### Bidirektionaler Netzzähler als Überschussquelle
 

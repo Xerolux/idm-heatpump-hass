@@ -27,7 +27,7 @@ Navigator controllers, and findings contributed by the community.
 
 | Range | Addresses | Description |
 |-------|-----------|-------------|
-| PV/Battery | 74-86 | Photovoltaics and battery |
+| PV/Battery | 74-88 | Photovoltaics, battery and PV target value |
 | System | 1000-1199 | System parameters, temperatures, pressures |
 | Cascade/Bivalence | 1200-1349 | Multi-HP, heating element |
 | Heating Circuits A-G | 1350-1699 | Individual heating circuits |
@@ -58,6 +58,16 @@ Navigator controllers, and findings contributed by the community.
 | FC Read input | 04 (Read Input Registers) |
 | FC Read holding | 03 (Read Holding Registers) |
 | FC Write | 16 (Write Multiple Registers) |
+
+On a Navigator 10 every implemented register answered both read function codes
+with the same data: read-only on 2026-12-23, all 168 readable addresses of the
+detected map could be read with FC04 and FC03 alike, live values included when
+both codes were read back to back; only 4120 (`firmware_version`) is rejected
+on both. The integration reads with the register type the API assigns. A
+controller that answers only one code for a register is no contradiction — a
+Navigator 1.x report describes 4122 as a holding register there
+([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). See
+[Findings and Documentation](Findings-and-Documentation).
 
 ## Zone Base Addresses
 
@@ -123,12 +133,17 @@ particular, battery SOC must not be encoded as a two-register float.
 | Address | Entity | Datatype | Unit | Notes |
 |---------|--------|----------|------|-------|
 | 74 | `pv_surplus` | FLOAT, word-swapped | kW | Writable GLT input; not EEPROM |
-| 76 | `electric_heater_power` | FLOAT, word-swapped | kW | Writable GLT measurement |
+| 76 | `electric_heater_power` | FLOAT, word-swapped | kW | Writable GLT measurement; iDM documents no function, see [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76) |
 | 78 | `pv_production` | FLOAT, word-swapped | kW | Writable GLT measurement |
 | 82 | `house_consumption` | FLOAT, word-swapped | kW | Writable GLT measurement |
 | 84 | `battery_discharge` | FLOAT, word-swapped | kW | Writable GLT measurement; required when a battery is used, see below |
 | 86 | `battery_soc` | signed INT16, one register | % | `0–100`; `-1` means unavailable |
-| 88 | `pv_target_value` | FLOAT, word-swapped | kW | Model/firmware dependent |
+| 88 | `pv_target_value` | FLOAT, word-swapped | kW | Model/firmware dependent; present on a Navigator 10 (2026-12-23) |
+
+All seven registers of this table exist on a Navigator 10 and answer on both
+function codes (read 2026-12-23). The block has gaps there: 80–81 answer
+−1.0 and 87 is rejected with exception 2, so a read across the block has to be
+split at those addresses.
 
 When a battery is used, IDM support requires that register 84
 (`battery_discharge`) is written together with battery SoC (register 86).
