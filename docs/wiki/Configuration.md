@@ -501,7 +501,11 @@ Important behavior:
   registry), whereas the read-only `sensor` entities without that suffix display
   what the controller reports back. Enable the corresponding `number` entity in
   Home Assistant if you want to inspect the exact GLT value written by
-  forwarding.
+  forwarding. For measurement inputs — PV surplus, house consumption, electric
+  heater power — *setpoint* names the value handed to the controller as a
+  building-management input. It is not a command the controller passes on to
+  another device; see
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 External-power GLT sensors are created even when their first supported readback
 is an unset sentinel. They report unavailable until a valid readback arrives,
