@@ -47,7 +47,7 @@
 - Für den Navigator 10 liegt direkte Hardware-Abdeckung durch die Maintainer vor.
 - Navigator 2.0 und Navigator Pro bleiben abhängig von vollständigen Community-Diagnosen über Firmware-Varianten hinweg.
 - Eine antwortende Probe-Adresse allein beweist nicht zwingend, dass ein optionales Feature existiert; Sentinelwerte für Nicht-Verfügbarkeit werden berücksichtigt, wo Hardware-Nachweise existieren.
-- Die Wirkung eines Werts in `electric_heater_power` (76) ist unbeobachtet: iDM dokumentiert keine, und das Register las am 2026-12-23 auf dem Navigator 10 des Maintainers 0,000, ohne Schreibtest ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). Siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+- Was der Regler mit einem Wert in `electric_heater_power` (76) tut, ist nur teilweise beobachtet: Auf dem Navigator 10 des Maintainers wurde ein Schreibzugriff mit 0,10 und 0,20 kW nachts ohne Überschuss (2026-12-23, mit Einverständnis des Besitzers) angenommen und zurückgegeben und bewegte nichts in der Modbus-Karte. Die Seite *PV Leistung*, das Verhalten bei echtem Überschuss und Werte nahe einer Heizstabstufe sind unbeobachtet; iDM dokumentiert eine Verwendung nur für den nativen Fronius-Ohmpilot-Weg ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). Siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 - Siehe [Stabilität & Release-Reife](Stability-and-Release-Readiness) für die aktuellen Blocker, bevor das Beta-Label entfernt wird.
 - Die Zonenmodul-Konfiguration ist nach der Ersteinrichtung über die Optionen anpassbar
 - Räume ohne physischen Sensor können `-1.0` als Wert liefern (als nicht verfügbar markiert)

@@ -44,7 +44,7 @@
 - Navigator 10 has direct maintainer hardware coverage.
 - Navigator 2.0 and Navigator Pro remain dependent on complete community diagnostics across firmware variants.
 - A responding probe address alone may not prove an optional feature exists; unavailable sentinels are considered where hardware evidence exists.
-- The effect of a value in `electric_heater_power` (76) is unobserved: iDM documents none, and the register read 0.000 on the maintainer's Navigator 10 on 2026-12-23 without a write test ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). See [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
+- What the controller does with a value in `electric_heater_power` (76) is only partly observed: on the maintainer's Navigator 10 a write of 0.10 and 0.20 kW at night without surplus (2026-12-23, with the owner's consent) was accepted and returned and moved nothing in the Modbus map. The *PV Leistung* page, the behaviour under real surplus and values near a heating-element stage are unobserved; iDM documents a use only for the native Fronius Ohmpilot path ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). See [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 - See [Stability & Release Readiness](Stability-and-Release-Readiness) for the current blockers before removing the beta label.
 - Zone module configuration is adjustable via options after initial setup
 - Rooms without a physical sensor may return `-1.0` as a value (marked as unavailable)

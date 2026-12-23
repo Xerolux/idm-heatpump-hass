@@ -168,8 +168,9 @@ sufficient ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
 
 All seven registers exist on a Navigator 10 and answer on both function codes
 (read 2026-12-23). Register 76 is the controller's *Leistung E-Heizstab*
-input: the value is accepted and returned, and no documented view shows it —
-what the firmware does with it is described under
+input: the value is accepted and returned, no documented view shows it, and a
+write of 0.10 and 0.20 kW at night moved nothing in the map — what the firmware
+does with it is described under
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 #### PV surplus operation (derived diagnostic)
