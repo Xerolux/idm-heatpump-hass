@@ -284,7 +284,7 @@ value rather than a guess when its sources are not meaningful.
 | `calculated_hp_temperature_delta` | Heat pump spread (flow minus return) |
 | `calculated_heat_source_temperature_delta` | Heat source spread (inlet minus outlet) |
 | `calculated_dhw_setpoint_deviation` | DHW actual minus setpoint |
-| `calculated_cop` | Momentary unitless COP. Uses positive `thermal_power_flow_sensor` or falls back to `current_power`, divided by `power_consumption_hp`. Requires positive thermal output and at least 0.05 kW electrical input. Use energy statistics for a COP over time. |
+| `calculated_cop` | Momentary unitless COP. Uses positive `thermal_power_flow_sensor`, falls back to `current_power` and, on Navigator 1.0/1.7, to `thermal_power_total`, divided by `power_consumption_hp`. Requires positive thermal output and at least 0.05 kW electrical input. Use energy statistics for a COP over time. |
 | `calculated_carnot_efficiency` | Carnot efficiency as a quality grade in %: current COP divided by the Carnot COP from the live flow temperature and the best available heat-source temperature (brine inlet, else outdoor). Attributes show Carnot COP, actual COP, both temperatures and the source register. Yields no value on unusable samples. |
 | `calculated_hc_{x}_heating_curve_preview` | Heating-curve preview per heating circuit: what the live setpoint and curve slope would demand at −15 °C to +20 °C outdoor in 5 K steps, anchored at the current outdoor average. The name highlights the −10 °C design point; all eight points are in the attributes. |
 | `calculated_hc_{x}_flow_deviation` | Flow deviation per heating circuit |

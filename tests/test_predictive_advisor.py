@@ -594,6 +594,17 @@ def test_capabilities_read_coordinator_state() -> None:
     assert advisor._quality["thermal_power_flow_sensor"].last_value == pytest.approx(3.46)
 
 
+def test_navigator_17_thermal_power_counts_as_heat_meter() -> None:
+    """Issue #838: 1072 feeds the heat meter capability, polling and data quality."""
+    coordinator = _coordinator(data={"power_consumption_hp": 1.67, "thermal_power_total": 8.56})
+    advisor = PredictiveAdvisor(coordinator)
+    assert advisor.capabilities.has_heat_meter is True
+    assert "thermal_power_total" in advisor.required_registers
+    advisor.observe(now=T0)
+    assert advisor.quality_summary()["thermal_power_flow_sensor"]["usable"] == 1
+    assert advisor._quality["thermal_power_flow_sensor"].last_value == pytest.approx(8.56)
+
+
 # ----------------------------------------------------------------------
 # Entities and platform wiring
 # ----------------------------------------------------------------------

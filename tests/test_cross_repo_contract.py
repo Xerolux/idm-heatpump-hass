@@ -7,9 +7,17 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from idm_heatpump import MODEL_NAVIGATOR_10, MODEL_NAVIGATOR_20, IdmModelInfo, build_register_map
+from idm_heatpump import (
+    MODEL_NAVIGATOR_10,
+    MODEL_NAVIGATOR_17,
+    MODEL_NAVIGATOR_20,
+    MODEL_NAVIGATOR_PRO,
+    IdmModelInfo,
+    build_register_map,
+)
 from idm_heatpump.transport import IdmModbusTransport
 
+from custom_components.idm_heatpump.const import THERMAL_POWER_REGISTERS
 from custom_components.idm_heatpump.registers import (
     collect_all_registers,
     get_all_binary_sensor_descriptions,
@@ -55,6 +63,22 @@ def _platform_descriptions(model_info: IdmModelInfo) -> dict[str, list[dict[str,
         "select": get_all_select_descriptions(ALL_CIRCUITS, 10, ALL_ZONE_ROOMS, True, model_info),
         "switch": get_all_switch_descriptions(ALL_CIRCUITS, 10, ALL_ZONE_ROOMS, True, model_info),
     }
+
+
+@pytest.mark.parametrize("model_name", [MODEL_NAVIGATOR_20, MODEL_NAVIGATOR_10, MODEL_NAVIGATOR_PRO])
+def test_thermal_source_1072_stays_exclusive_to_navigator_17(model_name: str) -> None:
+    """Issue #838: 1072 is the flow rate, never a heat output, on the shared family."""
+    full = {**vars(_navigator_10()), "model_name": model_name}
+    shared = build_register_map(model_info=IdmModelInfo(**full))
+    navigator_17 = build_register_map(model_info=IdmModelInfo(**{**full, "model_name": MODEL_NAVIGATOR_17}))
+
+    assert THERMAL_POWER_REGISTERS[-1] == "thermal_power_total"
+    assert navigator_17["thermal_power_total"].address == 1072
+    assert not set(THERMAL_POWER_REGISTERS[:-1]) & set(navigator_17)
+
+    assert "thermal_power_total" not in shared
+    assert {reg.address for name, reg in shared.items() if name in THERMAL_POWER_REGISTERS} <= {1790, 4126}
+    assert [name for name, reg in shared.items() if reg.address == 1072] in ([], ["heat_sink_flow_rate"])
 
 
 def test_each_entity_description_uses_stable_register_key() -> None:

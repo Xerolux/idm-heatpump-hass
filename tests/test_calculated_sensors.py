@@ -254,6 +254,22 @@ def test_cop_falls_back_to_current_power_when_flow_sensor_is_zero_or_missing():
     assert fallback_sensor.native_value == 5.58
 
 
+def test_cop_uses_the_navigator_17_thermal_power():
+    """Navigator 1.0/1.7 reports thermal output on thermal_power_total (1072)."""
+    sensor = _entities_by_key(_coordinator({"power_consumption_hp": 2.0, "thermal_power_total": 9.0}))["calculated_cop"]
+    assert sensor.available is True
+    assert sensor.native_value == 4.5
+
+
+def test_cop_entity_exists_on_navigator_17_while_idle():
+    """The entity is created at idle and gets its value once the unit runs."""
+    coordinator = _coordinator({"power_consumption_hp": 0.0, "thermal_power_total": 0.0})
+    sensor = _entities_by_key(coordinator)["calculated_cop"]
+    assert sensor.native_value is None
+    coordinator.data = {"power_consumption_hp": 1.67, "thermal_power_total": 8.56}
+    assert sensor.native_value == 5.13
+
+
 def _flow_deviation_key(circuit: str) -> str:
     return f"calculated_hc_{circuit}_flow_deviation"
 

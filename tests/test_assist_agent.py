@@ -115,6 +115,15 @@ async def test_energy_answer_contains_power_and_cop() -> None:
     assert "COP" in answer
 
 
+async def test_energy_answer_uses_the_navigator_17_thermal_power() -> None:
+    """Issue #838: 1072 is the only thermal source a Navigator 1.x offers."""
+    data = {"power_consumption_hp": 1.67, "thermal_power_total": 8.56}
+    entity = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity, "Wie ist der Verbrauch?")
+    assert "8,6" in answer or "8.6" in answer or "8,56" in answer or "8.56" in answer
+    assert "COP" in answer
+
+
 async def test_status_answer_explains_operation() -> None:
     data = {"hp_operating_mode": 1, "power_consumption_hp": 1.5}
     entity = IdmHeatpumpConversationEntity(_coordinator(data), None)

@@ -34,7 +34,7 @@ from homeassistant.helpers import intent
 from .advisor_evidence import AnalysisHistory, render_analysis
 from .advisor_operation_reason import compose_operation_reason
 from .calculated_sensors import _cop
-from .const import CONF_HEATING_CIRCUITS
+from .const import CONF_HEATING_CIRCUITS, THERMAL_POWER_REGISTERS, select_thermal_power
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .predictive_advisor import PredictiveAdvisor, Recommendation
 
@@ -1021,9 +1021,7 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
     def _energy_answer(self, data: Mapping[str, Any], language: str) -> str:
         unused: frozenset[str] = getattr(self.coordinator, "unused_registers", frozenset())
         power = _number(data.get("power_consumption_hp"), "power_consumption_hp", unused)
-        thermal = _number(data.get("thermal_power_flow_sensor"), "thermal_power_flow_sensor", unused)
-        if thermal is None or thermal <= 0:
-            thermal = _number(data.get("current_power"), "current_power", unused)
+        thermal = select_thermal_power(_number(data.get(key), key, unused) for key in THERMAL_POWER_REGISTERS)
         cop = _number(data.get("calculated_cop"), "calculated_cop", unused)
         if cop is None:
             cop = _cop({key: value for key, value in data.items() if key not in unused})

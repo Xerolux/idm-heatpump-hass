@@ -15,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "e4dc11ff287e166cac6b99dc91da38a8895940b4bd7e14c41449404ece192755"
+      "reviewed_source_sha256": "cfc25544e205dffdffeb577e4c8e047e4ffcc2f0bc51ba814b006883d43b3d61"
     },
     {
       "feature": "Model and register semantics",
@@ -59,7 +59,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "9e8e35ed89dc6cdf3ef388edd3869af9d81c9db40e70ee80688cec87c6a38d7a"
+      "reviewed_source_sha256": "4cb008451f7f8f575c00df8f423094050da4f61c8ac39e4bac84c30a482f3ce4"
     },
     {
       "feature": "Core entities and device placement",
@@ -118,7 +118,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "a44b5c529526053fa5f8eb02caba168ed5d1e2fb0758a66ebb8411474f4e1014"
+      "reviewed_source_sha256": "c2e36b7debd30ed5d281f113507a88706f5cd3fbf57abc01d613e7efb893d7c0"
     },
     {
       "feature": "External climate and power forwarding",
@@ -169,7 +169,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "3a3254978d2bdbe5f27825a3398d4aa10d3ce2fc9fc4a0426dc53eb14aeb38c4"
+      "reviewed_source_sha256": "d446efb74585305601d7b3be44cf44e5ff5667c9ec2de266253b7454d9e52be8"
     },
     {
       "feature": "Experimental reports and providers",

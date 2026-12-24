@@ -226,7 +226,7 @@ Diese Sensoren werden aus Registerwerten desselben Schnappschusses abgeleitet. N
 | `calculated_hp_temperature_delta` | Spreizung der Wärmepumpe (Vorlauf minus Rücklauf) |
 | `calculated_heat_source_temperature_delta` | Spreizung der Wärmequelle (Eintritt minus Austritt) |
 | `calculated_dhw_setpoint_deviation` | Warmwasser Ist minus Soll |
-| `calculated_cop` | Momentaner COP ohne Einheit. Nutzt positive `thermal_power_flow_sensor` oder ersatzweise `current_power`, geteilt durch `power_consumption_hp`. Erfordert positive Wärmeleistung und mindestens 0,05 kW Stromaufnahme. Für den COP über einen Zeitraum die Energiestatistik verwenden. |
+| `calculated_cop` | Momentaner COP ohne Einheit. Nutzt positive `thermal_power_flow_sensor`, ersatzweise `current_power` und beim Navigator 1.0/1.7 `thermal_power_total`, geteilt durch `power_consumption_hp`. Erfordert positive Wärmeleistung und mindestens 0,05 kW Stromaufnahme. Für den COP über einen Zeitraum die Energiestatistik verwenden. |
 | `calculated_carnot_efficiency` | Carnot-Wirkungsgrad als Gütegrad in %: aktueller COP geteilt durch den Carnot-COP aus Live-Vorlauftemperatur und bester verfügbarer Wärmequellentemperatur (Sole-Eintritt, sonst außen). Attribute zeigen Carnot-COP, tatsächlichen COP, beide Temperaturen und das Quellregister. Liefert keinen Wert bei unbrauchbaren Messwerten. |
 | `calculated_hc_{x}_heating_curve_preview` | Heizkurven-Vorschau je Heizkreis: Was der Live-Sollwert und die Kurvensteigung bei −15 °C bis +20 °C außen in 5-K-Schritten verlangen würden, verankert am aktuellen Außendurchschnitt. Der Name hebt den Auslegungspunkt −10 °C hervor; alle acht Punkte stehen in den Attributen. |
 | `calculated_hc_{x}_flow_deviation` | Vorlauf-Abweichung je Heizkreis |
