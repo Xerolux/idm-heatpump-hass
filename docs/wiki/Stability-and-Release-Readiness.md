@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.38.0 release decision
+
+Cut as a stable minor release on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the heat output of a Navigator 1.0/1.7 (`thermal_power_total`, 1072) counts as a thermal source for the COP, the energy statistics, the advisor and the Assist agent when the shared family's registers are absent, and the `idm-heatpump-api` pin moves to 2.27.0, which detects the power measurement at 4122 on a Navigator 1.x independently of the PV block — as an input register (FC04) or, where that is rejected, as a holding register (FC03). A busy or gateway answer during that probe fails the detection as it does for every other probe since 2.26.0. No register map, decode or write change for Navigator 2.0, 10 or Pro, and no option or controller write change anywhere. The pin itself needed [#845](https://github.com/Xerolux/idm-heatpump-hass/pull/845) first: a sentence in `AGENTS.md` that dates the busy-answer change to 2.26.0 was not registered as history, so the automated pin update stopped on it.
+
+The decision rests on the reporter's reads from one Navigator 1.7 (firmware N1.7Z72, without the PV block) and on tests: the library's decision matrix covers every combination of answers on the two function codes, and the integration's cross-repository test pins against the real register maps that 1072 is a thermal source on Navigator 1.x only and is the heat-sink flow rate on the other families. Verified before the release: the local gates on the release commit — the unit suite (4,041 tests, 98 % integration coverage, 100 % config flow) with the published 2.27.0 package at the minimum Home Assistant, strict mypy, ruff, the documentation gates and the real-Home-Assistant smoke suite (21 tests) against Home Assistant 2026.11.0. The library's own suite (934 tests, 90 % coverage) and the integration's whole unit suite against the exact build that was published (4,038 passed) ran before the API went to PyPI, and the build's package files were compared byte for byte with the published wheel. Not verified before the release: the detection of 4122 on a real unit of the form without the PV block — it rests on the reporter's reads, not on a run of this code on such a unit; a unit with a flow sensor, where 1068 may carry a value; and a Navigator 1.x configured with a manual model override, which builds the register map from the chosen name and therefore carries no power measurement.
+
 ## 0.37.2 release decision
 
 Cut as a stable patch on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the `idm-heatpump-api` pin moves to 2.26.0, whose only change stops Acknowledge and Server Device Busy answers (codes 5/6) from retiring registers. Such an answer to a group read is retried in place and then raised, as a transport failure is; before, the library read every register of the group individually and retired the registers after three polls — the path a proxy's 0x0B took before 0.37.1 ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). The same answer during an individual fallback read or a model-detection probe aborts that step. No register map, decode or write change.
@@ -770,7 +776,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.37.2` and `idm-heatpump-api` `2.26.0` form the current
+Source-tree integration `0.38.0` and `idm-heatpump-api` `2.27.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

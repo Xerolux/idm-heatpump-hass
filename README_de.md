@@ -49,7 +49,7 @@
 
 Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gültiger lokaler PIN kann `auto` bei einem Modbus-Ausfall auf den Webzugriff wechseln. Im reinen Webbetrieb entfallen direkte Registerzugriffe und der einmalige Warmwasser-Boost.
 
-**Versionshinweis.** [0.36.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0) enthält den Anlagenbericht, den Anlagen-Gesundheitswert, drei weitere Automatisierungs-Blueprints, die spanische und rumänische Oberfläche sowie die neuen Sollwerte für Navigator 2.0. Prüfe vor der Installation die [aktuelle Veröffentlichung][releases].
+**Versionshinweis.** [0.38.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0) enthält COP- und Energiestatistiken nun auch für Navigator 1.0/1.7, die neuen Sollwerte für Navigator 2.0, den Anlagenbericht, den Anlagen-Gesundheitswert, drei weitere Automatisierungs-Blueprints sowie die spanische und rumänische Oberfläche. Prüfe vor der Installation die [aktuelle Veröffentlichung][releases].
 
 ## ⚡ Schnellstart
 
@@ -239,7 +239,7 @@ Maintainer sollten vor einem stabilen Release den
 - Lokale Netzwerk-PIN für Webdaten, Web-Fallback und unterstützte WebSocket-Steuerungen
 - Python 3.14+ (wird von Home Assistant bereitgestellt)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direkter Modbus-Socket)
-- `idm-heatpump-api[web]==2.26.0` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
+- `idm-heatpump-api[web]==2.27.0` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
 
 ---
 
@@ -300,7 +300,7 @@ Home Assistant
 - **Datentypen**: FLOAT (IEEE 754, zwei Register), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM-Schutz** begrenzt wiederholte Schreibzugriffe auf empfindliche Einstellungen.
 - **Direkter lokaler Transport**: FC03-/FC04-Lesezugriffe und FC16-Schreibzugriffe laufen über die HA-kompatiblen Anforderungen `modbus-connection>=4.12.7` und `tmodbus[async-serial]>=1.1.0`; `4.12.7` ist die Version der Verbindungsbibliothek, nicht die IDM-Integrationsversion
-- **API-Grenze**: `idm-heatpump-api[web]==2.26.0` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz.
+- **API-Grenze**: `idm-heatpump-api[web]==2.27.0` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz.
 - **Auto-Recovery**: Retry-/Backoff-Strategie der API plus bedarfsgesteuerter Reconnect der tmodbus-Verbindung
 - **Bibliotheksbasiert**: Alle Registerdefinitionen stammen aus [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) und bleiben so über alle Werkzeuge hinweg konsistent
 - **Navigator-10-Unterstützung**: Trennwärmetauscher-Sensoren, Durchflussüberwachung (Sieb-Erkennung), Grundwassertemperaturen, Booster-A/B-Diagnose

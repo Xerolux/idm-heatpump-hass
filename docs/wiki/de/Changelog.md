@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.38.0 — 2026-12-24
+
+COP- und Energiestatistiken für Navigator 1.0/1.7: `thermal_power_total` (1072) gilt jetzt als Wärmequelle, wenn die Register der gemeinsamen Familie fehlen – für COP, Energiestatistik, Advisor und Assist-Agenten –, und `idm-heatpump-api` 2.27.0 findet den elektrischen Verbrauch (4122) auch an Anlagen ohne PV-Block ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). Erfordert die automatische Modellerkennung; bei einem manuell überschriebenen Modell fehlt die Leistungsmessung. Keine Änderung an Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0)
+
 ## v0.37.2 — 2026-12-23
 
 Bindet `idm-heatpump-api` 2.26.0 ein, das Acknowledge- und Server-Device-Busy-Antworten kein Register mehr streichen lässt: Die Bibliothek las bisher jedes Register einer betroffenen Gruppe einzeln und strich es nach drei Abfragen; eine solche Antwort bricht die Abfrage jetzt wie eine verlorene Verbindung ab, und die Modellerkennung meldet eine fehlgeschlagene Probe statt einer Anlage mit weniger Heizkreisen ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.2)
