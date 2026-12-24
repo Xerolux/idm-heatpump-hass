@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.38.0 — 2026-12-24
+
+COP and energy statistics on Navigator 1.0/1.7: `thermal_power_total` (1072) now counts as a thermal source when the shared family's registers are absent, for the COP, the energy statistics, the advisor and the Assist agent, and `idm-heatpump-api` 2.27.0 finds the electrical input (4122) on units without the PV block too ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). Needs automatic model detection; a manual model override carries no power measurement. No controller write changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0)
+
 ## v0.37.2 — 2026-12-23
 
 Pins `idm-heatpump-api` 2.26.0, which stops Acknowledge and Server Device Busy answers from retiring registers: the library used to read every register of an affected group on its own and retire it after three polls; such an answer now fails the poll like a lost connection, and model detection reports a failed probe instead of a plant with fewer circuits ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). No register, option or controller write changes. [Release notes](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.2)

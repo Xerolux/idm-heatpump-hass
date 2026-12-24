@@ -16,17 +16,28 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.38.0] - 2026-12-24
 
-Navigator 1.0/1.7 controllers report their heat output under a register of their own, which COP, energy statistics, the advisor and the Assist agent did not know. They now accept it.
+Navigator 1.0 and 1.7 controllers report their heat output under a register of their own, which COP, energy statistics, the advisor and the Assist agent did not know. They now accept it, and the electrical input is read on units without the PV block as well.
 
 ### ⚠️ Upgrade notes
 
-- **Update normally.** Nothing resets and no controller write changes. Rolling back is safe; the COP and energy entities of a Navigator 1.x then become unavailable again.
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.27.0. Nothing resets and no controller write changes, and Navigator 2.0, 10 and Pro keep their register map. Rolling back is safe; the COP and energy entities of a Navigator 1.x then become unavailable again, and 0.37.2 restores the 2.26.0 pin.
 
 ### ✨ New
 
-- **COP and energy statistics on Navigator 1.0/1.7.** `thermal_power_total` (1072) counts as a thermal source when the shared family's registers are absent, also for the advisor and the Assist agent ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). The electrical value (4122) must be available as well; units without the PV block need an `idm-heatpump-api` release that detects it there.
+- **COP and energy statistics on Navigator 1.0/1.7.** `thermal_power_total` (1072) counts as a thermal source when the shared family's registers are absent, also for the advisor and the Assist agent ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). The electrical value (4122) is now found on units without the PV block too, as a holding register where the input register is rejected.
+- **Pins `idm-heatpump-api` 2.27.0.** The library detects 4122 on a Navigator 1.x independently of the PV block; a busy or gateway answer during that probe fails the detection instead of returning a plant without the measurement.
+- **Known limits on Navigator 1.x.** The form without the PV block rests on reads from one unit, and a manual model override builds the register map from the chosen name, so it carries no power measurement. Whether a unit with a flow sensor reports its heat output on 1068 is open ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)).
+
+### 💼 Maintenance
+
+- **SolarEdge template mapping corrected.** The reference for typing the integration's options into the SolarEdge wizard no longer names the forwarding interval that left in 0.28.4.
+- **Navigator 10 findings in the wiki.** What the controller does with the electric heater power input, that function codes 03 and 04 answer alike, and that a read must start at a register's first word ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)).
+
+### ❤️ Thanks
+
+- **@bertrijken contributed the Navigator 1.x heat output and power meter.** Their Navigator 1.7 read the heat output on 1072 while 1068 and 1070 stayed at zero, and 4122 as a holding register without the PV block. Both changes arrived as pull requests: the integration's thermal source order and the library's detection ([#843](https://github.com/Xerolux/idm-heatpump-hass/pull/843), [idm-heatpump-api#203](https://github.com/Xerolux/idm-heatpump-api/pull/203)).
 
 ## [0.37.2] - 2026-12-23
 
