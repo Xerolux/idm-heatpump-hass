@@ -419,6 +419,22 @@ def test_readiness_history_does_not_block_future_dependency_updates(tmp_path: Pa
     assert "`beta.4`, on `idm-heatpump-api` `2.1.1` and `modbus-connection` `4.11.1`." in result
 
 
+def test_a_future_api_bump_rewrites_every_pin_document(tmp_path: Path, monkeypatch) -> None:
+    """A bump of main as it is must finish: every dated sentence in a pin document is registered."""
+    pin_documents = tuple(path for path in pins.PIN_DOCUMENTS if (ROOT / path).exists())
+    for relative_path in pin_documents:
+        _write(tmp_path, relative_path, (ROOT / relative_path).read_text(encoding="utf-8"))
+    requirement = next(item for item in pins.manifest_requirements() if item.name == "idm-heatpump-api")
+    _write(tmp_path, "custom_components/idm_heatpump/manifest.json", json.dumps({"requirements": [requirement.raw]}))
+    monkeypatch.setattr(pins, "PIN_DOCUMENTS", pin_documents)
+
+    pins.apply_update(requirement, "99.0.0", root=tmp_path)
+
+    guidance = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
+    assert "idm-heatpump-api[web]==99.0.0" in guidance
+    assert "since idm-heatpump-api 2.26.0 the API raises them after those retries" in guidance
+
+
 def test_ha_owned_minimum_parsing_and_rendering() -> None:
     """The transport packages are Home-Assistant-owned minimum requirements."""
     requirement = pins.parse_requirement("modbus-connection>=9.0.0")
