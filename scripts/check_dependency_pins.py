@@ -172,6 +172,7 @@ HISTORY_STATEMENTS: dict[str, tuple[str, ...]] = {
     "AGENTS.md": (
         r"pymodbus is gone as of `?idm-heatpump-api`? [0-9][0-9a-z.]*",
         r"\(2026-10-09: `modbus-connection`[^\n]*?the floor followed\)",
+        r"since idm-heatpump-api [0-9][0-9a-z.]* the API raises them after those retries",
     ),
     "docs/dev/open-work-audit.md": (
         r"`idm-heatpump-api` [0-9][0-9a-z.]* provides the transport-neutral contract",
