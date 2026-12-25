@@ -782,12 +782,7 @@ abgewiesenen Login-Versuchen:
   ein falscher Code antwortet mit `{“authorized”: false}`, ohne die Verbindung
   zu trennen. Wiederholte Fehlversuche sperren die Code-Eingabe am Regler für
   eine Weile (Parameter `N2_USERLEVELINPUTBLOCKED`).
-- Die zeitabhängigen Installateur-Codes L1/L2, die diese Integration berechnet,
-  gelten **nur im Service-Menü des Regler-Displays**. Am WebSocket getestet:
-  Weder die Endbenutzer-PIN noch korrekt berechnete L1/L2-Codes werden für
-  userlevel 4 akzeptiert. Der Fachmann-Code für den WebSocket ist ein eigener,
-  anlagenspezifischer Code (Display-Menü `CODE_ENTRY_EXPERT`), den IDM nur über
-  seine Servicepartner verteilt.
+- Die Integration berechnet keine Fachmanncodes. Am 25.12.2026 lehnte eine AERO ALM 6–15 den direkten Login auf Ebene 4 ab. Die autorisierte Codeeingabe über den lokalen Menüpunkt per WebSocket ergab dagegen Ebene 2, 16 statt neun Menüpunkte und Meldung 20005. Der ältere Befund zu zwei Ebenen ist nicht übertragbar. Ein fehlender Hinweis beweist keine Abmeldung. Siehe [lokale Abmeldung](Local-Web-Interface).
 
 Welche Display-Menüs iDM hinter den Fachmann-Code legt, listet die
 Navigator-10-Bedienungsanleitung von iDM (`ba_de_812650` Rev 0, Vorab-Fassung):
@@ -806,11 +801,6 @@ Zugangsrelevante Regler-Parameter (aus der dekodierten Parameter-Tabelle):
 | `SYSSSC` | Einfacher Service Code (Display/ältere Module) |
 | `SYSDPTO` | Display-PIN-Timeout |
 | `T13_CODE_VOREINST_1` / `T21_CODE_VOREINST_2` | Werksvoreinstellungen des Fachmann-Codes |
-
-**Regler-Uhr:** Auf der Capture-Anlage ging die Regler-Uhr etwa zwei Stunden
-vor (vermutlich doppelt angewendete Sommerzeit). Die L1/L2-Codes sind aus der
-Zeit **auf dem Regler-Display** abzuleiten, nicht aus der Uhr des abfragenden
-Rechners — immer zuerst die Display-Zeit prüfen.
 
 In derselben Session außerdem bestätigt: `setting/detail` ohne `settingId`
 antwortet mit `”data is empty!”`, die Assistenten `frostprotection` und

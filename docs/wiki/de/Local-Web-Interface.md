@@ -79,6 +79,22 @@ Navigator
     └── Meldungsverlauf
 ```
 
+### Fachmannebene lokal prüfen und verlassen
+
+Am 25.12.2026 zeigte ein Navigator 10 (AERO ALM 6–15) lokal unter **Einstellungen → Fachmann Codeeingabe** einen Zugang, der im Smart Navigator desselben myiDM-Kontos fehlte. Das ist eine Beobachtung an einer Anlage. Berechtigungen und Firmware können abweichen.
+
+1. Für autorisiertes Fachpersonal gilt der aktuelle Code im lokalen Navigator. Die normale Integration verwendet ausschließlich den lokalen Netzwerkcode. Keinen Fachmanncode in Home Assistant, Automationen oder Supportdateien hinterlegen.
+2. Nach der Anmeldung erschienen SERVICE, zusätzliche Menüs und die aktive Meldung **20005 Fachmanncode aktiv**. Unter Wärmepumpe → Allgemeine Einstellungen stehen Mindestlaufzeit und Mindeststehzeit. Unter Modulation stehen die Leistungsgrenzen. Bivalenz → Zweiter Wärmeerzeuger enthält die eigenen Zeitgrenzen und die EVU-Option.
+3. Zum Abmelden das **Infosystem** (Warndreieck) öffnen. Nur den Papierkorb neben der aktiven Meldung **20005** wählen, die Nummer im Dialog prüfen und **Quittieren** bestätigen. **Alle quittieren** würde auch andere Meldungen betreffen. Prüfen, dass SERVICE, die aktive Meldung und die zusätzlichen Menüs verschwinden. Der Verlauf darf erhalten bleiben. Neu laden allein beendete die Sitzung im Test nicht.
+
+**Konsolentest am selben Regler.** Der Netzwerkcode öffnete Ebene 0 mit neun Hauptmenüpunkten. Die direkte Anfrage für Ebene 4 wurde abgelehnt. Die reguläre Fachmann-Codeeingabe im lokalen Menü funktionierte auch über WebSocket und öffnete Ebene 2 mit 16 Einträgen. Auch eine andere Verbindung sah die Freischaltung. Die Einzelquittierung per API entfernte die Meldung, ließ aber Ebene 2 aktiv. Erst nach erneuter Codeeingabe und dem oben beschriebenen Abmelden im Navigator bestätigte eine neue Verbindung wieder Ebene 0 und neun Einträge. Keine automatischen Anmeldeversuche oder Sammelquittierungen. Die Integration bietet keine Fachmann-Freischaltung. Siehe [Hardwaretest](Findings-and-Documentation).
+
+Bei einer getrennten, einmaligen Bestandsaufnahme über die lokale API wurden 41 Seiten geprüft. Von 238 ausgewählten Einträgen lieferten 219 Zahlen oder Auswahlindizes, sieben Schalter, sechs Zeitprogramme und einer die Sprache. Uhrzeit, Verlauf, Lizenz und zwei Heizkreisnamen blieben ohne exportierten Einzelwert. Zugangsdaten, Kennungen und Aktionen waren ausgeschlossen. Lesbarkeit belegt keine Schreibberechtigung.
+
+Der separate [API-Entwurf für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/pull/207) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
+
+Im API-Test mit `python -m idm_heatpump.inspect_session <IPv4> --technician` lieferte die Funktion `read_technician_snapshot` 233 freigegebene Werte in 27 Gruppen. Der einzige speichernde Aufruf dient der Anmeldung. Die Funktion ändert keine Anlagenparameter und quittiert keine Meldungen. Die Abmeldung im lokalen Navigator bleibt erforderlich.
+
 ### Wo stehen PV-, Zähler- und GLT-Werte?
 
 | Pfad im Navigator | Was dort zu sehen ist |
