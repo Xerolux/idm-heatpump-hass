@@ -794,3 +794,33 @@ and efficiency reviews. Local measured-data reports without model calls are the
 default. AI-selected highlights through Ollama, an HA AI Task entity or a
 separately consented cloud provider can be enabled additionally. Reports never
 control the plant. See [setup, actions, data coverage and limits](Experimental-AI-Adviser).
+
+## Experimental local bridge API
+
+Both permissions are **off by default** and independent. This feature is in the development branch until included in a release. The EEBUS simulator and shadow observer do not send control requests. There is no automatic conversion from a grid command to a physical write.
+
+### Read power and prices
+
+In the integration options select **Experimental · EEBUS read access**. Use HTTPS even for setup. Copy the entry ID and new read key into the trusted client's private configuration. Saving enabled replaces that key. Saving disabled revokes it. Home Assistant stores only the key hash.
+
+Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allowed only on loopback. Paths start with `/api/idm_heatpump/bridge/v1/{entry_id}`.
+
+- `GET /power` returns `electrical_power_w` and `observed_at`. Missing power or a failed poll or one older than 60 seconds returns 503.
+- `GET /prices` returns the configured dynamic tariff and available hourly forecasts in EUR/kWh, including negative prices. Check the sensor timestamp for freshness. Missing or unsupported tariffs return 503.
+
+### Control one power limit
+
+**Anyone with the control key on the permitted host can stop the compressor by limiting power.** The [field observation](Findings-and-Documentation) shows why restart can be delayed. Verify independent metering and manual recovery before a supervised trial. Coverage of auxiliary heating remains unverified. This experimental interface offers no guarantee of grid compliance or physical enforcement.
+
+1. Use a trusted private network, a dedicated bridge host with a fixed address and direct Home Assistant HTTPS with a trusted certificate. Keep the port private. Restrict it by firewall. Do not configure access over plain HTTP, through a reverse proxy or from an untrusted browser. Protect the separate Modbus network too. TLS ends at Home Assistant.
+2. Select **Experimental · EEBUS power limit (4108)** in integration options. Enter the private client IP and the **one** permitted ceiling in whole watts (1000–20000, input bounds only). Record the new control key privately. Enable explicitly and save. Saving enabled again rotates this key. Saving disabled revokes it and triggers an attempt to release the limit. The read key is independent.
+3. Use a separate key file with owner-only permissions or the [interactive client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py). Never put keys in URLs, shell arguments, logs, screenshots or support files. Never substitute a network PIN, service code or HA token. Disable header logging. A compromised client can renew indefinitely. Revoke its key and verify the actual register locally.
+4. To check the connection without a write, run `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` with your own origin and entry ID. Enter the control key at the hidden prompt. Status shows the allowed ceiling, not the current meter reading. Replace `status` with the exact watt value to request it or `release` to relinquish it.
+
+### Control protocol and recovery
+
+- Send `X-IDM-Control-Key` on both requests. `GET /limit` issues a single-use `nonce` valid for 15 seconds, `limit_w` and `lease_seconds`. Each new challenge replaces the previous one.
+- Send an empty `POST /limit` with `X-IDM-Nonce` and `X-IDM-Limit-W` containing the configured integer or `release`. No cookies, browser origins, forwarding headers, query parameters or request body are needed. Never retry a write automatically after an uncertain result.
+- Only a supported writable Modbus register 4108 in kW is used. The initial value must be −1 kW. The integration checks the controller after writing. A repeat renews the five-minute timer without rewriting. Release restores −1 kW only for a matching bridge-owned limit. A different manual value takes precedence. An identical external write cannot be distinguished. Avoid concurrent controllers.
+- Missing or invalid keys, wrong peers, expired challenges and conflicting limits are rejected. A 503 or lost response leaves the hardware state uncertain. Check 4108 locally. A successful readback confirms the register value only.
+- Home Assistant attempts release after five minutes without renewal, on unload and on restart with a pending recovery record. An outage, write cooldown, entry removal or loss of storage can delay or prevent release. **The device has no guaranteed timeout through this API.** Check the controller manually if Home Assistant or Modbus fails. Keep the integration installed until recovery is verified.

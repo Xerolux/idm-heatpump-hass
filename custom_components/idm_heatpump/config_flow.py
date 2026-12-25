@@ -3520,7 +3520,73 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         _drop_legacy_options(self._options)
         return self.async_create_entry(data=self._options)
 
+    async def async_step_configuration(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self.async_step_guided_mode(user_input)
+
+    async def async_step_bridge_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Grant access only to a single preselected limit from one TLS peer."""
+        from ipaddress import ip_address
+        from secrets import token_urlsafe
+
+        from .bridge_api import bridge_key_hash, bridge_target
+
+        errors: dict[str, str] = {}
+        if user_input is None:
+            self._control_key: str = token_urlsafe(32)
+        elif not user_input.get("enable"):
+            for name in ("bridge_control_hash", "bridge_control_ip", "bridge_limit_w", "bridge_control_target"):
+                self._options.pop(name, None)
+            return self.async_create_entry(data=self._options)
+        else:
+            try:
+                address = ip_address(user_input.get("client_ip", "").strip())
+                if address.is_multicast or address.is_unspecified or not address.is_private:
+                    raise ValueError
+            except ValueError:
+                errors["client_ip"] = "bridge_client_ip"
+            else:
+                self._options.update(
+                    bridge_control_hash=bridge_key_hash(self._control_key),
+                    bridge_control_target=bridge_target(self.config_entry),
+                    bridge_control_ip=str(address),
+                    bridge_limit_w=user_input["limit_w"],
+                )
+                return self.async_create_entry(data=self._options)
+        return self.async_show_form(
+            step_id="bridge_control",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("enable", default=False): bool,
+                    vol.Optional("client_ip", default=self._options.get("bridge_control_ip", "")): str,
+                    vol.Required("limit_w", default=self._options.get("bridge_limit_w", 4200)): vol.All(
+                        vol.Coerce(int), vol.Range(min=1000, max=20000)
+                    ),
+                }
+            ),
+            description_placeholders={"control_key": self._control_key, "entry_id": self.config_entry.entry_id},
+            errors=errors,
+        )
+
+    async def async_step_bridge_api(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from secrets import token_urlsafe
+
+        from .bridge_api import CONF_BRIDGE_KEY_HASH, bridge_key_hash
+
+        if user_input is not None:
+            if user_input.get("enable"):
+                self._options[CONF_BRIDGE_KEY_HASH] = bridge_key_hash(self._bridge_key)
+            else:
+                self._options.pop(CONF_BRIDGE_KEY_HASH, None)
+            return self.async_create_entry(data=self._options)
+
+        self._bridge_key: str = token_urlsafe(32)
+        return self.async_show_form(
+            step_id="bridge_api",
+            data_schema=vol.Schema({vol.Required("enable", default=False): bool}),
+            description_placeholders={"bridge_key": self._bridge_key, "entry_id": self.config_entry.entry_id},
+        )
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         self._options = dict(self.config_entry.options)
         self._previous_options = dict(self.config_entry.options)
-        return await self.async_step_guided_mode()
+        return self.async_show_menu(step_id="init", menu_options=["configuration", "bridge_api", "bridge_control"])

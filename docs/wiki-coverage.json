@@ -5,6 +5,7 @@
       "sources": [
         "custom_components/idm_heatpump/__init__.py",
         "custom_components/idm_heatpump/config_flow.py",
+        "custom_components/idm_heatpump/bridge_api.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
         "custom_components/idm_heatpump/network_scan.py",
@@ -15,7 +16,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "cfc25544e205dffdffeb577e4c8e047e4ffcc2f0bc51ba814b006883d43b3d61"
+      "reviewed_source_sha256": "0cf95f1998f7cd1263d0551ed87acc809de4e1e3392db4bc33f6bf1994fff151"
     },
     {
       "feature": "Model and register semantics",
@@ -59,7 +60,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "4cb008451f7f8f575c00df8f423094050da4f61c8ac39e4bac84c30a482f3ce4"
+      "reviewed_source_sha256": "2dde88efd5920e3db22a0684c514e5412cdf3a02444e29ad03644431584f656b"
     },
     {
       "feature": "Core entities and device placement",
@@ -204,7 +205,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "f95445f769c143505b6a9d338dc1a936364fa29f57fd8f0fe9244d610d255eb6"
+      "reviewed_source_sha256": "a7cef7fdc5e6373c3a1be072decf40002fc3660f42a751e14a4e18b1091db02e"
     },
     {
       "feature": "KNX bridge and catalog",

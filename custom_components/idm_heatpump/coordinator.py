@@ -393,6 +393,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # cycle otherwise (#381).
         self._web_model_conflict_logged: tuple[str, str] | None = None
         self._web_auth_blocked = False
+        self.power_limit_lock = asyncio.Lock()
         self._write_cooldown_seconds = max(0.0, min(600.0, write_cooldown_seconds))
         # Room-mode individual validation is expensive (one Modbus read per
         # register). Run it on the first poll, then only every Nth poll.
@@ -2248,6 +2249,29 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_refresh_web_supplement()
 
     async def async_write_register(
+        self,
+        reg: RegisterDef,
+        value: Any,
+        *,
+        allow_custom_register: bool = False,
+        confirm: bool = True,
+        allow_sentinel: bool = False,
+    ) -> Any:
+        """Serialize manual changes with the bridge read/check/write transaction."""
+        if reg.address == 4108:
+            async with self.power_limit_lock:
+                return await self.async_write_locked(
+                    reg,
+                    value,
+                    allow_custom_register=allow_custom_register,
+                    confirm=confirm,
+                    allow_sentinel=allow_sentinel,
+                )
+        return await self.async_write_locked(
+            reg, value, allow_custom_register=allow_custom_register, confirm=confirm, allow_sentinel=allow_sentinel
+        )
+
+    async def async_write_locked(
         self,
         reg: RegisterDef,
         value: Any,
