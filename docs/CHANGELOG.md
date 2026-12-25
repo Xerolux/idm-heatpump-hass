@@ -16,6 +16,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.40.1] - 2026-12-25
+
+Scoped bridge key renewal for local observation and mutual TLS.
+
+### ⚠️ Upgrade notes
+
+- **Rotation is opt-in.** Enable it only with a dedicated bridge client. Saving the read form replaces the read key. Existing control permissions stay separate. Local plain HTTP remains limited to loopback reads. Before rollback stop the app, check register 4108 locally and replace keys manually.
+
+### ✨ New
+
+- Allow Bridge 0.0.4 to replace one authorized key digest at a time. Require mutual TLS for control rotation and defer replacement during active leases. The endpoint cannot create permissions or change limits.
+
+- Live forecasts are an early experiment and may be incorrect. They are off by default. Both the integration and app require explicit consent. Selected readings and weather support local logging only. The forecast cannot send control commands.
+
 ## [0.40.0] - 2026-12-25
 
 Optional EEBUS diagnostics, client certificates and local service reports.

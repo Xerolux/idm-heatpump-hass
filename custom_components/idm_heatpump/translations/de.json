@@ -1040,11 +1040,23 @@
       },
       "bridge_api": {
         "title": "Experimentell · EEBUS lesen",
-        "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff.",
+        "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff. Die Live-Prognose ist ein früher Versuch und kann falsch liegen. Nur nach bewusster Zustimmung werden Wetter und ausgewählte Messwerte an die Bridge weitergegeben. Nur Berechnung und Verlauf, keine Steuerung. Entitäts-IDs nur bei Bedarf eintragen.",
         "data": {
           "enable": "Lesezugriff mit neuem Schlüssel aktivieren",
+          "rotation": "Schlüsselwechsel zulassen (lokal nur Lesen, Steuerung nur über mTLS)",
           "standstill": "Mindeststillstand in Minuten für Schätzung (0 = aus)",
-          "diagnostics": "EEBUS & Netzsteuerung anzeigen"
+          "diagnostics": "EEBUS & Netzsteuerung anzeigen",
+          "forecast_consent": "Ich verstehe die Unsicherheit und erlaube die reine Live-Prognose",
+          "weather": "Wetter in °C",
+          "export": "Netzeinspeisung",
+          "pv": "PV-Produktion",
+          "soc": "Ladestand in Prozent",
+          "thor": "AC THOR",
+          "heater": "Bivalenter Heizstab",
+          "dhw": "Warmwassergerät",
+          "fault": "Summenstörung",
+          "runtime": "Verdichterlaufzeit in Minuten",
+          "battery": "Batterieentladung"
         }
       },
       "options": {

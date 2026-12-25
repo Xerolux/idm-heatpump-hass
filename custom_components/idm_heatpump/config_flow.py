@@ -3590,9 +3590,15 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
     async def async_step_bridge_api(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         from secrets import token_urlsafe
 
-        from .bridge_api import CONF_BRIDGE_KEY_HASH, bridge_key_hash
+        from .bridge_api import CONF_BRIDGE_KEY_HASH, FORECAST_SOURCES, bridge_key_hash, forecast_config
 
         if user_input is not None:
+            self._options.pop("bridge_forecast", None)
+            if forecast := forecast_config(user_input):
+                self._options["bridge_forecast"] = forecast
+            self._options.pop("bridge_rotation", None)
+            if user_input.get("rotation") and user_input.get("enable"):
+                self._options["bridge_rotation"] = True
             self._options.pop("bridge_diagnostics", None)
             self._options.pop("bridge_standstill", None)
             if user_input.get("standstill"):
@@ -3612,6 +3618,12 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                 {
                     vol.Required("enable", default=False): bool,
                     vol.Optional("diagnostics", default=self._options.get("bridge_diagnostics", False)): bool,
+                    vol.Optional("rotation", default=self._options.get("bridge_rotation", False)): bool,
+                    vol.Optional("forecast_consent", default=False): bool,
+                    **{
+                        vol.Optional(k, default=self._options.get("bridge_forecast", {}).get(k, "")): str
+                        for k in FORECAST_SOURCES
+                    },
                     vol.Optional("standstill", default=self._options.get("bridge_standstill", 0)): vol.All(
                         vol.Coerce(int), vol.Range(min=0, max=240)
                     ),

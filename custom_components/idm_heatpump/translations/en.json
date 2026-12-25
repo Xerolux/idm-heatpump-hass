@@ -1040,11 +1040,23 @@
       },
       "bridge_api": {
         "title": "Experimental · EEBUS read access",
-        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access.",
+        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
         "data": {
           "enable": "Enable reads with the new key",
+          "rotation": "Allow key rotation (local reads, control only over mutual TLS)",
           "standstill": "Minimum off time in minutes for estimate (0 disables)",
-          "diagnostics": "Show EEBUS diagnostics"
+          "diagnostics": "Show EEBUS diagnostics",
+          "forecast_consent": "I understand the uncertainty and allow read-only forecasting",
+          "weather": "Weather in °C",
+          "export": "Grid export",
+          "pv": "PV generation",
+          "soc": "Battery percentage",
+          "thor": "AC THOR",
+          "heater": "Bivalent heater",
+          "dhw": "Water heater",
+          "fault": "General fault",
+          "runtime": "Compressor run time in minutes",
+          "battery": "Battery discharge"
         }
       },
       "options": {

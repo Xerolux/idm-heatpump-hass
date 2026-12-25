@@ -461,7 +461,13 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     Services are registered here (action-setup rule) so they are available
     as soon as the domain loads, independently of config entries.
     """
-    from .bridge_api import IdmBridgeLimitView, IdmBridgePowerView, IdmBridgePricesView
+    from .bridge_api import (
+        IdmBridgeForecastView,
+        IdmBridgeLimitView,
+        IdmBridgePowerView,
+        IdmBridgePricesView,
+        IdmBridgeRotateView,
+    )
     from .ha_compat import (
         MIN_HA_VERSION_LABEL,
         ha_running_version,
@@ -485,6 +491,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         hass.http.register_view(IdmBridgePowerView)
         hass.http.register_view(IdmBridgePricesView)
         hass.http.register_view(IdmBridgeLimitView)
+        hass.http.register_view(IdmBridgeRotateView)
+        hass.http.register_view(IdmBridgeForecastView)
     return True
 
 

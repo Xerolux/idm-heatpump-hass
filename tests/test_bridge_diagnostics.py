@@ -21,7 +21,16 @@ async def test_range_and_emergency(limit_lab):
     flow.config_entry = lab.entry
     await flow.async_step_init()
     await flow.async_step_bridge_api()
-    result = await flow.async_step_bridge_api({"diagnostics": True, "enable": True, "standstill": 10})
+    result = await flow.async_step_bridge_api(
+        {
+            "diagnostics": True,
+            "enable": True,
+            "standstill": 10,
+            "rotation": True,
+            "forecast_consent": True,
+            "weather": "weather.home",
+        }
+    )
     assert result["data"]["bridge_diagnostics"]
     await flow.async_step_bridge_control()
     args = {"client_ip": "192.0.2.8", "enable": True, "limit_w": 4200, "min_w": 5000, "tls_port": 8443}
@@ -136,3 +145,113 @@ async def test_mutual_tls(limit_lab, tmp_path, unused_tcp_port):
                 assert (await resp.json())["min_limit_w"] == 4200
     finally:
         await manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_scoped_rotation(limit_lab):
+    from secrets import token_urlsafe
+
+    from custom_components.idm_heatpump.bridge_api import (
+        BRIDGE_KEY_HEADER,
+        TLS_ENTRY,
+        IdmBridgeRotateView,
+        bridge_key_hash,
+    )
+
+    lab = limit_lab
+    view = IdmBridgeRotateView()
+    req = lab.req
+    req.remote = "127.0.0.1"
+    req.headers["X-IDM-Next-Digest"] = bridge_key_hash(token_urlsafe(32))
+    with pytest.raises(web.HTTPForbidden):
+        await view.post(req, "entry")
+    req.app[TLS_ENTRY] = "entry"
+    with pytest.raises(web.HTTPForbidden):
+        await view.post(req, "entry")
+    lab.entry.options["bridge_rotation"] = True
+    lab.manager.hass.config_entries.async_update_entry.side_effect = lambda entry, options: setattr(
+        entry, "options", options
+    )
+    await issue(lab, "4200")
+    with pytest.raises(web.HTTPConflict):
+        await view.post(req, "entry")
+    await issue(lab, "release")
+    req.headers["X-IDM-Next-Digest"] = bridge_key_hash(lab.read_key)
+    with pytest.raises(web.HTTPBadRequest):
+        await view.post(req, "entry")
+    new = token_urlsafe(32)
+    req.headers["X-IDM-Next-Digest"] = bridge_key_hash(new)
+    assert (await view.post(req, "entry")).status == 200
+    with pytest.raises(web.HTTPUnauthorized):
+        await view.post(req, "entry")
+    req.headers.pop("X-IDM-Control-Key")
+    req.app.pop(TLS_ENTRY)
+    req.headers[BRIDGE_KEY_HEADER] = lab.read_key
+    req.headers["X-IDM-Next-Digest"] = bridge_key_hash(token_urlsafe(32))
+    with pytest.raises(web.HTTPForbidden):
+        await view.post(req, "entry")
+    req.transport.get_extra_info.side_effect = {"peername": ("127.0.0.1", 123)}.get
+    req.secure = False
+    assert (await view.post(req, "entry")).status == 200
+    assert lab.entry.options["bridge_control_hash"] == bridge_key_hash(new)
+    assert lab.device.writes == [4.2, -1]
+
+
+@pytest.mark.asyncio
+async def test_forecast_requires_consent_and_filters(limit_lab):
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.idm_heatpump.bridge_api import BRIDGE_KEY_HEADER, IdmBridgeForecastView, forecast_config
+
+    lab = limit_lab
+    req = lab.req
+    req.headers.clear()
+    req.headers[BRIDGE_KEY_HEADER] = lab.read_key
+    view = IdmBridgeForecastView()
+    assert not forecast_config({"enable": True, "weather": "weather.home"})
+    with pytest.raises(web.HTTPNotFound):
+        await view.get(req, "entry")
+    lab.entry.options["bridge_forecast"] = forecast_config(
+        {
+            "enable": True,
+            "weather": "weather.home",
+            "forecast_consent": True,
+            "pv": "sensor.pv",
+            "dhw": "water_heater.test",
+            "export": "sensor.grid",
+            "soc": "sensor.soc",
+            "fault": "binary_sensor.test",
+            "runtime": "sensor.runtime",
+        }
+    )
+    now = datetime.now(UTC)
+    rows = [
+        {"datetime": (now + timedelta(hours=i)).isoformat(), "temperature": 8, "cloud_coverage": 70}
+        for i in range(1, 7)
+    ]
+    h = lab.manager.hass
+    h.services.async_call = AsyncMock(return_value={"weather.home": {"forecast": rows + [{}]}})
+    h.states.get.side_effect = lambda k: SimpleNamespace(
+        last_reported=now,
+        state="off" if k.startswith("binary") else "2",
+        attributes={
+            "temperature_unit": "°C",
+            "current_temperature": 44,
+            "temperature": 50,
+            "unit_of_measurement": {"sensor.soc": "%", "sensor.runtime": "min"}.get(k, "kW"),
+        },
+    )
+    data = json.loads((await view.get(req, "entry")).text)
+    assert len(data["hours"]) == 6 and data["readings"] == {
+        "pv": 2000,
+        "export": 2000,
+        "fault": False,
+        "dhw_gap": 6,
+        "runtime": 2,
+        "soc": 2,
+    }
+    with pytest.raises(web.HTTPTooManyRequests):
+        await view.get(req, "entry")
+    assert lab.device.writes == []
