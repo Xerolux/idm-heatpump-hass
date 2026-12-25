@@ -1023,12 +1023,22 @@
       "init": {
         "menu_options": {
           "configuration": "Configure system",
-          "bridge_api": "Local bridge API"
+          "bridge_api": "Experimental · EEBUS read access",
+          "bridge_control": "Experimental · EEBUS power limit (4108)"
+        }
+      },
+      "bridge_control": {
+        "title": "Experimental · EEBUS power limit (4108)",
+        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Saving enabled replaces the key. Saving disabled revokes it. Entry ID `{entry_id}` · New control key `{control_key}`.",
+        "data": {
+          "enable": "I authorize control with this key",
+          "client_ip": "Private IP address of the bridge",
+          "limit_w": "Only permitted power limit in watts"
         }
       },
       "bridge_api": {
-        "title": "Local bridge API",
-        "description": "Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access.",
+        "title": "Experimental · EEBUS read access",
+        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access.",
         "data": {
           "enable": "Enable reads with the new key"
         }
@@ -1825,6 +1835,7 @@
       }
     },
     "error": {
+      "bridge_client_ip": "Enter the fixed private IP address of the bridge.",
       "invalid_knx_base_address": "Not a usable base group address. Use three-level (8/0/0), two-level (8/0) or free notation, and leave room for 999 addresses above it.",
       "invalid_knx_overrides": "Could not read the override list. Use one `register = address` per line with a known IDM register name, and do not assign one address twice.",
       "no_knx_groups": "Select at least one object group.",

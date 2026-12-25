@@ -1023,12 +1023,22 @@
       "init": {
         "menu_options": {
           "configuration": "Anlage konfigurieren",
-          "bridge_api": "Lokale Bridge-Schnittstelle"
+          "bridge_api": "Experimentell · EEBUS lesen",
+          "bridge_control": "Experimentell · EEBUS Leistungsgrenze (4108)"
+        }
+      },
+      "bridge_control": {
+        "title": "Experimentell · EEBUS Leistungsgrenze (4108)",
+        "description": "Nur über sicheres HTTPS einrichten. Wer diesen Steuerschlüssel vom erlaubten Gerät aus nutzt, kann die gewählte Grenze setzen, verlängern oder aufheben. Das kann den Verdichter stoppen. Bei Verbindungsverlust zur Wärmepumpe kann die Grenze bestehen bleiben. Nach fünf Minuten ohne Verlängerung versucht Home Assistant die Freigabe. Direktes HTTPS ohne Proxy erforderlich. Aktiviert speichern ersetzt den Schlüssel, deaktiviert speichern widerruft ihn. Anlagen-ID `{entry_id}` · Neuer Steuerschlüssel `{control_key}`.",
+        "data": {
+          "enable": "Ich erlaube die Steuerung mit diesem Schlüssel",
+          "client_ip": "Private IP-Adresse der Bridge",
+          "limit_w": "Einzige erlaubte Leistungsgrenze in Watt"
         }
       },
       "bridge_api": {
-        "title": "Lokale Bridge-Schnittstelle",
-        "description": "Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff.",
+        "title": "Experimentell · EEBUS lesen",
+        "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff.",
         "data": {
           "enable": "Lesezugriff mit neuem Schlüssel aktivieren"
         }
@@ -1825,6 +1835,7 @@
       }
     },
     "error": {
+      "bridge_client_ip": "Gib die feste private IP-Adresse der Bridge ein.",
       "invalid_knx_base_address": "Keine verwendbare Basis-Gruppenadresse. Dreistufig (8/0/0), zweistufig (8/0) oder frei angeben und oberhalb Platz für 999 Adressen lassen.",
       "invalid_knx_overrides": "Die Ausnahmeliste konnte nicht gelesen werden. Eine `Register = Adresse` pro Zeile mit bekanntem IDM-Registernamen angeben und keine Adresse doppelt vergeben.",
       "no_knx_groups": "Mindestens eine Objektgruppe auswählen.",

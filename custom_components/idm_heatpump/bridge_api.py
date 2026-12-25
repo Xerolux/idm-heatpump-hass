@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import math
+import secrets
+import time
 from datetime import UTC, datetime
 from hashlib import sha256
 from hmac import compare_digest
 from ipaddress import ip_address
+from typing import Any
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.helpers.http import KEY_HASS
+from homeassistant.helpers.storage import Store
 
 from .const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
 
@@ -23,28 +29,57 @@ def bridge_key_hash(key: str) -> str:
     return sha256(key.encode()).hexdigest()
 
 
+def bridge_target(entry: ConfigEntry) -> str:
+    """Bind control to the Modbus endpoint approved by the administrator."""
+    return bridge_key_hash(repr(tuple(entry.data.get(k) for k in ("host", "port", "slave_id"))))
+
+
 class _IdmBridgeView(HomeAssistantView):
     """Authenticate an installation-scoped key before exposing data."""
 
     requires_auth = False
+    key_option = CONF_BRIDGE_KEY_HASH
+    key_header = BRIDGE_KEY_HEADER
 
     def _authorized_entry(self, request: web.Request, entry_id: str) -> ConfigEntry:
         hass = request.app[KEY_HASS]
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN:
             raise web.HTTPNotFound()
-        digest = entry.options.get(CONF_BRIDGE_KEY_HASH)
+        digest = entry.options.get(self.key_option)
         if not digest:
             raise web.HTTPNotFound()
-        if not request.secure:
+        if self.key_option == "bridge_control_hash":
+            transport = request.transport
+            if (
+                not request.secure
+                or transport is None
+                or not transport.get_extra_info("ssl_object")
+                or request.query_string
+                or request.can_read_body
+                or any(
+                    k.lower().startswith(("forwarded", "x-forwarded-", "x-real-ip", "origin")) for k in request.headers
+                )
+            ):
+                raise web.HTTPForbidden()
+            peer = transport.get_extra_info("peername")
+            if not peer or peer[0] != entry.options.get("bridge_control_ip"):
+                raise web.HTTPForbidden()
+        elif not request.secure:
             try:
-                loopback = ip_address(request.remote or "").is_loopback
+                transport = getattr(request, "transport", None)
+                remote = transport.get_extra_info("peername") if transport else None
+                loopback = bool(
+                    remote and ip_address(remote[0]).is_loopback and ip_address(request.remote or "").is_loopback
+                )
             except ValueError:
                 loopback = False
             if not loopback:
                 raise web.HTTPForbidden()
-        key = request.headers.get(BRIDGE_KEY_HEADER, "")
-        if len(key) != 43 or not compare_digest(digest, bridge_key_hash(key)):
+        key = request.headers.get(self.key_header, "")
+        if hasattr(request.headers, "getall") and len(request.headers.getall(self.key_header, [])) != 1:
+            raise web.HTTPUnauthorized()
+        if not isinstance(digest, str) or len(key) != 43 or not compare_digest(digest, bridge_key_hash(key)):
             raise web.HTTPUnauthorized()
         if entry.state is not ConfigEntryState.LOADED:
             raise web.HTTPServiceUnavailable()
@@ -122,4 +157,192 @@ class IdmBridgePricesView(_IdmBridgeView):
                 ],
             },
             headers={"Cache-Control": "no-store"},
+        )
+
+
+_LOGGER = logging.getLogger(__name__)
+LEASE_SECONDS = 300
+
+
+class BridgeLimit:
+    """One local ceiling, never adopt a pre-existing limit or overwrite a changed value."""
+
+    def __init__(self, hass: Any, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.coordinator = entry.runtime_data.coordinator
+        self.store = Store[dict[str, Any]](hass, 1, f"{DOMAIN}.bridge_limit.{entry.entry_id}")
+        self.timer: asyncio.TimerHandle | None = None
+        self.expected: int | None = None
+        self.closed = False
+        self.nonce = ""
+        self.until = 0.0
+        self.digest = entry.options.get("bridge_control_hash")
+        self.target = bridge_target(entry)
+
+    async def start(self) -> None:
+        saved = await self.store.async_load()
+        if saved:
+            watts = saved.get("watts")
+            if saved.get("target") != self.target or type(watts) is not int or not 1000 <= watts <= 20000:
+                self.closed = True
+                _LOGGER.error("Bridge recovery record does not match installation. Check register 4108 manually")
+                return
+            self.expected = watts
+            await self.expire()
+
+    def schedule(self, seconds: int) -> None:
+        if self.timer:
+            self.timer.cancel()
+        self.timer = asyncio.get_running_loop().call_later(seconds, self._fire)
+
+    def _fire(self) -> None:
+        self.timer = None
+        self.hass.async_create_task(self.expire())
+
+    async def expire(self) -> None:
+        async with self.coordinator.power_limit_lock:
+            if self.expected is None or self.timer is not None:
+                return
+            try:
+                await self.apply(None)
+            except Exception:  # noqa: BLE001 - retry recovery even after unexpected adapter failures
+                _LOGGER.error("Cannot verify release of bridge limit on 4108. Retrying in 15 seconds")
+                self.schedule(15)
+
+    async def stop(self) -> bool:
+        self.closed = True
+        async with self.coordinator.power_limit_lock:
+            if self.timer:
+                self.timer.cancel()
+                self.timer = None
+            if self.expected is not None:
+                try:
+                    await self.apply(None)
+                except Exception:  # noqa: BLE001 - preserve the recovery record and retry
+                    self.schedule(15)
+                    return False
+            return True
+
+    async def forget(self) -> None:
+        await self.store.async_save({})
+        self.expected = None
+        if self.timer:
+            self.timer.cancel()
+            self.timer = None
+
+    async def apply(self, watts: int | None) -> None:
+        """Caller holds the coordinator lock. Always read actual Modbus data."""
+        c = self.coordinator
+        reg = c.get_register("power_limit_hp")
+        if not reg or reg.address != 4108 or not reg.writable or reg.unit != "kW" or c.update_interval is None:
+            raise web.HTTPServiceUnavailable()
+        if watts is None and self.expected is None:
+            return
+        current = await c.client.read_register(reg)
+        if type(current) not in (float, int) or not math.isfinite(current) or (current < 0 and current != -1):
+            raise web.HTTPServiceUnavailable()
+        if self.expected is not None:
+            if not math.isclose(current, self.expected / 1000, abs_tol=0.00001):
+                await self.forget()
+                _LOGGER.warning("Register 4108 changed externally. Leaving it unchanged")
+                if watts is not None:
+                    raise web.HTTPConflict()
+                return
+            if watts is not None:
+                if watts != self.expected:
+                    raise web.HTTPConflict()
+                self.schedule(LEASE_SECONDS)
+                return
+        elif current != -1:
+            raise web.HTTPConflict()
+        if watts is not None:
+            if self.closed or self.digest != self.entry.options.get("bridge_control_hash"):
+                raise web.HTTPForbidden()
+            await self.store.async_save({"watts": watts, "target": self.target})
+            self.expected = watts
+            self.schedule(15)
+            if self.closed or self.digest != self.entry.options.get("bridge_control_hash"):
+                await self.forget()
+                raise web.HTTPForbidden()
+        value = -1.0 if watts is None else watts / 1000
+        await c.async_write_locked(reg, value, confirm=False)
+        actual = await c.client.read_register(reg)
+        if type(actual) not in (float, int) or not math.isclose(actual, value, abs_tol=0.00001):
+            raise web.HTTPServiceUnavailable()
+        if watts is None:
+            await self.forget()
+        else:
+            self.schedule(LEASE_SECONDS)
+
+
+class IdmBridgeLimitView(_IdmBridgeView):
+    """Issue a one-use challenge and apply only the locally selected ceiling."""
+
+    url = "/api/idm_heatpump/bridge/v1/{entry_id}/limit"
+    name = "api:idm_heatpump:bridge:limit"
+    key_option = "bridge_control_hash"
+    key_header = "X-IDM-Control-Key"
+
+    def _manager(self, request: web.Request, entry_id: str) -> BridgeLimit:
+        entry = self._authorized_entry(request, entry_id)
+        manager: BridgeLimit | None = entry.runtime_data.bridge_limit
+        if (
+            not manager
+            or manager.closed
+            or manager.digest != entry.options.get(self.key_option)
+            or manager.target != entry.options.get("bridge_control_target")
+            or manager.target != bridge_target(entry)
+        ):
+            raise web.HTTPServiceUnavailable()
+        return manager
+
+    async def get(self, request: web.Request, entry_id: str) -> web.Response:
+        manager = self._manager(request, entry_id)
+        manager.nonce = secrets.token_urlsafe(32)
+        manager.until = time.monotonic() + 15
+        return web.json_response(
+            {
+                "nonce": manager.nonce,
+                "limit_w": manager.entry.options["bridge_limit_w"],
+                "lease_seconds": LEASE_SECONDS,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    async def post(self, request: web.Request, entry_id: str) -> web.Response:
+        manager = self._manager(request, entry_id)
+        headers = request.headers
+        if any(len(headers.getall(k, [])) != 1 for k in ("X-IDM-Nonce", "X-IDM-Limit-W")):
+            raise web.HTTPBadRequest()
+        nonce = headers["X-IDM-Nonce"]
+        if (
+            not manager.nonce
+            or not nonce.isascii()
+            or not compare_digest(nonce, manager.nonce)
+            or time.monotonic() >= manager.until
+        ):
+            raise web.HTTPConflict()
+        manager.nonce = ""
+        raw = headers["X-IDM-Limit-W"]
+        watts = manager.entry.options.get("bridge_limit_w")
+        if raw == "release":
+            watts = None
+        elif type(watts) is not int or not 1000 <= watts <= 20000 or raw != str(watts):
+            raise web.HTTPBadRequest()
+        lock = manager.coordinator.power_limit_lock
+        if lock.locked():
+            raise web.HTTPConflict()
+        async with lock:
+            if watts is None and manager.expected is not None:
+                # A failed immediate release must retry even if the original lease was renewed recently.
+                manager.schedule(15)
+            try:
+                await manager.apply(watts)
+            except web.HTTPException:
+                raise
+            except Exception:  # noqa: BLE001 - never disclose controller failures over HTTP
+                raise web.HTTPServiceUnavailable() from None
+        return web.json_response(
+            {"limit_w": watts, "lease_seconds": LEASE_SECONDS if watts else 0}, headers={"Cache-Control": "no-store"}
         )

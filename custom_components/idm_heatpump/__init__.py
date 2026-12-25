@@ -317,6 +317,7 @@ class IdmHeatpumpData:
     advisor_forecast_task: asyncio.Task[None] | None = None
     reload_fingerprint: str | None = None
     loaded_platforms: tuple[Platform, ...] = ()
+    bridge_limit: Any = None
 
 
 IdmConfigEntry: TypeAlias = ConfigEntry[IdmHeatpumpData]
@@ -460,7 +461,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     Services are registered here (action-setup rule) so they are available
     as soon as the domain loads, independently of config entries.
     """
-    from .bridge_api import IdmBridgePowerView, IdmBridgePricesView
+    from .bridge_api import IdmBridgeLimitView, IdmBridgePowerView, IdmBridgePricesView
     from .ha_compat import (
         MIN_HA_VERSION_LABEL,
         ha_running_version,
@@ -483,6 +484,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     if hass.http is not None:
         hass.http.register_view(IdmBridgePowerView)
         hass.http.register_view(IdmBridgePricesView)
+        hass.http.register_view(IdmBridgeLimitView)
     return True
 
 
@@ -1459,6 +1461,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     err,
                 )
 
+        from .bridge_api import BridgeLimit
+
+        manager = BridgeLimit(hass, entry)
+        await manager.start()
+        entry.runtime_data.bridge_limit = manager
+
     except Exception:
         # Everything after async_forward_entry_setups can still fail — the KNX
         # bridge raising something other than InvalidGroupAddressError, a
@@ -1572,6 +1580,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None
     platforms = getattr(entry.runtime_data, "loaded_platforms", None) or tuple(PLATFORMS)
     # Raises a translated ConfigEntryError instead of reporting a bare False,
     # so a platform that refuses to unload fails the entry loudly (2026.11).
+    manager = getattr(entry.runtime_data, "bridge_limit", None)
+    from .bridge_api import BridgeLimit
+
+    if isinstance(manager, BridgeLimit) and not await manager.stop():
+        raise HomeAssistantError("Cannot verify release of experimental power limit. Check register 4108 and retry.")
     await hass.config_entries.async_unload_platforms_or_raise(entry, list(platforms))
     firmware = getattr(entry.runtime_data, "firmware", None)
     if isinstance(firmware, FirmwareObservations):

@@ -877,10 +877,32 @@ eine HA-AI-Task-Entität oder einen separat bestätigten Cloud-Anbieter sind
 zusätzlich aktivierbar. Kein Bericht steuert die Anlage.
 Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Adviser).
 
-## Lokale Bridge-Schnittstelle
+## Experimentelle lokale Bridge-Schnittstelle
 
-Öffne die Optionen der IDM-Integration und wähle **Lokale Bridge-Schnittstelle**. Kopiere Anlagen-ID und generierten Schlüssel, bevor du den Zugriff aktivierst und speicherst. Pro Anlage ist ein Schlüssel aktiv. Speichern mit deaktivierter Option widerruft ihn sofort. Die Integration speichert nur den Hash.
+Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Bis zur Veröffentlichung ist diese Funktion im Entwicklungszweig verfügbar. EEBUS-Simulator und Beobachtungsmodus senden keine Steuerbefehle. Ein Netzsignal führt damit noch zu keinem automatischen Schreibzugriff.
 
-`GET /api/idm_heatpump/bridge/v1/{entry_id}/power` erwartet den Schlüssel im Header `X-IDM-Bridge-Key` und liefert `electrical_power_w` und `observed_at`. Im LAN ist HTTPS erforderlich. HTTP ist über Loopback erlaubt. Die Schnittstelle ist standardmäßig deaktiviert. Wenn der Leistungswert fehlt oder die letzte erfolgreiche Abfrage älter als 60 Sekunden ist, meldet sie den Wert als nicht verfügbar.
+### Leistung und Preise lesen
 
-Wenn in IDM ein dynamischer Strompreissensor eingestellt ist, liefert `GET /api/idm_heatpump/bridge/v1/{entry_id}/prices` den aktuellen Preis und die vom vorhandenen Prognoseparser erkannten Stundenpreise. Die Route verwendet denselben Schlüssel. Euro- und Cent-Einheiten werden nach EUR/kWh umgerechnet, auch bei negativen Preisen. Der aktuelle Preis enthält den Zeitstempel der letzten Sensoraktualisierung. Fehlende Sensoren oder nicht unterstützte Einheiten werden als nicht verfügbar gemeldet.
+In den Integrationsoptionen **Experimentell · EEBUS lesen** wählen. Bereits zum Einrichten HTTPS nutzen. Anlagen-ID und neuen Leseschlüssel in die private Konfiguration des vertrauenswürdigen Clients übernehmen. Aktiviert speichern ersetzt den Schlüssel. Deaktiviert speichern widerruft ihn. Home Assistant speichert nur den Hash des Schlüssels.
+
+Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüfung senden. HTTP ist nur über Loopback erlaubt. Alle Pfade beginnen mit `/api/idm_heatpump/bridge/v1/{entry_id}`.
+
+- `GET /power` liefert `electrical_power_w` und `observed_at`. Fehlt der Leistungswert, ist die letzte Abfrage fehlgeschlagen oder älter als 60 Sekunden, kommt 503.
+- `GET /prices` liefert den konfigurierten dynamischen Tarif und verfügbare Stundenpreise in EUR/kWh, einschließlich negativer Preise. Zur Aktualität den Zeitstempel des Sensors prüfen. Fehlende oder ungeeignete Tarife ergeben 503.
+
+### Eine Leistungsgrenze steuern
+
+**Wer den Steuerschlüssel auf dem zugelassenen Gerät nutzt, kann durch die Begrenzung den Verdichter zum Stillstand bringen.** Der [Hardwaretest](Findings-and-Documentation) zeigt, warum sich der Wiederanlauf verzögern kann. Vor einem beaufsichtigten Versuch separate Leistungsmessung und manuelle Freigabe klären. Ob der Heizstab erfasst wird, ist offen. Die experimentelle Schnittstelle garantiert weder die tatsächliche Leistungsbegrenzung noch die Erfüllung von Netzbetreibervorgaben.
+
+1. Ein vertrauenswürdiges privates Netz, ein eigenes Bridge-Gerät mit fester Adresse und direktes HTTPS zu Home Assistant mit gültigem Zertifikat verwenden. Port intern halten und per Firewall einschränken. Keinen Zugriff über unverschlüsseltes HTTP, Reverse Proxy oder einen fremden Browser einrichten. Auch das Modbus-Netz absichern. TLS endet bei Home Assistant.
+2. In den Integrationsoptionen **Experimentell · EEBUS Leistungsgrenze (4108)** öffnen. Private Client-IP und **eine einzige** erlaubte Grenze in ganzen Watt eintragen (1000–20000, reine Eingabegrenzen). Neuen Steuerschlüssel sicher übernehmen. Ausdrücklich aktivieren und speichern. Erneutes aktiviertes Speichern ersetzt den Schlüssel. Deaktiviertes Speichern widerruft ihn und löst einen Freigabeversuch aus. Der Leseschlüssel bleibt unabhängig.
+3. Eigene Schlüsseldatei mit Zugriff nur für den Besitzer oder den [interaktiven Client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py) verwenden. Keine Schlüssel in URLs, Befehlsargumenten, Protokollen, Screenshots oder Supportdateien ablegen. Keine Netzwerk-PIN, keinen Fachmanncode und kein HA-Token einsetzen. Header nicht protokollieren. Ein kompromittierter Client kann die Grenze dauerhaft verlängern. Schlüssel widerrufen und Register lokal prüfen.
+4. Verbindung ohne Schreibzugriff mit `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` prüfen. Eigene Adresse und Anlagen-ID einsetzen. Steuerschlüssel verdeckt eingeben. Der Status zeigt den erlaubten Grenzwert, keinen aktuellen Messwert. Statt `status` den exakten Wattwert zum Begrenzen oder `release` zur Freigabe einsetzen.
+
+### Steuerprotokoll und Wiederherstellung
+
+- Bei beiden Aufrufen `X-IDM-Control-Key` mitsenden. `GET /limit` liefert einen einmaligen, 15 Sekunden gültigen Wert `nonce`, dazu `limit_w` und `lease_seconds`. Jede neue Abfrage ersetzt die vorherige Freigabenummer.
+- Leeres `POST /limit` mit `X-IDM-Nonce` und `X-IDM-Limit-W` senden. Erlaubt sind der konfigurierte ganzzahlige Wattwert oder `release`. Keine Browser-, Weiterleitungs- oder URL-Parameter und keinen Anfragetext mitsenden. Bei unklarem Ergebnis keine automatischen Schreibwiederholungen auslösen.
+- Nur das unterstützte, beschreibbare Modbus-Register 4108 in kW ist freigegeben. Der Ausgangswert muss −1 kW sein. Nach dem Schreiben liest die Integration das Register zurück. Wiederholen verlängert die fünf Minuten ohne erneutes Schreiben. Die Freigabe setzt nur eine passende eigene Grenze auf −1 kW zurück. Ein abweichender manueller Wert hat Vorrang. Ein identischer externer Schreibvorgang ist nicht erkennbar. Parallele Steuerungen vermeiden.
+- Fehlende oder falsche Schlüssel, fremde Geräte, abgelaufene Freigabenummern und konkurrierende Grenzen werden abgewiesen. Bei 503 oder fehlender Antwort ist der Anlagenzustand unklar. Register 4108 lokal prüfen. Erfolgreiches Rücklesen bestätigt allein den Registerwert.
+- Home Assistant versucht die Freigabe nach fünf Minuten ohne Verlängerung, beim Entladen und nach einem Neustart mit offenem Wiederherstellungseintrag. Ausfälle, Schreibsperren, Entfernen der Integration oder verlorene Speicherdaten können die Freigabe verzögern oder verhindern. **Eine automatische Rückstellung durch die Wärmepumpe ist über diese API nicht garantiert.** Bei Ausfall von Home Assistant oder Modbus am Regler prüfen. Integration erst nach bestätigter Rückstellung entfernen.
