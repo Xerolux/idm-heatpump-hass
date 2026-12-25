@@ -53,9 +53,11 @@
 
 Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local PIN, `auto` can fall back to web access. Web-only operation excludes raw register writes and one-shot DHW boost.
 
-**Release availability.** [0.40.1](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.40.1) includes the experimental bridge interface. Upgrading from the beta preserves permissions you already granted.
+**Release availability.** [0.41.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.41.0) includes the experimental bridge interface. Upgrading from the beta preserves permissions you already granted.
 
-**0.40.1 · Bridge 0.0.4** – [Experimental EEBUS interface](docs/wiki/Configuration.md#experimental-local-bridge-api) · Reading and power limit 4108 are separate and off by default. The control key can stop the compressor.
+**[iDM Smart Energy Optimizer](docs/wiki/Configuration.md#idm-smart-energy-optimizer)** · An **early, read-only experiment** since 0.41.0. Off by default, including on upgrade. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run.
+
+**0.41.0 · Bridge 0.0.4** – [Experimental EEBUS interface](docs/wiki/Configuration.md#experimental-local-bridge-api) · Reading and power limit 4108 are separate and off by default. The control key can stop the compressor.
 
 [Local technician access and sign-out](docs/wiki/Local-Web-Interface.md) · [Navigator 10 technician settings](docs/wiki/Navigator-Technician-Reference.md) · [Hardware test of power limit 4108](docs/wiki/Findings-and-Documentation.md). A low limit can stop the compressor. The integration does not require a technician code.
 

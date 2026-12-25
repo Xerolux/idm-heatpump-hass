@@ -849,3 +849,15 @@ Enable explicitly in the read menu. App 0.0.4 rotates keys after 30 days. Only t
 ### Early experimental live forecast
 
 **Off by default. Predictions can be wrong.** Enter the hourly weather source and optional entity IDs in the read menu and explicitly consent to sharing them with the read client. Saving without consent revokes the forecast. Separately acknowledge the warning in the bridge app. The app calculates and logs a local assessment every 15 minutes. No setpoint changes, boost or 4108 access by forecasting. Stale inputs are omitted. Cloud cover cannot establish future PV production. Never use the result as permission to switch.
+
+## iDM Smart Energy Optimizer
+
+An **early, read-only experiment** since 0.41.0. Off by default, including on upgrade. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run.
+
+In **Settings → Devices & services → IDM Heatpump → Configure → iDM Smart Energy Optimizer**, select observation and type `PROGNOSE`. Enter entity IDs. Hourly weather in °C with cloud coverage is required. Optional inputs are grid export, PV generation, battery discharge, AC THOR and the separate bivalent heater (positive W or kW), battery charge (%), compressor runtime (min), a fault binary sensor and a water heater with current and target temperatures in °C. Power readings older than 15 minutes count as missing. Select the integration's dynamic tariff in EUR/kWh or ct/kWh. A PV forecast sensor can supply a `watts` mapping from ISO timestamps with offsets to watts.
+
+Every 15 minutes the local ranking combines temperature, sunshine or predicted PV, and price when all hours have comparable data. It learns average export less battery discharge for each local hour after eight observations. The best hour is a candidate for heating, never a command. Missing inputs, an unknown or active power limit, utility lock, faults, heater use, short runtime or battery discharge can prevent a recommendation. A warm water opportunity needs at least 1 kW of current PV and export, 30% charge and a 2 °C gap. No savings are inferred.
+
+Administrators can open **iDM Smart Energy Optimizer** in the sidebar to inspect 14 days of local history and reasons. Disabling observation stops collection and hides the panel for that system. Stored data stays on disk while disabled. Older rows expire on the next active save.
+
+No EEBUS app or API key is required. For migration, export the legacy journal first. Select the option to revoke old forecast sharing. Use “Import bridge history” on the correct system in the sidebar and select the JSON file. An authenticated administrator can POST JSON with `entry_id` and `records` (up to 2,000 legacy journal triples) to `/api/idm_heatpump/optimizer`. Only recent forecast and unavailable samples are eligible. Imported data is labeled and excluded from learning. GET returns active histories. Existing bridge keys remain separate.

@@ -318,6 +318,7 @@ class IdmHeatpumpData:
     reload_fingerprint: str | None = None
     loaded_platforms: tuple[Platform, ...] = ()
     bridge_limit: Any = None
+    optimizer: Any = None
 
 
 IdmConfigEntry: TypeAlias = ConfigEntry[IdmHeatpumpData]
@@ -493,6 +494,10 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         hass.http.register_view(IdmBridgeLimitView)
         hass.http.register_view(IdmBridgeRotateView)
         hass.http.register_view(IdmBridgeForecastView)
+        from .optimizer import OptimizerScript, OptimizerView
+
+        hass.http.register_view(OptimizerView)
+        hass.http.register_view(OptimizerScript)
     return True
 
 
@@ -1474,6 +1479,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         manager = BridgeLimit(hass, entry)
         await manager.start()
         entry.runtime_data.bridge_limit = manager
+        if entry.options.get("optimizer_sources"):
+            from .optimizer import Optimizer
+
+            observer = Optimizer(hass, entry)
+            entry.runtime_data.optimizer = observer
+            try:
+                await observer.start()
+            except Exception:  # noqa: BLE001 - optional panel cannot prevent setup
+                await observer.stop()
+                entry.runtime_data.optimizer = None
+                _LOGGER.warning("Unable to start optimizer")
 
     except Exception:
         # Everything after async_forward_entry_setups can still fail — the KNX
@@ -1551,6 +1567,11 @@ async def _async_teardown_partial_setup(hass: HomeAssistant, entry: IdmConfigEnt
 
 async def _async_cancel_entry_tasks(runtime: Any) -> None:
     """Cancel and await every background task an entry owns."""
+    from .optimizer import Optimizer
+
+    observer = getattr(runtime, "optimizer", None)
+    if isinstance(observer, Optimizer):
+        await observer.stop()
     for attribute in (
         "advisor_forecast_task",
         "web_task",

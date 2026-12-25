@@ -1024,7 +1024,8 @@
         "menu_options": {
           "configuration": "Anlage konfigurieren",
           "bridge_api": "Experimentell · EEBUS lesen",
-          "bridge_control": "Experimentell · EEBUS Leistungsgrenze (4108)"
+          "bridge_control": "Experimentell · EEBUS Leistungsgrenze (4108)",
+          "optimizer": "iDM Smart Energy Optimizer · Experiment"
         }
       },
       "bridge_control": {
@@ -1848,6 +1849,26 @@
           "advisor_room_temp_f": "Diesen Sensor statt des hc_f_room_temp-Registers als Raumtemperatur von Heizkreis F in Modellen und Empfehlungen des Beraters verwenden.",
           "advisor_room_temp_g": "Diesen Sensor statt des hc_g_room_temp-Registers als Raumtemperatur von Heizkreis G in Modellen und Empfehlungen des Beraters verwenden."
         }
+      },
+      "optimizer": {
+        "title": "iDM Smart Energy Optimizer · Experiment",
+        "description": "Frühes Experiment, standardmäßig aus. Prognosen können falsch sein. Nur beobachten, keine Steuerung und kein automatischer Wechsel. Alle 15 Minuten werden Messwerte und Empfehlungen für 14 Tage lokal gespeichert. Gib PROGNOSE zur Bestätigung und die Entitäts-IDs ein. Wetter ist erforderlich. Ohne vollständige Daten entfällt die Empfehlung. Der Verlauf erscheint in der Seitenleiste für Administratoren.",
+        "data": {
+          "enable": "Nur beobachten",
+          "ack": "Bestätigung",
+          "weather": "Wetter in °C",
+          "export": "Netzeinspeisung",
+          "pv": "PV-Produktion",
+          "soc": "Ladestand in Prozent",
+          "thor": "AC THOR",
+          "heater": "Bivalenter Heizstab",
+          "dhw": "Warmwassergerät",
+          "fault": "Summenstörung",
+          "runtime": "Verdichterlaufzeit in Minuten",
+          "battery": "Batterieentladung",
+          "solar": "PV-Prognose (Attribut watts)",
+          "retire": "Bisherige Wetter- und Messwertfreigabe für die Bridge entziehen"
+        }
       }
     },
     "error": {
@@ -1871,7 +1892,9 @@
       "ai_cloud_budget_unavailable": "Das Anfragelimit konnte nicht sicher geladen oder gespeichert werden. Keine Cloud-Anfrage gesendet.",
       "ai_cloud_daily_limit_reached": "Das Cloud-Anfragelimit für diesen UTC-Tag wurde erreicht.",
       "ai_task_entity_required": "Eine vorhandene ai_task-Entität zur Datengenerierung auswählen.",
-      "bridge_range": "Untergrenze zu hoch"
+      "bridge_range": "Untergrenze zu hoch",
+      "optimizer_ack": "Zum Aktivieren PROGNOSE eingeben.",
+      "optimizer_source": "Wetter und Entitäts-IDs prüfen."
     }
   },
   "entity": {

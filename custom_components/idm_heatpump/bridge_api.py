@@ -25,6 +25,9 @@ from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.storage import Store
 
 from .const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
+from .optimizer import FORECAST_SOURCES as FORECAST_SOURCES  # noqa: PLC0414 - legacy export
+from .optimizer import forecast_config as forecast_config  # noqa: PLC0414 - legacy export
+from .optimizer import read_inputs
 
 TLS_ENTRY = web.AppKey("idm_tls_entry", str)
 
@@ -171,30 +174,6 @@ class IdmBridgeRotateView(_IdmBridgeView):
         return web.json_response({"rotated": True}, headers={"Cache-Control": "no-store"})
 
 
-FORECAST_SOURCES = {
-    "weather": "weather",
-    "export": "sensor",
-    "pv": "sensor",
-    "soc": "sensor",
-    "thor": "sensor",
-    "heater": "sensor",
-    "dhw": "water_heater",
-    "fault": "binary_sensor",
-    "runtime": "sensor",
-    "battery": "sensor",
-}
-
-
-def forecast_config(values: dict[str, Any]) -> dict[str, str]:
-    if not values.get("enable") or values.get("forecast_consent") is not True:
-        return {}
-    return {
-        k: values[k]
-        for k, domain in FORECAST_SOURCES.items()
-        if isinstance(values.get(k), str) and re.fullmatch(domain + r"\.[a-z0-9_]+", values[k])
-    }
-
-
 class IdmBridgeForecastView(_IdmBridgeView):
     """Provide only the selected readings and bounded hourly weather data."""
 
@@ -214,69 +193,9 @@ class IdmBridgeForecastView(_IdmBridgeView):
         if manager.forecast_next > time.monotonic():
             raise web.HTTPTooManyRequests()
         manager.forecast_next = time.monotonic() + 60
-        try:
-            async with asyncio.timeout(10):
-                answer: Any = await hass.services.async_call(
-                    "weather",
-                    "get_forecasts",
-                    {"entity_id": weather, "type": "hourly"},
-                    blocking=True,
-                    return_response=True,
-                )
-            rows = answer[weather]["forecast"]
-        except Exception:  # noqa: BLE001 - suppress provider details at the API boundary
-            raise web.HTTPServiceUnavailable() from None
+        hours, readings = await read_inputs(hass, sources)
         if self._authorized_entry(request, entry_id).options.get("bridge_forecast") != sources:
             raise web.HTTPForbidden()
-        now = datetime.now(UTC)
-        provider = hass.states.get(weather)
-        if not provider or provider.attributes.get("temperature_unit") != "°C" or not isinstance(rows, list):
-            raise web.HTTPServiceUnavailable()
-        hours = []
-        for row in rows[:48]:
-            try:
-                at = datetime.fromisoformat(row["datetime"])
-                temp = float(row["temperature"])
-                clouds = float(row["cloud_coverage"])
-                if at.tzinfo and 0 <= (at - now).total_seconds() <= 86400 and -80 <= temp <= 60 and 0 <= clouds <= 100:
-                    hours.append({"time": at.isoformat(), "temp": temp, "cloud": clouds})
-            except (TypeError, KeyError, ValueError, OverflowError):
-                continue
-        if len(hours) < 3:
-            raise web.HTTPServiceUnavailable()
-        readings: dict[str, Any] = {}
-        for key, source in sources.items():
-            state = hass.states.get(source)
-            if key == "weather" or not state or not 0 <= (now - state.last_reported).total_seconds() <= 900:
-                continue
-            unit = state.attributes.get("unit_of_measurement")
-            try:
-                if key == "fault" and state.state in ("on", "off"):
-                    readings[key] = state.state == "on"
-                elif key == "dhw" and state.attributes.get("temperature_unit") == "°C":
-                    actual = float(state.attributes["current_temperature"])
-                    target = float(state.attributes["temperature"])
-                    if 0 < actual < 100 and 0 < target < 100:
-                        readings["dhw_gap"] = round(target - actual, 2)
-                else:
-                    value = float(state.state)
-                    if (
-                        key == "soc"
-                        and unit == "%"
-                        and 0 <= value <= 100
-                        or key == "runtime"
-                        and unit == "min"
-                        and 0 <= value < 100000
-                    ):
-                        readings[key] = value
-                    elif (
-                        key in ("export", "pv", "thor", "heater", "battery")
-                        and unit in ("W", "kW")
-                        and 0 <= value <= 1000000
-                    ):
-                        readings[key] = round(value * (1000 if unit == "kW" else 1))
-            except (TypeError, ValueError, KeyError, OverflowError):
-                continue
         return web.json_response(
             {"hours": hours, "readings": readings, "lease": manager.expected, "pending": manager.releasing},
             headers={"Cache-Control": "no-store"},
