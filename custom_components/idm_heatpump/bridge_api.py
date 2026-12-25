@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 import secrets
 import time
 from datetime import UTC, datetime
@@ -180,6 +181,7 @@ class BridgeLimit:
         self.store = Store[dict[str, Any]](hass, 1, f"{DOMAIN}.bridge_limit.{entry.entry_id}")
         self.timer: asyncio.TimerHandle | None = None
         self.expected: int | None = None
+        self.owner: str | None = None
         self.closed = False
         self.releasing = False
         self.nonce = ""
@@ -236,6 +238,7 @@ class BridgeLimit:
     async def forget(self) -> None:
         await self.store.async_save({})
         self.expected = None
+        self.owner = None
         self.releasing = False
         if self.timer:
             self.timer.cancel()
@@ -353,6 +356,7 @@ class IdmBridgeLimitView(_IdmBridgeView):
                 "lease_seconds": LEASE_SECONDS,
                 "release_pending": manager.releasing,
                 "owned_limit_w": manager.expected,
+                "lease_protocol": 1,
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -377,6 +381,25 @@ class IdmBridgeLimitView(_IdmBridgeView):
             watts = None
         elif type(watts) is not int or not 1000 <= watts <= 20000 or raw != str(watts):
             raise web.HTTPBadRequest()
+        lease = headers.get("X-IDM-Lease")
+        operation = headers.get("X-IDM-Operation")
+        if lease is not None or operation is not None:
+            if (
+                len(headers.getall("X-IDM-Lease", [])) != 1
+                or len(headers.getall("X-IDM-Operation", [])) != 1
+                or not re.fullmatch(r"[a-f0-9]{32}", lease or "")
+                or operation not in ("acquire", "renew", "release")
+                or (operation == "release") != (watts is None)
+            ):
+                raise web.HTTPBadRequest()
+            if operation == "acquire":
+                if manager.expected is not None:
+                    raise web.HTTPConflict()
+            elif manager.owner != lease or manager.expected is None:
+                raise web.HTTPConflict()
+        elif manager.owner is not None and watts is not None:
+            # Manual release remains available, but a client cannot extend another session.
+            raise web.HTTPConflict()
         lock = manager.coordinator.power_limit_lock
         if lock.locked():
             raise web.HTTPConflict()
@@ -386,10 +409,13 @@ class IdmBridgeLimitView(_IdmBridgeView):
                 manager.schedule(15)
             try:
                 await manager.apply(watts)
+                if operation == "acquire":
+                    manager.owner = lease
             except web.HTTPException:
                 raise
             except Exception:  # noqa: BLE001 - never disclose controller failures over HTTP
                 raise web.HTTPServiceUnavailable() from None
         return web.json_response(
-            {"limit_w": watts, "lease_seconds": LEASE_SECONDS if watts else 0}, headers={"Cache-Control": "no-store"}
+            {"limit_w": watts, "lease_seconds": LEASE_SECONDS if watts else 0, "operation": operation},
+            headers={"Cache-Control": "no-store"},
         )
