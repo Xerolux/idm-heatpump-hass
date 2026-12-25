@@ -201,7 +201,7 @@ Bibliotheksgrenzen automatisch an, falls eine künftige getestete API-Version
 sie liefert.
 
 Die Tabelle wurde erneut mit dem veröffentlichten Artefakt
-`idm-heatpump-api[web]==2.19.1` abgeglichen. Diese GLT-Leistungsregister
+`idm-heatpump-api[web]==2.28.0` abgeglichen. Diese GLT-Leistungsregister
 deklarieren weiterhin keine universellen Mindest- oder Höchstwerte; die
 Integration behält daher die oben beschriebene Validierung auf endliche
 Zahlen bei.
@@ -343,6 +343,7 @@ kopierst das Ergebnis selbst an.
 | Feld | Pflicht | Beschreibung |
 |------|---------|--------------|
 | `entry_id` | ja | Der IDM-Integrationseintrag, für den das Dashboard erzeugt wird. |
+| `include_flow_card` | nein | Bindet eine vorgemapte `custom:heatpump-flow-card`-Sektion in die Übersicht ein. Setzt die Companion-Karte Heatpump Flow Card aus HACS voraus; ohne sie würde die Karte als unbekannte Custom-Karte erscheinen. |
 
 **Beispiel (Entwicklerwerkzeuge → Aktionen):**
 
@@ -365,6 +366,77 @@ Karten und Ansichten, die auf Entities verweisen, die deine Anlage nicht hat,
 werden automatisch weggelassen; hat der Eintrag noch keine Entities (erste
 Abfrage steht aus), meldet der Service das, statt ein leeres Dashboard
 zurückzugeben.
+
+## export_heatpump_monitor
+
+**Aktion:** `idm_heatpump.export_heatpump_monitor`
+
+Liefert einen standardisierten JSON-Snapshot, kompatibel mit
+[OpenEnergyMonitor](https://docs.openenergymonitor.org) /
+[HeatpumpMonitor.org](https://heatpumpmonitor.org): Vorlauf-, Rücklauf-,
+Außen-, Wärmequellen- und Warmwassertemperaturen, elektrische und thermische
+Leistung, COP, Carnot-Wirkungsgrad und die kumulierten Energiemengen, mit
+Zeitstempel. Nur lesend: Die Aktion antwortet ausschließlich mit einer
+Antwort, schreibt nichts auf die Wärmepumpe und legt keine Entität an.
+
+| Feld | Pflicht | Beschreibung |
+|------|---------|--------------|
+| `entry_id` | ja | Der IDM-Wärmepumpen-Eintrag, der exportiert wird. |
+
+```yaml
+action: idm_heatpump.export_heatpump_monitor
+data:
+  entry_id: DEINE_ENTRY_ID
+```
+
+## generate_plant_report
+
+Liefert eine schreibgeschützte Zusammenfassung der lokal erfassten Energie,
+COP, Kosten, CO₂ und Betriebsanalyse als strukturierte Daten und Markdown. Sie
+bündelt die persistenten `EnergyStatistics` und die neustartsichere
+`OperationAnalysis` und deckt damit den Beobachtungszeitraum seit Aktivierung
+dieser Zähler ab — sie ist **kein** Kalenderjahr und schreibt niemals in die
+Wärmepumpe.
+
+**Service:** `idm_heatpump.generate_plant_report`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der zusammenzufassende IDM-Integrationseintrag. |
+
+```yaml
+action: idm_heatpump.generate_plant_report
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: zusammenfassung
+```
+
+Die Antwort enthält `energy` (elektrische/thermische kWh-Summen, COP je
+Bereich, geschätzte Kosten und CO₂), `operation` (Verdichter-/Abtau-/Alarmstarts,
+mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
+`observation_scope` ist `since_trackers_enabled`; `write_actions` ist stets `False`.
+
+## export_heatpump_monitor
+
+Liefert eine standardisierte JSON-Momentaufnahme von Temperaturen,
+thermischer/elektrischer Leistung, COP, Carnot-Effizienz und kumulierten
+Energiewerten, kompatibel mit OpenEnergyMonitor / HeatpumpMonitor.org.
+Schreibgeschützt; liefert eine Antwort.
+
+**Service:** `idm_heatpump.export_heatpump_monitor`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der zu exportierende IDM-Integrationseintrag. |
+
+## resend_knx_values
+
+Sendet die aktuellen Werte der KNX-Bridge sofort erneut auf den Bus, ohne die
+Wärmepumpe zu ändern. Siehe [KNX-Bridge](KNX-Bridge).
+
+**Service:** `idm_heatpump.resend_knx_values`
+
+**Ziel:** Entität oder Gerät der Integration
 
 ## export_knx_group_addresses
 
@@ -406,6 +478,28 @@ objects:
     group: system
     writable: false
     unit: "°C"
+```
+
+## resend_knx_values
+
+**Aktion:** `idm_heatpump.resend_knx_values`
+
+Setzt eine aktivierte KNX-Brücke (experimentelle Option) voraus. Stellt alle
+aktuell bekannten KNX-Objektwerte zur erneuten Veröffentlichung auf den Bus
+in die Warteschlange — nützlich nach einem KNX-Bus-Reset oder einem
+Gateway-Neustart, wenn
+Taster und Visualisierungen Werte nachfragen, die die Brücke seit dem Start
+noch nicht gesendet hat. Die Brücke sendet die Werte, die sie bereits hält;
+es wird nichts von der Wärmepumpe abgefragt und nichts auf sie geschrieben.
+Diagnose-Gegenstück zum Button **KNX-Werte erneut senden** am Gerät; siehe
+[KNX-Brücke](KNX-Bridge).
+
+**Ziel:** Entity oder Gerät der Integration
+
+```yaml
+action: idm_heatpump.resend_knx_values
+target:
+  entity_id: sensor.idm_waermepumpe_aussentemperatur
 ```
 
 ## get_logged_history

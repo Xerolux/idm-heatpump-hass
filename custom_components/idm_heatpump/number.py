@@ -61,6 +61,8 @@ class IdmNumber(IdmEntity, NumberEntity):
             # the same unique_id base, so the number (the setpoint) needs a
             # suffix of its own.
             self._attr_unique_id = f"{self._attr_unique_id}_set"
+        # Whether the unset-sentinel readback of this control is already logged.
+        self._sentinel_logged = False
 
     @property
     def native_value(self) -> float | None:
@@ -88,12 +90,22 @@ class IdmNumber(IdmEntity, NumberEntity):
         entity reports unknown for that sample (see :attr:`native_value`).
         Home Assistant then only shows a graph dip, so there was no way to
         tell how often the controller erases a GLT RAM input between two
-        forwarding writes. One debug line per affected poll cycle makes the
-        events countable against the forwarding write cadence (#493).
+        forwarding writes. One debug line when the control *turns* unset makes
+        the erases countable against the forwarding write cadence (#493).
+
+        The line is written once when a control is first seen unset and again
+        on every change from a value back to the sentinel. Listeners are
+        notified after every poll, every web refresh and every successful
+        write, so logging on each notification repeated the same line for
+        every register that is never forwarded (#805).
         """
         if self.is_writable_control() and self._value_is_sentinel():
-            _LOGGER.debug(
-                "GLT readback of %s arrived as an unset sentinel; reporting unknown until the next forwarding write",
-                self._register.name,
-            )
+            if not self._sentinel_logged:
+                _LOGGER.debug(
+                    "GLT readback of %s arrived as an unset sentinel; reporting unknown until the next forwarding write",
+                    self._register.name,
+                )
+                self._sentinel_logged = True
+        else:
+            self._sentinel_logged = False
         super()._handle_coordinator_update()

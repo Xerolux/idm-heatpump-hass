@@ -1,5 +1,19 @@
 # Local Navigator Web Interface
 
+## Navigator 2.0 from 0.37.0
+
+Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence.
+
+For missing readings, reload the integration with the controller online.
+
+- B43 / B36 show source inlet and outlet. Only labelled inputs are used because srcout and srcin appeared in reverse order on the observed system.
+- M15 / M16 show groundwater and source pump digital outputs. They cannot establish physical operation.
+- FW027 / FW028 show DHW charging start and stop temperatures independently of the tapping target.
+- B73 / B75 / B74 intern show collector, return and solar charging temperatures. B127 / B128 give solar R2 DHW and buffer temperatures.
+- SC006 / SC007 show solar DHW and buffer limits. SC002 describes mode (0 automatic, 1 DHW, 2 heating, 3 both), SC020 the collector sensor (0 PT1000, 1 KTY). SC133 / SC134 provide recooling or defrost time in minutes and enable code (0 no, 1 yes).
+
+Replies at 4122 and 4126 alone cannot prove Navigator 10. A connected Navigator 2.0 web client can correct this Modbus detection. Without web access the family may remain ambiguous.
+
 ## Purpose and boundaries
 
 The optional local web connection supplies Navigator metadata and diagnostics
@@ -12,7 +26,14 @@ Modbus is unavailable and a working web PIN is configured.
 | Modbus only | yes | no | Full supported Modbus entities, controls and actions |
 | Modbus + web supplement | yes | yes | Modbus functions plus additional web data |
 | Web only, Navigator 10/Pro | no | yes | Web data, system mode, DHW setpoint, error acknowledgement, circuit mode/setpoint and climate/water-heater cards when exposed by the controller |
-| Web only, Navigator 2.0 | no | yes | Read-only values returned by the local HTTP interface |
+| Web only, Navigator 2.0 | no | yes | HTTP readings and separate clock action, no setpoint control |
+
+Navigator 2.0 HTTP can report flow targets, the DHW target and circuit A normal and eco heating targets when the controller supplies them. The integration reads these values without changing them. The separate `set_controller_clock` action can set the clock. Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics.
+
+Navigator 2.0 can report the domestic hot water boost target and heating circuit A
+normal/eco cooling setpoints as read-only sensors. They are available when the
+controller returns the corresponding values. Existing Modbus cooling controls
+take precedence when present.
 
 Navigator 10/Pro web controls validate writes against the controller's declared
 ranges. Differential-temperature circuits omit room controls. Raw Modbus
@@ -59,6 +80,24 @@ Navigator
     └── Message history (Meldungsverlauf)
 ```
 
+### Local technician access and sign-out
+
+On 2026-12-25 one Navigator 10 (AERO ALM 6–15) offered **Settings → Technician code entry** locally. The same installation's myiDM Smart Navigator view omitted that entry. Visibility can vary with firmware and permissions.
+
+1. Authorized technicians enter the current code in the local Navigator. Regular integration access uses only the local network PIN. Keep technician codes out of Home Assistant, automations and support files.
+2. Sign-in exposed SERVICE, additional menus and active message **20005**. Heat pump → General settings lists minimum run and standstill times. Modulation lists output limits. Bivalence → Second heat generator has separate timers and a utility lock option.
+3. To sign out, open **Info system** (warning triangle). Select the trash icon beside active message **20005** only, check the number in the dialog and confirm **Acknowledge**. Avoid **Acknowledge all**. Verify that SERVICE, the active message and extra menus disappear. History may remain. Reloading alone did not end this session.
+
+**Console test on the same controller.** The network PIN opened level 0 with nine root items. Direct level 4 authentication was rejected. The local menu's technician sign-in also worked over WebSocket and opened level 2 with 16 items. Another connection saw the expanded access too. A single API acknowledgement removed the message but left level 2 active. A fresh connection confirmed level 0 and nine items after renewed code entry and sign-out in the Navigator as described above. Avoid automatic login attempts or bulk acknowledgements. The integration does not elevate access. See the [field results](Findings-and-Documentation).
+
+A separate one-time local API inventory covered 41 pages. Of 238 selected entries, 219 returned numbers or option indices, seven returned switches, six returned schedules and one returned the language. Clock, history, licence and two circuit labels had no exported scalar value. Credentials, identifiers and actions were excluded. Read access does not establish write permission.
+
+The separate [Python API for a one-time inspection](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) is outside the HA action set. It prompts privately for the network PIN and current technician code. Other clients can gain access during the session. Supervise the controller, sign out locally even after interruption and verify the original access level. Do not schedule the command.
+
+**[Navigator 10 technician settings](Navigator-Technician-Reference)** explains all 233 fields with their ranges and API keys.
+
+In the API test with `python -m idm_heatpump.inspect_session <IPv4> --technician`, `read_technician_snapshot` returned 233 allowlisted readings in 27 groups. The only save request signs in. It changes no plant settings and acknowledges no messages. Manual sign-out in the local Navigator remains essential.
+
 ### Where to find PV, meter and GLT information
 
 | Navigator path | What you can see |
@@ -69,8 +108,15 @@ Navigator
 | Settings → Building management → **GLT Monitor** | Register number, access, controller value and received GLT value. Relevant rows include 74 (surplus), 78 (PV production), 82 (house consumption), 84 (battery discharge) and 86 (state of charge). |
 | Settings → Building management | Modbus TCP, KNX, BACnet IP, configured GLT sensor inputs and GLT logging. |
 | Settings → Energy monitoring → **S0-Zähler** | Configuration of the S0 pulse meter. |
+| Home → **Energiefluss** | The live flow widget. Its channels are PV, grid take and feed, battery take, feed and state of charge, house, heat pump and charging point — no heating element. |
+| Statistics → **Energiemanagement** | Energy origin (PV, grid, battery discharge) and use (house consumption, heat pump, grid feed-in, battery charging) per period (iDM manual `ba_de_812650`, p. 26). The interface also defines a heating-element series for these charts and the statistic *Elektrische Energie E-Heizstab* (`N2_EMEH`). |
 | Settings → Configuration → **Stromzähler** | The help text describes this as the switch for displaying the heat pump's electrical consumption in Statistics. |
 | Info system → Messages → expand a message | Timestamp and controller description. **20303** refers to the PV system's Smart Meter. A visible GLT value confirms that the controller received that value. The message does not identify the specific condition that triggered 20303. |
+
+Register 76 (*Leistung E-Heizstab*) belongs to iDM's PV block, but none of
+the documented or observed value lists above contains it, and no live page is
+known to show it; what is known about the register is in
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 Relay test, calibration and reset are service functions. For connecting
 Home Assistant and interpreting GLT readings, see [Installation and Setup](Installation-and-Setup)
@@ -85,7 +131,9 @@ names describe the protocol client and are not user-selectable settings.
 |------------------|------------------|-----------------|----------------|
 | Navigator 2.0 | `nav20` | HTTP, normally port 80 | Login form with CSRF token and local network code |
 | Navigator 10 | `nav10` | WebSocket, port 61220 | Authorization frame using the local network code as `auth_code` |
-| Navigator Pro | `nav10` | Navigator-10 WebSocket family | Same local authorization mechanism as Navigator 10 |
+| Navigator Pro zoning | `nav20` or `nav10` | Depends on the controller | Use the protocol of the connected interface |
+
+The diagnostic flag `navigator_pro_zones_observed` records structured Pro room entries on the HTTP interface. A false flag means no evidence was seen. Neither the page title nor zoning identifies the controller firmware. When reported, the HTTP flow target is matched by circuit letter, independently of the actual flow temperature. Missing circuits are skipped. The HTTP readback also supplies the DHW target (FW030) and circuit A normal and eco heating targets (HKA04 and HKA05) when present. This adds no write access.
 
 These transports are local controller interfaces. No cloud password, myIDM
 account login or two-factor code is accepted.
@@ -166,6 +214,14 @@ the requests every web poll already makes; see
   clock is missing.
 - The cached client is closed when the config entry unloads or when its session
   must be rebuilt.
+- A setting the controller states it does not serve — the hot-water setpoint on
+  a plant without it, for example — is asked for once per connection and then
+  left out until the client is rebuilt. The log states it once
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- The three hot water station entities are created only where the controller's
+  settings tree shows a station ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). The setpoint read settles it on
+  plants that serve the setpoint; everywhere else the tree walk that already
+  ran answers it, once per connection and without an extra poll.
 
 ## Troubleshooting checklist
 
@@ -210,12 +266,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.19.1` web clients, which additionally expose
+`idm-heatpump-api[web]==2.28.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.19.1`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.28.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

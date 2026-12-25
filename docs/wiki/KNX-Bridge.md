@@ -288,6 +288,26 @@ KNX side really consumes rather than publishing all of them.
 
 ---
 
+## Runtime diagnostics and resending
+
+Since 0.33.0 the bridge keeps telegram counters and exposes them through
+Home Assistant's diagnostics download for the entry: sent, send errors, read
+responses, applied and failed writes, echo-suppressed writes, queued sends
+and pending writes, plus the runtime status (base address, directions,
+object counts, registered event groups). Download the diagnostics from the
+device page and look at the `knx_bridge` section.
+
+Two ways republish every currently known value onto the bus:
+
+- the **Resend KNX values** diagnostic button on the device, or
+- the `idm_heatpump.resend_knx_values` action ([Actions and Services](Services#resend-knx-values)).
+
+Both queue the values the bridge already holds — useful after a bus reset
+or gateway restart. Nothing is polled from the heat pump and nothing is
+written to it.
+
+---
+
 ## Datapoint types
 
 The catalogue uses IDM's own datapoint types where the example project

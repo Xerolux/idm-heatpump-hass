@@ -20,6 +20,16 @@ not a complete protocol specification.
   (probe, verification, capture proxy) authenticated and answered on the same
   Navigator 10 without interference. This is a one-time observation under
   normal load, not a stress test.
+- Function codes: read-only on a Navigator 10 (2026-12-23), the first word of
+  each of the 168 readable registers of the detected map answered Read Input
+  Registers (FC04) and Read Holding Registers (FC03) with the same words, and a
+  second sweep over every word in register-aligned blocks (255 words in 61
+  blocks) found no difference; only 4120–4121 was rejected on both. The
+  register type is no reading restriction on that controller.
+- Start address: a read must begin at the first word of a register. A one-word
+  read beginning at the second word of a two-word register is rejected with
+  exception 2 on all 17 registers tried, although the word answers inside a
+  block that starts at the register's first word; the count may end anywhere.
 
 The integration therefore keeps Modbus as the base path and uses the local web
 interface only as an optional supplement or fallback. No cloud logins are
@@ -389,7 +399,7 @@ picture from the static EXE analysis.
 | `home` | `overview`, `detail` | home screen status (frost protection info, auth active, demo mode, header) and detail data including energy flow (PV, house consumption, grid) |
 | `system` | `overview` | system detail block (energy amounts today, type dictionary) |
 | `system.freshwater` | `overview` | DHW detail (circulation, StatusInfo, SystemMode, temperatures) |
-| `setting` | `detail`, `save`, `execute` | read settings (`detail`), write them (`save`), trigger actions (`execute`) |
+| `setting` | `overview`, `detail`, `save`, `execute` | lists a settings page (`overview`), read settings (`detail`), write them (`save`), trigger actions (`execute`) |
 | `statistic` | `overview`, `detail` | statistics blocks |
 | `graph` | `overview`, `detail`, `traverse`, `save` | logged history as a decimated graph excerpt (`detail`, `traverse` read; see below), saved graph templates (`save`) |
 | `cascade` | `overview` | cascade information (empty response on a single-unit installation) |
@@ -574,6 +584,76 @@ below — the level-0 read catalog suggests the writable end-user set is small,
 since every accessible page on this firmware is of type `info` or a single
 `action`.
 
+### Settings tree listing (`setting/overview`, live-verified December 2026)
+
+The shipped frontend navigates the settings tree with one more read command.
+`setting/overview {settingId}` answers the page's `name` and its `items`, each
+with `id`, `idx`, `name` and `type` (`sub`, `cparam_sub`, `rparam_sub`,
+`kparam_sub` for pages; `iparam`, `hparam`, `info`, `action` and `execute`
+for leaves). The frontend starts at the root `-1` and descends into every
+page-type item. Strictly read-only, verified on a Navigator 10 with
+jsonVersion 11 at userlevel 0: 21 pages, none level-gated at that level. The
+numeric IDs are tree-node IDs of one firmware and plant; the `name` is what
+identifies a parameter.
+
+Where the hot-water parameters sat on that controller:
+
+| Path from the root | Item | Parameter | Declared range |
+|---|---|---|---|
+| `N2_DHW_HEATING` → `N2_HWS_3` | `N2_HOT_WATER_DESIRED_TEMP` (13256) | `FW030` | 30–60 °C, step 0.5 |
+| `N2_BUFFER_MANAGEMENT` → `N2_DHW_BUFFER` → `N2_HOTWATER_CHARGE` | `N2_HOTWATER_MIN_TEMP` (9955) | `FW027` | 30–50 °C, step 1 |
+| same page | `N2_HOTWATER_MAX_TEMP` (9948) | `FW028` | 46–67 °C, step 1 |
+
+`FW030` is the fresh-water-station tap temperature the integration writes.
+`FW027`/`FW028` are the storage-tank charging limits; their ranges equal those
+of the Modbus registers 1033 and 1034, which is an inference from the ranges,
+not a statement of an iDM document. `idm-heatpump-api` 2.21.0 wraps the
+listing (`read_setting_overview()`, `find_setting_item()`) and reads the
+hot-water setpoint by name when a plant does not serve ID 13256
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+A leaf answers `setting/overview` with `no children found for setting id [X]!`
+and a `redirect` to the page it sits on; a request without `settingId` answers
+`data is empty!`. Since 2.21.0 the three error notes above raise
+`IdmWebSettingUnavailableError` with a reason instead of the generic response
+error, so a consumer can stop asking.
+
+The controller also serves the dictionary of its own interface as
+`assets/translations/de.json` and `en.json` (about 11,000 keys each). Read from
+a live Navigator 10 in December 2026, it names what the tree lists: `N2_HWS_3`
+is "Hot water station 3.0", `N2D_HOT_WATER_DESIRED_TEMP` defines
+`N2_HOT_WATER_DESIRED_TEMP` as the tapping setpoint "in systems with an iDM hot
+water station", `N2D_HOTWATER_MAX_TEMP` is the switch-off temperature in the
+DHW buffer, and `N2D_HOT_WATER_STATION` describes the installer-level parameter
+that selects "Yes" (station 2.0), "WW-Station 3.0" or "Cascade" and "remains on
+No" for applications without a station. That parameter is not readable with the
+web PIN. The I/O pages list the station's flow (B108), flow switch (B1) and
+pump (M22) rows either way, so the tree — not a value — tells a station plant
+from a storage-tank plant (#809).
+
+The same dictionary carries the PV and heating-element vocabulary of the
+firmware (read 2026-12-23; the web files on the controller were last modified
+2026-12-10): `N2_POWER_EH` "Leistung E-Heizstab" — Modbus register 76 — sits in
+a family with `N2_POWER_HEAT`, `N2_POWER_COOL` and `N2_POWER_PRIORITY`; the PV
+block's names are `N2_PV_EXCESS`, `N2_PV_YIELD`, `N2_PV_HOUSE`,
+`N2_PV_BAT_DISCHARGE`, `N2_PV_BAT_SOC` and `N2_PV_TARGET`; the built-in heating
+element appears as stages `N2_EHEATER1KW`, `N2_EHEATER2KW` and
+`N2_EHEATER3KW`, with `PV025` (`N2_BIVALENCE_WW`), `PV026`
+(`N2_ELEC_HEATING_SWITCHTEMP`) and the statistic `N2_EMEH`. The `N2D_` twins
+hold the controller's parameter help texts, which are newer than the printed
+manuals. None of these keys is referenced in the web interface's script bundle:
+the controller delivers them with its page definitions, so which of them a
+plant actually shows can only be read with the web PIN. The live energy-flow
+widget binds ten channels — `pv`, `gridTake`, `gridFeed`, `batTake`, `batFeed`,
+`batSoc`, `house`, `heatpump`, `chargePointTake`, `chargePointFeed` — and no
+heating element. See
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
+
+One listing carries a secret: `N2_NETWORK_SETTINGS` shows the local network
+code — the web PIN — as the `displayValue` of `N2_NETWORK_LOCAL_CODE`. The
+API's parsed listing therefore holds no values at all. A raw listing of that
+page (`include_raw=True`) does, and belongs in the same hands as the PIN.
+
 ## Write semantics (static analysis, capture-confirmed September 2026)
 
 The controller serves its web UI (`lighttpd`, Angular SPA) over plain HTTP.
@@ -686,12 +766,7 @@ from rejected login attempts:
   a wrong code answers `{"authorized": false}` without dropping the
   connection. Repeated wrong entries block the code input on the controller
   for a while (parameter `N2_USERLEVELINPUTBLOCKED`).
-- The time-dependent installer codes L1/L2 that this integration computes are
-  valid **only on the controller display's service menu**. Tested on the
-  WebSocket: neither the end-user PIN nor correctly computed L1/L2 codes are
-  accepted for userlevel 4. The WebSocket technician code is a separate,
-  per-installation code (display menu `CODE_ENTRY_EXPERT`), which IDM
-  distributes only through its service partners.
+- The integration does not calculate technician codes. On 2026-12-25 an AERO ALM 6–15 rejected direct level 4 login. Authorized code entry through the local menu over WebSocket yielded level 2, 16 instead of nine root items and message 20005. The earlier two-level observation does not generalize. A missing notification does not prove sign-out. See [local sign-out](Local-Web-Interface).
 
 Which display menus iDM places behind the technician code is listed in iDM's
 operating manual for the Navigator 10 (`ba_de_812650` Rev 0, a preliminary
@@ -710,12 +785,6 @@ Access-relevant controller parameters (from the decoded parameter table):
 | `SYSSSC` | simple service code (display/older modules) |
 | `SYSDPTO` | display PIN timeout |
 | `T13_CODE_VOREINST_1` / `T21_CODE_VOREINST_2` | factory presets of the technician code |
-
-**Controller clock:** on the capture installation the controller clock ran
-about two hours ahead of local time (most likely a doubly applied
-daylight-saving offset). The L1/L2 codes are derived from the time **shown on
-the controller display**, not from the querying computer's clock — always
-verify the display time first.
 
 Also confirmed in the same session: `setting/detail` without a `settingId`
 answers `"data is empty!"`, the `frostprotection` and `relaytest` wizards

@@ -134,6 +134,7 @@ _GET_STATISTIC_HISTORY_SCHEMA = vol.Schema(
         vol.Optional("period", default=DEFAULT_STATISTIC_PERIOD): vol.In(STATISTIC_PERIODS),
     }
 )
+_GENERATE_PLANT_REPORT_SCHEMA = vol.Schema({vol.Required("entry_id"): cv.string})
 
 
 def _encoded_registers_from_safety_result(safety_result: object) -> list[JsonValueType] | None:
@@ -212,6 +213,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         schema=_EXPORT_KNX_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
+    hass.services.async_register(
+        DOMAIN,
+        "resend_knx_values",
+        partial(_handle_resend_knx_values, hass),
+        schema=vol.Schema(_TARGET),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     # Read-only history reads over the Navigator 10 WebSocket; they answer
     # only with a response, so a call without `return_response` is a misuse.
     for action, handler, schema in (
@@ -240,7 +248,26 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         "generate_dashboard",
         partial(_handle_generate_dashboard, hass),
+        schema=vol.Schema(
+            {
+                vol.Required("entry_id"): cv.string,
+                vol.Optional("include_flow_card", default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "export_heatpump_monitor",
+        partial(_handle_export_heatpump_monitor, hass),
         schema=vol.Schema({vol.Required("entry_id"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "generate_plant_report",
+        partial(_handle_generate_plant_report, hass),
+        schema=_GENERATE_PLANT_REPORT_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
@@ -774,6 +801,19 @@ async def _handle_set_external_power(hass: HomeAssistant, call: ServiceCall) -> 
         await _async_write_register(coordinator, reg, value)
 
 
+async def _handle_resend_knx_values(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Queue all currently known KNX object values for immediate republishing."""
+    coordinator = await _get_coordinator(hass, call)
+    entry = coordinator.config_entry
+    runtime_data = getattr(entry, "runtime_data", None)
+    bridge = getattr(runtime_data, "knx_bridge", None)
+    if bridge is None or not callable(getattr(bridge, "resend_all", None)):
+        raise HomeAssistantError("KNX bridge is not enabled or not running for this entry")
+    queued = int(bridge.resend_all())
+    diag = bridge.diagnostics() if callable(getattr(bridge, "diagnostics", None)) else {}
+    return {"queued": queued, "diagnostics": diag}
+
+
 async def _handle_export_knx_group_addresses(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     """Return the KNX object table so it can be imported into ETS.
 
@@ -930,7 +970,12 @@ async def _handle_generate_dashboard(hass: HomeAssistant, call: ServiceCall) -> 
         return registry.async_get_entity_id(domain, DOMAIN, unique_id)
 
     try:
-        dashboard = build_plant_dashboard(entry.entry_id, lookup, circuits)
+        dashboard = build_plant_dashboard(
+            entry.entry_id,
+            lookup,
+            circuits,
+            include_flow_card=bool(call.data.get("include_flow_card", False)),
+        )
     except ValueError as err:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="dashboard_no_entities") from err
     return {
@@ -952,6 +997,16 @@ async def _handle_generate_dashboard(hass: HomeAssistant, call: ServiceCall) -> 
         )
         + yaml.dump(dashboard, sort_keys=False, allow_unicode=True),
     }
+
+
+async def _handle_generate_plant_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return a read-only summary of the observed energy and operation trackers."""
+    from .annual_report import build_plant_report
+
+    entry = hass.config_entries.async_get_entry(call.data["entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.state != ConfigEntryState.LOADED:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
+    return build_plant_report(entry.runtime_data.coordinator)
 
 
 async def _handle_generate_ai_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
@@ -1038,3 +1093,37 @@ async def _handle_plant_cloud_action(hass: HomeAssistant, call: ServiceCall) -> 
         return {"accepted": False, "status": "consent_required"}
     check = await runtime.firmware.async_refresh_firmware()
     return {"status": str(runtime.firmware.firmware_result.get("status", "unavailable")), "check": check}
+
+
+async def _handle_export_heatpump_monitor(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Return a standardized OpenEnergyMonitor / HeatpumpMonitor.org JSON snapshot."""
+    from datetime import UTC, datetime
+
+    from .calculated_sensors import _carnot_efficiency, _cop, _power, _temperature, _thermal_power
+
+    coordinator = await _get_coordinator(hass, call)
+    data = coordinator.data or {}
+    payload: dict[str, JsonValueType] = {
+        "timestamp": datetime.now(UTC).isoformat(),
+        "flowT": _temperature(data, "hp_flow_temp"),
+        "returnT": _temperature(data, "hp_return_temp"),
+        "outsideT": _temperature(data, "outdoor_temp"),
+        "sourceT": _temperature(data, "heat_source_inlet_temp"),
+        "dhwT": _temperature(data, "dhw_temp_top"),
+        "elec_kw": _power(data, "power_consumption_hp"),
+        "heat_kw": _thermal_power(data),
+        "cop": _cop(data),
+        "carnot_efficiency_pct": _carnot_efficiency(data),
+    }
+    stats = getattr(coordinator, "energy_statistics", None)
+    if stats is not None:
+        payload.update(
+            {
+                "total_elec_kwh": round(float(stats.total_electrical_kwh), 3),
+                "total_heat_kwh": round(float(stats.total_thermal_kwh), 3),
+                "total_cop": stats.total_cop,
+                "heating_cop": stats.heating_cop,
+                "dhw_cop": stats.dhw_cop,
+            }
+        )
+    return payload

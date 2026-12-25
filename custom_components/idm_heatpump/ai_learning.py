@@ -21,6 +21,18 @@ def finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def deviation_significance(deviation_z: Any) -> str | None:
+    """Classify a COP z-score into a coarse, deterministic significance band."""
+    if not finite(deviation_z):
+        return None
+    magnitude = abs(float(deviation_z))
+    if magnitude >= 2.5:
+        return "significant"
+    if magnitude >= 1.5:
+        return "notable"
+    return "normal"
+
+
 class LearningHistory:
     """Keep daily energy totals per mode and five-degree outdoor bin."""
 
@@ -29,6 +41,7 @@ class LearningHistory:
         self._version: int = 0
         self._summary_cache: tuple[int, int, dict[str, Any]] | None = None
         self._best_bucket_cache: tuple[int, int, dict[str, Any]] | None = None
+        self._ready_bins_cache: tuple[int, int, list[dict[str, Any]]] | None = None
 
     def load(self, value: Any, now: float) -> None:
         """Load only the bounded numerical schema, dropping expired entries."""
@@ -189,8 +202,41 @@ class LearningHistory:
             if baseline_std is not None:
                 scale = baseline_std if baseline_std > 0 else baseline * 0.02
                 if scale > 0:
-                    result["deviation_z"] = round((cop - baseline) / scale, 2)
+                    z_score = round((cop - baseline) / scale, 2)
+                    result["deviation_z"] = z_score
+                    result["deviation_significance"] = deviation_significance(z_score)
         return result
+
+    def ready_bins(self, now: float) -> list[dict[str, Any]]:
+        """List all (mode, outdoor bin) combinations that have reached baseline thresholds."""
+        day = int(now // 86400)
+        if self._ready_bins_cache is not None:
+            v, cached_day, cached_bins = self._ready_bins_cache
+            if v == self._version and cached_day == day:
+                return [dict(item) for item in cached_bins]
+        grouped: dict[tuple[int, int], list[list[float]]] = {}
+        for key, row in self.buckets.items():
+            parts = str(key).split(":")
+            if len(parts) != 3 or int(parts[0]) >= day:
+                continue
+            grouped.setdefault((int(parts[1]), int(parts[2])), []).append(row)
+        bins: list[dict[str, Any]] = []
+        for (mode, bin_index), rows in sorted(grouped.items()):
+            hours = sum(r[2] for r in rows) / 3600
+            electric = sum(r[0] for r in rows)
+            if len(rows) < BASELINE_MIN_DAYS or hours < BASELINE_MIN_HOURS or electric <= 0:
+                continue
+            bins.append(
+                {
+                    "mode": LEARNING_MODE_NAMES.get(mode, str(mode)),
+                    "outdoor_bin_c": bin_index * 5,
+                    "days": len(rows),
+                    "hours": round(hours, 2),
+                    "baseline_cop": round(sum(r[1] for r in rows) / electric, 2),
+                }
+            )
+        self._ready_bins_cache = (self._version, day, [dict(item) for item in bins])
+        return bins
 
     def summary(self, now: float) -> dict[str, Any]:
         """Learned coverage across every bin, independent of the current mode.
@@ -212,6 +258,7 @@ class LearningHistory:
         result = {
             "total_days": len({bucket_day for bucket_day, _, _ in older}),
             "buckets": len(older),
+            "ready_bins": len(self.ready_bins(now)),
             "total_hours": round(sum(row[2] for _, _, row in older) / 3600, 2),
             "modes": sorted({LEARNING_MODE_NAMES.get(mode, str(mode)) for _, mode, _ in older}),
             "oldest_learning_day_utc": (

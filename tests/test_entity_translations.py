@@ -192,6 +192,7 @@ class TestTranslationFilesStayInSync:
             "acknowledge_errors",
             "dhw_boost_start",
             "dhw_boost_cancel",
+            "knx_resend_values",
             "health_communication",
             "health_many_compressor_starts",
             "health_low_cop",

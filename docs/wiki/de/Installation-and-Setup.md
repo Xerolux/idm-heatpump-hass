@@ -5,13 +5,12 @@
 - **Home Assistant** 2026.11.0 oder neuer
 - **Marketplace** (in Home Assistant eingebaut) oder
   [HACS](https://hacs.xyz/docs/setup/download) als Alternative
-- **IDM Navigator 2.0 / 10 / Pro** Wärmepumpe mit aktiviertem Modbus TCP
-- Modbus TCP muss im Navigator-Controller aktiviert sein (Port 502, Slave-ID 1)
+- **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro** im lokalen Netzwerk.
+- Für den vollen Funktionsumfang Modbus TCP aktivieren (Standardport 502, Slave-ID 1). Navigator 1.x hat eine eigene Registerbelegung. Bei unterstützter Weboberfläche und lokaler PIN ist auch [reiner Webbetrieb](Local-Web-Interface) möglich.
 
-## Installation über Marketplace oder HACS (empfohlen)
+## Installation über Marketplace oder HACS
 
-Die Integration steht im Standard-Katalog von HACS/Marketplace. Ein
-benutzerdefiniertes Repository ist nicht nötig, auch kein GitHub-Konto.
+Suche im HACS-Standardkatalog nach **IDM Heatpump**. Ein benutzerdefiniertes Repository ist nicht erforderlich.
 
 **Home Assistant Marketplace (empfohlen):**
 
@@ -130,6 +129,7 @@ Navigators zusätzlich in der [technischen PV-/GLT-Dokumentation](https://www.id
 4. Folge dem Konfigurationsassistenten:
    - **Im Flow angezeigte Voraussetzung**: Bestätige, dass am Navigator **Gebäudeleittechnik → Modbus TCP** aktiviert ist
    - **Start**: Wähle **Verbindungsdaten manuell eingeben** oder **Netzwerk nach der Wärmepumpe durchsuchen**. Der Scan fragt jeden Rechner eines Subnetzes einmalig auf dem Modbus-TCP-Port 502 ab — es werden keine Modbus-Daten gesendet oder gelesen — und listet die antwortenden Geräte mit IP-Adresse und, falls auflösbar, Reverse-DNS-Hostnamen; die gewählte Adresse legt das Verbindungsformular vor. Das Subnetz-Feld ist mit dem Netzwerk des Home-Assistant-Hosts vorbelegt
+   - **Automatische Erkennung**: Seit 0.33.0 kann Home Assistant die Integration auch selbst anbieten — erscheint ein Host mit `idm*`- oder `navigator*`-Hostnamen per DHCP im Netz, taucht unter *Einstellungen → Geräte & Dienste* eine **Entdeckt**-Karte für IDM Heatpump auf und öffnet das Verbindungsformular mit vorausgefüllter Adresse. Stimmen IP-Adresse, Port und Geräte-ID mit dem erkannten Standardanschluss (Port 502, Geräte-ID 1) überein, erscheint auch bei manuell eingerichteten Anlagen keine zweite Karte. Weitere Geräte am selben Gateway lassen sich mit einem anderen Port oder einer anderen Geräte-ID manuell hinzufügen.
    - **Verbindung**: Gib einen Namen, die IP/den Hostnamen der Wärmepumpe, Port 502 und Slave-ID 1 ein
    - **Automatische Anlagenerkennung**: Nach erfolgreichem Verbindungstest liest der Assistent die Anlagenkonfiguration nur-lesend vom Regler (Modell, aktive Heizkreise, Zonenmodule, Kaskade) und zeigt sie im Review-Schritt; die folgenden Schritte öffnen mit diesen Werten statt mit Standardwerten. Eine gescheiterte Erkennung behält stillschweigend die Standardwerte.
    - **Optionaler Webzugriff**: Gib den lokalen Navigator-Web-PIN ein; bei Verwendung eines Modbus-Proxys aktiviere zusätzlich die Proxy-Option und gib die ursprüngliche Wärmepumpen-Adresse als Web-Host ein
@@ -184,8 +184,7 @@ Die Menübezeichnungen können je nach Navigator-Generation und Firmware abweich
 Ein leerer Wert oder `0` deaktiviert die lokale Weboberfläche. Cloud-Zugangsdaten
 oder ein temporärer Zwei-Faktor-Code werden in Home Assistant daher abgelehnt.
 
-Der Navigator 2.0 nutzt einen lokalen HTTP-Login mit CSRF-Token. Navigator 10 und
-Navigator Pro nutzen die Navigator-10-WebSocket-Login-Familie. Die Einrichtung nutzt
+Navigator 2.0 nutzt je nach Firmware HTTP mit oder ohne CSRF. Navigator 10 nutzt WebSocket. Pro-Zonenregelung ist mit HTTP (`nav20`) und WebSocket (`nav10`) möglich. Das erkannte Protokoll steht in der Diagnose. Die Einrichtung nutzt
 das per Modbus erkannte Modell nur zur Wahl des ersten Versuchs, probiert bei Bedarf
 das andere unterstützte Protokoll und speichert das Protokoll, das tatsächlich
 funktioniert. Die normale Abfrage bleibt dann auf diesem bekannten Protokoll. Der
@@ -336,6 +335,24 @@ Anleitung (S. 50–54) beschreibt, wie der Regler mit PV-Werten umgeht:
 - Die Seite **PV Leistung** zeigt die vom Regler empfangenen PV-Werte — abhängig
   vom konfigurierten PV-Signal — neben der Leistung, die er für Heizen, Kühlen und
   Warmwasser erwartet. Dort lässt sich prüfen, ob die Weiterleitung ankommt.
+
+Die Parameter-Hilfetexte des Reglers selbst, die im Wörterbuch seiner
+Weboberfläche ausgeliefert werden (gelesen am 2026-12-23), ergänzen drei
+Einstellungen, die die Anleitung nicht beschreibt:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab* und `PV026`: Der Regler kann
+  Warmwasser mit seinem **eigenen** Heizstab aus PV-Überschuss überhöhen,
+  stufenweise mit 1 bis 6 kW oder direkt mit 6 kW; oberhalb der
+  Umschalttemperatur am Fühler B41 nur, solange der Überschuss die
+  Leistungsaufnahme der Wärmepumpe übersteigt. Das ist kein Heizstab, den ein
+  anderer Energiemanager schaltet; siehe
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+- `SYSPV030` und `SYSPV031`: Ohne Smart Meter berechnet der Regler den
+  Überschuss am Netzübergang aus dem PV-Ertrag und dem Hausverbrauch, den er
+  erhält, und zählt die Leistung der Wärmepumpe selbst hinzu; als Ersatz dient
+  ein statischer Hausverbrauch. Der Hausverbrauch ist auf dieser Generation
+  also ein Eingang der eigenen PV-Logik des Reglers; ob das weitergeleitete
+  Register 82 an die Stelle der Live-Werte des Zählers tritt, ist ungetestet.
 
 Die Anleitung nennt Digitaleingänge, 0–10 V, S0 und das Netzwerk als
 Signalquellen, sagt aber nicht, welche Einstellungen auf über Modbus geschriebene

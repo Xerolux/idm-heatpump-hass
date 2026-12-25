@@ -22,6 +22,20 @@
     }
   },
   "entity": {
+    "button": {
+      "ai_report_daily_read": {
+        "default": "mdi:book-open-outline"
+      },
+      "ai_report_weekly_read": {
+        "default": "mdi:book-open-outline"
+      },
+      "ai_report_health_read": {
+        "default": "mdi:book-open-outline"
+      },
+      "ai_report_efficiency_read": {
+        "default": "mdi:book-open-outline"
+      }
+    },
     "sensor": {
       "outdoor_temp": {
         "default": "mdi:thermometer"

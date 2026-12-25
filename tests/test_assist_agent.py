@@ -51,6 +51,8 @@ def test_language_matching() -> None:
     assert _match_language("de") == "de"
     assert _match_language("de-DE") == "de"
     assert _match_language("en-US") == "en"
+    assert _match_language("fr") == "fr"
+    assert _match_language("fr-FR") == "fr"
     assert _match_language(None) == "en"
 
 
@@ -113,6 +115,15 @@ async def test_energy_answer_contains_power_and_cop() -> None:
     assert "COP" in answer
 
 
+async def test_energy_answer_uses_the_navigator_17_thermal_power() -> None:
+    """Issue #838: 1072 is the only thermal source a Navigator 1.x offers."""
+    data = {"power_consumption_hp": 1.67, "thermal_power_total": 8.56}
+    entity = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity, "Wie ist der Verbrauch?")
+    assert "8,6" in answer or "8.6" in answer or "8,56" in answer or "8.56" in answer
+    assert "COP" in answer
+
+
 async def test_status_answer_explains_operation() -> None:
     data = {"hp_operating_mode": 1, "power_consumption_hp": 1.5}
     entity = IdmHeatpumpConversationEntity(_coordinator(data), None)
@@ -132,7 +143,7 @@ async def test_entity_identity_and_circuits() -> None:
     entity = IdmHeatpumpConversationEntity(_coordinator({}, circuits=["a", "d"]), None)
     assert entity._attr_unique_id == "test_entry_assist_agent"
     assert entity.circuits == ("a", "d")
-    assert entity.supported_languages == ["de", "en"]
+    assert entity.supported_languages == ["de", "en", "fr", "es", "it", "nl", "pl", "cs", "ro"]
     fallback = IdmHeatpumpConversationEntity(_coordinator({}), None)
     assert fallback.circuits == ("a",)
 
@@ -204,3 +215,54 @@ async def test_why_running_german_translation() -> None:
 def test_short_keywords_do_not_falsely_match_substrings() -> None:
     assert _route_intent("is the telescope working?") == "help"
     assert _route_intent("check the statement") == "help"
+
+
+def test_assist_routes_and_answers_pv_and_learning() -> None:
+    from unittest.mock import MagicMock
+
+    assert _route_intent("Wie ist der PV-Überschuss?") == "pv"
+    assert _route_intent("What is the learning status?") == "learning"
+    coordinator = MagicMock()
+    coordinator.data = {"pv_surplus": 2.4, "pv_production": 4.8}
+    coordinator.unused_registers = frozenset()
+    coordinator.last_update_success = True
+    coordinator.config_entry = MagicMock(entry_id="e1", options={}, runtime_data=MagicMock(ai_advisor=None))
+    entity = IdmHeatpumpConversationEntity(coordinator, None)
+    assert "2,4 kW" in entity._answer("pv", "de")
+    assert "4.8 kW" in entity._answer("pv", "en")
+    assert "nicht aktiviert" in entity._answer("learning", "de")
+    assert "not enabled" in entity._answer("learning", "en")
+
+
+def test_french_routing_maps_utterances() -> None:
+    assert _route_intent("Pourquoi la pompe à chaleur tourne ?") == "why_running"
+    assert _route_intent("Quelle est la température de départ ?") == "temperature"
+    assert _route_intent("Comment va l'eau chaude ?") == "hot_water"
+    assert _route_intent("Quelle est la consommation ?") == "energy"
+    assert _route_intent("Y a-t-il une panne ?") == "status"
+    assert _route_intent("Une recommandation ?") == "recommendation"
+    assert _route_intent("Aide") == "help"
+
+
+async def test_french_help_and_temperature_answers() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
+    help_fr = await _answer(entity, "Aide", "fr")
+    assert "pompe à chaleur" in help_fr
+
+    data = {"outdoor_temp": 3.5, "hp_flow_temp": 40.2}
+    entity_temp = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity_temp, "Quelle est la température ?", "fr")
+    assert "température extérieure: 3,5" in answer or "température extérieure: 3.5" in answer
+    assert "°C" in answer
+
+
+async def test_french_energy_and_fault_answers() -> None:
+    data = {"power_consumption_hp": 2.1, "calculated_cop": 3.8}
+    entity = IdmHeatpumpConversationEntity(_coordinator(data), None)
+    answer = await _answer(entity, "Quelle est la consommation ?", "fr")
+    assert "kW" in answer
+    assert "COP" in answer
+
+    fault = IdmHeatpumpConversationEntity(_coordinator({"hp_sum_alarm": 1}), None)
+    ans = await _answer(fault, "Y a-t-il une panne ?", "fr")
+    assert "alarme" in ans

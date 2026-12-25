@@ -88,6 +88,27 @@ Analytics entities are placed in a separate **iDM Analytics** device group when
 device hierarchy is enabled. This keeps the main heat-pump device focused on
 controller values and does not change entity IDs.
 
+## Carnot efficiency, curve previews and an external power source
+
+Since 0.33.0 Smart adds three read-only analysis extensions:
+
+- **Carnot efficiency** (`%`, quality grade): the current COP as a share of the
+  ideal Carnot COP computed from the live flow temperature and the best
+  available heat-source temperature (brine inlet when present, otherwise the
+  outdoor temperature). The attributes show the Carnot COP, the actual COP,
+  both temperatures and the source register used. Unusable samples (delta too
+  small, efficiency outside 0–100 %) yield no value instead of a wrong one.
+- **Heating-curve previews** per heating circuit: the controller's live flow
+  setpoint and curve slope describe a line; the preview reports what that line
+  would demand at −15 °C to +20 °C outdoor temperature in 5 K steps, anchored
+  at the current outdoor average. The entity name highlights the −10 °C design
+  point; all eight points are in the attributes.
+- **External electric power source**: the entry option
+  `energy_electric_power_source` takes a Home Assistant power-sensor entity ID
+  whose live value (W or kW) replaces the controller's electric power register
+  as the source of the electrical totals. Useful when a wall box or a metering
+  device measures the heat pump's draw more precisely than the IDM register.
+
 ## Optional PV surplus DHW automation
 
 The **automatic PV surplus DHW charging** option is disabled by default. It
@@ -223,6 +244,17 @@ which it exposes read-only as register 4122 — a useful reference when tuning
 the PV thresholds, because charging starts once the surplus exceeds what the
 heat pump itself consumes.
 
+The firmware's own help texts say how it works without a meter: it calculates
+the surplus at the grid connection point from the PV yield and the house
+consumption it receives, adding the heat pump's power itself; without a smart
+meter it uses a static house consumption (`SYSPV030`, kept permanently or only
+as a fallback after five hours without meter data — `SYSPV031`). Whether the
+forwarded register 82 takes the place of the meter's live values is implied by
+its place in the PV block and untested. The interface dictionary also names a
+power draw "plus PV offset" next to the plain total; registers 4122 and 4124
+returned the same value in every sample on a Navigator 10 (2026-12-23), where
+that offset is presumably zero.
+
 The controller has PV hot-water logic of its own. For the Navigator 10, iDM's
 operating manual `ba_de_812650` Rev 0 (a preliminary revision, pp. 50–51)
 describes, under Photovoltaik, a switch (*Trinkwarmwasserbereitung*) that
@@ -233,6 +265,121 @@ switch-off temperature. iDM recommends 52 °C for that maximum, because values
 near the maximum can cause maximum-temperature or high-pressure faults. With
 that logic enabled, the controller and this automation both influence the
 hot-water temperature; how they interact has not been tested.
+
+### EEBUS and power limits in the lab
+
+The [EEBUS Heat Pump Bridge 0.0.1](https://github.com/Xerolux/eebus-heatpump-bridge/releases/tag/v0.0.1) is a standalone Linux preview. The [guide](https://xerolux.github.io/eebus-heatpump-bridge/) starts with a simulated 1500 W reading. For real observations the bridge can read a Home Assistant power sensor in W or kW via REST. No technician code is required.
+
+- ITPCM negotiates load plans with a test HEMS. LPC exercises trial ceilings and heartbeat loss. Pair only in an isolated test network.
+- In the [HA lab](https://github.com/Xerolux/eebus-heatpump-bridge/tree/v0.0.1/lab), the test peer requests 3200 W. At 4090 W the bridge reports an excess of 890 W. Only the fixture writes to a simulated Modbus server. It uses an experimental iDM endpoint from a separate development branch.
+- The [direct register 4108 field test](Findings-and-Documentation) stopped the compressor at 1 kW. The bridge did not issue this command. Auxiliary load coverage, independent peers and suitability for production §14a control remain unverified.
+
+### Electric heater power (register 76)
+
+iDM lists register 76 as *Leistung E-Heizstab* (electric heating element power,
+kW) in the Photovoltaik block of its Modbus TCP documentation for the Navigator
+2.0 (`812170` Rev. 10, p. 31) and the Navigator 10, without describing a
+function. Every iDM document that explains the PV control names register 74 as
+the value the heat pump evaluates, against its own current or forecast power
+draw (`812170` Rev. 10, section 4.3.9; `812184` Rev. 7, sections 2.2.5 and
+2.5). On the Navigator 2.0 the *PV Leistung* page shows two values with the
+*Gebäudeleittechnik/Smartfox* signal type — current PV surplus and the heat
+pump's power draw — and a longer list with *Solar-Log* (PV production, house
+consumption, surplus and the heat pump's power values); no list contains the
+heating element. The statistics menu of that controller holds running times,
+graphs and heat quantities, and *Wärmemenge Elektroheizeinsatz* (register
+1762) is its counter for the electric heating element. No document says
+whether power arriving through register 76 is added to that counter.
+
+A heating element that another energy manager controls — an AC THOR driven by
+evcc, a Fronius Ohmpilot — is therefore not expected to appear in a Navigator
+or myiDM energy view because register 76 is supplied. The controller accepts
+the value and returns it; its *GLT Monitor* shows the last written value. What
+the firmware does with it beyond that is not documented. iDM's only statement
+about an external heating-rod controller concerns the native Fronius path,
+where *Priorität bei Überschuss* lets the heat pump count the PV power the
+Ohmpilot uses as surplus when the heat pump has priority (`812184`, parameter
+`PVPRIO`). Reported in
+[#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839).
+
+Forwarding register 76 is optional. What the controller's PV decision needs is
+a register 74 that holds the surplus left over after such a heating element has
+taken its share, so that the heat pump and the heating element do not claim the
+same kilowatt. evcc's own `idm` template writes that allocated power to
+register 74 and does not use register 76. Keep one writer per register.
+
+**Read on a plant (2026-12-23, read-only).** On a Navigator 10 (AERO ALM 6-15)
+registers 74, 76, 78, 82, 84, 86 and 88 exist and answer on both function
+codes. Register 76 held 0.000 kW in twelve samples over about a minute while
+78 and 82 carried forwarded values; nothing was written to 76 in that step,
+and `energy_electric_heater` (1762) reads −1.0 on that plant. The register is
+implemented; the read says nothing about what the controller does with a value.
+
+**What the firmware itself says.** The controller serves the dictionary of its
+web interface without a PIN (`assets/translations`). It has the entry
+`N2_POWER_EH` "Leistung E-Heizstab" in one family with *Leistung heizen*,
+*Leistung kühlen* and *Leistung vorrang*, and it names the built-in heating
+element as stages of 1, 2 and 3 kW (`N2_EHEATER1KW`, `2KW`, `3KW`). Its help
+texts describe:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab*: with sufficient PV surplus the
+  heating element can raise the hot-water heater to 70 °C, in stages of 1–6 kW
+  or directly with 6 kW depending on the heat pump; above the switchover
+  temperature `PV026` only while the surplus exceeds the heat pump's current or
+  forecast power draw and the hot-water sensor is at least 4 K below `PV005`.
+- `PV026`: the temperature at sensor B41 up to which the heat pump runs and
+  above which the heating element takes over up to `PV005`.
+- `SYSPV030`: the average house consumption without the heat pump — "the heat
+  pump's power is added automatically" — used to calculate the surplus at the
+  grid connection point when no smart meter is installed; `SYSPV031` decides
+  whether that static value is used permanently or only after five hours
+  without meter data.
+
+The controller therefore computes the surplus at the grid connection point
+from the values it is given, and a heating element's power is one term of that
+balance. The native Fronius path above is the one case iDM documents in which
+that term is counted, and it names the condition: the heat pump starts PV
+operation once the counted value exceeds its computed power draw (`812184`
+Rev. 7, section 2.2.6.1; `PVPRIO` appears with the PV signal type *Fronius*).
+That makes register 76 most likely the input for a heating element the
+controller does not switch itself — an inference from the register's place,
+these texts and that section, not an observation. The live energy-flow widget
+of the web interface has no heating-element channel; the energy-management
+statistics have a heating-element series, fed by the controller's own counter.
+
+**Written on a plant (2026-12-23, authorised by the plant's owner).** The same
+Navigator 10 received 0.10 kW and then 0.20 kW in register 76 over FC16, at
+night in heating mode without PV surplus, twice: first for 105 s, then again
+for 84 s with every word of every register captured in six snapshots (two
+before, two during, two after).
+
+- The controller accepted both writes without an exception and returned the
+  exact values.
+- Nobody else wrote the register: the value stayed for 105 s without a
+  refresh, so the integration on that plant forwards no heating-element
+  source, and the controller did not clear the input within that time.
+- Nothing in the Modbus map reacted. Of 256 words, 216 were identical in all
+  six snapshots. The 16 that changed only during the hold were register 76
+  itself, the PV substitute and the house consumption that Home Assistant keeps
+  forwarding (78 and 82), and temperatures and the power draw moving as they
+  did before and after — 1.84 to 1.87 kW throughout, so no heating-element
+  stage ran. `pv_surplus` (74) stayed 0.0, `pv_target_value` (88) 0.0,
+  `smart_grid_status` 1, `internal_message` 0, `hp_operating_mode` 1 and
+  `energy_electric_heater` (1762) −1.0 in every snapshot; the energy counters
+  advanced as usual.
+- Register 76 was set back to 0.000 kW and read back as its original words
+  `0000 0000`; it read the same in the two later snapshots and again two and a
+  half minutes later, on both function codes.
+
+That answers the first of the open questions for one condition only: without
+surplus, and with values far below the smallest heating-element stage, this
+firmware takes the value and does nothing observable with it over Modbus.
+Three things remain unobserved: what the controller's *PV Leistung* page shows
+for it, what happens under real surplus — where the Ohmpilot logic above would
+count a large value as surplus — and whether a threshold below which the input
+is ignored lies between 0.2 kW and the 1 kW stage. A larger value was
+deliberately not written: it could start a PV charge. See
+[Findings and Documentation](Findings-and-Documentation).
 
 ### Bidirectional grid meter as the surplus source
 
@@ -422,8 +569,11 @@ entities. It checks communication failures, unusual compressor start
 frequency, unusually low current COP, a clearly missed DHW target,
 implausible temperature values, and a defrost cycle longer than 45 minutes.
 The health-report sensor exposes `ok` or
-`problem` and lists active checks in its attributes. It does not change any
-heat-pump setting and does not replace a technician diagnosis.
+`problem` and lists active checks in its attributes, and the **Plant health
+score** (`health_score`) collapses them into a single 0–100 number (100 minus
+the summed severity weight of every active check) with `top_issues` as
+attributes. Both are heuristics for a quick glance — they do not change any
+heat-pump setting and do not replace a technician diagnosis.
 
 The eight checks are communication failures, frequent compressor starts, low
 instantaneous COP, DHW below target, implausible temperatures, long defrost,

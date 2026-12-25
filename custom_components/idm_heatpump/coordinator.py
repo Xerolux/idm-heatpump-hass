@@ -236,12 +236,14 @@ def _web_variant_from_family(family: str | None) -> str | None:
 def _expected_web_variant(families: set[str]) -> str | None:
     """Return the web variant the detected families imply, or None if ambiguous.
 
-    ``navigator_10`` and ``navigator_pro`` both answer the nav10 client, so a
-    Navigator Pro selection paired with a nav10 web variant is agreement, not a
-    conflict. Returns None when the families disagree among themselves or imply
+    Pro zoning can accompany HTTP or WebSocket. A default connection order
+    is not evidence for a protocol conflict. Return None for Pro alone,
+    or when the families disagree among themselves or imply
     nothing, so the caller does not read a second conflict out of the first.
     """
-    variants = {variant for family in families if (variant := _web_variant_from_family(family)) is not None}
+    variants = {
+        variant for family in families - {"navigator_pro"} if (variant := _web_variant_from_family(family)) is not None
+    }
     if len(variants) != 1:
         return None
     return variants.pop()
@@ -336,6 +338,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_connection_state: str | None = None
         self._unused_registers: set[str] = set()
         self._web_fallback_registers: set[str] = set()
+        self._logged_web_fallback: frozenset[str] = frozenset()
         self._unused_module_suggestion_seconds = unused_module_suggestion_seconds
         self._solar_unused_since: float | None = None
         self._solar_suggestion_dismissed: bool = False
@@ -955,17 +958,22 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         not-present readings are replaced; a real Modbus value always wins
         over the slower web supplement. Web-only mode bridges these values
         wholesale already and never runs this method.
+
+        The debug line names the filled registers once per change: a plant
+        that never serves a register over Modbus fills it on every poll and
+        every web refresh, and repeating the line made it most of the log
+        (#804).
         """
         supplement = self._web_supplement
         if supplement is None or self.update_interval is None:
             if from_modbus_poll:
                 self._web_fallback_registers.clear()
+                self._logged_web_fallback = frozenset()
             return data
         from .web_data import web_to_register_value
 
         if from_modbus_poll:
             self._web_fallback_registers.clear()
-        replaced: list[str] = []
         for name, entry in (supplement.sensor_values or {}).items():
             register_name = web_to_register_value(name)
             if register_name is None or register_name not in data:
@@ -978,9 +986,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) or self._register_reports_not_present(register_name, data[register_name], data):
                 data[register_name] = value
                 self._web_fallback_registers.add(register_name)
-                replaced.append(f"{name}->{register_name}")
-        if replaced:
-            _LOGGER.debug("Web supplement filled not-present registers: %s", ", ".join(sorted(replaced)))
+        filled = frozenset(self._web_fallback_registers)
+        if filled != self._logged_web_fallback:
+            self._logged_web_fallback = filled
+            if filled:
+                _LOGGER.debug("Web supplement fills not-present registers: %s", ", ".join(sorted(filled)))
         return data
 
     def _web_register_bridge_data(self) -> dict[str, Any]:
@@ -1010,7 +1020,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 continue
             bridged[register_name] = int(value) if isinstance(value, bool) else value
-        # Heating-circuit flow setpoints (temperatures.set of the detail frame)
+        # Navigator 10 flow setpoints (temperatures.set of the detail frame)
         # and the hot-water setpoint (FW030) have no plain web value entry.
         for circuit in supplement.heating_circuits or ():
             hc_id = str(getattr(circuit, "hc_id", "")).lower()
@@ -1608,6 +1618,36 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._client.host,
                 duration,
             )
+        if self._release_registers_failed_during_outage():
+            # The snapshot of the poll that ended the outage was read without
+            # the released registers; ask for one that has them right away
+            # instead of leaving their entities unavailable for a scan interval.
+            self._delayed_refresh_task = self._create_confirmation_task()
+
+    def _release_registers_failed_during_outage(self) -> bool:
+        """Let the library read registers again that it gave up on during the outage.
+
+        idm-heatpump-api stops reading a register for the rest of the session
+        after three device-error answers (``permanently failed``). A controller
+        that is restarting collects those for every register of a poll group
+        while the connection is unstable; from then on each poll returns a
+        snapshot without them and their entities are unavailable until the
+        integration is reloaded (Xerolux/modbridge#278). Registers the
+        controller does not implement stay skipped: the coordinator keeps them
+        in its own list, which the library's reset does not touch.
+
+        Returns whether any register was released.
+        """
+        failed = set(self._client.get_diagnostics().permanently_failed_registers) - self._unsupported_registers
+        if not failed:
+            return False
+        self._client.reset_failed_registers()
+        _LOGGER.info(
+            "Reading %d IDM register(s) again that the library had given up on while the connection was down: %s",
+            len(failed),
+            ", ".join(sorted(failed)),
+        )
+        return True
 
     def _log_connection_state_change(self) -> None:
         """Log the effective transport combination whenever it changes.
@@ -2000,8 +2040,21 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         *,
         dry_run: bool = True,
         allow_custom_register: bool = False,
+        allow_sentinel: bool = False,
     ) -> Any:
-        """Validate a write through the API's write-safety hooks."""
+        """Validate a write through the API's write-safety hooks.
+
+        ``allow_sentinel`` lets the register's own declared sentinel pass the
+        range check; the API keeps every other validation (API 2.24.0, #819).
+        """
+        if allow_sentinel:
+            return self._client.simulate_write(
+                reg,
+                value,
+                dry_run=dry_run,
+                allow_custom_register=allow_custom_register,
+                allow_sentinel=True,
+            )
         if allow_custom_register:
             return self._client.simulate_write(
                 reg,
@@ -2201,7 +2254,15 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         *,
         allow_custom_register: bool = False,
         confirm: bool = True,
+        allow_sentinel: bool = False,
     ) -> Any:
+        """Write one register after the API's local write safety has passed.
+
+        ``allow_sentinel`` admits exactly the register's own declared sentinel,
+        which lies outside its valid range: the "no value" state a forwarding
+        hands back to the controller (#819). It relaxes nothing else, and an
+        ordinary value write must never pass it.
+        """
         if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
             # Web-only operation: the write goes through the local web
             # interface exactly like the official UI (validated, confirmed
@@ -2233,12 +2294,24 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # it as "the heat pump rejected the write" sent users hunting for a
         # device fault that does not exist (#237).
         try:
-            safety_result = self.simulate_write(reg, value, allow_custom_register=allow_custom_register)
+            safety_result = self.simulate_write(
+                reg,
+                value,
+                allow_custom_register=allow_custom_register,
+                allow_sentinel=allow_sentinel,
+            )
         except Exception as err:
             self._record_write_error(reg, value, err, reached_device=False)
             raise
         try:
-            if allow_custom_register:
+            if allow_sentinel:
+                await self._client.write_register(
+                    reg,
+                    value,
+                    allow_custom_register=allow_custom_register,
+                    allow_sentinel=True,
+                )
+            elif allow_custom_register:
                 await self._client.write_register(reg, value, allow_custom_register=True)
             else:
                 await self._client.write_register(reg, value)

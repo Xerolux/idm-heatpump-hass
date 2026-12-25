@@ -99,6 +99,12 @@ cycling developing?**, **What data is missing?**, **Did it help?**. The last
 question reviews the latest recorded heating-curve change; it does not change
 settings or acknowledge a recommendation as applied.
 
+Since 0.33.0 the agent also answers two local questions in German and English:
+**PV** questions (keywords like *pv*, *solar*, *surplus*) summarize what the
+plant knows about photovoltaic surplus, and **learning** questions (*learning*,
+*learned*, *baseline*) report the local statistical learning progress — days,
+hours, bins and learned operating modes — without calling any model.
+
 Mapped room sensors are converted from Fahrenheit or Kelvin to Celsius before
 quality checks and model fitting; a missing unit retains the Celsius assumption.
 Unavailable or mismatched mapped sources do not fall back to register values.

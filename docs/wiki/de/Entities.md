@@ -23,7 +23,7 @@ Die Integration erzeugt Entitäten dynamisch auf Grundlage deiner Wärmepumpen-K
 | **Schalter-Entität** | modellabhängig | Externe Heiz-/Kühl-/Warmwasseranforderung, einmalige Warmwasserladung |
 | **Klima-Entität** | pro Heizkreis + Zonenraum | Heiz-/Kühlmodus + Zieltemperatur für Heizkreise und Zonenmodul-Räume |
 | **Warmwasserbereiter** | 1 | Warmwasser-Zieltemperatur mit Ist-Temperatur-Rückmeldung |
-| **Button** | 1 | Quittiert aktive Fehler an der Wärmepumpe |
+| **Button** | 1 (+1 mit KNX-Brücke) | Quittiert aktive Fehler an der Wärmepumpe; mit aktivierter KNX-Brücke zusätzlich der Diagnose-Button **KNX-Werte erneut senden** |
 
 Die genauen Zahlen hängen vom erkannten Modell, den aktiven Heizkreisen, Zonen, Räumen und optionalen Funktionen ab. Das Hinzufügen von Heizkreisen, Zonen, Kaskade oder Web-Supplement-Daten kann zusätzliche Entitäten hinzufügen.
 
@@ -110,6 +110,15 @@ eigene Durchflusszeile, füllt deren Wert den Durchfluss automatisch auf
 | Elektrische Leistungsaufnahme Wärmepumpe | 4122 | kW |
 | Thermische Leistung | 4126 | kW |
 
+`energy_electric_heater` (1762) liest −1,0 auf einer Anlage, die ihren
+Heizstab nicht messtechnisch erfasst; die Entität ist dort nicht verfügbar
+(Navigator 10, 2026-12-23). Auf demselben Regler glich
+`power_consumption_hp_smartfox` (4124) in jeder Probe `power_consumption_hp`
+(4122), und eine Probe nach einem Verdichterstart glich `current_power` (1790)
+`thermal_power_flow_sensor` (4126). Die thermische Leistung las ab diesem
+Start bis zum Ende der Minute negativ (−6,75 bis −2,54 kW); der COP-Schutz für
+thermische Leistung ≤ 0 veröffentlicht dort keinen Wert.
+
 ### PV / Energiemanagement
 
 | Entität | Register | Datentyp | Einheit |
@@ -122,6 +131,8 @@ eigene Durchflusszeile, füllt deren Wert den Durchfluss automatisch auf
 | Batterie SOC | 86 | signed INT16, ein Register | % |
 
 Der Batterie SOC akzeptiert `0–100`; `-1` bedeutet, dass kein Batteriewert vorliegt. Wer Adresse 86 wie die umgebenden FLOAT-Werte über zwei Register behandelt, erhält ein unplausibles Ergebnis. Wenn eine Batterie genutzt wird, verlangt der IDM-Support zusätzlich das Schreiben von Register 84 (`battery_discharge`); nur den SOC zuzuordnen reicht nicht ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
+
+Alle sieben Register existieren auf einem Navigator 10 und antworten auf beiden Funktionscodes (gelesen am 2026-12-23). Register 76 ist der Eingang *Leistung E-Heizstab* des Reglers: Der Wert wird angenommen und zurückgegeben, keine dokumentierte Ansicht zeigt ihn, und ein Schreibzugriff mit 0,10 und 0,20 kW nachts bewegte nichts in der Karte — was die Firmware damit tut, steht unter [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 #### PV-Überschussbetrieb (abgeleitete Diagnose)
 
@@ -215,7 +226,9 @@ Diese Sensoren werden aus Registerwerten desselben Schnappschusses abgeleitet. N
 | `calculated_hp_temperature_delta` | Spreizung der Wärmepumpe (Vorlauf minus Rücklauf) |
 | `calculated_heat_source_temperature_delta` | Spreizung der Wärmequelle (Eintritt minus Austritt) |
 | `calculated_dhw_setpoint_deviation` | Warmwasser Ist minus Soll |
-| `calculated_cop` | Momentaner COP ohne Einheit. Nutzt positive `thermal_power_flow_sensor` oder ersatzweise `current_power`, geteilt durch `power_consumption_hp`. Erfordert positive Wärmeleistung und mindestens 0,05 kW Stromaufnahme. Für den COP über einen Zeitraum die Energiestatistik verwenden. |
+| `calculated_cop` | Momentaner COP ohne Einheit. Nutzt positive `thermal_power_flow_sensor`, ersatzweise `current_power` und beim Navigator 1.0/1.7 `thermal_power_total`, geteilt durch `power_consumption_hp`. Erfordert positive Wärmeleistung und mindestens 0,05 kW Stromaufnahme. Für den COP über einen Zeitraum die Energiestatistik verwenden. |
+| `calculated_carnot_efficiency` | Carnot-Wirkungsgrad als Gütegrad in %: aktueller COP geteilt durch den Carnot-COP aus Live-Vorlauftemperatur und bester verfügbarer Wärmequellentemperatur (Sole-Eintritt, sonst außen). Attribute zeigen Carnot-COP, tatsächlichen COP, beide Temperaturen und das Quellregister. Liefert keinen Wert bei unbrauchbaren Messwerten. |
+| `calculated_hc_{x}_heating_curve_preview` | Heizkurven-Vorschau je Heizkreis: Was der Live-Sollwert und die Kurvensteigung bei −15 °C bis +20 °C außen in 5-K-Schritten verlangen würden, verankert am aktuellen Außendurchschnitt. Der Name hebt den Auslegungspunkt −10 °C hervor; alle acht Punkte stehen in den Attributen. |
 | `calculated_hc_{x}_flow_deviation` | Vorlauf-Abweichung je Heizkreis |
 | `calculated_hp_flow_deviation` | Wärmepumpenvorlauf minus höchster aktiver Heizkreis-Vorlaufsollwert, nur im reinen Heizbetrieb. |
 | `hc_{x}_temperature_difference` | Nur Differenztemperatur-Heizkreis. Referenztemperatur minus Speichertemperatur in K. Beide Heizkreiswerte sind erforderlich. |
@@ -246,7 +259,7 @@ Typische reine Web-Sensoren sind unter anderem:
 | Durchflussmesser (Web) | Durchfluss der Wärmesenke in L/min aus der eigenen Durchflusszeile des Reglers; meldet das Modbus-Register 1072 „nicht vorhanden“ (ohne Trennwärmetauscher), füllt dieser Wert automatisch die Entität *Durchfluss Wärmesenke (B2)* auf |
 | Vorlauftemperatur Zwischenkreis (Web) | Vorlauftemperatur des Zwischenkreises bei Anlagen mit Trennwärmetauscher; die Weboberfläche meldet den Sensor unter dem Doppellabel B33/B113. Bestet zusätzlich zu den Modbus-Vorlauf/Rücklauf-Entitäten, da es sich um einen eigenen physikalischen Sensor handelt (Issue #598) |
 | Rücklauftemperatur Zwischenkreis (Web) | Rücklauftemperatur des Zwischenkreises (Doppellabel B34/B114); siehe oben |
-| Warmwasserstation Durchfluss (Web) | Trinkwasser-Durchfluss (Zapfstrom) durch die Warmwasserstation in L/min aus der Weboberfläche; meldet 0,0, wenn nichts gezapft wird. Der Recorder-Verlauf einer Navigator-10-Anlage (2026-11) zeigt: Der Wert folgt dem Hahn — typische Duschen häufen sich bei 5,5–6,1 L/min, eine voll geöffnete Badewanne erreichte 19,4 L/min. Stationsnamen wie „35 l“ bezeichnen die Zapfleistung (35 L/min), keinen Messwert dieses Sensors. Siehe [Erkenntnisse](Findings-and-Documentation) |
+| Warmwasserstation Durchfluss (Web) | Trinkwasser-Durchfluss (Zapfstrom) durch die Warmwasserstation in L/min aus der Weboberfläche; meldet 0,0, wenn nichts gezapft wird. Der Recorder-Verlauf einer Navigator-10-Anlage (2026-11) zeigt: Der Wert folgt dem Hahn — typische Duschen häufen sich bei 5,5–6,1 L/min, eine voll geöffnete Badewanne erreichte 19,4 L/min. Stationsnamen wie „35 l“ bezeichnen die Zapfleistung (35 L/min), keinen Messwert dieses Sensors. Siehe [Erkenntnisse](Findings-and-Documentation). Wird nur angelegt, wenn die Einstellungen des Reglers eine Warmwasserstation zeigen; eine Speicheranlage ohne Station bekommt keine der drei Stations-Entitäten ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)) |
 
 Das Wärmepumpenmodell ist bewusst keine eigene Entität: Die Navigator-10-
 Firmware 20.24-1580 (ab 29.09.2026 installiert) hat die Modell-Zeile aus der
@@ -321,6 +334,15 @@ ausgewertet (live verifiziert auf Firmware jsonVersion 11, September 2026):
   Home Assistant eingestellten Zeitzone. Sie muss zur Anlage passen.
 - **Warmwasserstation Pumpe (Web)** zeigt die gemeldete Leistung in Prozent.
   Der beobachtete M22-Wert `-1 %` gilt als nicht verfügbar. `0 %` ist gültig.
+  Wie Stationsdurchfluss und Strömungsschalter gibt es diese Entität nur, wenn
+  die Einstellungen des Reglers eine Warmwasserstation zeigen ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). Der
+  Regler listet die drei Stationszeilen unabhängig davon, ob eine Station
+  verbaut ist, und eine ruhende Station liest sich wie eine fehlende: 0,0 l/min,
+  Schalter aus, Ausgang aus. Der Einstellungsbaum ist es, der die Anlagen
+  unterscheidet. Zeigt der vollständig gelesene Baum weder die Stationsseite
+  noch ihren Sollwert, lässt die Integration die drei Entitäten weg, entfernt
+  von einer älteren Version angelegte Reste und protokolliert das einmal pro
+  Verbindung.
 - **Regler-Onlinezeit (Web)** ist ein kumulativer Zähler. Seine bestehende
   einheitenlose Recorder-Statistik bleibt erhalten.
 
@@ -408,7 +430,15 @@ genauso wie bisher über Modbus:
   aktuelle Wert stammen aus der vom Gerät selbst deklarierten
   Parameterdefinition, und jeder Schreibvorgang wird vor dem Senden gegen
   genau diese Grenzen validiert — dieselbe Schreibsicherheit wie im
-  Register-Pfad.
+  Register-Pfad. Der Parameter wird über seinen Namen im eigenen
+  Einstellungsbaum des Reglers gefunden (`N2_HOT_WATER_DESIRED_TEMP`, Alias
+  `FW030`); eine Anlage, die ihn unter einer anderen numerischen ID führt,
+  wird also ebenfalls bedient. Ein Regler, dessen Endnutzer-Einstellungsbaum
+  den Parameter nicht führt — etwa eine Anlage ohne Frischwasserstation —,
+  hat keine Web-Warmwassersteuerung: Die Zahl-Entität bleibt unverfügbar, die
+  Water-Heater-Karte wird nicht angelegt, und das Protokoll meldet das einmal
+  pro Verbindung
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - **Heizkreis X (Web)** Climate-Karte je Heizkreis (Raumtemperatur,
   Solltemperatur, Betriebsart; `HVACAction` aus dem Pumpenstatus) und die
   **Warmwasser (Web)** Water-Heater-Karte (Speichertemperatur oben +
@@ -567,7 +597,7 @@ Diese Register sind modellabhängig und standardmäßig deaktiviert. Verwende si
 | `demand_dhw_charging` | 1712 | Externe WW-Ladeanforderung |
 | `demand_onetime_dhw` | 1713 | Einmalige WW-Anforderung |
 | `room_temp_forwarding_active` | — | Hauptschalter der externen Raumtemperatur-Weiterleitung: pausiert oder setzt jede Raumtemperatur-Schreiboperation fort, ohne den Eintrag neu zu laden; Attribute zeigen das Saisonfenster und den wirksamen Zustand. Existiert nur, solange die Raumtemperatur-Weiterleitung konfiguriert ist |
-| `room_temp_source` | — | Ein Schalter je konfigurierter Raumtemperatur-Quelle; nimmt diesen Sensor aus dem Mittelwert seines Heizkreises auf oder heraus. Wird die letzte Quelle abgeschaltet, wird der Kein-Wert-Sentinel geschrieben |
+| `room_temp_source` | — | Ein Schalter je konfigurierter Raumtemperatur-Quelle; nimmt diesen Sensor aus dem Mittelwert seines Heizkreises auf oder heraus. Wird die letzte Quelle abgeschaltet, wird der Kein-Wert-Sentinel sofort geschrieben |
 
 ---
 
@@ -630,6 +660,7 @@ Buttons sind Einmal-Aktionen. Welche Buttons existieren, hängt vom Navigator-Mo
 | KI-Zustand erklären (experimentell) | KI-Anlagenberater aktiviert | Erklärt die Zustandsbefunde in freiem Text |
 | KI-Effizienz erklären (experimentell) | KI-Anlagenberater aktiviert | Erklärt die Effizienzbefunde in freiem Text |
 | Verbindung neu laden | immer (Diagnose) | Lädt den Konfigurationseintrag sofort neu, statt den Setup-Wiederholungs-Backoff abzuwarten |
+| KNX-Werte erneut senden | KNX-Brücke aktiv (Diagnose, seit 0.33.0) | Stellt alle aktuell bekannten KNX-Objektwerte zur erneuten Veröffentlichung auf den Bus in die Warteschlange; siehe [KNX-Brücke](KNX-Bridge) |
 
 In einem Web-only-Eintrag am Navigator 10 ergänzt das Web-Supplement einen eigenen Quittieren-Button mit demselben Namen, der über die Weboberfläche statt über Modbus arbeitet. Die Modbus-Buttons werden im Web-only-Modus nicht erstellt.
 
@@ -696,6 +727,7 @@ Schreibgeschützte Problemprüfungen plus ein kombinierter Bericht. Jede Prüfun
 
 | Entität | Beschreibung |
 |---------|--------------|
+| Anlagen-Gesundheitswert (`health_score`) | Eine Zahl 0–100 aus den Snapshot-Prüfungen: 100 minus der summierten Schwere jedes aktiven Befunds, mit `top_issues` als Attributen. Eine Heuristik, keine Garantie |
 | iDM-Gesundheitsbericht (`health_report`) | Kombinierter Bericht aller Befunde, Details als Attribute |
 | Kommunikationsproblem (`health_communication`) | Wiederholte Modbus-Kommunikationsfehler |
 | Wiederkehrende Wärmepumpen-Alarme (`health_recurrent_alarms`) | Das Alarmsignal kehrt wiederholt zurück |
@@ -756,7 +788,11 @@ Deterministische Berichte aus Messwerten mit optionalen KI-Schwerpunkten über l
 | KI-Zustand erklären (experimentell) (`ai_report_health`) | Button: Zustandsbefunde erklären |
 | KI-Effizienz erklären (experimentell) (`ai_report_efficiency`) | Button: Effizienzbefunde erklären |
 
-Die vier Buttons stehen auch unter [Button](#button). Bei deaktivierter Gerätehierarchie ziehen die KI-Entitäten trotzdem auf ihr eigenes Gerät **iDM KI-Anlagenberater** um — die KI-Gruppe ist das einzige Untergerät, das unabhängig von der Hierarchie-Option existiert.
+Vier zugehörige **Lesen**-Buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+`ai_report_health_read`, `ai_report_efficiency_read`) zeigen den letzten
+gespeicherten Bericht ihres Typs in den Home-Assistant-Benachrichtigungen an.
+
+Die Buttons zum Erzeugen stehen auch unter [Button](#button). Bei deaktivierter Gerätehierarchie ziehen die KI-Entitäten trotzdem auf ihr eigenes Gerät **iDM KI-Anlagenberater** um — die KI-Gruppe ist das einzige Untergerät, das unabhängig von der Hierarchie-Option existiert.
 
 ---
 
@@ -765,7 +801,7 @@ Die vier Buttons stehen auch unter [Button](#button). Bei deaktivierter Geräteh
 Eine lokale, deterministische Konversations-Entität. Sie beantwortet
 Fragen in natürlicher Sprache zur laufenden Anlage — warum die Wärmepumpe
 läuft, Advisor-Empfehlungen, Temperaturen, Warmwasser, Verbrauch/COP und
-Status — auf Deutsch oder Englisch. Alles wird aus dem lokalen
+Status — auf main in folgenden Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch. Alles wird aus dem lokalen
 Coordinator-Snapshot per Keyword-Routing berechnet; keine Anfrage verlässt
 die Instanz, kein Sprachmodell ist beteiligt. Siehe [Konfiguration →
 Assist](Configuration#assist-text-und-sprache).
@@ -974,7 +1010,9 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `calculated_heat_source_temperature_delta` | Wärmequellen-Spreizung |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Warmwasser-Abweichung Ist zu Soll |
 | `sensor` | `calculated_cop` | Jahresarbeitszahl (COP, momentan) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot-Wirkungsgrad (Gütegrad) |
 | `sensor` | `calculated_hc_flow_deviation` | Heizkreis {circuit} Vorlauf-Abweichung |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heizkreis {circuit} Heizkurven-Vorschau (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Wärmepumpen Vorlauf-Abweichung |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Wärmepumpentakte erfasst |
 | `sensor` | `analysis_heat_pump_cycles_today` | Wärmepumpentakte heute |
@@ -992,6 +1030,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `analysis_operating_share_dhw` | Betriebsanteil Warmwasser |
 | `sensor` | `analysis_operating_share_cooling` | Betriebsanteil Kühlen |
 | `sensor` | `analysis_operating_share_defrost` | Betriebsanteil Abtauen |
+| `sensor` | `health_score` | Anlagen-Gesundheitswert |
 | `sensor` | `web_4way_valve_circuit1` | 4-Wege-Ventil Kreis 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Luftquellen Temperatur (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Batteriespannung Zentraleinheit (Web) |
@@ -1059,6 +1098,29 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_loading_temperature` | Ladetemperatur (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Mischer Heizkreis {circuit} (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_charge_on_temp` | Warmwasser-Einschalttemperatur (Web) |
+| `sensor` | `web_nav20_dhw_charge_off_temp` | Warmwasser-Ausschalttemperatur (Web) |
+| `sensor` | `web_nav20_heat_source_inlet_temp` | Wärmequelle Eintrittstemperatur (Web) |
+| `sensor` | `web_nav20_heat_source_outlet_temp` | Wärmequelle Austrittstemperatur (Web) |
+| `sensor` | `web_nav20_solar_collector_temp` | Solarkollektortemperatur (Web) |
+| `sensor` | `web_nav20_solar_return_temp` | Solarkollektor Rücklauftemperatur (Web) |
+| `sensor` | `web_nav20_solar_charging_temp` | Solarladetemperatur (Web) |
+| `sensor` | `web_nav20_solar_dhw_r2` | Solar Warmwassertemperatur R2 (Web) |
+| `sensor` | `web_nav20_solar_buffer_r2` | Solar Puffertemperatur R2 (Web) |
+| `sensor` | `web_nav20_solar_dhw_max` | Solar Warmwasser-Maximaltemperatur (Web) |
+| `sensor` | `web_nav20_solar_buffer_max` | Solar Pufferspeicher-Maximaltemperatur (Web) |
+| `sensor` | `web_nav20_solar_mode` | Solar Betriebsart (Code) (Web) |
+| `sensor` | `web_nav20_solar_sensor_type` | Kollektorfühlertyp (Code) (Web) |
+| `sensor` | `web_nav20_solar_defrost_minutes` | Solar Rückkühl- oder Abtauzeit (Web) |
+| `sensor` | `web_nav20_solar_defrost_mode` | Solar Rückkühlen oder Abtauen (Code) (Web) |
+| `sensor` | `web_nav20_groundwater_pump_output` | Grundwasserpumpe Ausgang M15 (Web) |
+| `sensor` | `web_nav20_source_pump_output` | Wärmequellenpumpe Ausgang M16 (Web) |
+| `sensor` | `web_nav20_dhw_setpoint` | Warmwasser-Solltemperatur (Web) |
+| `sensor` | `web_nav20_hc_a_heat_normal_setpoint` | Heizkreis A Heiz-Solltemperatur Normal (Web) |
+| `sensor` | `web_nav20_hc_a_heat_eco_setpoint` | Heizkreis A Heiz-Solltemperatur Eco (Web) |
+| `sensor` | `web_nav20_dhw_boost_target` | Warmwasser-Boost-Solltemperatur (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_normal_setpoint` | Heizkreis A Kühl-Solltemperatur Normal (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heizkreis A Kühl-Solltemperatur Eco (Web) |
 | `sensor` | `web_navigator_version` | Navigator Version (Web) |
 | `sensor` | `web_outside_air_temperature` | Außenlufttemperatur (Web) |
 | `sensor` | `web_return_temperature` | Rücklauftemperatur (Web) |
@@ -1087,11 +1149,16 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `switch` | `room_temp_forwarding_active` | Raumtemperatur-Weiterleitung |
 | `switch` | `room_temp_source` | Raumtemperatur-Quelle {circuit} {source} |
 | `button` | `connection_reload` | Verbindung neu laden |
+| `button` | `knx_resend_values` | KNX-Werte erneut senden |
 | `button` | `dhw_priority_charge` | Vorrangladung anfordern |
 | `button` | `ai_report_daily` | KI-Tagesbericht (experimentell) |
 | `button` | `ai_report_weekly` | KI-Wochenbericht (experimentell) |
 | `button` | `ai_report_health` | KI-Zustand erklären (experimentell) |
 | `button` | `ai_report_efficiency` | KI-Effizienz erklären (experimentell) |
+| `button` | `ai_report_daily_read` | KI-Tagesbericht lesen (experimentell) |
+| `button` | `ai_report_weekly_read` | KI-Wochenbericht lesen (experimentell) |
+| `button` | `ai_report_health_read` | KI-Zustandsbericht lesen (experimentell) |
+| `button` | `ai_report_efficiency_read` | KI-Effizienzbericht lesen (experimentell) |
 | `conversation` | `assist_agent` | Assistent |
 | `binary_sensor` | `firmware_update_observed` | Neuere Firmware gesichtet (unbestätigt) |
 | `binary_sensor` | `analysis_last_cycle_short` | Letzter Verdichtertakt zu kurz |

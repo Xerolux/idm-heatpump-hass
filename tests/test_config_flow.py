@@ -3,6 +3,7 @@
 import json
 import socket
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -3690,7 +3691,7 @@ class TestPlantModelSelection:
             patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
         ):
             await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
-            assert form.call_args.kwargs["errors"] == {"plant_model": "plant_model_invalid"}
+            assert form.call_args.kwargs["errors"] == {"plant_model_other": "plant_model_invalid"}
             options.assert_not_awaited()
             await flow.async_step_plant_model({"plant_model_other": "  IDM   Custom 9 "})
         assert flow._options["plant_model"] == "IDM Custom 9"
@@ -3969,3 +3970,161 @@ def test_room_temp_forwarding_options_schema_unpacks_season_and_offset_defaults(
     assert configured_defaults[CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH] == 4
     assert configured_defaults[CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY] == 30
     assert configured_defaults["room_temp_forwarding_offset_a"] == -1.5
+
+
+async def test_reconfigure_menu_dispatches_firmware_and_preserves_unchanged_consent():
+    """Reconfigure menu routes to firmware and keeps an unchanged consent timestamp."""
+    from custom_components.idm_heatpump.const import (
+        CONF_FIRMWARE_CHECK,
+        CONF_FIRMWARE_CONSENT_AT,
+        CONF_FIRMWARE_POLICY,
+        CONF_PORT,
+        CONF_SLAVE_ID,
+    )
+    from custom_components.idm_heatpump.firmware_observations import FIRMWARE_POLICY
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    original_ts = "2026-10-01T12:00:00+00:00"
+    entry = MagicMock(
+        entry_id="entry-fw",
+        title="IDM",
+        data={CONF_HOST: "192.168.1.50", CONF_PORT: 502, CONF_SLAVE_ID: 1},
+        options={
+            CONF_FIRMWARE_CHECK: True,
+            CONF_FIRMWARE_POLICY: FIRMWARE_POLICY,
+            CONF_FIRMWARE_CONSENT_AT: original_ts,
+        },
+    )
+    flow._get_reconfigure_entry = MagicMock(return_value=entry)
+    flow.async_update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+    form = await flow.async_step_reconfigure({"next_step_id": "firmware"})
+    assert form["type"] == "form"
+    assert form["step_id"] == "firmware"
+
+    result = await flow.async_step_firmware({CONF_FIRMWARE_CHECK: True})
+    assert result["type"] == "abort"
+    saved_options = flow.async_update_and_abort.call_args.kwargs["options"]
+    assert saved_options[CONF_FIRMWARE_CONSENT_AT] == original_ts
+
+
+async def test_reconfigure_menu_dispatches_features_diagnostics_and_telemetry():
+    """The reconfigure menu routes the remaining categories to their own steps."""
+    from custom_components.idm_heatpump.config_flow import _ModbusConnectionStatus
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow._get_reconfigure_entry = MagicMock(return_value=MagicMock(entry_id="e", title="IDM", data={}, options={}))
+
+    # Features routes into the guided mode editor.
+    with patch.object(flow, "async_show_form", return_value={"type": "form", "step_id": "guided_mode"}) as form:
+        result = await flow.async_step_reconfigure({"next_step_id": "features"})
+    assert result["step_id"] == "guided_mode"
+    assert form.call_args.kwargs["step_id"] == "guided_mode"
+
+    # Diagnostics runs the endpoint test and shows the result form.
+    with (
+        patch.object(flow, "_test_connection", new=AsyncMock(return_value=_ModbusConnectionStatus.SUCCESS)),
+        patch.object(
+            flow, "async_show_form", return_value={"type": "form", "step_id": "diagnostics_modbus_success"}
+        ) as diag_form,
+    ):
+        result = await flow.async_step_reconfigure({"next_step_id": "diagnostics"})
+    assert result["step_id"] == "diagnostics_modbus_success"
+    assert diag_form.call_args.kwargs["step_id"] == "diagnostics_modbus_success"
+
+    # Telemetry shows its consent form.
+    with patch.object(flow, "async_show_form", return_value={"type": "form", "step_id": "telemetry"}) as tel_form:
+        result = await flow.async_step_reconfigure({"next_step_id": "telemetry"})
+    assert result["step_id"] == "telemetry"
+    assert tel_form.call_args.kwargs["step_id"] == "telemetry"
+
+
+async def test_reconfigure_connection_prefers_fresh_detected_model_hint():
+    """Reconfigure connection passes the freshly probed model to web supplement detection."""
+    from custom_components.idm_heatpump.config_flow import _SETUP_WEB_ACCESS
+    from custom_components.idm_heatpump.const import CONF_PORT, CONF_SLAVE_ID
+
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    entry = MagicMock(
+        entry_id="entry-conn",
+        title="IDM",
+        data={
+            CONF_HOST: "192.168.1.50",
+            CONF_PORT: 502,
+            CONF_SLAVE_ID: 1,
+            CONF_DETECTED_NAVIGATOR_VERSION: "Navigator 2.0",
+        },
+        options={},
+    )
+    flow._get_reconfigure_entry = MagicMock(return_value=entry)
+    flow.async_update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+    async def _fake_test(_input):
+        flow._detected_plant = {"model": "Navigator 10"}
+        return True
+
+    flow._test_connection = AsyncMock(side_effect=_fake_test)
+    flow._async_detect_web_supplement = AsyncMock(return_value={})
+
+    result = await flow.async_step_connection(
+        {
+            CONF_HOST: "192.168.1.50",
+            CONF_PORT: 502,
+            CONF_SLAVE_ID: 1,
+            _SETUP_WEB_ACCESS: True,
+            CONF_WEB_PIN: "1234",
+        }
+    )
+    assert result["type"] == "abort"
+    assert flow._async_detect_web_supplement.await_args.kwargs["model_hint"] == "Navigator 10"
+
+
+async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
+    """DHCP discovery prefills the manual step and aborts already-configured hosts."""
+    flow = IdmHeatpumpConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    flow.context = {}
+
+    discovery = MagicMock(ip="192.168.1.50", hostname="idm-navigator", macaddress="AA:BB:CC:DD:EE:FF")
+    flow.async_set_unique_id = AsyncMock()
+    result = await flow.async_step_dhcp(discovery)
+    assert result["type"] == "form"
+    assert result["step_id"] == "manual"
+    # Hassfest: discoverable flows must set a unique ID (the DHCP MAC, normalized).
+    flow.async_set_unique_id.assert_awaited_once_with("aabbccddeeff")
+    assert flow._discovered_host == "192.168.1.50"
+    assert flow._discovered_hostname == "idm-navigator"
+    assert flow.context["title_placeholders"] == {"name": "idm-navigator", "host": "192.168.1.50"}
+
+    # Without a MAC the endpoint forms the unique ID fallback.
+    fallback_flow = IdmHeatpumpConfigFlow()
+    fallback_flow.hass = MagicMock()
+    fallback_flow.hass.config_entries.async_entries.return_value = []
+    fallback_flow.context = {}
+    fallback_flow.async_set_unique_id = AsyncMock()
+    await fallback_flow.async_step_dhcp(MagicMock(ip="192.168.1.51", hostname="idm-navigator", macaddress=None))
+    fallback_flow.async_set_unique_id.assert_awaited_once_with("192.168.1.51:502:1")
+
+    # Missing IP aborts cleanly.
+    empty_flow = IdmHeatpumpConfigFlow()
+    empty_flow.hass = MagicMock()
+    empty_flow.context = {}
+    empty_result = await empty_flow.async_step_dhcp(MagicMock(ip="", hostname="idm"))
+    assert empty_result["type"] == "abort"
+    assert empty_result["reason"] == "cannot_connect"
+
+    # A host that already has an entry with the same Modbus endpoint is ignored.
+    duplicate_flow = IdmHeatpumpConfigFlow()
+    duplicate_flow.hass = MagicMock()
+    duplicate_flow.hass.config_entries.async_entries.return_value = [
+        MagicMock(entry_id="existing", data=MappingProxyType({"host": "192.168.1.50", "port": 502, "slave_id": 1}))
+    ]
+    duplicate_flow.context = {}
+    duplicate_result = await duplicate_flow.async_step_dhcp(discovery)
+    assert duplicate_result["type"] == "abort"
+    assert duplicate_result["reason"] == "already_configured"

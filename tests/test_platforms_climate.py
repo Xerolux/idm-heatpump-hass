@@ -60,6 +60,9 @@ def _make_coordinator(data=None, last_update_success=True):
 def _entry(coord):
     entry = MagicMock()
     entry.runtime_data.coordinator = coord
+    # These platform tests do not exercise the KNX bridge; a truthy MagicMock
+    # here would silently add the KNX resend button and shift the button list.
+    entry.runtime_data.knx_bridge = None
     return entry
 
 
@@ -99,6 +102,21 @@ class TestButtonAsyncSetupEntry:
         await async_setup_entry(MagicMock(), _entry(coord), lambda e: added.extend(e))
 
         assert [type(e).__name__ for e in added] == ["IdmConnectionReloadButton"]
+
+    async def test_knx_resend_button_with_bridge(self):
+        """The KNX resend button appears only when the bridge is enabled (0.33.0)."""
+        from custom_components.idm_heatpump.button import async_setup_entry
+
+        coord = _make_coordinator()
+        coord.get_register = MagicMock(return_value=None)
+        entry = _entry(coord)
+        entry.runtime_data.knx_bridge = MagicMock()
+        added = []
+        await async_setup_entry(MagicMock(), entry, lambda e: added.extend(e))
+
+        assert [type(e).__name__ for e in added] == ["IdmKnxResendValuesButton", "IdmConnectionReloadButton"]
+        resend = added[0]
+        assert resend._attr_unique_id == "test_entry_knx_resend_values"
 
 
 class TestIdmAcknowledgeErrorsButton:

@@ -98,6 +98,27 @@ Analyse-Entitäten landen in einer separaten Gerätegruppe **iDM Analytics**,
 wenn die Gerätshierarchie aktiviert ist. Das hält das Hauptgerät der
 Wärmepumpe auf die Reglerwerte fokussiert und ändert keine Entitäts-IDs.
 
+## Carnot-Wirkungsgrad, Kurvenvorschau und externe Stromquelle
+
+Seit 0.33.0 ergänzt Smart drei nur lesende Analyse-Erweiterungen:
+
+- **Carnot-Wirkungsgrad** (`%`, Gütegrad): den aktuellen COP als Anteil am
+  idealen Carnot-COP aus der Live-Vorlauftemperatur und der besten verfügbaren
+  Wärmequellentemperatur (Sole-Eintritt, falls vorhanden, sonst Außentemperatur).
+  Die Attribute zeigen Carnot-COP, tatsächlichen COP, beide Temperaturen und das
+  verwendete Quellregister. Unbrauchbare Messwerte (Delta zu klein, Gütegrad
+  außerhalb 0–100 %) liefern keinen Wert statt eines falschen.
+- **Heizkurven-Vorschau** je Heizkreis: Der Live-Vorlauf-Sollwert des Reglers
+  und seine Kurvensteigung beschreiben eine Linie; die Vorschau meldet, was
+  diese Linie bei −15 °C bis +20 °C Außentemperatur in 5-K-Schritten verlangen
+  würde, verankert am aktuellen Außendurchschnitt. Der Entitätsname hebt den
+  Auslegungspunkt −10 °C hervor; alle acht Punkte stehen in den Attributen.
+- **Externe Stromquelle**: Die Eintragsoption `energy_electric_power_source`
+  nimmt die Entitäts-ID eines Home-Assistant-Leistungssensors an, deren
+  Live-Wert (W oder kW) das elektrische Leistungsregister des Reglers als
+  Quelle der Strom-Zähler ersetzt. Nützlich, wenn ein Zählergerät den Bezug
+  der Wärmepumpe genauer misst als das IDM-Register.
+
 ## Optionale PV-Überschuss-Warmwasser-Automation
 
 Die Option **Automatisches PV-Überschuss-Warmwasser-Laden** ist
@@ -248,6 +269,18 @@ bereitstellt — eine nützliche Referenz beim Einstellen der PV-Schwellen, denn
 das Laden beginnt, sobald der Überschuss den Eigenverbrauch der Wärmepumpe
 übersteigt.
 
+Die Hilfetexte der Firmware selbst sagen, wie das ohne Zähler läuft: Der Regler
+berechnet den Überschuss am Netzübergang aus dem PV-Ertrag und dem
+Hausverbrauch, den er erhält, und zählt die Leistung der Wärmepumpe selbst
+hinzu; ohne Smart Meter nutzt er einen statischen Hausverbrauch (`SYSPV030`,
+dauerhaft oder nur als Ersatz nach fünf Stunden ohne Zählerdaten —
+`SYSPV031`). Ob das weitergeleitete Register 82 an die Stelle der Live-Werte
+des Zählers tritt, legt sein Platz im PV-Block nahe und ist ungetestet. Das
+Wörterbuch der Oberfläche nennt außerdem eine Leistungsaufnahme „plus PV-Offset"
+neben der schlichten Summe; die Register 4122 und 4124 lieferten auf einem
+Navigator 10 (2026-12-23) in jeder Probe denselben Wert, wo dieser Offset
+vermutlich null ist.
+
 Der Regler hat eine eigene PV-Logik für Warmwasser. Für den Navigator 10
 beschreibt die iDM-Bedienungsanleitung `ba_de_812650` Rev 0 (Vorab-Fassung,
 S. 50–51) unter Photovoltaik einen Schalter (*Trinkwarmwasserbereitung*), der
@@ -259,6 +292,129 @@ Maximum 52 °C, weil Werte nahe dem Maximum Maximaltemperatur- oder
 Hochdruckstörungen auslösen können. Ist diese Logik aktiv, beeinflussen der
 Regler und diese Automation beide die Warmwassertemperatur; wie sie
 zusammenspielen, ist nicht getestet.
+
+### EEBUS und Leistungsbegrenzung im Labor
+
+Die [EEBUS Heat Pump Bridge 0.0.1](https://github.com/Xerolux/eebus-heatpump-bridge/releases/tag/v0.0.1) ist eine eigenständige Linux-Vorabversion. Die [Anleitung](https://xerolux.github.io/eebus-heatpump-bridge/) startet mit einer simulierten Messung von 1500 W. Für die Beobachtung einer realen Anlage kann die Bridge einen HA-Leistungssensor in W oder kW per REST lesen. Ein Fachmanncode ist dafür nicht erforderlich.
+
+- ITPCM handelt Verbrauchspläne mit einem Test-HEMS aus. LPC prüft Testlimits und das Verhalten bei fehlendem Heartbeat. Nur in einem isolierten Testnetz koppeln.
+- Im [HA-Labor](https://github.com/Xerolux/eebus-heatpump-bridge/tree/v0.0.1/lab) erhält der Testserver eine Vorgabe von 3200 W. Bei 4090 W Messwert meldet die Bridge 890 W Überschreitung. Nur der Testaufbau schreibt an einen simulierten Modbus-Server. Er verwendet eine experimentelle iDM-Schnittstelle aus einem separaten Entwicklungszweig.
+- Beim [direkten Hardwaretest an Register 4108](Findings-and-Documentation) stoppte der Verdichter bei 1 kW. Das war kein LPC-Befehl der Bridge. Die Einbeziehung der Zusatzheizung, unabhängige Gegenstellen und die Eignung für eine produktive §14a-Steuerung sind offen.
+
+### Leistung des E-Heizstabs (Register 76)
+
+iDM führt Register 76 als *Leistung E-Heizstab* (Leistung des elektrischen
+Heizelements, kW) im Block Photovoltaik seiner Modbus-TCP-Dokumentation für den
+Navigator 2.0 (`812170` Rev. 10, S. 31) und den Navigator 10, ohne eine
+Funktion zu beschreiben. Jede iDM-Unterlage, die die PV-Steuerung erklärt,
+nennt Register 74 als den Wert, den die Wärmepumpe auswertet — gegen ihre
+momentane oder prognostizierte Leistungsaufnahme (`812170` Rev. 10,
+Abschnitt 4.3.9; `812184` Rev. 7, Abschnitte 2.2.5 und 2.5). Auf dem
+Navigator 2.0 zeigt die Seite *PV Leistung* bei der Signalart
+*Gebäudeleittechnik/Smartfox* zwei Werte — aktuellen PV-Überschuss und
+Leistungsaufnahme der Wärmepumpe — und bei *Solar-Log* eine längere Liste
+(PV-Produktion, Hausverbrauch, Überschuss und die Leistungswerte der
+Wärmepumpe); keine Liste enthält den Heizstab. Das Statistikmenü dieses Reglers
+enthält Laufzeiten, Grafiken und Wärmemengen, und *Wärmemenge
+Elektroheizeinsatz* (Register 1762) ist sein Zähler für den
+Elektroheizeinsatz. Keine Unterlage sagt, ob eine über Register 76 eintreffende
+Leistung in diesen Zähler einfließt.
+
+Ein Heizstab, den ein anderer Energiemanager steuert — ein von evcc gesteuerter
+AC THOR, ein Fronius Ohmpilot —, ist deshalb nicht als Eintrag in einer
+Energieübersicht von Navigator oder myiDM zu erwarten, nur weil Register 76
+gespeist wird. Die Regelung nimmt den Wert an und liefert ihn zurück; ihr
+*GLT Monitor* zeigt den zuletzt geschriebenen Wert. Was die Firmware darüber
+hinaus damit tut, ist nicht dokumentiert. iDMs einzige Aussage zu einem
+externen Heizstab-Regler betrifft den nativen Fronius-Weg, auf dem *Priorität
+bei Überschuss* die Wärmepumpe die vom Ohmpilot genutzte PV-Leistung als
+Überschuss werten lässt, wenn die Wärmepumpe Vorrang hat (`812184`, Parameter
+`PVPRIO`). Gemeldet in
+[#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839).
+
+Das Weiterleiten von Register 76 ist optional. Für die PV-Entscheidung der
+Regelung braucht es ein Register 74, das den Überschuss enthält, der übrig
+bleibt, nachdem ein solcher Heizstab seinen Anteil genommen hat — damit
+Wärmepumpe und Heizstab nicht dasselbe Kilowatt beanspruchen. evccs eigenes
+`idm`-Template schreibt diese zugeteilte Leistung in Register 74 und verwendet
+Register 76 nicht. Halte pro Register einen Schreiber.
+
+**Auf einer Anlage gelesen (2026-12-23, nur lesend).** Auf einem Navigator 10
+(AERO ALM 6-15) existieren die Register 74, 76, 78, 82, 84, 86 und 88 und
+antworten auf beiden Funktionscodes. Register 76 hielt in zwölf Proben über
+etwa eine Minute 0,000 kW, während 78 und 82 weitergeleitete Werte trugen; in
+diesem Schritt wurde nichts in 76 geschrieben, und `energy_electric_heater`
+(1762) liest dort −1,0. Das Register ist implementiert; der Lesezugriff sagt nichts darüber, was
+der Regler mit einem Wert darin tut.
+
+**Was die Firmware selbst sagt.** Der Regler liefert das Wörterbuch seiner
+Weboberfläche ohne PIN (`assets/translations`). Es enthält den Eintrag
+`N2_POWER_EH` „Leistung E-Heizstab" in einer Familie mit *Leistung heizen*,
+*Leistung kühlen* und *Leistung vorrang*, und es benennt den eigenen Heizstab
+als Stufen zu 1, 2 und 3 kW (`N2_EHEATER1KW`, `2KW`, `3KW`). Seine Hilfetexte
+beschreiben:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab*: Bei ausreichendem PV-Überschuss
+  kann der Heizstab den Trinkwarmwassererwärmer bis 70 °C überhöhen, je nach
+  Wärmepumpentyp stufenweise mit 1 bis 6 kW oder direkt mit 6 kW; oberhalb der
+  Umschalttemperatur `PV026` nur, solange der Überschuss die momentane oder
+  prognostizierte Leistungsaufnahme der Wärmepumpe übersteigt und der
+  Warmwasserfühler mindestens 4 K unter `PV005` liegt.
+- `PV026`: die Temperatur am Fühler B41, bis zu der die Wärmepumpe läuft und
+  ab der der Heizstab bis `PV005` übernimmt.
+- `SYSPV030`: der durchschnittliche Hausverbrauch ohne Wärmepumpe — „die
+  Wärmepumpenleistung wird automatisch dazugerechnet" —, mit dem der Überschuss
+  am Netzübergang berechnet wird, wenn kein Smart Meter eingebaut ist;
+  `SYSPV031` legt fest, ob dieser statische Wert dauerhaft oder nur nach fünf
+  Stunden ohne Zählerdaten verwendet wird.
+
+Der Regler berechnet den Überschuss am Netzübergang also aus den Werten, die
+er erhält, und die Leistung eines Heizstabs ist ein Glied dieser Bilanz. Der
+native Fronius-Weg oben ist der eine Fall, den iDM dokumentiert, in dem dieses
+Glied gezählt wird, und er nennt die Bedingung: Die Wärmepumpe startet den
+PV-Betrieb, sobald der gezählte Wert ihre berechnete Leistungsaufnahme
+übersteigt (`812184` Rev. 7, Abschnitt 2.2.6.1; `PVPRIO` erscheint beim
+PV-Signaltyp „Fronius"). Damit ist Register 76 höchstwahrscheinlich der Eingang
+für einen Heizstab, den der Regler nicht selbst schaltet — ein Schluss aus dem
+Platz des Registers, diesen Texten und jenem Abschnitt, keine Beobachtung. Das
+Live-Widget des Energieflusses der Weboberfläche hat keinen Heizstab-Kanal; die
+Statistiken des Energiemanagements haben eine Heizstab-Reihe, die vom eigenen
+Zähler des Reglers gespeist wird.
+
+**Auf eine Anlage geschrieben (2026-12-23, vom Besitzer der Anlage freigegeben).**
+Derselbe Navigator 10 erhielt 0,10 kW und danach 0,20 kW in Register 76 über
+FC16, nachts im Heizbetrieb ohne PV-Überschuss, zweimal: zuerst 105 s lang,
+dann noch einmal 84 s, wobei jedes Wort jedes Registers in sechs Schnappschüssen
+festgehalten wurde (zwei davor, zwei währenddessen, zwei danach).
+
+- Der Regler nahm beide Schreibzugriffe ohne Exception an und gab die Werte
+  exakt zurück.
+- Niemand sonst schrieb das Register: Der Wert blieb 105 s ohne Auffrischung
+  stehen, die Integration auf dieser Anlage leitet also keine Heizstab-Quelle
+  weiter, und der Regler löschte den Eingang in dieser Zeit nicht.
+- Nichts in der Modbus-Karte reagierte. Von 256 Wörtern waren 216 in allen
+  sechs Schnappschüssen identisch. Die 16, die sich nur während der Haltephase
+  änderten, waren Register 76 selbst, der PV-Ersatzwert und der Hausverbrauch,
+  die Home Assistant laufend weiterschreibt (78 und 82), sowie Temperaturen und
+  die Leistungsaufnahme, die sich so bewegten wie davor und danach —
+  durchgehend 1,84 bis 1,87 kW, es lief also keine Heizstabstufe. `pv_surplus`
+  (74) stand in jedem Schnappschuss auf 0,0, `pv_target_value` (88) auf 0,0,
+  `smart_grid_status` auf 1, `internal_message` auf 0, `hp_operating_mode` auf
+  1 und `energy_electric_heater` (1762) auf −1,0; die Energiezähler liefen wie
+  üblich weiter.
+- Register 76 wurde auf 0,000 kW zurückgesetzt und als seine ursprünglichen
+  Wörter `0000 0000` zurückgelesen; in den beiden späteren Schnappschüssen und
+  erneut zweieinhalb Minuten später las es ebenso, auf beiden Funktionscodes.
+
+Damit ist die erste der offenen Fragen für genau einen Zustand beantwortet: Ohne
+Überschuss und mit Werten weit unter der kleinsten Heizstabstufe nimmt diese
+Firmware den Wert an und tut über Modbus nichts Sichtbares damit. Drei Dinge
+blieben unbeobachtet: was die Seite *PV Leistung* des Reglers dafür zeigt, was
+bei echtem Überschuss passiert — wo die Ohmpilot-Logik oben einen großen Wert
+als Überschuss zählen würde — und ob zwischen 0,2 kW und der 1-kW-Stufe eine
+Schwelle liegt, unter der der Eingang ignoriert wird. Ein größerer Wert wurde
+bewusst nicht geschrieben: Er könnte eine PV-Ladung starten. Siehe
+[Erkenntnisse und Dokumentation](Findings-and-Documentation).
 
 ### Bidirektionaler Netzzähler als Überschussquelle
 
@@ -467,7 +623,10 @@ Verdichter-Startfrequenz, ungewöhnlich niedrigen aktuellen COP, klar
 verfehlte Warmwasser-Ziele, unplausible Temperaturwerte und einen
 Abtauzyklus länger als 45 Minuten. Der Sensor für den Gesundheitsbericht
 zeigt `ok` oder `problem` und listet aktive Prüfungen in seinen Attributen
-auf. Er ändert keine Wärmepumpen-Einstellung und ersetzt keine
+auf; der **Anlagen-Gesundheitswert** (`health_score`) bündelt sie zu einer
+einzigen Zahl 0–100 (100 minus der summierten Schwere jedes aktiven Befunds)
+mit `top_issues` als Attributen. Beides sind Heuristiken für den schnellen
+Blick — sie ändern keine Wärmepumpen-Einstellung und ersetzen keine
 Techniker-Diagnose.
 
 Die acht Prüfungen sind: Kommunikationsfehler, häufige Verdichterstarts,

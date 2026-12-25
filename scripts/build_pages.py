@@ -120,6 +120,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Beispiel-Automationen",
         "description": "Praktische Home-Assistant-Automationsbeispiele für Sollwerte, Betriebsarten, Warmwasser und lokales Energiemanagement.",
     },
+    "automation-blueprints": {
+        "title": "Automation-Blueprints",
+        "description": "Sofort importierbare Home-Assistant-Automation-Blueprints für PV-Überschuss, dynamische Tarife, Kühlung, Nachtabsenkung sowie Störungs- und Zustandsmeldungen.",
+    },
     "knx-bridge": {
         "title": "KNX-Bridge",
         "description": "Die experimentelle IDM-KNX-Bridge über die Home-Assistant-KNX-Integration einrichten – ohne separates Weinzierl-BAOS-Gateway.",
@@ -159,6 +163,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
     "local-web-interface": {
         "title": "Lokale Web-Schnittstelle",
         "description": "Das optionale lokale, schreibgeschützte Navigator-Web-Supplement für zusätzliche Metadaten und Diagnose ohne Cloud nutzen.",
+    },
+    "navigator-technician-reference": {
+        "title": "Fachmannebene im Navigator 10",
+        "description": "233 Felder nach Menü, Bedeutung, Wertebereich und API-Schlüssel nachschlagen, von der Verdichtersperre bis zur Bivalenz.",
     },
     "known-limitations": {
         "title": "Bekannte Einschränkungen",
@@ -259,6 +267,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "description": "Practical Home Assistant automation examples for IDM heat pump setpoints, modes, hot water and local energy management.",
     },
     {
+        "slug": "automation-blueprints",
+        "file": "Automation-Blueprints.md",
+        "group": "automation",
+        "title": "Automation Blueprints",
+        "description": "Ready-to-import Home Assistant automation blueprints for PV surplus, dynamic tariffs, cooling, night setback, fault and health alerts.",
+    },
+    {
         "slug": "knx-bridge",
         "file": "KNX-Bridge.md",
         "group": "automation",
@@ -341,6 +356,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "operation",
         "title": "Local Navigator Web Interface",
         "description": "Use the local Navigator web supplement for additional data and supported Navigator 10/Pro controls, including web-only operation.",
+    },
+    {
+        "slug": "navigator-technician-reference",
+        "file": "Navigator-Technician-Reference.md",
+        "group": "operation",
+        "title": "Navigator 10 technician settings",
+        "description": "Look up 233 Navigator fields by menu, meaning, range and API key, from compressor restart delays to auxiliary heating.",
     },
     {
         "slug": "known-limitations",
@@ -580,6 +602,8 @@ HOME_TRANSLATIONS = {
     "Projekt": "Project",
     "Hilfe": "Help",
     "Inoffizielles Community-Projekt · Nicht mit IDM Energiesysteme GmbH verbunden · MIT-Lizenz": "Unofficial community project · Not affiliated with IDM Energiesysteme GmbH · MIT License",
+    "Deine Wärmepumpe läuft mit Strom, ich mit Kaffee. ☕": "Your heat pump runs on electricity. I run on coffee. ☕",
+    "Stern auf GitHub geben": "Leave a star on GitHub",
     "Projekt unterstützen": "Support the project",
     "Repository-URL kopiert": "Repository URL copied",
 }
@@ -841,6 +865,7 @@ def _english_homepage(german_homepage: str) -> str:
         f'<link rel="canonical" href="{SITE_URL}" />': f'<link rel="canonical" href="{SITE_URL}en/" />',
         f'<meta property="og:url" content="{SITE_URL}" />': f'<meta property="og:url" content="{SITE_URL}en/" />',
         f'"url": "{SITE_URL}"': f'"url": "{SITE_URL}en/"',
+        'src="assets/': 'src="../assets/',
         'href="assets/': 'href="../assets/',
         'href="styles.css"': 'href="../styles.css"',
         'src="script.js"': 'src="../script.js"',

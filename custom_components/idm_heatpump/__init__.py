@@ -54,6 +54,7 @@ from .const import (
     CONF_EEPROM_WRITE_INTERVAL,
     CONF_ENABLE_CASCADE,
     CONF_ENERGY_CO2_FACTOR,
+    CONF_ENERGY_ELECTRIC_POWER_SOURCE,
     CONF_ENERGY_MANAGER,
     CONF_ENERGY_MANAGER_COOLDOWN,
     CONF_ENERGY_MANAGER_EXCLUSIVE,
@@ -240,6 +241,7 @@ from .versions import async_runtime_versions
 from .web_data import (
     IdmWebAuthenticationFailed,
     async_read_web_supplement,
+    hotwater_station_absent,
     web_pin_configured,
 )
 from .whats_new import LAST_RUN_VERSION_DATA_KEY, NOTICE_SHOWN_DATA_KEY, async_note_release
@@ -424,6 +426,7 @@ async def _web_poll_loop(coordinator: IdmCoordinator, interval: int) -> None:
     """
     await asyncio.sleep(0.3)
     failures = 0
+    station_checked = False
     while True:
         try:
             await coordinator.async_refresh_web_supplement()
@@ -432,6 +435,13 @@ async def _web_poll_loop(coordinator: IdmCoordinator, interval: int) -> None:
             failures += 1
         else:
             failures = 0 if coordinator.last_web_error is None else failures + 1
+            # Setup usually knows the settings tree before the platforms are
+            # loaded. When the web supplement only arrived later and its tree
+            # shows no hot water station, the station entities registered
+            # meanwhile are removed once (#809).
+            if not station_checked and hotwater_station_absent(coordinator.web_supplement):
+                station_checked = True
+                cleanup_stale_web_sensor_entities(coordinator.hass, coordinator)
 
         if coordinator.web_auth_blocked:
             _LOGGER.warning(
@@ -1122,6 +1132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     if isinstance(external_power_forwarding_entities, dict)
                     else None
                 ),
+                electric_power_source=str(entry.options.get(CONF_ENERGY_ELECTRIC_POWER_SOURCE, "")).strip() or None,
             )
             await energy_statistics.async_load()
             coordinator.attach_energy_statistics(energy_statistics)
@@ -1198,7 +1209,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     windows=circuit_windows or None,
                 )
                 if coordinator.get_register(scheduler.register_name) is not None:
-                    scheduler.start()
                     comfort_schedulers.append(scheduler)
             comfort_scheduler = comfort_schedulers[0] if comfort_schedulers else None
 
@@ -1216,8 +1226,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             advisor_engine=advisor_engine,
             comfort_scheduler=comfort_scheduler,
             comfort_schedulers=tuple(comfort_schedulers),
-            loaded_platforms=platforms,
+            loaded_platforms=(),
         )
+        for scheduler in comfort_schedulers:
+            scheduler.start()
 
         from .const import CONF_FIRMWARE_CHECK, CONF_TELEMETRY
 
@@ -1265,6 +1277,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         # Pending restoration belongs to the entry even when the Smart profile or its buttons are disabled.
         await async_get_dhw_boost_manager(coordinator)
         precreate_main_device(hass, coordinator)
+        entry.runtime_data.loaded_platforms = platforms
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
         cleanup_removed_technician_entities(hass, coordinator)
         cleanup_disabled_feature_entities(hass, coordinator)
@@ -1537,6 +1550,8 @@ async def _async_cancel_entry_tasks(runtime: Any) -> None:
                 await task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                _LOGGER.debug("Background task %s ended with an error during teardown", attribute, exc_info=True)
     advisor = getattr(runtime, "ai_advisor", None)
     if isinstance(advisor, AiAdvisor):
         await advisor.async_stop()

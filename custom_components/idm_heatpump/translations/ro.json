@@ -921,5 +921,1411 @@
     "dashboard_no_entities": {
       "message": "Nu au fost găsite încă entități de tablou de bord pentru această intrare; așteaptă prima interogare reușită."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "advisor_anomaly_detected": {
+        "name": "Anomalie detectată (Advisor)"
+      },
+      "advisor_optimization_available": {
+        "name": "Optimizare disponibilă (Advisor)"
+      },
+      "analysis_last_cycle_short": {
+        "name": "Ultimul ciclu al compresorului prea scurt"
+      },
+      "calculated_pv_surplus_operation": {
+        "name": "Funcționare pe surplus PV"
+      },
+      "compressor_status_1": {
+        "name": "Compressor 1"
+      },
+      "compressor_status_2": {
+        "name": "Compressor 2"
+      },
+      "compressor_status_3": {
+        "name": "Compressor 3"
+      },
+      "compressor_status_4": {
+        "name": "Compressor 4"
+      },
+      "cooling_demand": {
+        "name": "Cererea de răcire"
+      },
+      "dhw_demand": {
+        "name": "Cererea de apă caldă"
+      },
+      "fault_heat_source_circuit": {
+        "name": "Heat source circuit fault"
+      },
+      "firmware_update_observed": {
+        "name": "Firmware mai nou observat (neconfirmat)"
+      },
+      "health_communication": {
+        "name": "Problemă de comunicare"
+      },
+      "health_dhw_not_reaching_target": {
+        "name": "Apa caldă nu atinge setpointul"
+      },
+      "health_implausible_sensor": {
+        "name": "Valoare senzor neplauzibilă"
+      },
+      "health_long_defrost": {
+        "name": "Ciclu de dezghețare anormal de lung"
+      },
+      "health_low_cop": {
+        "name": "COP anormal de scăzut"
+      },
+      "health_many_compressor_starts": {
+        "name": "Prea multe porniri ale compresorului"
+      },
+      "health_recurrent_alarms": {
+        "name": "Alarme recurente ale PdC"
+      },
+      "health_shortening_cycles": {
+        "name": "Cicluri ale compresorului care se scurtează"
+      },
+      "heating_demand": {
+        "name": "Cererea de încălzire"
+      },
+      "hp_sum_alarm": {
+        "name": "Collective fault"
+      },
+      "web_compressor_1": {
+        "name": "Compresor 1 (Web)"
+      },
+      "web_compressor_heating": {
+        "name": "Încălzirea compresorului (Web)"
+      },
+      "web_demand_reason_pv": {
+        "name": "Motivul cererii PV (Web)"
+      },
+      "web_dewpoint_humidity_alarm": {
+        "name": "Alarmă umiditate punct de rouă (Web)"
+      },
+      "web_dhw_circulation_active": {
+        "name": "Circulația apei calde (Web)"
+      },
+      "web_diff_temp_pump_active": {
+        "name": "Pompă reglaj diferențial (Web)"
+      },
+      "web_ew_evu_lock_contact": {
+        "name": "Contact blocare furnizor (Web)"
+      },
+      "web_ext_hotwater_signal": {
+        "name": "Cerere externă de apă caldă (Web)"
+      },
+      "web_external_request": {
+        "name": "Cerere externă (Web)"
+      },
+      "web_failure_eheating": {
+        "name": "Defecțiune încălzitor electric (Web)"
+      },
+      "web_flow_pump_on": {
+        "name": "Pompă de circulație (Web)"
+      },
+      "web_heat_generator_2nd": {
+        "name": "Al doilea generator de căldură (Web)"
+      },
+      "web_heat_generator_2nd_3rd": {
+        "name": "Al doilea sau al treilea generator (Web)"
+      },
+      "web_high_pressure_error": {
+        "name": "Defecțiune de înaltă presiune (Web)"
+      },
+      "web_hotwater_circulation_pump": {
+        "name": "Pompă de circulație apă caldă (Web)"
+      },
+      "web_hotwater_station_flow_switch": {
+        "name": "Comutator de debit stație apă caldă (Web)"
+      },
+      "web_hp_heating_rod": {
+        "name": "Rezistență electrică (Web)"
+      },
+      "web_ion_active": {
+        "name": "Optimizare iON activă (Web)"
+      },
+      "web_pump_heating_circuit": {
+        "name": "Pompă circuit {circuit} (Web)"
+      },
+      "web_siphon_heating": {
+        "name": "Încălzire sifon (Web)"
+      },
+      "zone_room_relay": {
+        "name": "Zone {zone} room {room} relay"
+      }
+    },
+    "button": {
+      "acknowledge_errors": {
+        "name": "Confirmă erorile"
+      },
+      "ai_report_daily": {
+        "name": "Raport IA zilnic (experimental)"
+      },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
+      "ai_report_efficiency": {
+        "name": "Explicație de eficiență IA (experimentală)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
+      },
+      "ai_report_health": {
+        "name": "Explicație de sănătate IA (experimentală)"
+      },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
+      "ai_report_weekly": {
+        "name": "Raport IA săptămânal (experimental)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
+      },
+      "connection_reload": {
+        "name": "Reîncarcă conexiunea"
+      },
+      "dhw_boost_cancel": {
+        "name": "Anulează boostul de apă caldă"
+      },
+      "dhw_boost_start": {
+        "name": "Pornește boostul de apă caldă"
+      },
+      "dhw_priority_charge": {
+        "name": "Solicită încărcarea prioritară a apei calde"
+      },
+      "knx_resend_values": {
+        "name": "Retrimite valorile KNX"
+      }
+    },
+    "climate": {
+      "web_hc_climate": {
+        "name": "Circuit de încălzire {circuit} (Web)"
+      }
+    },
+    "conversation": {
+      "assist_agent": {
+        "name": "Asistent"
+      }
+    },
+    "number": {
+      "battery_discharge": {
+        "name": "Descărcarea bateriei"
+      },
+      "battery_soc": {
+        "name": "Starea de încărcare a bateriei"
+      },
+      "bivalence_point_1_17": {
+        "name": "Bivalence point 1"
+      },
+      "bivalence_point_1_2nd_gen": {
+        "name": "Bivalence point 1 (2nd heat generator)"
+      },
+      "bivalence_point_1_3rd_gen": {
+        "name": "Bivalence point 1 (3rd heat generator)"
+      },
+      "bivalence_point_2_17": {
+        "name": "Bivalence point 2"
+      },
+      "bivalence_point_2_2nd_gen": {
+        "name": "Bivalence point 2 (2nd heat generator)"
+      },
+      "bivalence_point_2_3rd_gen": {
+        "name": "Bivalence point 2 (3rd heat generator)"
+      },
+      "cascade_bivalence_cooling_alternative": {
+        "name": "Cascade bivalence cooling alternative"
+      },
+      "cascade_bivalence_cooling_parallel": {
+        "name": "Cascade bivalence cooling parallel"
+      },
+      "cascade_bivalence_dhw_alternative": {
+        "name": "Cascade bivalence hot water alternative"
+      },
+      "cascade_bivalence_dhw_parallel": {
+        "name": "Cascade bivalence hot water parallel"
+      },
+      "cascade_bivalence_heating_alternative": {
+        "name": "Cascade bivalence heating alternative"
+      },
+      "cascade_bivalence_heating_parallel": {
+        "name": "Cascade bivalence heating parallel"
+      },
+      "cascade_max_power_cooling": {
+        "name": "Cascade maximum power cooling"
+      },
+      "cascade_max_power_dhw": {
+        "name": "Cascade maximum power hot water"
+      },
+      "cascade_max_power_heating": {
+        "name": "Cascade maximum power heating"
+      },
+      "cascade_min_power_cooling": {
+        "name": "Cascade minimum power cooling"
+      },
+      "cascade_min_power_dhw": {
+        "name": "Cascade minimum power hot water"
+      },
+      "cascade_min_power_heating": {
+        "name": "Cascade minimum power heating"
+      },
+      "dhw_charge_off_temp": {
+        "name": "Temperatura de oprire a încărcării apei calde"
+      },
+      "dhw_charge_on_temp": {
+        "name": "Temperatura de pornire a încărcării apei calde"
+      },
+      "dhw_setpoint": {
+        "name": "Setpoint apă caldă"
+      },
+      "electric_heater_power": {
+        "name": "Electric heater power (external setpoint)"
+      },
+      "ext_demand_groundwater_pump_m15": {
+        "name": "External demand groundwater pump M15"
+      },
+      "ext_demand_groundwater_pump_m15_sw_max": {
+        "name": "External demand groundwater pump M15 (SW max)"
+      },
+      "ext_demand_temp_cooling": {
+        "name": "External demand temperature cooling"
+      },
+      "ext_demand_temp_heating": {
+        "name": "External demand temperature heating"
+      },
+      "ext_humidity": {
+        "name": "External humidity (BMS)"
+      },
+      "ext_outdoor_temp": {
+        "name": "External outdoor temperature (BMS)"
+      },
+      "external_demand_temp_cooling": {
+        "name": "External demand temperature cooling"
+      },
+      "external_demand_temp_heating": {
+        "name": "External demand temperature heating"
+      },
+      "glt_cold_storage_temp": {
+        "name": "BMS cold storage temperature"
+      },
+      "glt_dhw_temp_bottom": {
+        "name": "BMS hot water tank bottom"
+      },
+      "glt_dhw_temp_top": {
+        "name": "BMS hot water tank top"
+      },
+      "glt_heat_storage_temp": {
+        "name": "BMS heat storage temperature"
+      },
+      "glt_temp_demand_cooling": {
+        "name": "BMS temperature demand cooling"
+      },
+      "glt_temp_demand_heating": {
+        "name": "BMS temperature demand heating"
+      },
+      "hc_cooling_limit": {
+        "name": "Limita de răcire circuit {circuit}"
+      },
+      "hc_ext_room_temp": {
+        "name": "Temperatura camerei externă circuit {circuit}"
+      },
+      "hc_heating_curve": {
+        "name": "Curbă de încălzire circuit {circuit}"
+      },
+      "hc_heating_limit": {
+        "name": "Limita de încălzire circuit {circuit}"
+      },
+      "hc_parallel_shift": {
+        "name": "Deplasare paralelă circuit {circuit}"
+      },
+      "hc_room_setpoint_cool_eco": {
+        "name": "Setpoint eco răcire circuit {circuit}"
+      },
+      "hc_room_setpoint_cool_normal": {
+        "name": "Setpoint normal răcire circuit {circuit}"
+      },
+      "hc_room_setpoint_heat_eco": {
+        "name": "Setpoint eco încălzire circuit {circuit}"
+      },
+      "hc_room_setpoint_heat_normal": {
+        "name": "Setpoint normal încălzire circuit {circuit}"
+      },
+      "hc_setpoint_flow_constant": {
+        "name": "Setpoint de tur constant circuit {circuit}"
+      },
+      "hc_setpoint_flow_cooling": {
+        "name": "Setpoint de tur răcire circuit {circuit}"
+      },
+      "house_consumption": {
+        "name": "Consumul casei"
+      },
+      "power_limit_cascade": {
+        "name": "Cascade power limit"
+      },
+      "power_limit_hp": {
+        "name": "Heat pump power limit"
+      },
+      "pv_production": {
+        "name": "Producția PV"
+      },
+      "pv_surplus": {
+        "name": "Surplus PV"
+      },
+      "pv_target_value": {
+        "name": "PV target value"
+      },
+      "web_dhw_setpoint": {
+        "name": "Setpoint apă caldă (Web)"
+      },
+      "web_hc_room_setpoint": {
+        "name": "Setpoint cameră circuit {circuit} (Web)"
+      },
+      "zone_room_humidity": {
+        "name": "Umiditate zonă {zone} cameră {room}"
+      },
+      "zone_room_setpoint": {
+        "name": "Setpoint zonă {zone} cameră {room}"
+      },
+      "zone_room_temp": {
+        "name": "Temperatura zonă {zone} cameră {room}"
+      }
+    },
+    "select": {
+      "hc_mode": {
+        "name": "Mod circuit {circuit}"
+      },
+      "hc_operating_mode": {
+        "name": "Modul de funcționare circuit {circuit}"
+      },
+      "solar_operating_mode_17": {
+        "name": "Solar operating mode"
+      },
+      "system_mode": {
+        "name": "Mod de funcționare"
+      },
+      "system_mode_17": {
+        "name": "System mode"
+      },
+      "web_hc_mode": {
+        "name": "Mod circuit {circuit} (Web)"
+      },
+      "zone_room_mode": {
+        "name": "Mod zonă {zone} cameră {room}"
+      }
+    },
+    "sensor": {
+      "advisor_building_heat_loss": {
+        "name": "Pierderea de căldură a clădirii (Advisor)"
+      },
+      "advisor_building_thermal_inertia": {
+        "name": "Inerția termică a clădirii (Advisor)"
+      },
+      "advisor_changes": {
+        "name": "Modificări (Advisor)"
+      },
+      "advisor_confidence": {
+        "name": "Încredere (Advisor)"
+      },
+      "advisor_curve_recommendation": {
+        "name": "Recomandare curbă de încălzire circuit {circuit} (Advisor)"
+      },
+      "advisor_dhw_recommendation": {
+        "name": "Recomandare apă caldă (Advisor)"
+      },
+      "advisor_efficiency_score": {
+        "name": "Scor de eficiență (Advisor)"
+      },
+      "advisor_expected_cop": {
+        "name": "COP așteptat (Advisor)"
+      },
+      "advisor_health_score": {
+        "name": "Scor de sănătate (Advisor)"
+      },
+      "advisor_next_24h": {
+        "name": "Plan 24 h (Advisor)"
+      },
+      "advisor_operation_reason": {
+        "name": "Motivul funcționării (Advisor)"
+      },
+      "advisor_optimal_flow_temp": {
+        "name": "Temperatură de tur optimă (Advisor)"
+      },
+      "advisor_optimization_review": {
+        "name": "Evaluarea optimizării (Advisor)"
+      },
+      "advisor_predicted_heat_demand": {
+        "name": "Cererea de căldură estimată 24 h (Advisor)"
+      },
+      "advisor_recommendations": {
+        "name": "Recomandări (Advisor)"
+      },
+      "advisor_status": {
+        "name": "Stare (Advisor)"
+      },
+      "ai_coverage": {
+        "name": "Acoperire observată (IA)"
+      },
+      "ai_learning_status": {
+        "name": "Starea învățării (IA)"
+      },
+      "ai_observed_cop": {
+        "name": "COP observat (IA)"
+      },
+      "ai_report": {
+        "name": "Raport IA (experimental)"
+      },
+      "ai_storage_used": {
+        "name": "Stocare IA utilizată"
+      },
+      "air_heat_exchanger_temp": {
+        "name": "Air heat exchanger temperature"
+      },
+      "air_intake_temp": {
+        "name": "Air intake temperature"
+      },
+      "air_intake_temp_2": {
+        "name": "Air intake temperature 2"
+      },
+      "analysis_average_cycle_duration": {
+        "name": "Durata medie a ciclului"
+      },
+      "analysis_current_cycle_duration": {
+        "name": "Durata ciclului curent"
+      },
+      "analysis_defrost_starts_recorded": {
+        "name": "Dezghețări înregistrate"
+      },
+      "analysis_defrost_starts_today": {
+        "name": "Dezghețări astăzi"
+      },
+      "analysis_heat_pump_cycles_2h": {
+        "name": "Cicluri PdC în 2 ore"
+      },
+      "analysis_heat_pump_cycles_4h": {
+        "name": "Cicluri PdC în 4 ore"
+      },
+      "analysis_heat_pump_cycles_recorded": {
+        "name": "Cicluri PdC înregistrate"
+      },
+      "analysis_heat_pump_cycles_today": {
+        "name": "Cicluri PdC astăzi"
+      },
+      "analysis_last_compressor_start": {
+        "name": "Ultima pornire a compresorului"
+      },
+      "analysis_last_cycle_duration": {
+        "name": "Durata ultimului ciclu"
+      },
+      "analysis_last_defrost_start": {
+        "name": "Ultima dezghețare"
+      },
+      "analysis_operating_share_cooling": {
+        "name": "Ponderea funcționării răcire"
+      },
+      "analysis_operating_share_defrost": {
+        "name": "Ponderea funcționării dezghețare"
+      },
+      "analysis_operating_share_dhw": {
+        "name": "Ponderea funcționării apă caldă"
+      },
+      "analysis_operating_share_heating": {
+        "name": "Ponderea funcționării încălzire"
+      },
+      "analysis_time_since_last_defrost": {
+        "name": "Timp de la ultima dezghețare"
+      },
+      "battery_discharge": {
+        "name": "Descărcarea bateriei"
+      },
+      "battery_soc": {
+        "name": "Starea de încărcare a bateriei"
+      },
+      "bivalence_state": {
+        "name": "Bivalence operating state"
+      },
+      "booster_a_charging_pump": {
+        "name": "Booster A charging pump"
+      },
+      "booster_a_compressor": {
+        "name": "Booster A compressor"
+      },
+      "booster_a_flow_temp": {
+        "name": "Booster A flow temperature"
+      },
+      "booster_a_return_temp": {
+        "name": "Booster A return temperature"
+      },
+      "booster_a_source_inlet_temp": {
+        "name": "Booster A heat source inlet"
+      },
+      "booster_a_source_outlet_temp": {
+        "name": "Booster A heat source outlet"
+      },
+      "booster_a_source_pump": {
+        "name": "Booster A heat source pump"
+      },
+      "booster_a_storage_temp": {
+        "name": "Booster A storage temperature"
+      },
+      "booster_b_charging_pump": {
+        "name": "Booster B charging pump"
+      },
+      "booster_b_compressor": {
+        "name": "Booster B compressor"
+      },
+      "booster_b_flow_temp": {
+        "name": "Booster B flow temperature"
+      },
+      "booster_b_return_temp": {
+        "name": "Booster B return temperature"
+      },
+      "booster_b_source_inlet_temp": {
+        "name": "Booster B heat source inlet"
+      },
+      "booster_b_source_outlet_temp": {
+        "name": "Booster B heat source outlet"
+      },
+      "booster_b_source_pump": {
+        "name": "Booster B heat source pump"
+      },
+      "booster_b_storage_temp": {
+        "name": "Booster B storage temperature"
+      },
+      "booster_fault": {
+        "name": "Booster fault"
+      },
+      "booster_interlock": {
+        "name": "Booster interlock"
+      },
+      "brine_pump_status": {
+        "name": "Brine/intermediate circuit pump"
+      },
+      "calculated_carnot_efficiency": {
+        "name": "Randament Carnot"
+      },
+      "calculated_cop": {
+        "name": "Coeficient de performanță (curent)"
+      },
+      "calculated_dhw_setpoint_deviation": {
+        "name": "Abaterea apei calde față de setpoint"
+      },
+      "calculated_hc_flow_deviation": {
+        "name": "Abaterea turului circuit {circuit}"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Previzualizare curbă circuit {circuit} (-10 °C)"
+      },
+      "calculated_heat_source_temperature_delta": {
+        "name": "Diferența de temperatură a sursei de căldură"
+      },
+      "calculated_hp_flow_deviation": {
+        "name": "Abaterea turului PdC"
+      },
+      "calculated_hp_temperature_delta": {
+        "name": "Diferența de temperatură a PdC"
+      },
+      "cascade_available_cooling": {
+        "name": "Cascade available for cooling"
+      },
+      "cascade_available_dhw": {
+        "name": "Cascade available for hot water"
+      },
+      "cascade_available_heating": {
+        "name": "Cascade available for heating"
+      },
+      "cascade_avg_flow_cooling": {
+        "name": "Cascade average flow temperature cooling"
+      },
+      "cascade_avg_flow_dhw": {
+        "name": "Cascade average flow temperature hot water"
+      },
+      "cascade_avg_flow_heating": {
+        "name": "Cascade average flow temperature heating"
+      },
+      "cascade_mode": {
+        "name": "Cascade mode"
+      },
+      "cascade_req_cooling_temp": {
+        "name": "Cascade requested cooling temperature"
+      },
+      "cascade_req_dhw_temp": {
+        "name": "Cascade requested hot water temperature"
+      },
+      "cascade_req_heating_temp": {
+        "name": "Cascade requested heating temperature"
+      },
+      "cascade_running_cooling": {
+        "name": "Cascade running in cooling"
+      },
+      "cascade_running_dhw": {
+        "name": "Cascade running for hot water"
+      },
+      "cascade_running_heating": {
+        "name": "Cascade running in heating"
+      },
+      "charging_pump_status": {
+        "name": "Charging pump M73"
+      },
+      "charging_sensor_temp": {
+        "name": "Charging sensor temperature"
+      },
+      "circulation_pump": {
+        "name": "Circulation pump M64"
+      },
+      "cold_storage_temp": {
+        "name": "Cold storage temperature"
+      },
+      "compressor_stages_cooling": {
+        "name": "Compressor stages cooling"
+      },
+      "compressor_stages_dhw": {
+        "name": "Compressor stages domestic hot water"
+      },
+      "compressor_stages_heating": {
+        "name": "Compressor stages heating"
+      },
+      "connection_mode": {
+        "name": "Mod de conectare"
+      },
+      "current_electricity_price": {
+        "name": "Prețul curent al energiei electrice"
+      },
+      "current_power": {
+        "name": "Puterea termică curentă"
+      },
+      "current_power_solar": {
+        "name": "Current solar power"
+      },
+      "dhw_tapping_temp": {
+        "name": "Temperatura de consum a apei calde"
+      },
+      "dhw_temp": {
+        "name": "Temperatura apei calde menajere"
+      },
+      "dhw_temp_bottom": {
+        "name": "Fundul rezervorului de apă caldă"
+      },
+      "dhw_temp_top": {
+        "name": "Vârful rezervorului de apă caldă"
+      },
+      "electric_heater_power": {
+        "name": "Electric heater power"
+      },
+      "energy_co2_month": {
+        "name": "Emisii de CO₂ PdC luna aceasta"
+      },
+      "energy_co2_total": {
+        "name": "Emisii de CO₂ PdC totale"
+      },
+      "energy_cooling": {
+        "name": "Energie de răcire"
+      },
+      "energy_cop_dhw_month": {
+        "name": "COP PdC apă caldă luna aceasta"
+      },
+      "energy_cop_dhw_today": {
+        "name": "COP PdC apă caldă astăzi"
+      },
+      "energy_cop_dhw_total": {
+        "name": "COP PdC apă caldă total"
+      },
+      "energy_cop_heating_month": {
+        "name": "COP PdC încălzire luna aceasta"
+      },
+      "energy_cop_heating_today": {
+        "name": "COP PdC încălzire astăzi"
+      },
+      "energy_cop_heating_total": {
+        "name": "COP PdC încălzire total"
+      },
+      "energy_cop_month": {
+        "name": "COP PdC luna aceasta"
+      },
+      "energy_cop_today": {
+        "name": "COP PdC astăzi"
+      },
+      "energy_cop_total": {
+        "name": "COP PdC total"
+      },
+      "energy_cost_month": {
+        "name": "Costul energiei electrice PdC luna aceasta"
+      },
+      "energy_cost_today": {
+        "name": "Costul energiei electrice PdC astăzi"
+      },
+      "energy_cost_total": {
+        "name": "Costul energiei electrice PdC total"
+      },
+      "energy_defrost": {
+        "name": "Energie de dezghețare"
+      },
+      "energy_dhw": {
+        "name": "Energie apă caldă"
+      },
+      "energy_electric_heater": {
+        "name": "Electric heater energy"
+      },
+      "energy_electrical_month": {
+        "name": "Energie electrică PdC luna aceasta"
+      },
+      "energy_electrical_today": {
+        "name": "Energie electrică PdC astăzi"
+      },
+      "energy_electrical_total": {
+        "name": "Energie electrică PdC totală"
+      },
+      "energy_heating": {
+        "name": "Energie de încălzire"
+      },
+      "energy_hgl": {
+        "name": "HGL energy total"
+      },
+      "energy_passive_cooling": {
+        "name": "Passive cooling energy"
+      },
+      "energy_pv_self_consumed_month": {
+        "name": "Autoconsum PV PdC luna aceasta"
+      },
+      "energy_pv_self_consumed_today": {
+        "name": "Autoconsum PV PdC astăzi"
+      },
+      "energy_pv_self_consumed_total": {
+        "name": "Autoconsum PV PdC total"
+      },
+      "energy_solar": {
+        "name": "Energie solară"
+      },
+      "energy_thermal_month": {
+        "name": "Energie termică PdC luna aceasta"
+      },
+      "energy_thermal_today": {
+        "name": "Energie termică PdC astăzi"
+      },
+      "energy_thermal_total": {
+        "name": "Energie termică PdC totală"
+      },
+      "energy_total": {
+        "name": "Energie totală"
+      },
+      "error_number": {
+        "name": "Numărul erorii"
+      },
+      "evu_lock": {
+        "name": "Blocarea furnizorului de energie"
+      },
+      "fault_charging_pump_1_intermediate": {
+        "name": "Charging pump 1 intermediate circuit fault"
+      },
+      "fault_charging_pump_2_intermediate": {
+        "name": "Charging pump 2 intermediate circuit fault"
+      },
+      "fault_heat_source_pressure_switch": {
+        "name": "Heat source pressure switch fault"
+      },
+      "firmware_check_status": {
+        "name": "Starea verificării firmware"
+      },
+      "firmware_version": {
+        "name": "Versiunea firmware Navigator"
+      },
+      "groundwater_inlet_temp_1": {
+        "name": "Groundwater inlet temperature 1"
+      },
+      "groundwater_inlet_temp_2": {
+        "name": "Groundwater inlet temperature 2"
+      },
+      "groundwater_pump_flow_total": {
+        "name": "Groundwater pump flow counter"
+      },
+      "hc_active_mode": {
+        "name": "Modul activ circuit {circuit}"
+      },
+      "hc_differential_status": {
+        "name": "Starea reglajului diferențial circuit {circuit}"
+      },
+      "hc_flow_temp": {
+        "name": "Temperatura de tur circuit {circuit}"
+      },
+      "hc_reference_temp": {
+        "name": "Temperatura de referință circuit {circuit}"
+      },
+      "hc_room_device_temp": {
+        "name": "Temperatura dispozitivului de cameră circuit {circuit}"
+      },
+      "hc_room_temp": {
+        "name": "Temperatura camerei circuit {circuit}"
+      },
+      "hc_setpoint_flow_temp": {
+        "name": "Setpoint temperatura de tur circuit {circuit}"
+      },
+      "hc_status": {
+        "name": "Starea circuitului {circuit}"
+      },
+      "hc_storage_temp": {
+        "name": "Temperatura de stocare circuit {circuit}"
+      },
+      "hc_temperature_difference": {
+        "name": "Diferența de temperatură circuit {circuit}"
+      },
+      "health_report": {
+        "name": "Raport de sănătate iDM"
+      },
+      "health_score": {
+        "name": "Scorul de sănătate al instalației"
+      },
+      "heat_sink_charging_pump_signal": {
+        "name": "Heat sink charging pump control signal (M73)"
+      },
+      "heat_sink_flow_rate": {
+        "name": "Debitul radiatorului (B2)"
+      },
+      "heat_sink_flow_temp": {
+        "name": "Temperatura de tur a radiatorului (B125)"
+      },
+      "heat_sink_return_temp": {
+        "name": "Temperatura de retur a radiatorului (B124)"
+      },
+      "heat_source_inlet_temp": {
+        "name": "Intrarea sursei de căldură"
+      },
+      "heat_source_outlet_temp": {
+        "name": "Ieșirea sursei de căldură"
+      },
+      "heat_source_pump_operating_hours": {
+        "name": "Heat source pump operating hours"
+      },
+      "heat_source_pump_status": {
+        "name": "Heat source pump M15"
+      },
+      "heating_curve_advice": {
+        "name": "Sfat privind curba de încălzire"
+      },
+      "hgl_flow_temp": {
+        "name": "HGL flow temperature (B35)"
+      },
+      "hot_gas_temp": {
+        "name": "Temperatura gazului fierbinte"
+      },
+      "house_consumption": {
+        "name": "Consumul casei"
+      },
+      "hp_flow_temp": {
+        "name": "Temperatura de tur a PdC"
+      },
+      "hp_operating_mode": {
+        "name": "Modul de funcționare a PdC"
+      },
+      "hp_return_temp": {
+        "name": "Temperatura de retur a PdC"
+      },
+      "humidity_sensor": {
+        "name": "Senzor de umiditate"
+      },
+      "idm_api_version": {
+        "name": "Versiunea API IDM Heatpump"
+      },
+      "intermediate_circuit_pump_status": {
+        "name": "Intermediate circuit pump status"
+      },
+      "internal_message": {
+        "name": "Mesaj intern"
+      },
+      "isc_charging_temp_cooling": {
+        "name": "ISC charging temperature cooling"
+      },
+      "isc_cold_storage_pump_status": {
+        "name": "ISC cold storage pump M84"
+      },
+      "isc_cooling_charge_temp": {
+        "name": "ISC cooling charge temperature"
+      },
+      "isc_mode": {
+        "name": "ISC mode"
+      },
+      "isc_recooling_pump_status": {
+        "name": "ISC recooling pump M17"
+      },
+      "isc_recooling_temp": {
+        "name": "ISC recooling temperature"
+      },
+      "modbus_active_registers": {
+        "name": "Registre Modbus active"
+      },
+      "modbus_consecutive_failures": {
+        "name": "Erori Modbus consecutive"
+      },
+      "modbus_last_success": {
+        "name": "Ultimul polling Modbus reușit"
+      },
+      "modbus_poll_duration": {
+        "name": "Durata polling-ului Modbus"
+      },
+      "modbus_request_metrics": {
+        "name": "Durata cererilor Modbus (fereastră)"
+      },
+      "outdoor_temp": {
+        "name": "Temperatura exterioară"
+      },
+      "outdoor_temp_avg": {
+        "name": "Temperatura exterioară medie"
+      },
+      "power_consumption_hp": {
+        "name": "Consumul PdC"
+      },
+      "power_consumption_hp_smartfox": {
+        "name": "Smartfox power consumption"
+      },
+      "pv_production": {
+        "name": "Producția PV"
+      },
+      "pv_surplus": {
+        "name": "Surplus PV"
+      },
+      "smart_grid_status": {
+        "name": "Starea rețelei inteligente"
+      },
+      "solar_charging_temp": {
+        "name": "Temperatura de încărcare solară"
+      },
+      "solar_collector_return_temp": {
+        "name": "Temperatura de retur a colectorului solar"
+      },
+      "solar_collector_temp": {
+        "name": "Temperatura colectorului solar"
+      },
+      "solar_mode": {
+        "name": "Mod solar"
+      },
+      "solar_pool_temp": {
+        "name": "Solar pool / heat source reference temperature"
+      },
+      "solar_return_temp": {
+        "name": "Temperatura de retur solară"
+      },
+      "solar_wq_pool_temp": {
+        "name": "Solar heat source reference/pool temperature"
+      },
+      "storage_temp": {
+        "name": "Temperatura de stocare"
+      },
+      "telemetry_latest_firmware": {
+        "name": "Ultimul firmware raportat"
+      },
+      "telemetry_report_status": {
+        "name": "Starea raportului de telemetrie"
+      },
+      "thermal_power_flow_sensor": {
+        "name": "Puterea termică (senzor de debit)"
+      },
+      "thermal_power_hgl_flow": {
+        "name": "Thermal power HGL flow"
+      },
+      "thermal_power_hp_flow": {
+        "name": "Thermal power heat pump flow"
+      },
+      "thermal_power_solar": {
+        "name": "Solar thermal power"
+      },
+      "thermal_power_total": {
+        "name": "Puterea termică totală"
+      },
+      "total_heat_energy": {
+        "name": "Total heat energy (Vortex)"
+      },
+      "valve_hc_heat_cool": {
+        "name": "Heating circuit changeover valve heating/cooling"
+      },
+      "valve_heat_dhw": {
+        "name": "Changeover valve heating/hot water"
+      },
+      "valve_heat_source_heat_cool": {
+        "name": "Heat source changeover valve"
+      },
+      "valve_isc_heat_source_cold_storage": {
+        "name": "ISC changeover valve"
+      },
+      "valve_isc_storage_bypass": {
+        "name": "ISC changeover valve storage/bypass"
+      },
+      "valve_solar_heat_dhw": {
+        "name": "Solar changeover valve heating/hot water"
+      },
+      "valve_solar_storage_heat_source": {
+        "name": "Solar storage/heat source valve"
+      },
+      "valve_storage_heat_cool": {
+        "name": "Storage changeover valve heating/cooling"
+      },
+      "variable_input": {
+        "name": "Variable input"
+      },
+      "weather_preheat_advice": {
+        "name": "Sfat de preîncălzire în funcție de vreme"
+      },
+      "web_4way_valve_circuit1": {
+        "name": "Vană cu 4 căi circuit 1 (Web)"
+      },
+      "web_airsource_temperature": {
+        "name": "Temperatura sursei de aer (Web)"
+      },
+      "web_battery_voltage_central_unit": {
+        "name": "Tensiunea bateriei unității centrale (Web)"
+      },
+      "web_board_temperature": {
+        "name": "Temperatura plăcii (Web)"
+      },
+      "web_cold_water_temperature": {
+        "name": "Temperatura apei reci (Web)"
+      },
+      "web_condenser_pressure": {
+        "name": "Presiunea de condensare (Web)"
+      },
+      "web_condenser_temperature": {
+        "name": "Temperatura de condensare (Web)"
+      },
+      "web_controller_clock": {
+        "name": "Ceasul regulatorului (Web)"
+      },
+      "web_controller_online_hours": {
+        "name": "Timpul de funcționare al regulatorului (Web)"
+      },
+      "web_current_electrical_power": {
+        "name": "Puterea electrică curentă (Web)"
+      },
+      "web_current_expected_power_cooling": {
+        "name": "Puterea de răcire curentă/estimată (Web)"
+      },
+      "web_current_expected_power_heating": {
+        "name": "Puterea de încălzire curentă/estimată (Web)"
+      },
+      "web_current_expected_power_hotwater": {
+        "name": "Puterea apei calde curentă/estimată (Web)"
+      },
+      "web_demand_reason": {
+        "name": "Motivul cererii (Web)"
+      },
+      "web_dhw_status_info": {
+        "name": "Informații stare apă caldă (Web)"
+      },
+      "web_diff_temp_buffer_temp": {
+        "name": "Senzor reglaj diferențial (B84, Web)"
+      },
+      "web_diff_temp_pump_signal": {
+        "name": "Semnal pompă reglaj diferențial (M88, Web)"
+      },
+      "web_diff_temp_reference_temp": {
+        "name": "Referință reglaj diferențial (Web)"
+      },
+      "web_energyflow_grid": {
+        "name": "Puterea rețelei (Web)"
+      },
+      "web_energyflow_pv": {
+        "name": "Puterea PV (Web)"
+      },
+      "web_evaporation_temperature": {
+        "name": "Temperatura de evaporare (Web)"
+      },
+      "web_evaporator_outlet_temperature": {
+        "name": "Temperatura de ieșire a evaporatorului (Web)"
+      },
+      "web_ext_switch_heating_cooling": {
+        "name": "Comutare externă încălzire/răcire (Web)"
+      },
+      "web_flow_pump_output": {
+        "name": "Ieșirea pompei de circulație (Web)"
+      },
+      "web_flow_pump_percentage": {
+        "name": "Semnalul pompei de circulație (Web)"
+      },
+      "web_flow_temp_hc": {
+        "name": "Temperatura de tur circuit {circuit} (Web)"
+      },
+      "web_flow_temperature": {
+        "name": "Temperatura de tur (Web)"
+      },
+      "web_flowmeter": {
+        "name": "Debitmetru (Web)"
+      },
+      "web_heat_quantity_heating_today": {
+        "name": "Cantitatea de căldură încălzire astăzi (Web)"
+      },
+      "web_heat_quantity_heating_total": {
+        "name": "Cantitatea de căldură încălzire totală (Web)"
+      },
+      "web_heat_quantity_hotwater_today": {
+        "name": "Cantitatea de căldură apă caldă astăzi (Web)"
+      },
+      "web_heat_quantity_hotwater_total": {
+        "name": "Cantitatea de căldură apă caldă totală (Web)"
+      },
+      "web_heat_sink_intermediate_circuit_pump_signal": {
+        "name": "Semnal pompă circuit intermediar radiator (Web)"
+      },
+      "web_heating_water_outlet_temperature": {
+        "name": "Temperatura de ieșire a apei de încălzire (Web)"
+      },
+      "web_heatstore_temperature": {
+        "name": "Temperatura de stocare (Web)"
+      },
+      "web_hgl_mixer_signal": {
+        "name": "Semnal amestecător HGL (M71, Web)"
+      },
+      "web_hotgas_temperature": {
+        "name": "Temperatura gazului fierbinte (Web)"
+      },
+      "web_hotwater_circulation_heat_quantity": {
+        "name": "Cantitatea de căldură a circulației (Web)"
+      },
+      "web_hotwater_station_flowmeter": {
+        "name": "Debitul stației de apă caldă (Web)"
+      },
+      "web_hotwater_station_pump_percentage": {
+        "name": "Pompa stației de apă caldă (Web)"
+      },
+      "web_hotwater_tapping_heat_quantity": {
+        "name": "Cantitatea de căldură la consum (Web)"
+      },
+      "web_hotwater_temperature": {
+        "name": "Temperatura apei calde (Web)"
+      },
+      "web_hp_power_consumption": {
+        "name": "Consumul PdC (Web)"
+      },
+      "web_hp_power_environment": {
+        "name": "Puterea de mediu PdC (Web)"
+      },
+      "web_infosystem_notification_count": {
+        "name": "Numărul notificărilor infosistem (Web)"
+      },
+      "web_infosystem_notifications": {
+        "name": "Notificări infosistem (Web)"
+      },
+      "web_intermediate_flow_temperature": {
+        "name": "Temperatura de tur a circuitului intermediar (Web)"
+      },
+      "web_intermediate_return_temperature": {
+        "name": "Temperatura de retur a circuitului intermediar (Web)"
+      },
+      "web_last_success": {
+        "name": "Ultima actualizare web (Web)"
+      },
+      "web_liquid_line_temperature": {
+        "name": "Temperatura liniei de lichid (Web)"
+      },
+      "web_loading_temperature": {
+        "name": "Temperatura de încărcare (Web)"
+      },
+      "web_mixer_heating_circuit": {
+        "name": "Amestecător circuit {circuit} (Web)"
+      },
+      "web_myidm_id": {
+        "name": "Identificator myIDM (Web)"
+      },
+      "web_nav20_dhw_boost_target": {
+        "name": "Ținta boostului de apă caldă (Web)"
+      },
+      "web_nav20_dhw_charge_off_temp": {
+        "name": "DHW charging stop temperature (Web)"
+      },
+      "web_nav20_dhw_charge_on_temp": {
+        "name": "DHW charging start temperature (Web)"
+      },
+      "web_nav20_dhw_setpoint": {
+        "name": "Hot water setpoint (Web)"
+      },
+      "web_nav20_groundwater_pump_output": {
+        "name": "Groundwater pump output M15 (Web)"
+      },
+      "web_nav20_hc_a_cooling_eco_setpoint": {
+        "name": "Setpoint eco răcire circuit A (Web)"
+      },
+      "web_nav20_hc_a_cooling_normal_setpoint": {
+        "name": "Setpoint normal răcire circuit A (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heating circuit A heating setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heating circuit A heating setpoint normal (Web)"
+      },
+      "web_nav20_heat_source_inlet_temp": {
+        "name": "Heat source inlet temperature (Web)"
+      },
+      "web_nav20_heat_source_outlet_temp": {
+        "name": "Heat source outlet temperature (Web)"
+      },
+      "web_nav20_solar_buffer_max": {
+        "name": "Solar buffer maximum temperature (Web)"
+      },
+      "web_nav20_solar_buffer_r2": {
+        "name": "Solar buffer temperature R2 (Web)"
+      },
+      "web_nav20_solar_charging_temp": {
+        "name": "Solar charging temperature (Web)"
+      },
+      "web_nav20_solar_collector_temp": {
+        "name": "Solar collector temperature (Web)"
+      },
+      "web_nav20_solar_defrost_minutes": {
+        "name": "Solar recooling or defrost time (Web)"
+      },
+      "web_nav20_solar_defrost_mode": {
+        "name": "Solar recooling or defrost code (Web)"
+      },
+      "web_nav20_solar_dhw_max": {
+        "name": "Solar DHW maximum temperature (Web)"
+      },
+      "web_nav20_solar_dhw_r2": {
+        "name": "Solar DHW temperature R2 (Web)"
+      },
+      "web_nav20_solar_mode": {
+        "name": "Solar operating mode code (Web)"
+      },
+      "web_nav20_solar_return_temp": {
+        "name": "Solar collector return temperature (Web)"
+      },
+      "web_nav20_solar_sensor_type": {
+        "name": "Collector sensor type code (Web)"
+      },
+      "web_nav20_source_pump_output": {
+        "name": "Heat source pump output M16 (Web)"
+      },
+      "web_navigator_version": {
+        "name": "Versiunea Navigator (Web)"
+      },
+      "web_outside_air_temperature": {
+        "name": "Temperatura aerului exterior (Web)"
+      },
+      "web_return_temperature": {
+        "name": "Temperatura de retur (Web)"
+      },
+      "web_room_temperature_hc": {
+        "name": "Temperatura camerei circuit {circuit} (Web)"
+      },
+      "web_runtime_cooling_hours": {
+        "name": "Timp de răcire (Web)"
+      },
+      "web_runtime_defrosting_hours": {
+        "name": "Timp de dezghețare (Web)"
+      },
+      "web_runtime_heating_hours": {
+        "name": "Timp de încălzire (Web)"
+      },
+      "web_runtime_hotwater_hours": {
+        "name": "Timp apă caldă (Web)"
+      },
+      "web_runtime_second_heat_generator_hours": {
+        "name": "Timp al doilea generator de căldură (Web)"
+      },
+      "web_runtime_stage_1_hours": {
+        "name": "Timp treapta 1 (Web)"
+      },
+      "web_software_version": {
+        "name": "Versiunea software (Web)"
+      },
+      "web_stat_elcons_total_cooling": {
+        "name": "Energie electrică răcire, totală (Web 2.0)"
+      },
+      "web_stat_elcons_total_defrost": {
+        "name": "Energie electrică dezghețare, totală (Web 2.0)"
+      },
+      "web_stat_elcons_total_heating": {
+        "name": "Energie electrică încălzire, totală (Web 2.0)"
+      },
+      "web_stat_elcons_total_hotwater": {
+        "name": "Energie electrică apă caldă, totală (Web 2.0)"
+      },
+      "web_stat_genheat_total_cooling": {
+        "name": "Cantitatea de căldură răcire, totală (Web 2.0)"
+      },
+      "web_stat_genheat_total_defrost": {
+        "name": "Cantitatea de căldură dezghețare, totală (Web 2.0)"
+      },
+      "web_stat_genheat_total_heating": {
+        "name": "Cantitatea de căldură încălzire, totală (Web 2.0)"
+      },
+      "web_stat_genheat_total_hotwater": {
+        "name": "Cantitatea de căldură apă caldă, totală (Web 2.0)"
+      },
+      "web_stat_runtime_total_cooling": {
+        "name": "Timp de răcire, total (Web 2.0)"
+      },
+      "web_stat_runtime_total_defrost": {
+        "name": "Timp de dezghețare, total (Web 2.0)"
+      },
+      "web_stat_runtime_total_heating": {
+        "name": "Timp de încălzire, total (Web 2.0)"
+      },
+      "web_stat_runtime_total_hotwater": {
+        "name": "Timp apă caldă, total (Web 2.0)"
+      },
+      "web_switch_cycles_second_heat_generator": {
+        "name": "Cicluri de comutare al doilea generator (Web)"
+      },
+      "web_switch_cycles_stage_1": {
+        "name": "Cicluri de comutare treapta 1 (Web)"
+      },
+      "web_valve_heating_cooling": {
+        "name": "Vană încălzire/răcire (Web)"
+      },
+      "web_valve_heating_hotwater": {
+        "name": "Vană încălzire/apă caldă (Web)"
+      },
+      "web_ventilator_direction_1": {
+        "name": "Direcția ventilatorului 1 (Web)"
+      },
+      "web_ventilator_voltage": {
+        "name": "Tensiunea ventilatorului (Web)"
+      },
+      "web_verdamper_pressure": {
+        "name": "Presiunea evaporatorului (Web)"
+      },
+      "web_water_temp_bottom": {
+        "name": "Temperatura fundului rezervorului (Web)"
+      },
+      "web_water_temp_top": {
+        "name": "Temperatura vârfului rezervorului (Web)"
+      },
+      "web_weather_forecast": {
+        "name": "Prognoza meteo (Web)"
+      },
+      "zone_dehumidification": {
+        "name": "Dezumidificare zonă {zone}"
+      },
+      "zone_mode_heat_cool": {
+        "name": "Comutare încălzire/răcire zonă {zone}"
+      },
+      "zone_room_humidity": {
+        "name": "Umiditate zonă {zone} cameră {room}"
+      },
+      "zone_room_temp": {
+        "name": "Temperatura zonă {zone} cameră {room}"
+      }
+    },
+    "switch": {
+      "demand_cooling": {
+        "name": "External cooling demand"
+      },
+      "demand_dhw_charging": {
+        "name": "External hot water charging demand"
+      },
+      "demand_heating": {
+        "name": "External heating demand"
+      },
+      "demand_onetime_dhw": {
+        "name": "One-time hot water demand"
+      },
+      "room_temp_forwarding_active": {
+        "name": "Redirecționarea temperaturii camerei"
+      },
+      "room_temp_source": {
+        "name": "Sursa temperaturii camerei {circuit} {source}"
+      }
+    },
+    "water_heater": {
+      "web_water_heater": {
+        "name": "Apă caldă (Web)"
+      }
+    }
   }
 }

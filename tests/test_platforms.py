@@ -1,6 +1,7 @@
 """Tests for sensor, binary_sensor, number, select, switch platforms."""
 
 import math
+from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -1146,6 +1147,64 @@ class TestIdmNumber:
 
         assert not any("unset sentinel" in record.message for record in caplog.records)
 
+    def test_handle_coordinator_update_logs_an_unset_control_once(self, caplog):
+        """An unset readback is logged once, not on every listener notification.
+
+        The coordinator notifies its listeners after every poll, every web
+        refresh and every successful write. A register that is never forwarded
+        stays unset, so logging on each notification repeated the same line
+        for it on every update (#805).
+        """
+        import logging as logging_module
+
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        coord = _make_coordinator(data={"dhw_target": -1})
+        coord.unused_registers = {"dhw_target"}
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+
+        with caplog.at_level(logging_module.DEBUG, logger="custom_components.idm_heatpump.number"):
+            for _ in range(5):
+                num._handle_coordinator_update()
+
+        assert sum(1 for record in caplog.records if "unset sentinel" in record.message) == 1
+
+    def test_handle_coordinator_update_logs_each_erase_of_a_forwarded_value(self, caplog):
+        """Turning unset again is the countable event: one line per erase (#493)."""
+        import logging as logging_module
+
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        def sentinel() -> None:
+            coord.data = {"dhw_target": -1}
+            coord.unused_registers = {"dhw_target"}
+
+        def forwarded(value: float) -> None:
+            coord.data = {"dhw_target": value}
+            coord.unused_registers = set()
+
+        coord = _make_coordinator(data={"dhw_target": 48.0})
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+
+        def sentinel_lines() -> int:
+            return sum(1 for record in caplog.records if "unset sentinel" in record.message)
+
+        with caplog.at_level(logging_module.DEBUG, logger="custom_components.idm_heatpump.number"):
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 0
+            sentinel()
+            num._handle_coordinator_update()
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 1
+            forwarded(49.0)
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 1
+            sentinel()
+            num._handle_coordinator_update()
+            assert sentinel_lines() == 2
+
     def test_native_value_none_when_data_is_none(self):
         from custom_components.idm_heatpump.number import IdmNumber
 
@@ -2246,6 +2305,55 @@ class TestWebSensorDefinitionFiltering:
         # Web-only values survive the filter.
         assert "myidm_id" in keys
 
+    def test_nav20_observed_source_readings_and_precedence(self):
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.web_variant = "nav20"
+        coord.model_name = "Navigator 2.0"
+        coord.active_registers = []
+        inlet = "nav20_heat_source_inlet_temp"
+        coord.web_supplement = IdmWebSupplement(sensor_values={inlet: IdmWebSensorValue("9 °C", 9.0, "°C")})
+        keys = {x.key for x in _web_sensor_definitions(coord)}
+        assert inlet in keys
+        assert "nav20_heat_source_outlet_temp" not in keys
+        coord.active_registers = [_make_register("heat_source_inlet_temp")]
+        coord.update_interval = timedelta(seconds=30)
+        assert inlet not in {x.key for x in _web_sensor_definitions(coord)}
+        coord.active_registers = []
+        coord.web_variant = "nav10"
+        assert inlet not in {x.key for x in _web_sensor_definitions(coord)}
+
+    def test_nav20_read_only_setpoints_and_modbus_precedence(self):
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.web_variant = "nav20"
+        coord.model_name = "Navigator 2.0"
+        coord.active_registers = []
+        expected = {
+            "nav20_dhw_setpoint",
+            "nav20_hc_a_heat_normal_setpoint",
+            "nav20_hc_a_heat_eco_setpoint",
+            "nav20_dhw_boost_target",
+            "nav20_hc_a_cooling_normal_setpoint",
+            "nav20_hc_a_cooling_eco_setpoint",
+        }
+
+        def nav20_keys():
+            return {item.key for item in _web_sensor_definitions(coord) if item.key.startswith("nav20_")}
+
+        assert nav20_keys() == expected
+        coord.active_registers = [_make_register("hc_a_room_setpoint_cool_normal")]
+        coord.update_interval = timedelta(seconds=30)
+        assert nav20_keys() == expected - {"nav20_hc_a_cooling_normal_setpoint"}
+        coord.active_registers = [_make_register("dhw_setpoint"), _make_register("hc_a_room_setpoint_heat_normal")]
+        assert nav20_keys() == expected - {"nav20_dhw_setpoint", "nav20_hc_a_heat_normal_setpoint"}
+        coord.web_variant = "nav10"
+        assert not nav20_keys()
+        coord.web_variant = None
+        assert nav20_keys()
+
     def test_intermediate_circuit_sensors_survive_active_modbus_connection(self):
         """Issue #598: dual-label sensors must exist next to Modbus flow/return.
 
@@ -2508,7 +2616,7 @@ class TestButtonSetupEntryOptionalButtons:
         ai_buttons = [entity for entity in added if isinstance(entity, IdmAiReportButton)]
         assert {button.report_type for button in ai_buttons} == set(REPORT_TYPES)
         assert {button._attr_unique_id for button in ai_buttons} == {
-            f"test_entry_ai_report_{kind}" for kind in REPORT_TYPES
+            f"test_entry_ai_report_{kind}{suffix}" for kind in REPORT_TYPES for suffix in ("", "_read")
         }
 
     async def test_no_ai_report_buttons_when_the_option_is_off(self):

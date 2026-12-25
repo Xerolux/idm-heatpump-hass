@@ -7,13 +7,13 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.31.1` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.38.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
 - **Python**: 3.14+ (Home Assistant 2026.11 requires `>=3.14.2`)
 - **Direct Modbus Runtime**: `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-- **Device Logic**: `idm-heatpump-api[web]==2.19.1` (owns its own exception hierarchy; pymodbus is no longer a dependency)
+- **Device Logic**: `idm-heatpump-api[web]==2.28.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
 - **Completed audit**: `docs/dev/code-audit-2026-09.md` — the September 2026 full-read audit.
   Every work package shipped (D5 was attempted and closed as won't-fix); the document stays as
   the historical record of what was reviewed and why each change was made. The 0.20.0 web-first
@@ -31,7 +31,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── const.py                      # Constants, enums, option keys, defaults
 │   ├── config_flow.py                # UI config flow (user, options, zones, reconfigure, web-only fallback, live plant detection)
 │   ├── connection_entities.py         # Diagnostic entities: effective connection mode + web liveness
-│   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English)
+│   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English/French)
 │   ├── conversation.py               # Conversation platform wiring for the Assist agent
 │   ├── dashboard_generator.py        # Plant dashboard YAML composed from live entity registry IDs
 │   ├── coordinator.py                # DataUpdateCoordinator (polling, web supplement, writes)
@@ -70,6 +70,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── adapter_descriptions.py       # HA description helpers (icons, device classes)
 │   ├── adapter_enums.py              # Enum slug maps and translation keys
 │   ├── entity_names.py               # Entity translation keys, placeholders and canonical English names
+│   ├── entity_names_i18n.py          # Per-language entity-name overrides beyond EN/DE (French pilot); generator writes them
 │   ├── adapter_names.py              # German entity names (source of truth for the de translations)
 │   ├── adapter_registers.py          # Register-map filtering by model
 │   ├── adapter_glt.py                # GLT measurement detection helpers
@@ -83,7 +84,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── temperature_plausibility.py   # Re-export of the API's uninitialized-temperature band (≤ -300 °C = sensor not present)
 │   ├── knx_bridge.py                 # Optional KNX bridge: knx.send / knx.event_register through the HA KNX integration
 │   ├── internal_messages.py          # Human-readable labels for internal message codes
-│   ├── log_filter.py                 # Filters repeated idm-heatpump-api register-failure warnings
+│   ├── log_filter.py                 # Filters the library's retry-exhaustion warnings while a connection is down
 │   ├── error_messages.py             # Classifies communication/write errors into repair issues and translation keys
 │   ├── plant_models.py               # Heat-pump model catalogue (series → model) offered in the config flow
 │   ├── polling_plan.py               # Entity-aware polling: narrows the poll to what enabled entities and declared consumers need
@@ -104,7 +105,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── energy_manager.py              # Optional, fail-closed PV surplus DHW automation
 │   ├── energy_statistics.py           # Persistent electrical/thermal energy and COP totals
 │   ├── energy_statistics_entities.py  # Home Assistant entities for energy statistics
-│   ├── health_monitor.py              # Optional read-only health checks and report
+│   ├── health_monitor.py              # Optional read-only health checks, report and 0-100 score
+│   ├── annual_report.py               # Read-only plant summary report (energy/COP/operation) for generate_plant_report
 │   ├── service_report.py              # Redacted installer report in diagnostics
 │   ├── ai_cloud.py                   # HA AI Task and opt-in cloud topic ranking with a privacy boundary
 │   ├── ai_learning.py                # Bounded local statistical baselines
@@ -154,6 +156,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_device_hierarchy_optional_modules.py
 │   ├── test_dhw_boost.py
 │   ├── test_dhw_boost_services.py
+│   ├── test_annual_report.py
 │   ├── test_energy_manager.py
 │   ├── test_energy_statistics.py
 │   ├── test_health_monitor.py
@@ -189,6 +192,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_knx_group_address_export.py
 │   ├── test_library_client.py
 │   ├── test_log_filter.py
+│   ├── test_manifest_categories.py  # Manifest categories: pinned values and the shape hassfest/HACS accept
 │   ├── test_modbus_client.py
 │   ├── test_modbus_shared_transport.py
 │   ├── test_modbus_transport.py
@@ -214,13 +218,14 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_recovery_watchdog.py
    ├── test_request_metrics.py
 │   ├── test_release_contract.py
-│   ├── test_release_data_callout.py # Automatic/curated release notes retain one voluntary data request
+│   ├── test_release_support_callout.py # Sponsorship and star links in automatic and curated notes
 │   ├── test_release_discussion.py
 │   ├── test_repairs.py
 │   ├── test_room_temp_forwarding.py
 │   ├── test_scale_load.py
 │   ├── test_sensitive_data.py
 │   ├── test_services.py
+│   ├── test_technician_reference.py     # Bilingual technician fields match the inspection API
 │   ├── test_temperature_plausibility.py
 │   ├── test_translation_parity.py
 │   ├── test_firmware_notice.py
@@ -288,7 +293,7 @@ Home Assistant
     ├── IdmCoordinator (DataUpdateCoordinator) [coordinator.py]
     │       │
     │       ├── IdmModbusConnectionClient (modbus_client.py)
-    │       │       ├── idm-heatpump-api 2.19.1 (device logic)
+    │       │       ├── idm-heatpump-api 2.28.0 (device logic)
     │       │       ├── SharedModbusUnitTransport (HA shared connection)
     │       │       └── ModbusConnectionTransport (modbus-connection + tmodbus socket, fallback/probe)
     │       │
@@ -343,6 +348,8 @@ Home Assistant
 
 9. **Connection Modes**: The `connection_mode` option picks `auto` (default), `modbus_web`, `web_only` or `modbus_only`. `web_only` is the fallback when Modbus is unavailable but a web PIN is configured — since 0.20.0 it is controllable, not just readable (mode select, DHW setpoint, acknowledge, heating-circuit setpoints, climate/water-heater cards). The Navigator 10 supplement speaks a WebSocket on port 61220 while Navigator 2.0 uses plain HTTP, and web values are bridged into the register snapshot so calculated sensors and KNX serving also work from web data.
 
+10. **Answers for the whole endpoint**: Modbus exception codes 10/11 (0x0A/0x0B) come from a proxy that reached no device, not from the controller. The transports raise them as `IdmTransportError` — the API then fails the read as a connection problem without its per-register fallback, which would retire the registers of a poll group after three polls (Xerolux/modbridge#278). `classify_write_error` reports them as `write_connection_failed`, and when a connection outage ends the coordinator calls the library's `reset_failed_registers()` for registers it is not already skipping as unsupported. Acknowledge and Server Device Busy (5/6) stay `IdmDeviceError` so the API retries them in place; since idm-heatpump-api 2.26.0 the API raises them after those retries without the per-register fallback, and a model-detection probe answered either way fails detection instead of reporting a register as not implemented.
+
 ---
 
 ## Modbus Register System
@@ -396,7 +403,7 @@ mypy). Recreate it and check through it with:
 py -3.14 -m venv test_ha
 test_ha/Scripts/python -m pip install homeassistant==2026.11.0 \
     "modbus-connection>=4.12.7" "tmodbus[async-serial]>=1.1.0" \
-    "idm-heatpump-api[web]==2.19.1" mypy
+    "idm-heatpump-api[web]==2.28.0" mypy
 test_ha/Scripts/python -m mypy custom_components/idm_heatpump/
 ```
 
@@ -565,7 +572,7 @@ generated blocks are out of date. Heating circuits and zone rooms deliberately s
   same. Tag the API repository with the PEP 440 version (`v2.0.0b1`).
 - **The manifest pins the exact published API version** in PEP 440 form,
   because that is what pip resolves. The manifest currently pins
-  `idm-heatpump-api[web]==2.19.1`.
+  `idm-heatpump-api[web]==2.28.0`.
 
 #### Release notes
 
@@ -606,7 +613,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Self-healing Modbus outages | `recovery_watchdog.py`, `coordinator.py` | Calm auto-clearing repair notice while web data flows; background watchdog reloads entries stuck in HA's setup-retry backoff once the endpoint answers again (only runs while an entry waits) |
 | tmodbus transport | `modbus_client.py`, `modbus_transport.py`, `modbus_shared_transport.py` | Shared central connection (`modbus.async_get_unit`, timeout/pacing negotiated per unit); private per-entry socket as fallback and for the config-flow probe |
 | KNX bridge | `knx_bridge.py`, `knx_catalog.py` | Optional. Serves the 654 IDM KNX communication objects through the **Home Assistant `knx` integration** (`knx.send`, `knx.event_register`, `knx_event`) so the Weinzierl BAOS gateway module is not needed. Never implement a KNX stack here — tunnelling, routing and KNX Secure belong to the `knx` integration. Group addresses are `base + object number`, with per-register overrides |
-| Room temp forwarding | `room_temp_forwarding.py` | Forwards HA room sensor temps (per heating circuit) to GLT registers. Several sensors per circuit are averaged; an optional per-circuit offset biases the value, a season window gates forwarding by date (one border alone is an open-ended season: to 31 December, or from 1 January), and circuits whose sources are all dead receive the documented "no value" sentinel |
+| Room temp forwarding | `room_temp_forwarding.py` | Forwards HA room sensor temps (per heating circuit) to GLT registers. Several sensors per circuit are averaged; an optional per-circuit offset biases the value, a season window gates forwarding by date (one border alone is an open-ended season: to 31 December, or from 1 January), and circuits whose sources are all dead receive the documented "no value" sentinel, written with the API's `allow_sentinel` opt-in because that sentinel lies outside the register's range (#819); a sentinel that the library or the controller refuses is reported once per circuit instead of on every interval (#804) |
 | Humidity forwarding | `room_temp_forwarding.py` | Forwards one HA humidity sensor (global `ext_humidity`) to the GLT humidity register |
 | Forwarding runtime controls | `room_forwarding_entities.py` | Master switch (pause/resume without an entry reload, restart-safe via storage) plus one switch per configured source sensor; both act on the running `RoomTempForwarder` (`entry.runtime_data.room_temp_forwarder`). The forwarder object is created in `async_setup_entry` **before** the platforms are forwarded, because the switch platform reads it during its own setup; creating it afterwards (0.28.3) left the switches out of every real setup. A real-HA test in `tests_ha/` pins the order |
 | Climate entities | `climate.py` | Heating-circuit + zone-module room climates; routes writes through `coordinator.async_write_register` |
@@ -617,7 +624,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Unused register filtering | `entity.py`, `coordinator.py` | Entities become unavailable when their register indicates "unused" |
 | Repair issues | `repairs.py`, `coordinator.py` | User-fixable issues (e.g. missing web PIN) |
 | Device hierarchy | `device_hierarchy.py` | Opt-in sub-devices. Heating circuits, optional modules and rooms are *child devices* (`ChildDeviceInfo` with `parent_device_id`); zone modules stay ordinary `via_device_id` devices, because a child device can't parent another child |
-| API register-failure log filter | `log_filter.py` | Suppresses repeated retry-exhaustion warnings for unsupported registers |
+| API register-failure log filter | `log_filter.py` | Suppresses the library's retry-exhaustion warnings that repeat with every poll of a down connection; the warning that a register was marked permanently failed passes |
 | PV surplus operation | `calculated_sensors.py`, `web_demand_reason.py`, `web_demand_reason_entities.py` | Derived diagnostic binary sensor (issue #353): `on` when surplus is signalled (`pv_surplus` ≥ 0.05 kW or SG-Ready *Supergreen*) **and** the heat pump draws power (`power_consumption_hp` ≥ 0.05 kW, fallback `hp_operating_mode` ≠ Off). Base profile; only created when both source halves exist. OR-shaped source registers must stay listed in `polling_plan.py`. Navigator 10 web supplement additionally exposes the controller's own demand reason (`web_demand_reason`, `web_demand_reason_pv`) from the WebSocket `home/detail` frame |
 | Smart Energy & Comfort | `energy_statistics.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, read-only health checks, comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
 | Predictive advisor | `predictive_advisor.py`, `predictive_advisor_entities.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_operation_reason.py` | Strictly read-only recommendation layer (`docs/dev/predictive-advisor-roadmap.md`): lifecycle/history/confidence/capabilities/data-quality, anomaly detection vs. own baselines, health and efficiency scores, COP map, building model, heating-curve recommendations, PV/price hot-water windows and the 24 h plan, `idm_advisor_recommendation` events. Smart profile; PV forecast sensor optionable (`advisor_pv_forecast_entity`). The advisor never writes to the heat pump |

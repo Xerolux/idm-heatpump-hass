@@ -384,3 +384,49 @@ def test_snapshot_integration_falls_back_to_current_power() -> None:
     coordinator.data = {"power_consumption_hp": 1.0, "current_power": 4.0}
     entities = energy_statistics_entities(coordinator)
     assert len(entities) == 23
+
+
+def test_external_electric_power_source_overrides_idm_register() -> None:
+    states = {
+        "sensor.shelly_hp_power": SimpleNamespace(state="2000", attributes={"unit_of_measurement": "W"}),
+    }
+    hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
+    stats = EnergyStatistics(hass, "entry", 30, electric_power_source="sensor.shelly_hp_power")
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    stats.process_snapshot({"power_consumption_hp": 0.0, "thermal_power_flow_sensor": 8.0}, now=start)
+    stats.process_snapshot(
+        {"power_consumption_hp": 0.0, "thermal_power_flow_sensor": 8.0},
+        now=start + timedelta(minutes=1),
+    )
+
+    assert stats.total_electrical_kwh == pytest.approx(2.0 / 60.0)
+    assert stats.total_thermal_kwh == pytest.approx(8.0 / 60.0)
+    assert stats.total_cop == 4.0
+
+
+@pytest.mark.parametrize(("mode", "attribute"), [(1, "heating_cop_total"), (4, "dhw_cop_total")])
+def test_navigator_17_thermal_power_feeds_the_per_mode_cop(mode: int, attribute: str) -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    sample = {"power_consumption_hp": 2.0, "thermal_power_total": 9.0, "hp_operating_mode": mode}
+    stats.process_snapshot(sample, now=start)
+    stats.process_snapshot(sample, now=start + timedelta(minutes=1))
+
+    assert stats.total_cop == 4.5
+    assert getattr(stats, attribute) == 4.5
+
+
+def test_navigator_17_thermal_power_creates_the_energy_entities_and_stays_polled() -> None:
+    """Issue #838: 1072 alone must be enough for entity creation and polling."""
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.energy_statistics = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    coordinator.data = {"power_consumption_hp": 0.0, "thermal_power_total": 0.0}
+
+    keys = {entity.entity_description.key for entity in energy_statistics_entities(coordinator)}
+
+    assert {"energy_cop_total", "energy_cop_heating_total", "energy_cop_dhw_total"} <= keys
+    assert "thermal_power_total" in EnergyStatistics.required_registers
+
+    coordinator.data = {"thermal_power_total": 9.0}
+    assert energy_statistics_entities(coordinator) == []

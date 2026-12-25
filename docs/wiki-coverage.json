@@ -4,7 +4,6 @@
       "feature": "Setup, discovery and lifecycle",
       "sources": [
         "custom_components/idm_heatpump/__init__.py",
-        "custom_components/idm_heatpump/bridge_api.py",
         "custom_components/idm_heatpump/config_flow.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
@@ -16,7 +15,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "039f6b19acabf4253e706f08525fc457d3d196bce826d8b1819a954189302aac"
+      "reviewed_source_sha256": "cfc25544e205dffdffeb577e4c8e047e4ffcc2f0bc51ba814b006883d43b3d61"
     },
     {
       "feature": "Model and register semantics",
@@ -30,6 +29,7 @@
         "custom_components/idm_heatpump/binary_semantics.py",
         "custom_components/idm_heatpump/controller_stats_reference.py",
         "custom_components/idm_heatpump/entity_names.py",
+        "custom_components/idm_heatpump/entity_names_i18n.py",
         "custom_components/idm_heatpump/library_adapter.py",
         "custom_components/idm_heatpump/model_resolution.py",
         "custom_components/idm_heatpump/registers.py"
@@ -40,7 +40,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "5b13f567c18ab6d25f9e9499471960e3c61408c9ef236eb449bc6add77c1763d"
+      "reviewed_source_sha256": "f124a4c5144513455bd5056f99cb54800a2f4e4fe8ca7587e7ba9c2504a76dc9"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -59,7 +59,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "310d3bac76b6beeed56059884664c668db47c0aba18c2e27347d37152034a601"
+      "reviewed_source_sha256": "4cb008451f7f8f575c00df8f423094050da4f61c8ac39e4bac84c30a482f3ce4"
     },
     {
       "feature": "Core entities and device placement",
@@ -80,7 +80,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "6c92501819f76c77288744b3d55cceec8ed08ff52466eac01bea27608a5eba29"
+      "reviewed_source_sha256": "3b23b33c6b0f840c23c4e227105e1b2febe843587789f7aaf33e8d41e952b073"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -101,11 +101,12 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "e33802e9369e9f93974916b4d786e1bf7c8d33c6a234cd206a07f42a7d3d033a"
+      "reviewed_source_sha256": "750f039ef96ae467a02724410ba1804c65cf4f61dbc8c6b558ca572825715bc0"
     },
     {
       "feature": "Energy and operating analysis",
       "sources": [
+        "custom_components/idm_heatpump/annual_report.py",
         "custom_components/idm_heatpump/calculated_sensors.py",
         "custom_components/idm_heatpump/energy_statistics.py",
         "custom_components/idm_heatpump/energy_statistics_entities.py",
@@ -117,7 +118,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "76ab7cefc9c0791e3b3f167f6d1a94925694aecb00b1ebc6b9544a9c78a75bca"
+      "reviewed_source_sha256": "c2e36b7debd30ed5d281f113507a88706f5cd3fbf57abc01d613e7efb893d7c0"
     },
     {
       "feature": "External climate and power forwarding",
@@ -132,7 +133,7 @@
         "Installation-and-Setup.md",
         "Smart-Energy-and-Comfort.md"
       ],
-      "reviewed_source_sha256": "d34dd297c38fe06f7cfd462f3fd5aed80f8fb20e5adb73b22a07f03537f41b86"
+      "reviewed_source_sha256": "b3b38d5d6a648fe40e8c90611bcf6224dccd0ed1ce2ceb5f1d5b3e197cd6ef84"
     },
     {
       "feature": "Comfort and hot water automation",
@@ -168,7 +169,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "e3298be25def6da579ade1623ed2ad791e9f4260d259b2e892b94ab9cd6aad28"
+      "reviewed_source_sha256": "d446efb74585305601d7b3be44cf44e5ff5667c9ec2de266253b7454d9e52be8"
     },
     {
       "feature": "Experimental reports and providers",
@@ -182,7 +183,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "1fba3df16f4fe6abee587d4762fae2e3d5fc5360914d1d4bbd5720292e4ff4dd"
+      "reviewed_source_sha256": "c2aec9b5ec2c8631158b8d02e1b60ede8cd2c94059a7fac52c948b172c45d593"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -203,7 +204,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "b1a8a8db807be7b3e890ef0400632265cf70eb00a9c959b6aadcc10cc3a1853e"
+      "reviewed_source_sha256": "f95445f769c143505b6a9d338dc1a936364fa29f57fd8f0fe9244d610d255eb6"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -215,7 +216,7 @@
         "KNX-Bridge.md",
         "KNX-Generator.md"
       ],
-      "reviewed_source_sha256": "c51a200c10fb51eb8cb04cf8ef36d0024ded66e426210a662ab08a7262caafb2"
+      "reviewed_source_sha256": "3482e0e0f38b57097fc0a5b1d4fb1edcab2a497757bb1387312b8a0320602691"
     },
     {
       "feature": "Consent, plant reports and firmware observations",
@@ -231,7 +232,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "1285172cab158fa85b01ae98b782575c6c7d81e05af02ce8bbff2e8db988b5c6"
+      "reviewed_source_sha256": "afbf48ca8fa71b60b6424eac6ca5b9f7001bf6dbbfaee56540045ec462573e7d"
     },
     {
       "feature": "Actions and dashboard export",
@@ -244,7 +245,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "2d007e66c23d4daf811bb87be46915bcbc15ea00a79af0089dc5d7930f0c1132"
+      "reviewed_source_sha256": "dd9c9c40bba3733c9605ab8f539658ff51ae91282e4114c7685b3d411e95b477"
     }
   ]
 }

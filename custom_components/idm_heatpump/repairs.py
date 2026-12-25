@@ -159,7 +159,8 @@ class IdmPlantModelRepairFlow(repairs.RepairsFlow):
             model, usable = _resolve_plant_model({_PLANT_FAMILY: self._family, **user_input}, stored)
             if usable:
                 return self._save(model)
-            errors[CONF_PLANT_MODEL] = "plant_model_invalid"
+            error_field = _PLANT_MODEL_TEXT if self._family == PLANT_MODEL_OTHER else CONF_PLANT_MODEL
+            errors[error_field] = "plant_model_invalid"
         if self._family == PLANT_MODEL_OTHER:
             step_id = "plant_model_other"
             schema: vol.Schema = vol.Schema({vol.Required(_PLANT_MODEL_TEXT, default=_plant_free_text(stored)): str})
@@ -263,7 +264,10 @@ class IdmScanIntervalRepairFlow(repairs.RepairsFlow):
             return self.async_abort(reason="entry_not_found")
 
         if user_input is not None:
-            scan_interval = int(user_input.get(CONF_SCAN_INTERVAL, 0))
+            try:
+                scan_interval = int(user_input.get(CONF_SCAN_INTERVAL, 0))
+            except (TypeError, ValueError):
+                scan_interval = 0
             if not SCAN_INTERVAL_MIN <= scan_interval <= SCAN_INTERVAL_MAX:
                 return self.async_show_form(
                     step_id="init",

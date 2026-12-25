@@ -12,8 +12,8 @@ from __future__ import annotations
 import math
 from typing import Any, Final
 
-from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature
-from homeassistant.components.climate.const import HVACAction, HVACMode
+from homeassistant.components.climate import ClimateEntity
+from homeassistant.components.climate.const import ClimateEntityFeature, HVACAction, HVACMode
 from homeassistant.components.water_heater import (
     STATE_HEAT_PUMP,
     WaterHeaterEntity,
@@ -208,6 +208,8 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        if hvac_mode not in self._attr_hvac_modes:
+            raise ValueError(f"Unsupported HVAC mode: {hvac_mode}")
         parameter = getattr(self._circuit(), "mode_parameter_id", None)
         if not parameter:
             return

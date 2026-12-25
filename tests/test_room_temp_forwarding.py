@@ -1,12 +1,17 @@
 """Tests for external room temperature forwarding."""
 
 import asyncio
+import logging
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from idm_heatpump import DataType, RegisterDef
+from idm_heatpump import DataType, IdmConnectionError, IdmDeviceError, RegisterDef, get_register
+from idm_heatpump.transport import IdmModbusTransport
 
+from custom_components.idm_heatpump.coordinator import IdmCoordinator
+from custom_components.idm_heatpump.modbus_client import IdmModbusConnectionClient
 from custom_components.idm_heatpump.room_temp_forwarding import (
     STORAGE_TEMP_REGISTER_NAMES,
     RoomTempForwarder,
@@ -1133,8 +1138,65 @@ class TestMultiSourceAveraging:
             RoomTempForwardingConfig(entities={"a": ["sensor.one", "sensor.two"]}, interval=300, tolerance=0.2),
         )
         await forwarder.async_forward_all()
-        coord.async_write_register.assert_awaited_once_with(reg, -1.0)
+        coord.async_write_register.assert_awaited_once_with(reg, -1.0, allow_sentinel=True)
         assert forwarder._last_written["a"] == -1.0
+
+    async def test_the_sentinel_is_asked_for_dry_before_it_is_written(self):
+        coord, reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(return_value=None)
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        await forwarder.async_forward_all()
+        # The dry run asks the same question the write does, opt-in included:
+        # the sentinel lies outside the register's range (#819).
+        coord.simulate_write.assert_called_once_with(reg, -1.0, allow_sentinel=True)
+        coord.async_write_register.assert_awaited_once_with(reg, -1.0, allow_sentinel=True)
+
+    async def test_a_sentinel_the_register_refuses_is_reported_once_and_not_retried(self, caplog):
+        # The library still refuses the sentinel although the opt-in was
+        # passed - a register whose declared sentinel is excluded from writes,
+        # for example. Nothing is sent, and the refusal is reported once.
+        coord, reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(
+            side_effect=ValueError("Value -1.0 for 'hc_a_ext_room_temp' is below minimum 15")
+        )
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        logger = "custom_components.idm_heatpump.room_temp_forwarding"
+        with caplog.at_level(logging.WARNING, logger=logger):
+            await forwarder.async_forward_all()
+            await forwarder.async_forward_all()
+            await forwarder.async_forward_all()
+        coord.async_write_register.assert_not_awaited()
+        refusals = [record for record in caplog.records if "'no value' sentinel" in record.getMessage()]
+        assert len(refusals) == 1
+        assert reg.name in refusals[0].getMessage()
+        assert "stays with the controller" in refusals[0].getMessage()
+        assert "a" not in forwarder._last_written
+
+    async def test_any_other_dry_run_error_leaves_the_write_path_its_own_report(self):
+        # A register that is missing on the detected model is not a refused
+        # sentinel: the write attempt that follows reports it, as before.
+        coord, _reg = _make_coordinator_with_sentinel()
+        coord.simulate_write = MagicMock(
+            side_effect=ValueError("Register 'hc_a_ext_room_temp' is not available for detected model Navigator 2.0")
+        )
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        await forwarder.async_forward_all()
+        coord.async_write_register.assert_awaited_once()
 
     async def test_no_sentinel_documented_means_no_write(self):
         coord, _reg = _make_coordinator_with_sentinel(sentinel=None)
@@ -1156,12 +1218,13 @@ class TestMultiSourceAveraging:
             RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
         )
         await forwarder.async_forward_all()
-        assert coord.async_write_register.await_args.args == (reg, -1.0)
+        assert coord.async_write_register.await_args.kwargs == {"allow_sentinel": True}
 
-        _multi_source_hass({"sensor.one": "22.0"})
         forwarder._hass = _multi_source_hass({"sensor.one": "22.0"})
         await forwarder.async_forward_all()
+        # A recovered source writes an ordinary value: the opt-in is not passed on.
         assert coord.async_write_register.await_args.args == (reg, 22.0)
+        assert coord.async_write_register.await_args.kwargs == {}
 
     async def test_disabled_source_is_excluded_from_the_average(self):
         coord, reg = _make_coordinator()
@@ -1186,7 +1249,187 @@ class TestMultiSourceAveraging:
         )
         coord.async_write_register.reset_mock()
         await forwarder.async_set_source_enabled("a", "sensor.one", False)
-        coord.async_write_register.assert_awaited_once_with(reg, -1.0)
+        coord.async_write_register.assert_awaited_once_with(reg, -1.0, allow_sentinel=True)
+
+    @staticmethod
+    def _forwarder_with_dead_source():
+        coord, reg = _make_coordinator_with_sentinel()
+        forwarder = RoomTempForwarder(
+            _multi_source_hass({"sensor.one": "unavailable"}),
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        return forwarder, coord, reg
+
+    async def test_refused_sentinel_is_reported_once_per_circuit(self, caplog):
+        """A controller that refuses the sentinel is not asked again on every interval.
+
+        Whether every controller accepts the sentinel write is not observed on
+        hardware yet (#819). A refusal therefore ends in one line per circuit
+        and the last value stays, instead of a warning per interval.
+        """
+        forwarder, coord, _reg = self._forwarder_with_dead_source()
+        coord.async_write_register.side_effect = IdmDeviceError("Modbus exception exception_code=3")
+
+        with caplog.at_level(logging.WARNING):
+            await forwarder.async_forward_all()
+            await forwarder.async_forward_all()
+
+        assert coord.async_write_register.await_count == 1
+        refused = [record for record in caplog.records if "'no value' sentinel" in record.getMessage()]
+        assert len(refused) == 1
+        assert "stays with the controller" in refused[0].getMessage()
+
+    async def test_connection_failure_of_the_sentinel_write_is_retried(self):
+        """A lost connection says nothing about the sentinel, so the next interval tries again."""
+        forwarder, coord, _reg = self._forwarder_with_dead_source()
+        coord.async_write_register.side_effect = IdmConnectionError("connection reset by peer")
+
+        await forwarder.async_forward_all()
+        await forwarder.async_forward_all()
+
+        assert coord.async_write_register.await_count == 2
+
+    async def test_valid_source_clears_a_refused_sentinel(self):
+        forwarder, coord, reg = self._forwarder_with_dead_source()
+        coord.async_write_register.side_effect = IdmDeviceError("Modbus exception exception_code=3")
+        await forwarder.async_forward_all()
+        coord.async_write_register.reset_mock()
+
+        forwarder._hass = _multi_source_hass({"sensor.one": "22.0"})
+        coord.async_write_register.side_effect = None
+        await forwarder.async_forward_all()
+        coord.async_write_register.assert_awaited_once_with(reg, 22.0)
+
+        # Dead again after a good write: the sentinel gets one more chance.
+        forwarder._hass = _multi_source_hass({"sensor.one": "unavailable"})
+        coord.async_write_register.reset_mock()
+        await forwarder.async_forward_all()
+        coord.async_write_register.assert_awaited_once_with(reg, -1.0, allow_sentinel=True)
+
+    async def test_refused_sentinel_stays_quiet_without_a_log_line_per_pass(self, caplog):
+        forwarder, coord, _reg = self._forwarder_with_dead_source()
+        coord.async_write_register.side_effect = IdmDeviceError("Modbus exception exception_code=3")
+        await forwarder.async_forward_all()
+        coord.async_write_register.reset_mock()
+        caplog.clear()
+
+        with caplog.at_level(logging.DEBUG):
+            await forwarder.async_forward_all()
+
+        assert coord.async_write_register.await_count == 0
+        assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+class TestSentinelPassesTheRealWritePath:
+    """The sentinel write goes through the real coordinator and the real API validation.
+
+    Every forwarder test above mocks ``async_write_register``. The documented
+    "no value" sentinel lies outside the register's valid range, so the real
+    write path refused it on every forwarding interval since 0.28.3 while all
+    of those tests passed (#819).
+    """
+
+    @staticmethod
+    def _real_write_stack(mock_hass, mock_config_entry):
+        transport = MagicMock(spec=IdmModbusTransport)
+        transport.connected = True
+        transport.connect = AsyncMock()
+        transport.close = AsyncMock()
+        transport.write_registers = AsyncMock(return_value=None)
+        client = IdmModbusConnectionClient(host="192.0.2.1", transport=transport)
+        coord = IdmCoordinator(
+            hass=mock_hass,
+            config_entry=mock_config_entry,
+            client=client,
+            scan_interval=timedelta(seconds=10),
+            sensor_descriptions=[],
+            binary_sensor_descriptions=[],
+            number_descriptions=[],
+            select_descriptions=[],
+            switch_descriptions=[],
+            write_cooldown_seconds=0,
+        )
+        # The register map's own definition of the heating-circuit A external
+        # room temperature: -1.0 is its declared sentinel, 15-30 its valid range.
+        reg = get_register("hc_a_ext_room_temp")
+        coord._register_by_name = {reg.name: reg}
+        return coord, reg, transport, client
+
+    @staticmethod
+    def _drain_confirmation_refresh(coord) -> None:
+        task = coord._delayed_refresh_task
+        if task is not None and not task.done():
+            task.cancel()
+
+    async def test_sentinel_reaches_the_transport(self, mock_hass, mock_config_entry):
+        coord, _reg, transport, client = self._real_write_stack(mock_hass, mock_config_entry)
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        try:
+            await forwarder.async_forward_all()
+        finally:
+            self._drain_confirmation_refresh(coord)
+
+        # -1.0 as IEEE-754, low word first: the frame the controller documents.
+        transport.write_registers.assert_awaited_once_with(address=1650, values=client.encode_value(-1.0, _reg))
+        assert coord.last_write_error is None
+        assert forwarder._last_written["a"] == -1.0
+
+    async def test_ordinary_value_write_never_carries_the_opt_in(self, mock_hass, mock_config_entry):
+        coord, _reg, transport, client = self._real_write_stack(mock_hass, mock_config_entry)
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        try:
+            await forwarder.async_forward_all()
+        finally:
+            self._drain_confirmation_refresh(coord)
+
+        transport.write_registers.assert_awaited_once_with(address=1650, values=client.encode_value(21.5, _reg))
+
+    async def test_opt_in_does_not_admit_any_other_out_of_range_value(self, mock_hass, mock_config_entry):
+        coord, reg, transport, _client = self._real_write_stack(mock_hass, mock_config_entry)
+
+        for value in (14.0, -0.5, 31.0):
+            with pytest.raises(ValueError, match="minimum|maximum"):
+                await coord.async_write_register(reg, value, allow_sentinel=True, confirm=False)
+
+        assert transport.write_registers.await_count == 0
+
+    async def test_controller_refusal_of_the_sentinel_reaches_the_transport_once(
+        self, mock_hass, mock_config_entry, caplog
+    ):
+        coord, _reg, transport, _client = self._real_write_stack(mock_hass, mock_config_entry)
+        hass = _multi_source_hass({"sensor.one": "unavailable"})
+        forwarder = RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(entities={"a": ["sensor.one"]}, interval=300, tolerance=0.2),
+        )
+        transport.write_registers = AsyncMock(side_effect=IdmDeviceError("Modbus exception exception_code=3"))
+
+        with caplog.at_level(logging.WARNING):
+            for _ in range(3):
+                try:
+                    await forwarder.async_forward_all()
+                finally:
+                    self._drain_confirmation_refresh(coord)
+
+        # Sent for real and refused: the library repeats a refused write three
+        # times inside the one attempt the forwarder makes. Later intervals
+        # leave the register alone until a source recovers.
+        assert transport.write_registers.await_count == 3
+        assert coord.last_write_error is not None
+        refused = [record for record in caplog.records if "'no value' sentinel" in record.getMessage()]
+        assert len(refused) == 1
 
 
 class TestForwardingControls:

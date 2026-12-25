@@ -273,6 +273,19 @@ class TestOverrideWins:
 
 
 class TestWebAgainstModbus:
+    @pytest.mark.parametrize("detected", [NAV10, MODEL_NAVIGATOR_PRO])
+    def test_http_pro_rooms_keep_the_configured_zones_without_selecting_nav10(self, detected):
+        plant = PlantShape(circuits=("a", "c"), zone_count=1, enable_cascade=False)
+        result = _resolve(
+            fresh=DetectionResult(model_name=detected, model_info=model_info_from_name(detected, plant)),
+            web=IdmWebSupplement(navigator_version=NAV20, web_variant="nav20", navigator_pro_zones_observed=True),
+            plant=plant,
+        )
+        assert result.model_name == NAV20
+        assert result.model_info.zone_modules == 1
+        assert result.model_info.active_heating_circuits == ["A", "C"]
+        assert result.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav20"
+
     @pytest.mark.parametrize("stored_name", [NAV10, "Navigator Pro"])
     def test_web_correction_survives_stale_stored_detection(self, stored_name):
         resolution = _resolve(
@@ -326,7 +339,8 @@ class TestWebAgainstModbus:
         assert resolution.data_updates[CONF_DETECTED_NAVIGATOR_VERSION] == NAV10
         assert resolution.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav10"
 
-    def test_a_connected_nav20_client_corrects_a_nav10_misdetection(self):
+    @pytest.mark.parametrize("firmware", ["m_20.23-165-ga41ba74fb", "s_20.24-116"])
+    def test_a_connected_nav20_client_corrects_a_nav10_misdetection(self, firmware):
         """The nav20 web client only answers on the Navigator 2.0 family.
 
         A Navigator 2.0 whose Modbus probe answered the Navigator-10-only
@@ -335,14 +349,14 @@ class TestWebAgainstModbus:
         """
         resolution = _resolve(
             fresh=DetectionResult(model_name=NAV10, model_info=_info(NAV10)),
-            web=_web(model_name=NAV20, software_version="m_20.23-165-ga41ba74fb", web_variant="nav20"),
+            web=_web(model_name=NAV20, software_version=firmware, web_variant="nav20"),
         )
 
         assert resolution.model_name == NAV20
         assert resolution.model_info.model_name == MODEL_NAVIGATOR_20
         assert resolution.data_updates[CONF_DETECTED_NAVIGATOR_VERSION] == NAV20
         assert resolution.data_updates[CONF_DETECTED_WEB_VARIANT] == "nav20"
-        assert resolution.data_updates[CONF_DETECTED_SOFTWARE_VERSION] == "m_20.23-165-ga41ba74fb"
+        assert resolution.data_updates[CONF_DETECTED_SOFTWARE_VERSION] == firmware
         assert any(
             level == logging.INFO and "based on the connected %s web client" in message and "nav20" in str(args)
             for level, message, args in resolution.log_lines

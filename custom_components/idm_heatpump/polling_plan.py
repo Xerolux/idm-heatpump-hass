@@ -19,6 +19,7 @@ from .calculated_sensors import (
     FLOW_DEVIATION_DEFINITIONS,
     HP_FLOW_DEVIATION_DEFINITION,
 )
+from .const import THERMAL_POWER_REGISTERS
 from .coordinator import IdmCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -92,7 +93,7 @@ def _entity_dependencies(unique_suffix: str) -> set[str]:
             "dhw_temp_top",
             "dhw_setpoint",
             "power_consumption_hp",
-            "thermal_power_flow_sensor",
+            *THERMAL_POWER_REGISTERS,
             "calculated_cop",
             "hp_operating_mode",
             "hp_sum_alarm",
@@ -282,7 +283,8 @@ class EntityAwarePollingManager:
             await asyncio.sleep(self._debounce_seconds)
             await self._async_apply_plan(request_refresh=True)
         finally:
-            self._refresh_task = None
+            if self._refresh_task is asyncio.current_task():
+                self._refresh_task = None
 
     def _expand_aliases(self, required: set[str]) -> set[str]:
         """Keep all configured names sharing a selected Modbus address."""

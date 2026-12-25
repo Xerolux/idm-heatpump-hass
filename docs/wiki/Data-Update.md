@@ -74,7 +74,10 @@ Number, Select, and Switch entities can write values to the heat pump:
 - On connection errors, a **repair issue** is automatically created in Home Assistant
 - Once the connection is restored, the repair issue disappears automatically
 - The DataUpdateCoordinator logs connection errors once (not on every failed cycle)
+- When the web supplement fills registers that Modbus reports as not present, the filled set is named in one debug line when it changes — not on every poll ([#516](https://github.com/Xerolux/idm-heatpump-hass/discussions/516), [#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804))
 - Exhausted timeout/no-response failures abort the poll and trigger the normal repair flow; they never count as permanent failures of individual registers
+- Gateway exceptions (0x0A/0x0B) — a proxy that cannot reach the controller, or whose circuit breaker is open — abort the poll the same way and never count against individual registers. Registers the library gave up on during an outage are read again once the connection recovers ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278))
+- Acknowledge and Server Device Busy (0x05/0x06) are retried on the same connection and then fail the poll the same way. Since idm-heatpump-api 2.26.0 they no longer make the library read every register of the group on its own and retire the registers after three polls
 - Unsupported optional addresses are isolated and skipped on later polls instead of failing all supported data
 - Web supplement errors are logged separately and never abort the Modbus update
   path. A wrong PIN is reported directly during setup/reconfiguration.
@@ -94,7 +97,13 @@ Each circuit accepts several source entities; the forwarder averages them
 (rounded to 0.1 K), adds the circuit's configured offset and writes the result.
 When every source of a circuit is unavailable or switched off, the register's
 documented "no value" sentinel is written instead, so the controller falls back
-to its own regulation rather than trusting a stale room temperature. A runtime
+to its own regulation rather than trusting a stale room temperature. The
+sentinel lies below the register's valid range, so the write carries the device
+library's explicit opt-in; up to 0.35.0 the range check refused it
+([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). A sentinel
+that the library or the controller refuses is reported once per circuit and not
+retried on every interval
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)). A runtime
 master switch and one switch per source pause or reshape the forwarding
 without reloading the entry; a configured season window additionally gates the
 writes by date. See [Configuration](Configuration#room-temperature-forwarding)

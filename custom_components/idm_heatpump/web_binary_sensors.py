@@ -21,6 +21,7 @@ from .device_hierarchy import (
 from .entity import IdmCoordinatorEntityBase, build_device_info, build_entity_unique_id
 from .entity_names import web_translation_for_value
 from .ha_compat import BinarySensorDeviceClass
+from .web_data import HOTWATER_STATION_VALUE_KEYS, hotwater_station_absent
 
 
 @dataclass(frozen=True)
@@ -209,10 +210,18 @@ def web_binary_sensor_entities(coordinator: IdmCoordinator) -> list[IdmWebBinary
 
     Values may arrive after the first successful web poll; entities stay
     unavailable until a normalized boolean value exists for their key.
+
+    The hot water station flow switch is left out where the controller's
+    settings show no station (#809); the row is listed either way.
     """
+    station_absent = hotwater_station_absent(coordinator.web_supplement)
     definitions = [
-        *WEB_BINARY_SENSOR_DEFINITIONS,
-        *(_heating_circuit_pump_definition(letter) for letter in active_heating_circuits(coordinator)),
+        definition
+        for definition in (
+            *WEB_BINARY_SENSOR_DEFINITIONS,
+            *(_heating_circuit_pump_definition(letter) for letter in active_heating_circuits(coordinator)),
+        )
+        if not (station_absent and definition.key in HOTWATER_STATION_VALUE_KEYS)
     ]
     return [IdmWebBinarySensor(coordinator, definition) for definition in definitions]
 

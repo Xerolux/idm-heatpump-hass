@@ -35,7 +35,7 @@ from .ai_cloud import (
 from .ai_cloud import (
     AdvisorError as AdvisorError,  # noqa: PLC0414 - preserve the existing public error import
 )
-from .ai_learning import LearningHistory
+from .ai_learning import LearningHistory, deviation_significance
 from .const import CONF_AI_ADVISOR, DOMAIN, LEARNING_MODE_VALUES
 from .health_monitor import HEALTH_CHECKS
 
@@ -209,6 +209,12 @@ async def async_local_report(url: str, model: str, language: str, facts: dict[st
         raise AdvisorError("ai_unavailable") from err
 
 
+def _coverage_bar(percent: float) -> str:
+    """Render a compact 10-slot Unicode bar for counter coverage."""
+    filled = max(0, min(10, round(percent / 10)))
+    return "`" + ("█" * filled) + ("░" * (10 - filled)) + "`"
+
+
 def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, ...] = ()) -> str:
     """Render authoritative values without reusing rejected model prose."""
     german = language == "de"
@@ -230,32 +236,18 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             return f"{count} Tag" if count == 1 else f"{count} Tage"
         return f"{count} day" if count == 1 else f"{count} days"
 
-    coverage_line = label("Beobachtete Zählerabdeckung: ", "Observed counter coverage: ") + number(
-        "energy_counter_coverage_percent", " %"
+    coverage = _number(period.get("energy_counter_coverage_percent")) or 0.0
+    coverage_line = (
+        label("Beobachtete Zählerabdeckung: ", "Observed counter coverage: ")
+        + number("energy_counter_coverage_percent", " %")
+        + " "
+        + _coverage_bar(coverage)
     )
-    lines = [
-        label("Messwertbericht – mit KI-Schwerpunkten", "Measured-data report – with AI-selected highlights")
+    title_line = (
+        label("### Messwertbericht – mit KI-Schwerpunkten", "### Measured-data report – with AI-selected highlights")
         if highlights
-        else label("Messwertbericht – ohne KI-Deutung", "Measured-data report – without AI interpretation"),
-        label(
-            "Dieser Bericht verwendet ausschließlich berechnete Messwerte.",
-            "This report uses calculated measurements only.",
-        ),
-        label("Datengrundlage", "Data basis"),
-        label("Angefragtes Auswertungsfenster (UTC): ", "Requested analysis window (UTC): ")
-        + str(period.get("start_utc", "?"))
-        + " – "
-        + str(period.get("end_utc", "?")),
-        label(
-            "Dieses Fenster ist keine Aussage über eine vollständige Messhistorie.",
-            "This window does not imply a complete measurement history.",
-        ),
-        coverage_line,
-        label("Beobachtete elektrische Energie: ", "Observed electrical energy: ")
-        + number("electrical_kwh_observed", " kWh"),
-        label("Beobachtete thermische Energie: ", "Observed thermal energy: ") + number("thermal_kwh_observed", " kWh"),
-        label("COP aus beobachteten Energiemengen: ", "COP from observed energy totals: ") + number("cop_observed"),
-    ]
+        else label("### Messwertbericht – ohne KI-Deutung", "### Measured-data report – without AI interpretation")
+    )
     purpose = facts.get("purpose", "daily")
     focus = {
         "daily": (
@@ -275,32 +267,64 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             "Efficiency analysis: energy ratio and comparison with similar operating conditions.",
         ),
     }
-    lines.insert(1, label(*focus.get(purpose, focus["daily"])))
-    coverage = _number(period.get("energy_counter_coverage_percent")) or 0.0
+    intro_blocks: list[str] = [title_line, label(*focus.get(purpose, focus["daily"]))]
     if coverage < 90:
-        lines.insert(
-            2,
+        intro_blocks.append(
             label(
                 "Die Zählerdaten sind lückenhaft. Die Energiewerte gelten nur für erfasste Abschnitte; ein belastbarer Energievergleich fehlt.",
                 "Counter coverage is incomplete. Energy values describe observed intervals only; a reliable energy comparison is unavailable.",
-            ),
+            )
         )
     elif coverage < 100:
-        lines.insert(
-            2,
+        intro_blocks.append(
             label(
                 "Das Fenster ist weitgehend erfasst, enthält aber Messlücken. Die Energiemengen sind keine vollständigen Zeitraumwerte.",
                 "Most of the window is covered, but gaps remain. Energy totals do not cover the complete period.",
-            ),
+            )
         )
+    intro_blocks.append(
+        label(
+            "Dieser Bericht verwendet ausschließlich berechnete Messwerte.",
+            "This report uses calculated measurements only.",
+        )
+    )
+
+    data_lines = [
+        label("#### Datengrundlage", "#### Data basis"),
+        "- "
+        + label("Angefragtes Auswertungsfenster (UTC): ", "Requested analysis window (UTC): ")
+        + str(period.get("start_utc", "?"))
+        + " – "
+        + str(period.get("end_utc", "?")),
+        "- "
+        + label(
+            "Dieses Fenster ist keine Aussage über eine vollständige Messhistorie.",
+            "This window does not imply a complete measurement history.",
+        ),
+        "- " + coverage_line,
+        "- "
+        + label("Beobachtete elektrische Energie: ", "Observed electrical energy: ")
+        + number("electrical_kwh_observed", " kWh"),
+        "- "
+        + label("Beobachtete thermische Energie: ", "Observed thermal energy: ")
+        + number("thermal_kwh_observed", " kWh"),
+        "- "
+        + label("COP aus beobachteten Energiemengen: ", "COP from observed energy totals: ")
+        + number("cop_observed"),
+    ]
     if _number(period.get("observed_energy_hours")) is not None:
-        lines.append(
-            label("Erfasste Zählerintervalle: ", "Observed counter intervals: ") + number("observed_energy_hours", " h")
+        data_lines.append(
+            "- "
+            + label("Erfasste Zählerintervalle: ", "Observed counter intervals: ")
+            + number("observed_energy_hours", " h")
         )
-        lines.append(label("Nicht erfasste Zeit: ", "Unobserved time: ") + number("unobserved_energy_hours", " h"))
+        data_lines.append(
+            "- " + label("Nicht erfasste Zeit: ", "Unobserved time: ") + number("unobserved_energy_hours", " h")
+        )
     if period.get("first_observation_utc"):
-        lines.append(
-            label("Erste Beobachtung im Fenster (UTC): ", "First observation in window (UTC): ")
+        data_lines.append(
+            "- "
+            + label("Erste Beobachtung im Fenster (UTC): ", "First observation in window (UTC): ")
             + str(period["first_observation_utc"])
         )
     for metric, coverage_key, unit, de, en in (
@@ -327,14 +351,15 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
         ),
     ):
         if _number(period.get(metric)) is not None:
-            lines.append(
-                f"{label(de, en)}: {number(metric, unit)} "
+            data_lines.append(
+                f"- {label(de, en)}: {number(metric, unit)} "
                 f"({label('Zeitabdeckung', 'time coverage')}: {number(coverage_key, ' %')})"
             )
     if not current.get("connected"):
-        lines.append(
-            label("Aktuelle Messwerte fehlen oder sind veraltet.", "Current measurements are missing or stale.")
+        data_lines.append(
+            "- " + label("Aktuelle Messwerte fehlen oder sind veraltet.", "Current measurements are missing or stale.")
         )
+    data_block = "\n".join(data_lines)
     checks = facts.get("health_checks_current", {})
     if not isinstance(checks, dict):
         checks = {}
@@ -342,6 +367,71 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     active = sum(value is True for value in checks.values())
     unknown = sum(value is None for value in checks.values())
     if highlights:
+        learning_data = facts.get("learning")
+        learning_data = learning_data if isinstance(learning_data, dict) else {}
+        comparison_data = facts.get("comparison")
+        comparison_data = comparison_data if isinstance(comparison_data, dict) else {}
+
+        def _learning_highlight() -> str:
+            base = _number(learning_data.get("baseline_cop"))
+            cur = _number(learning_data.get("current_cop"))
+            dev = _number(learning_data.get("deviation_percent"))
+            base_text = label("nicht verfügbar", "unavailable") if base is None else f"{base:.2f}"
+            if cur is None or dev is None:
+                return label("Gelernter Vergleichs-COP: ", "Learned baseline COP: ") + base_text
+            dev_text = f"{dev:+.1f}".replace(".", ",") if german else f"{dev:+.1f}"
+            return (
+                label("Lernvergleich: aktueller COP ", "Baseline comparison: current COP ")
+                + f"{cur:.2f} "
+                + label("vs. Basis ", "vs. baseline ")
+                + f"{base_text} ({dev_text} %)"
+            )
+
+        def _comparison_highlight() -> str:
+            parts: list[str] = []
+            for key, de, en in (
+                ("electrical_kwh_observed_change_percent", "Strom", "Electricity"),
+                ("thermal_kwh_observed_change_percent", "Wärme", "Heat"),
+                ("cop_observed_change_percent", "COP", "COP"),
+            ):
+                change = _number(comparison_data.get(key))
+                if change is not None:
+                    text = f"{change:+.1f}".replace(".", ",") if german else f"{change:+.1f}"
+                    parts.append(f"{label(de, en)} {text} %")
+            summary = ", ".join(parts) if parts else label("nicht verfügbar", "unavailable")
+            return label("Vergleich zum vorherigen Fenster: ", "Comparison with previous window: ") + summary
+
+        def _operation_highlight() -> str:
+            parts: list[str] = []
+            for metric, unit, de, en in (
+                ("compressor_starts_observed", "", "Verdichterstarts", "Compressor starts"),
+                ("dhw_share_observed_percent", " %", "Warmwasseranteil", "DHW share"),
+                ("room_deviation_abs_k", " K", "Raumabweichung", "Room deviation"),
+            ):
+                if _number(period.get(metric)) is not None:
+                    parts.append(f"{label(de, en)} {number(metric, unit)}")
+            summary = ", ".join(parts) if parts else label("nicht verfügbar", "unavailable")
+            return label("Betriebskennzahlen: ", "Operating metrics: ") + summary
+
+        def _optimization_highlight() -> str:
+            review = facts.get("optimization_review")
+            review = review if isinstance(review, dict) else {}
+            parts: list[str] = []
+            cop_change = _number(review.get("cop_change_percent"))
+            if cop_change is not None:
+                text = f"{cop_change:+.1f}".replace(".", ",") if german else f"{cop_change:+.1f}"
+                parts.append(f"COP {text} %")
+            comfort = _number(review.get("comfort_change_k"))
+            if comfort is not None:
+                text = f"{comfort:+.2f}".replace(".", ",") if german else f"{comfort:+.2f}"
+                parts.append(f"{label('Komfort', 'Comfort')} {text} K")
+            hours = _number(review.get("matched_heating_hours"))
+            if hours is not None:
+                text = f"{hours:.1f}".replace(".", ",") if german else f"{hours:.1f}"
+                parts.append(f"{text} h")
+            summary = ", ".join(parts) if parts else str(review.get("status") or label("verfügbar", "available"))
+            return label("Optimierungsrückblick: ", "Optimization review: ") + summary
+
         topics = {
             "coverage": coverage_line,
             "energy": label("Beobachtete elektrische / thermische Energie: ", "Observed electrical / thermal energy: ")
@@ -352,21 +442,42 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
                 f"Messprüfungen: {active} auffällig, {unknown} nicht beurteilbar.",
                 f"Measurement checks: {active} flagged, {unknown} unknown.",
             ),
+            "learning": _learning_highlight(),
+            "comparison": _comparison_highlight(),
+            "operation": _operation_highlight(),
+            "optimization": _optimization_highlight(),
         }
-        position = 3 if coverage < 100 else 2
-        lines[position:position] = [label("Schwerpunkte", "Highlights"), *(topics[key] for key in highlights)]
-    lines.append(label("Auffällige Messprüfungen: ", "Flagged measurement checks: ") + str(active))
-    lines.append(label("Prüfungen ohne ausreichende Daten: ", "Checks without sufficient data: ") + str(unknown))
+        highlights_block = "\n".join(
+            [label("#### Schwerpunkte", "#### Highlights"), *(f"- {topics[key]}" for key in highlights)]
+        )
+    else:
+        highlights_block = None
+
+    health_lines = [
+        label("#### Messprüfungen", "#### Measurement checks"),
+        "- " + label("Auffällige Messprüfungen: ", "Flagged measurement checks: ") + str(active),
+        "- " + label("Prüfungen ohne ausreichende Daten: ", "Checks without sufficient data: ") + str(unknown),
+    ]
     if active:
-        lines.append(
+        health_lines.append(
             label(
                 "Die markierten Prüfungen zeigen Messauffälligkeiten, keine bestätigten Defekte. Betriebsphase und Verlauf müssen bei der Einordnung berücksichtigt werden.",
                 "Flagged checks indicate measurement findings, not confirmed faults. Operating phase and history are needed to interpret them.",
             )
         )
     check_names = HEALTH_CHECK_NAMES
-    for key, names in check_names.items():
+    # Show flagged checks first in health reports so issues stand out immediately.
+    ordered_checks = (
+        sorted(
+            check_names.items(),
+            key=lambda item: 0 if checks.get(item[0]) is True else 1 if checks.get(item[0]) is None else 2,
+        )
+        if purpose == "health"
+        else list(check_names.items())
+    )
+    for key, names in ordered_checks:
         value = checks.get(key)
+        badge = "🔴" if value is True else "🟢" if value is False else "⚪"
         status = (
             label("auffällig", "flagged")
             if value is True
@@ -374,7 +485,10 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             if value is False
             else label("nicht beurteilbar", "unknown")
         )
-        lines.append(label(*names) + ": " + status)
+        health_lines.append(f"- {badge} {label(*names)}: {status}")
+    health_block = "\n".join(health_lines)
+
+    temp_lines = [label("#### 🌡️ Aktuelle Temperaturen", "#### 🌡️ Current temperatures")]
     for key, names in {
         "outdoor_temp": ("Außentemperatur", "Outdoor temperature"),
         "hp_flow_temp": ("Wärmepumpenvorlauf", "Heat-pump flow temperature"),
@@ -384,7 +498,16 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     }.items():
         reading = _number(current.get(key)) if current.get("connected") else None
         text = label("nicht verfügbar", "unavailable") if reading is None else f"{reading:.2f} °C"
-        lines.append(label(*names) + ": " + text)
+        temp_lines.append(f"- {label(*names)}: {text}")
+    temp_block = "\n".join(temp_lines)
+
+    lines: list[str] = list(intro_blocks)
+    if highlights_block is not None:
+        lines.append(highlights_block)
+    if purpose == "health":
+        lines.extend([health_block, data_block, temp_block])
+    else:
+        lines.extend([data_block, health_block, temp_block])
     previous = facts.get("previous_period", {})
     learning = facts.get("learning", {})
     comparison = facts.get("comparison", {})
@@ -459,6 +582,18 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             value = _number(section.get(key)) if isinstance(section, dict) else None
             text = label("nicht verfügbar", "unavailable") if value is None else f"{value:.2f}" + unit
             lines.append(label(de, en) + ": " + text)
+    if isinstance(learning, dict):
+        significance = learning.get("deviation_significance") or deviation_significance(learning.get("deviation_z"))
+        if significance in ("normal", "notable", "significant"):
+            sig_labels = {
+                "normal": ("im üblichen Streubereich", "within normal spread"),
+                "notable": ("auffällige Abweichung", "notable deviation"),
+                "significant": ("deutliche statistische Abweichung", "significant statistical deviation"),
+            }
+            lines.append(
+                label("Statistische Einordnung der COP-Abweichung: ", "Statistical COP deviation assessment: ")
+                + label(*sig_labels[significance])
+            )
     totals = facts.get("learning_totals")
     if isinstance(totals, dict) and _number(totals.get("total_days")) is not None:
         total_days = int(totals["total_days"])
@@ -527,6 +662,16 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     return "\n\n".join(lines)
 
 
+_OPERATION_METRICS = ("compressor_starts_observed", "dhw_share_observed_percent", "room_deviation_abs_k")
+_JSON_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n\s*```\s*$", re.DOTALL | re.IGNORECASE)
+
+
+def _strip_json_code_fence(report: str) -> str:
+    """Unwrap a single pure JSON code fence without accepting surrounding prose."""
+    match = _JSON_FENCE_RE.match(report)
+    return match.group(1) if match else report
+
+
 def guard_report(
     report: str, facts: dict[str, Any], language: str, *, legacy: bool = False
 ) -> tuple[str, dict[str, Any]]:
@@ -534,9 +679,16 @@ def guard_report(
     highlights: tuple[str, ...] = ()
     if not legacy:
         try:
-            selected = json.loads(report)
+            selected = json.loads(_strip_json_code_fence(report))
         except (ValueError, RecursionError):
             selected = None
+        learning = facts.get("learning")
+        comparison = facts.get("comparison")
+        review = facts.get("optimization_review")
+        has_learning = isinstance(learning, dict) and _number(learning.get("baseline_cop")) is not None
+        has_comparison = isinstance(comparison, dict) and comparison.get("status") == "observed_comparison"
+        has_operation = any(_number(facts["period"].get(key)) is not None for key in _OPERATION_METRICS)
+        has_optimization = isinstance(review, dict) and review.get("status") not in (None, "insufficient_data")
         if (
             isinstance(selected, list)
             and 1 <= len(selected) <= 3
@@ -547,6 +699,10 @@ def guard_report(
                 or any(_number(facts["period"].get(key)) is not None for key in _COUNTERS_OBSERVED)
             )
             and ("efficiency" not in selected or _number(facts["period"].get("cop_observed")) is not None)
+            and ("learning" not in selected or has_learning)
+            and ("comparison" not in selected or has_comparison)
+            and ("operation" not in selected or has_operation)
+            and ("optimization" not in selected or has_optimization)
         ):
             highlights = tuple(selected)
     quality = {
@@ -759,6 +915,14 @@ class AiAdvisor:
         if self.next_run is None or self.next_run < time.time():
             self.next_run = time.time() + hours * 3600
         self._store.async_delay_save(self.storage_payload, 5)
+        create_bg = getattr(self._hass, "async_create_background_task", None)
+        if callable(create_bg):
+            coro = self._schedule_loop(hours * 3600)
+            task = create_bg(coro, name=f"idm_heatpump_ai_advisor_{self._entry_id}")
+            if isinstance(task, asyncio.Task):
+                self._scheduler = task
+                return
+            coro.close()
         self._scheduler = asyncio.create_task(self._schedule_loop(hours * 3600))
 
     async def _schedule_loop(self, interval: float) -> None:

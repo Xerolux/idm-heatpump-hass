@@ -1307,6 +1307,7 @@ class TestQuietOutageWindow:
         client = MagicMock()
         client.read_batch = AsyncMock(side_effect=IdmConnectionError("connection lost"))
         client.write_register = AsyncMock()
+        client.get_diagnostics = MagicMock(return_value=MagicMock(permanently_failed_registers=()))
         coord, _ = _make_coordinator(
             mock_hass,
             mock_config_entry,
@@ -1323,6 +1324,111 @@ class TestQuietOutageWindow:
             await coord.async_write_register(write_reg, 21.0)
         assert coord._outage_started is None
         assert "recovered after" in caplog.text
+
+    @staticmethod
+    def _library_with(permanently_failed: tuple[str, ...]) -> MagicMock:
+        """A library whose failure tracking reports the given registers."""
+        client = MagicMock()
+        client.get_diagnostics = MagicMock(return_value=MagicMock(permanently_failed_registers=permanently_failed))
+        client.reset_failed_registers = MagicMock()
+        return client
+
+    async def test_recovered_outage_releases_registers_the_library_gave_up_on(
+        self, mock_hass, mock_config_entry, caplog
+    ):
+        """A device error collected three times during an outage must not retire a register.
+
+        idm-heatpump-api stops reading a register after three device-error
+        answers. Behind a proxy with an open circuit breaker the first poll
+        group collected them while the connection was down, and its entities
+        flapped unavailable for the rest of the session (Xerolux/modbridge#278).
+        """
+        import logging
+
+        reg = RegisterDef(address=74, datatype=DataType.FLOAT, name="pv_surplus")
+        client = self._library_with(("pv_surplus",))
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"pv_surplus": 1.5}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"), caplog.at_level(logging.INFO):
+            await coord._async_update_data()
+            assert coord._outage_started is not None
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_called_once_with()
+        assert "given up on" in caplog.text
+        assert "pv_surplus" in caplog.text
+        # The recovering poll was read without the released register: a
+        # follow-up poll is scheduled instead of waiting for the scan interval.
+        follow_up = coord._delayed_refresh_task
+        assert follow_up is not None and not follow_up.done()
+        follow_up.cancel()
+
+    async def test_recovered_outage_leaves_unsupported_registers_skipped(self, mock_hass, mock_config_entry):
+        """Registers the controller does not implement stay skipped after a reset decision."""
+        reg = RegisterDef(address=1000, datatype=DataType.FLOAT, name="temp")
+        client = self._library_with(("optional_block",))
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"temp": 20.0}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+        coord._unsupported_registers.add("optional_block")
+        coord._delayed_refresh_task = None
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            await coord._async_update_data()
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_not_called()
+        assert coord._delayed_refresh_task is None
+
+    async def test_recovered_outage_without_failed_registers_resets_nothing(self, mock_hass, mock_config_entry):
+        reg = RegisterDef(address=1000, datatype=DataType.FLOAT, name="temp")
+        client = self._library_with(())
+        client.read_batch = AsyncMock(side_effect=[IdmConnectionError("connection lost"), {"temp": 20.0}])
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[reg])
+        coord._quiet_outage_period = 300.0
+        coord._delayed_refresh_task = None
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            await coord._async_update_data()
+            coord.data = await coord._async_update_data()
+
+        client.reset_failed_registers.assert_not_called()
+        assert coord._delayed_refresh_task is None
+
+    async def test_gateway_write_exception_is_an_outage_not_a_rejection(self, mock_hass, mock_config_entry, caplog):
+        """0x0B from a proxy's open circuit breaker is "not delivered", not "refused" (Xerolux/modbridge#278)."""
+        import logging
+
+        write_reg = RegisterDef(address=76, datatype=DataType.FLOAT, name="electric_heater_power", writable=True)
+        client = self._library_with(())
+        client.read_batch = AsyncMock(return_value={"electric_heater_power": 0.0})
+        client.write_register = AsyncMock(
+            side_effect=IdmTransportError(
+                "Modbus write at address 76 failed: write_registers(76, [0, 0]): "
+                "Modbus Exception 0x0b for function code 0x10 (exception_code=11)"
+            )
+        )
+        coord, _ = _make_coordinator(
+            mock_hass, mock_config_entry, client=client, registers=[write_reg], write_cooldown_seconds=0
+        )
+        coord._quiet_outage_period = 0.0
+        coord.data = {"electric_heater_power": 0.0}
+
+        with (
+            patch("custom_components.idm_heatpump.coordinator.ir") as mock_ir,
+            caplog.at_level(logging.WARNING),
+            pytest.raises(IdmModbusError),
+        ):
+            await coord.async_write_register(write_reg, 0.0)
+
+        assert coord.last_write_error["translation_key"] == "write_connection_failed"
+        assert "Gateway Target Device Failed To Respond" in coord.last_write_error["detail"]
+        assert "refused the write" not in caplog.text
+        assert "could not be delivered to the IDM controller" in caplog.text
+        mock_ir.async_create_issue.assert_called_once()
+        assert mock_ir.async_create_issue.call_args.kwargs["translation_key"] == "write_connection_failed"
 
     async def test_write_failure_inside_window_skips_issue_and_logs_debug(self, mock_hass, mock_config_entry, caplog):
         import logging
@@ -2780,17 +2886,18 @@ class TestWebVariantModelConflict:
         assert summary["web_variant_conflict"] is False
         assert summary["conflict"] is False
 
-    def test_navigator_pro_on_the_nav10_client_is_not_a_conflict(self, mock_hass, mock_config_entry):
-        """Navigator Pro answers the nav10 client, so that pairing is agreement."""
+    @pytest.mark.parametrize("variant", ["nav10", "nav20"])
+    def test_pro_alone_does_not_determine_protocol(self, mock_hass, mock_config_entry, variant):
+        """Pro zoning can coexist with either local interface."""
         from custom_components.idm_heatpump.const import CONF_DETECTED_NAVIGATOR_VERSION
 
         mock_config_entry.data = {CONF_DETECTED_NAVIGATOR_VERSION: "Navigator Pro"}
         coord, _ = _make_coordinator(mock_hass, mock_config_entry, model_name="Navigator Pro")
-        coord._web_variant = "nav10"
+        coord._web_variant = variant
 
         summary = coord.model_conflict_summary
 
-        assert summary["expected_web_variant"] == "nav10"
+        assert summary["expected_web_variant"] is None
         assert summary["web_variant_conflict"] is False
         assert summary["conflict"] is False
 
@@ -3321,6 +3428,10 @@ class TestWebRegisterBridge:
                 "water_temp_top": SimpleNamespace(native_value=52.0),
                 "compressor_1": SimpleNamespace(native_value=1),
                 "flow_temp_HK_A": SimpleNamespace(native_value=33.0),
+                "flow_setpoint_HK_C": SimpleNamespace(native_value=29.0),
+                "nav20_dhw_setpoint": SimpleNamespace(native_value=49.0),
+                "nav20_hc_a_heat_normal_setpoint": SimpleNamespace(native_value=20.5),
+                "nav20_hc_a_heat_eco_setpoint": SimpleNamespace(native_value=17.0),
                 "room_temperature_HK_D": SimpleNamespace(native_value=21.4),
                 "hotgas_temperature": SimpleNamespace(native_value="31.0C"),
             },
@@ -3337,6 +3448,10 @@ class TestWebRegisterBridge:
         assert bridged["dhw_temp_top"] == 52.0
         assert bridged["compressor_status_1"] == 1
         assert bridged["hc_a_flow_temp"] == 33.0
+        assert bridged["hc_c_setpoint_flow_temp"] == 29.0
+        assert bridged["dhw_setpoint"] == 49.0
+        assert bridged["hc_a_room_setpoint_heat_normal"] == 20.5
+        assert bridged["hc_a_room_setpoint_heat_eco"] == 17.0
         assert bridged["hc_d_room_temp"] == 21.4
         # Values without a register alias stay out; non-numeric values too.
         assert "hotgas_temperature" not in bridged
@@ -4507,6 +4622,45 @@ class TestWebNotPresentFallback:
         real = {"outdoor_temp": 8.2}
         coord._apply_web_not_present_fallback(real, from_modbus_poll=True)
         assert coord.web_fallback_registers == set()
+
+    def test_filled_registers_are_logged_once_until_the_set_changes(self, mock_hass, mock_config_entry, caplog):
+        """#804: the reporter's log carried the same line on every poll and web refresh."""
+        from custom_components.idm_heatpump.web_data import IdmWebSensorValue
+
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {"flowmeter": IdmWebSensorValue("33.9", 33.9, "l/min")},
+            registers=(RegisterDef(address=1072, datatype=DataType.FLOAT, name="heat_sink_flow_rate"),),
+        )
+        not_present = {"heat_sink_flow_rate": -1.0}
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.coordinator"):
+            first = coord._apply_web_not_present_fallback(dict(not_present), from_modbus_poll=True)
+            second = coord._apply_web_not_present_fallback(dict(not_present))
+            third = coord._apply_web_not_present_fallback(dict(not_present), from_modbus_poll=True)
+
+        messages = [record.getMessage() for record in caplog.records if "not-present registers" in record.getMessage()]
+        assert messages == ["Web supplement fills not-present registers: heat_sink_flow_rate"]
+        assert [snapshot["heat_sink_flow_rate"] for snapshot in (first, second, third)] == [33.9, 33.9, 33.9]
+
+    def test_a_recovered_register_is_logged_again_when_it_drops_out(self, mock_hass, mock_config_entry, caplog):
+        """A real Modbus reading ends the fallback silently; the next fill is news again."""
+        from custom_components.idm_heatpump.web_data import IdmWebSensorValue
+
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {"flowmeter": IdmWebSensorValue("33.9", 33.9, "l/min")},
+            registers=(RegisterDef(address=1072, datatype=DataType.FLOAT, name="heat_sink_flow_rate"),),
+        )
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.coordinator"):
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": -1.0}, from_modbus_poll=True)
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": 12.4}, from_modbus_poll=True)
+            coord._apply_web_not_present_fallback({"heat_sink_flow_rate": -1.0}, from_modbus_poll=True)
+
+        messages = [record.getMessage() for record in caplog.records if "not-present registers" in record.getMessage()]
+        line = "Web supplement fills not-present registers: heat_sink_flow_rate"
+        assert messages == [line, line]
 
     async def test_web_refresh_fills_not_present_sentinel_and_clears_unused_immediately(
         self, mock_hass, mock_config_entry

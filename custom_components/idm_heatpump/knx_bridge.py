@@ -183,11 +183,49 @@ class KnxBridge:
         self._last_write_completed_at: dict[str, float] = {}
         self._release_register_demand: Callable[[], None] | None = None
         self._started = False
+        self._sent_count: int = 0
+        self._send_errors_count: int = 0
+        self._read_responses_count: int = 0
+        self._writes_applied_count: int = 0
+        self._writes_failed_count: int = 0
+        self._writes_echo_suppressed_count: int = 0
 
     @property
     def group_addresses(self) -> Mapping[str, str]:
         """Return the resolved register -> group address mapping."""
         return dict(self._addresses)
+
+    def diagnostics(self) -> dict[str, Any]:
+        """Return runtime status and telegram counters for diagnostics."""
+        return {
+            "started": self._started,
+            "base_address": self._config.base_address,
+            "send_enabled": self._config.send_enabled,
+            "receive_enabled": self._config.receive_enabled,
+            "respond_to_read": self._config.respond_to_read,
+            "object_count": len(self._objects),
+            "writable_object_count": sum(1 for obj in self._objects.values() if obj.writable),
+            "registered_event_groups": len(self._registered_event_groups),
+            "queued_sends": self._queue.qsize(),
+            "pending_writes": len(self._pending_writes),
+            "sent_count": self._sent_count,
+            "send_errors_count": self._send_errors_count,
+            "read_responses_count": self._read_responses_count,
+            "writes_applied_count": self._writes_applied_count,
+            "writes_failed_count": self._writes_failed_count,
+            "writes_echo_suppressed_count": self._writes_echo_suppressed_count,
+        }
+
+    @callback
+    def resend_all(self) -> int:
+        """Queue all currently known object values for immediate republishing."""
+        if not self._started or not self._config.send_enabled:
+            return 0
+        before = len(self._queued)
+        self._last_sent.clear()
+        self._last_full_send = time.monotonic()
+        self._handle_coordinator_update()
+        return max(0, len(self._queued) - before)
 
     def _knx_available(self) -> bool:
         return KNX_DOMAIN in self._hass.config.components and self._hass.services.has_service(KNX_DOMAIN, SERVICE_SEND)
@@ -445,8 +483,10 @@ class KnxBridge:
             try:
                 await self._hass.services.async_call(KNX_DOMAIN, SERVICE_SEND, data, blocking=False)
             except Exception:
+                self._send_errors_count += 1
                 _LOGGER.debug("Failed to send %s to KNX %s", register, address, exc_info=True)
             else:
+                self._sent_count += 1
                 self._last_sent_at[register] = time.monotonic()
             if self._config.send_gap > 0:
                 await asyncio.sleep(self._config.send_gap)
@@ -502,6 +542,7 @@ class KnxBridge:
         ):
             # Our own value coming back around; writing it again would
             # bounce between the bus and the controller.
+            self._writes_echo_suppressed_count += 1
             return
 
         task = self._write_tasks.get(definition.name)
@@ -553,6 +594,7 @@ class KnxBridge:
         except Exception:
             _LOGGER.debug("Failed to answer a KNX read request on %s", destination, exc_info=True)
         else:
+            self._read_responses_count += 1
             _LOGGER.debug("Answered KNX read request on %s with %s", destination, payload)
 
     def _matches_current_value(self, register: RegisterDef, value: Any) -> bool:
@@ -628,9 +670,11 @@ class KnxBridge:
                         write_error_detail(err),
                     )
                     _LOGGER.debug("Technical KNX command error for %s", pending.destination, exc_info=True)
+                    self._writes_failed_count += 1
                     if self._pending_writes.get(register_name) is pending:
                         self._pending_writes.pop(register_name, None)
                 else:
+                    self._writes_applied_count += 1
                     self._last_write_completed_at[register_name] = time.monotonic()
                     _LOGGER.debug(
                         "KNX command on %s wrote %s = %s",

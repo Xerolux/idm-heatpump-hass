@@ -5,13 +5,12 @@
 - **Home Assistant** 2026.11.0 or newer
 - **Marketplace** (built into Home Assistant) or
   [HACS](https://hacs.xyz/docs/setup/download) as an alternative
-- **IDM Navigator 2.0 / 10 / Pro** heat pump with Modbus TCP enabled
-- Modbus TCP must be enabled in the Navigator controller (Port 502, Slave ID 1)
+- **Navigator 1.0 / 1.7 / 2.0 / 10 / Pro** on the local network.
+- Enable Modbus TCP for full operation (default port 502, unit ID 1). Navigator 1.x uses its own register map. With a supported web interface and local PIN you can also choose [web-only mode](Local-Web-Interface).
 
-## Installation via Marketplace or HACS (recommended)
+## Installation via Marketplace or HACS
 
-The integration is listed in the default HACS/Marketplace catalog. No custom
-repository is needed, and no GitHub account either.
+Search for **IDM Heatpump** in the default HACS catalog. No custom repository is required.
 
 **Home Assistant Marketplace (recommended):**
 
@@ -126,6 +125,7 @@ Modbus communication in its [technical PV/GLT documentation](https://www.idm-ene
 4. Follow the configuration wizard:
    - **Prerequisite shown in the flow**: Confirm that Navigator **Building management system → Modbus TCP** is enabled
    - **Start**: choose **Enter connection details manually** or **Scan the network for the heat pump**. The scan probes every host of a subnet once on the Modbus TCP port 502 — no Modbus data is sent or read — and lists the responding devices with IP address and, when resolvable, reverse-DNS hostname; the picked address pre-fills the connection form. The subnet field is pre-filled from Home Assistant's network adapter
+   - **Automatic discovery**: since 0.33.0 Home Assistant can also offer the integration by itself — when a host with an `idm*` or `navigator*` hostname appears on the network via DHCP, a **Discovered** card for IDM Heatpump shows up under *Settings → Devices & Services* and opens the connection form with the address pre-filled. Discovery skips an existing entry with the same IP address, port 502 and unit ID 1, even if you set it up manually. You can still add other units on the same gateway manually using a different port or unit ID.
    - **Connection**: Enter a name, the heat pump IP/hostname, port 502, and slave ID 1
    - **Automatic plant detection**: after a successful connection test the wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and shows it on the review step; the following steps open with these values instead of safe defaults. A failed detection silently keeps the defaults.
    - **Optional web access**: Enter the local Navigator web PIN; when using a Modbus proxy, also enable the proxy option and enter the original heat pump address as web host
@@ -181,8 +181,7 @@ Menu wording can vary by Navigator generation and firmware. An empty value or
 `0` disables the local web interface. Entering cloud credentials or a temporary
 two-factor code in Home Assistant will therefore be rejected.
 
-Navigator 2.0 uses a local HTTP login with a CSRF token. Navigator 10 and
-Navigator Pro use the Navigator-10 WebSocket login family. Setup uses the
+Navigator 2.0 uses HTTP with or without CSRF, depending on firmware. Navigator 10 uses WebSocket. Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics. Setup uses the
 Modbus-detected model only to choose the first attempt, tries the other
 supported protocol if necessary and stores the protocol that actually works.
 Normal polling then stays on that known protocol. See [Local Navigator Web
@@ -320,6 +319,23 @@ manual (pp. 50–54) describes how the controller handles PV values:
   depending on the configured PV signal, next to the power it expects for
   heating, cooling and hot water. It is the place to confirm that forwarding
   arrives.
+
+The controller's own parameter help texts, served in the dictionary of its web
+interface (read 2026-12-23), add three settings that the manual does not
+describe:
+
+- `PV025` *Trinkwarmwasser mit E-Heizstab* and `PV026`: the controller can
+  raise hot water with its **own** heating element from PV surplus, in stages
+  of 1–6 kW or directly with 6 kW; above the switchover temperature at sensor
+  B41 only while the surplus exceeds the heat pump's power draw. This is not a
+  heating element that another energy manager switches; see
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
+- `SYSPV030` and `SYSPV031`: without a smart meter the controller calculates
+  the surplus at the grid connection point from the PV yield and the house
+  consumption it receives, adding the heat pump's power itself, with a static
+  house consumption as the fallback. House consumption is therefore an input of
+  the controller's own PV logic on this generation; whether the forwarded
+  register 82 takes the place of the meter's live values is untested.
 
 The manual names digital inputs, 0–10 V, S0 and the network as signal sources
 but does not say which settings act on values written over Modbus; that has

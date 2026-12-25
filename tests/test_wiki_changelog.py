@@ -78,15 +78,30 @@ def test_newest_release_skips_unreleased(tmp_path: Path, monkeypatch: pytest.Mon
 _SUMMARIZED_FROM = "0.17.0"
 
 
+def _summarized_versions(text: str) -> list[str]:
+    """Every changelog version down to ``_SUMMARIZED_FROM``, newest first.
+
+    Like ``_newest_changelog_version`` this skips an ``## [Unreleased]``
+    section: it describes no release, so the wiki summary owes it no heading.
+    """
+    versions = re.findall(r"^## \[([0-9][^\]]+)\]", text, re.MULTILINE)
+    assert _SUMMARIZED_FROM in versions, f"the changelog has no {_SUMMARIZED_FROM} section to stop at"
+    return versions[: versions.index(_SUMMARIZED_FROM) + 1]
+
+
+def test_summarized_versions_skip_unreleased() -> None:
+    """An ``## [Unreleased]`` section above the newest release is no version to summarize."""
+    text = "## [Unreleased]\n\n- A fix that waits for its release.\n\n## [9.0.0]\n\n## [0.17.0]\n\n## [0.16.0]\n"
+    assert _summarized_versions(text) == ["9.0.0", _SUMMARIZED_FROM]
+
+
 def test_every_summarized_version_keeps_its_own_heading() -> None:
     """Adding the next entry must stand above the previous heading, not replace it.
 
     The 0.30.0, 0.30.1 and 0.30.2 entries each overwrote the heading before
     them, so three paragraphs shared the heading of the newest release.
     """
-    versions = re.findall(r"^## \[([^\]]+)\]", CHANGELOG.read_text(encoding="utf-8"), re.MULTILINE)
-    assert _SUMMARIZED_FROM in versions, f"docs/CHANGELOG.md has no {_SUMMARIZED_FROM} section to stop at"
-    summarized = versions[: versions.index(_SUMMARIZED_FROM) + 1]
+    summarized = _summarized_versions(CHANGELOG.read_text(encoding="utf-8"))
     for page in WIKI_PAGES:
         headings = _HEADING.findall(page.read_text(encoding="utf-8"))
         lost = [version for version in summarized if version not in headings]

@@ -39,7 +39,7 @@ The integration dynamically generates entities based on your heat pump configura
 | **Switch** | model-dependent | External heating/cooling/DHW demand, one-time DHW charge |
 | **Climate** | per circuit + zone room | Heating/cooling mode + target temperature for heating circuits and zone-module rooms |
 | **Water Heater** | 1 | DHW target temperature with current temperature readback |
-| **Button** | 1 | Acknowledge active errors on the heat pump |
+| **Button** | 1 (+1 with KNX bridge) | Acknowledge active errors on the heat pump; with the KNX bridge enabled a **Resend KNX values** diagnostic button |
 
 Exact counts depend on the detected model, active heating circuits, zones,
 rooms and optional features. Adding circuits, zones, cascade
@@ -140,6 +140,15 @@ flow rate in automatically (see [Known Limitations](Known-Limitations)).
 | Power consumption HP | 4122 | kW |
 | Thermal power | 4126 | kW |
 
+`energy_electric_heater` (1762) reads −1.0 on a plant that does not meter its
+heating element, so the entity is unavailable there (Navigator 10, 2026-12-23).
+On the same controller `power_consumption_hp_smartfox` (4124) equalled
+`power_consumption_hp` (4122) in every sample, and one sample after a
+compressor start `current_power` (1790) equalled `thermal_power_flow_sensor`
+(4126). The thermal power read negative from that start to the end of the
+minute (−6.75 to −2.54 kW); the COP's thermal ≤ 0 guard publishes no value
+there.
+
 ### PV / Energy Management
 
 | Entity | Register | Datatype | Unit |
@@ -156,6 +165,13 @@ Treating address 86 like the surrounding two-register FLOAT values produces an
 implausible result. When a battery is used, IDM support also requires that
 register 84 (`battery_discharge`) is written; mapping SoC alone is not
 sufficient ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
+
+All seven registers exist on a Navigator 10 and answer on both function codes
+(read 2026-12-23). Register 76 is the controller's *Leistung E-Heizstab*
+input: the value is accepted and returned, no documented view shows it, and a
+write of 0.10 and 0.20 kW at night moved nothing in the map — what the firmware
+does with it is described under
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 #### PV surplus operation (derived diagnostic)
 
@@ -268,7 +284,9 @@ value rather than a guess when its sources are not meaningful.
 | `calculated_hp_temperature_delta` | Heat pump spread (flow minus return) |
 | `calculated_heat_source_temperature_delta` | Heat source spread (inlet minus outlet) |
 | `calculated_dhw_setpoint_deviation` | DHW actual minus setpoint |
-| `calculated_cop` | Momentary unitless COP. Uses positive `thermal_power_flow_sensor` or falls back to `current_power`, divided by `power_consumption_hp`. Requires positive thermal output and at least 0.05 kW electrical input. Use energy statistics for a COP over time. |
+| `calculated_cop` | Momentary unitless COP. Uses positive `thermal_power_flow_sensor`, falls back to `current_power` and, on Navigator 1.0/1.7, to `thermal_power_total`, divided by `power_consumption_hp`. Requires positive thermal output and at least 0.05 kW electrical input. Use energy statistics for a COP over time. |
+| `calculated_carnot_efficiency` | Carnot efficiency as a quality grade in %: current COP divided by the Carnot COP from the live flow temperature and the best available heat-source temperature (brine inlet, else outdoor). Attributes show Carnot COP, actual COP, both temperatures and the source register. Yields no value on unusable samples. |
+| `calculated_hc_{x}_heating_curve_preview` | Heating-curve preview per heating circuit: what the live setpoint and curve slope would demand at −15 °C to +20 °C outdoor in 5 K steps, anchored at the current outdoor average. The name highlights the −10 °C design point; all eight points are in the attributes. |
 | `calculated_hc_{x}_flow_deviation` | Flow deviation per heating circuit |
 | `calculated_hp_flow_deviation` | Heat pump flow temperature minus the highest active circuit flow setpoint, in pure heating mode. |
 | `hc_{x}_temperature_difference` | Differential circuit only. Reference temperature minus storage temperature, in K. Requires both circuit readings. |
@@ -321,7 +339,7 @@ Typical web-only sensors include:
 | Flow meter (Web) | Heat-sink flow rate in L/min from the controller's own flowmeter row; when the Modbus register 1072 reports not-present (no plate heat exchanger), this value fills the *Heat sink flow rate (B2)* entity automatically |
 | Intermediate circuit flow temperature (Web) | Flow temperature of the intermediate circuit on plants with a separation heat exchanger; the web interface reports the sensor under the dual label B33/B113. Exists alongside the Modbus flow/return entities, because it is a distinct physical sensor (issue #598) |
 | Intermediate circuit return temperature (Web) | Return temperature of the intermediate circuit (dual label B34/B114); see above |
-| Hot water station flow (Web) | Potable-water (tapping) flow through the hot water station in L/min from the web interface; reads 0.0 when nothing is drawn. Recorder history from a Navigator 10 plant (2026-11) shows the value follows the tap — typical shower draws cluster at 5.5–6.1 L/min, a wide-open bath tap peaked at 19.4 L/min. Station model names such as "35 l" denote the tapping-capacity rating (35 L/min), not a value this sensor reports. See [Findings](Findings-and-Documentation) |
+| Hot water station flow (Web) | Potable-water (tapping) flow through the hot water station in L/min from the web interface; reads 0.0 when nothing is drawn. Recorder history from a Navigator 10 plant (2026-11) shows the value follows the tap — typical shower draws cluster at 5.5–6.1 L/min, a wide-open bath tap peaked at 19.4 L/min. Station model names such as "35 l" denote the tapping-capacity rating (35 L/min), not a value this sensor reports. See [Findings](Findings-and-Documentation). Created only where the controller's settings show a hot water station; a storage-tank plant without one gets none of the three station entities ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)) |
 
 The heat pump model is deliberately no entity of its own: Navigator 10
 firmware 20.24-1580 (installed from 2026-09-29) removed the model row from
@@ -436,6 +454,14 @@ Three further read-only WebSocket controllers are evaluated on every web poll
   for both the sensor and diagnostics. Set that zone to match the plant.
 - **Hot water station pump (Web)** displays the reported output percentage.
   The observed M22 value of `-1%` is unavailable. A reported `0%` is valid.
+  Like the station flow and the station flow switch, this entity exists only
+  where the controller's settings show a hot water station ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). The
+  controller lists the three station rows whether or not a station is
+  installed, and an idle station reads like a missing one: 0.0 L/min, switch
+  off, output off. The settings tree is what tells the plants apart. On a
+  plant whose complete tree shows neither the station page nor its setpoint,
+  the integration leaves the three entities out, removes leftovers registered
+  by an older version and logs that once per connection.
 - **Controller online time (Web)** is a cumulative counter. Its existing
   unitless recorder statistic is retained.
 
@@ -516,7 +542,14 @@ as before:
   setpoint as a number entity. Bounds, step and the current value come from
   the device's own declared parameter definition, and every write is
   validated against that range before sending — the same write safety as the
-  register path.
+  register path. The parameter is located in the controller's own settings
+  tree by its name (`N2_HOT_WATER_DESIRED_TEMP`, alias `FW030`), so a plant
+  that keeps it under another numeric ID is served too. A controller whose
+  end-user settings tree does not list the parameter — a plant without a
+  fresh-water station, for example — has no web hot-water control: the number
+  stays unavailable, the water-heater card is not created, and the log states
+  it once per connection
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - **Heizkreis X (Web)** climate card per circuit (room temperature, target
   temperature, mode; `HVACAction` from the pump state) and the
   **Warmwasser (Web)** water-heater card (tank top temperature + setpoint)
@@ -691,7 +724,7 @@ These registers are model-dependent and disabled by default. Do not use them for
 | `demand_dhw_charging` | 1712 | External DHW charge demand |
 | `demand_onetime_dhw` | 1713 | One-time DHW charge |
 | `room_temp_forwarding_active` | — | Master switch of external room temperature forwarding: pauses or resumes every room temperature write without reloading the entry; attributes expose the season window and the effective state. Exists only while room temperature forwarding is configured |
-| `room_temp_source` | — | One switch per configured room temperature source; excludes that sensor from its heating circuit's average. Switching the last source off writes the "no value" sentinel |
+| `room_temp_source` | — | One switch per configured room temperature source; excludes that sensor from its heating circuit's average. Switching the last source off writes the "no value" sentinel right away |
 
 ---
 
@@ -763,6 +796,7 @@ model, the feature profile and the connection mode:
 | AI health explanation (experimental) | AI plant adviser enabled | Explains the health findings in free text |
 | AI efficiency explanation (experimental) | AI plant adviser enabled | Explains the efficiency findings in free text |
 | Reload connection | always (diagnostic) | Reloads the config entry immediately instead of waiting out the setup-retry backoff |
+| Resend KNX values | KNX bridge enabled (diagnostic, since 0.33.0) | Queues every currently known KNX object value for republishing onto the bus; see [KNX Bridge](KNX-Bridge) |
 
 In a web-only entry on a Navigator 10 the web supplement adds its own
 acknowledge button with the same name, backed by the web interface instead of
@@ -856,6 +890,7 @@ findings as attributes.
 
 | Entity | Description |
 |--------|-------------|
+| Plant health score (`health_score`) | One 0–100 number from the snapshot checks: 100 minus the summed severity weight of every active check, with `top_issues` as attributes. A heuristic, not a warranty |
 | iDM health report (`health_report`) | Combined report of all findings, with details as attributes |
 | Communication problem (`health_communication`) | Repeated Modbus communication failures |
 | Recurring heat-pump alarms (`health_recurrent_alarms`) | Alarm signal returns repeatedly |
@@ -922,7 +957,11 @@ Ollama](Local-Ollama) for the privacy boundary.
 | AI health explanation (experimental) (`ai_report_health`) | Button: explain the health findings |
 | AI efficiency explanation (experimental) (`ai_report_efficiency`) | Button: explain the efficiency findings |
 
-The four buttons are also listed under [Button](#button). With the device
+Four matching **Read** buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+`ai_report_health_read`, `ai_report_efficiency_read`) display the latest saved
+result for their type in Home Assistant notifications.
+
+The generation buttons are also listed under [Button](#button). With the device
 hierarchy disabled the AI entities still move to their own **iDM
 KI-Anlagenberater** device — the AI group is the one sub-device that exists
 regardless of the hierarchy option.
@@ -934,7 +973,7 @@ regardless of the hierarchy option.
 A local, deterministic conversation entity. It answers natural-language
 questions about the running plant — why the heat pump is running, advisor
 recommendations, temperatures, hot water, consumption/COP and status — in
-German or English. Everything is computed from the local coordinator
+the following languages on main: English, German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian. Everything is computed from the local coordinator
 snapshot by keyword routing; no utterance leaves the instance and no
 language model is involved. See [Configuration →
 Assist](Configuration#assist-text-and-voice).
@@ -1149,7 +1188,9 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `calculated_heat_source_temperature_delta` | Heat source temperature spread |
 | `sensor` | `calculated_dhw_setpoint_deviation` | Hot water deviation from setpoint |
 | `sensor` | `calculated_cop` | Coefficient of performance (current) |
+| `sensor` | `calculated_carnot_efficiency` | Carnot efficiency |
 | `sensor` | `calculated_hc_flow_deviation` | Heating circuit {circuit} flow deviation |
+| `sensor` | `calculated_hc_heating_curve_preview` | Heating circuit {circuit} curve preview (-10 °C) |
 | `sensor` | `calculated_hp_flow_deviation` | Heat pump flow deviation |
 | `sensor` | `analysis_heat_pump_cycles_recorded` | Heat pump cycles recorded |
 | `sensor` | `analysis_heat_pump_cycles_today` | Heat pump cycles today |
@@ -1167,6 +1208,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `analysis_operating_share_dhw` | Operating share hot water |
 | `sensor` | `analysis_operating_share_cooling` | Operating share cooling |
 | `sensor` | `analysis_operating_share_defrost` | Operating share defrost |
+| `sensor` | `health_score` | Plant health score |
 | `sensor` | `web_4way_valve_circuit1` | 4-way valve circuit 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Air source temperature (Web) |
 | `sensor` | `web_battery_voltage_central_unit` | Central unit battery voltage (Web) |
@@ -1234,6 +1276,29 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_loading_temperature` | Charging temperature (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Heating circuit {circuit} mixer (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav20_dhw_charge_on_temp` | DHW charging start temperature (Web) |
+| `sensor` | `web_nav20_dhw_charge_off_temp` | DHW charging stop temperature (Web) |
+| `sensor` | `web_nav20_heat_source_inlet_temp` | Heat source inlet temperature (Web) |
+| `sensor` | `web_nav20_heat_source_outlet_temp` | Heat source outlet temperature (Web) |
+| `sensor` | `web_nav20_solar_collector_temp` | Solar collector temperature (Web) |
+| `sensor` | `web_nav20_solar_return_temp` | Solar collector return temperature (Web) |
+| `sensor` | `web_nav20_solar_charging_temp` | Solar charging temperature (Web) |
+| `sensor` | `web_nav20_solar_dhw_r2` | Solar DHW temperature R2 (Web) |
+| `sensor` | `web_nav20_solar_buffer_r2` | Solar buffer temperature R2 (Web) |
+| `sensor` | `web_nav20_solar_dhw_max` | Solar DHW maximum temperature (Web) |
+| `sensor` | `web_nav20_solar_buffer_max` | Solar buffer maximum temperature (Web) |
+| `sensor` | `web_nav20_solar_mode` | Solar operating mode code (Web) |
+| `sensor` | `web_nav20_solar_sensor_type` | Collector sensor type code (Web) |
+| `sensor` | `web_nav20_solar_defrost_minutes` | Solar recooling or defrost time (Web) |
+| `sensor` | `web_nav20_solar_defrost_mode` | Solar recooling or defrost code (Web) |
+| `sensor` | `web_nav20_groundwater_pump_output` | Groundwater pump output M15 (Web) |
+| `sensor` | `web_nav20_source_pump_output` | Heat source pump output M16 (Web) |
+| `sensor` | `web_nav20_dhw_setpoint` | Hot water setpoint (Web) |
+| `sensor` | `web_nav20_hc_a_heat_normal_setpoint` | Heating circuit A heating setpoint normal (Web) |
+| `sensor` | `web_nav20_hc_a_heat_eco_setpoint` | Heating circuit A heating setpoint eco (Web) |
+| `sensor` | `web_nav20_dhw_boost_target` | Hot water boost target (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_normal_setpoint` | Heating circuit A cooling setpoint normal (Web) |
+| `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heating circuit A cooling setpoint eco (Web) |
 | `sensor` | `web_navigator_version` | Navigator version (Web) |
 | `sensor` | `web_outside_air_temperature` | Outside air temperature (Web) |
 | `sensor` | `web_return_temperature` | Return temperature (Web) |
@@ -1262,11 +1327,16 @@ This index lists the name templates defined for integration-specific entities. `
 | `switch` | `room_temp_forwarding_active` | Room temperature forwarding |
 | `switch` | `room_temp_source` | Room temperature source {circuit} {source} |
 | `button` | `connection_reload` | Reload connection |
+| `button` | `knx_resend_values` | Resend KNX values |
 | `button` | `dhw_priority_charge` | Request DHW priority charge |
 | `button` | `ai_report_daily` | AI daily report (experimental) |
 | `button` | `ai_report_weekly` | AI weekly report (experimental) |
 | `button` | `ai_report_health` | AI health explanation (experimental) |
 | `button` | `ai_report_efficiency` | AI efficiency explanation (experimental) |
+| `button` | `ai_report_daily_read` | AI daily report — Read (experimental) |
+| `button` | `ai_report_weekly_read` | AI weekly report — Read (experimental) |
+| `button` | `ai_report_health_read` | AI health explanation — Read (experimental) |
+| `button` | `ai_report_efficiency_read` | AI efficiency explanation — Read (experimental) |
 | `conversation` | `assist_agent` | Assistant |
 | `binary_sensor` | `firmware_update_observed` | Newer firmware observed (unconfirmed) |
 | `binary_sensor` | `analysis_last_cycle_short` | Last compressor cycle too short |

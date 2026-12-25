@@ -1,0 +1,73 @@
+blueprint:
+  name: "IDM Heatpump: Away / Vacation Eco Mode"
+  description: >
+    Switch an IDM heating circuit select entity to Eco mode when nobody is home
+    for a configurable duration, and restore Automatic mode on return.
+  domain: automation
+  source_url: https://github.com/Xerolux/idm-heatpump-hass/blob/main/blueprints/automation/idm_heatpump/away_eco_mode.yaml
+  input:
+    home_zone:
+      name: Home Zone
+      default: zone.home
+      selector:
+        entity:
+          domain: zone
+    away_hours:
+      name: Away Delay (hours)
+      default: 6
+      selector:
+        number:
+          min: 1
+          max: 48
+          unit_of_measurement: h
+    hc_mode_select:
+      name: Heating Circuit Mode Select
+      description: Select entity for the heating circuit mode (e.g. select.idm_hc_a_mode).
+      selector:
+        entity:
+          domain: select
+    eco_option:
+      name: Eco Mode Option
+      default: eco
+      selector:
+        text:
+    return_option:
+      name: Return Mode Option
+      default: automatic
+      selector:
+        text:
+
+mode: restart
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input home_zone
+    below: 1
+    for:
+      hours: !input away_hours
+    id: away
+  - platform: numeric_state
+    entity_id: !input home_zone
+    above: 0
+    id: home
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: away
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input hc_mode_select
+            data:
+              option: !input eco_option
+      - conditions:
+          - condition: trigger
+            id: home
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input hc_mode_select
+            data:
+              option: !input return_option

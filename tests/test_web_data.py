@@ -1,12 +1,19 @@
 """Tests for optional IDM local web supplement handling."""
 
 import asyncio
+import logging
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import idm_heatpump
 import pytest
+from idm_heatpump import (
+    IdmWebResponseError,
+    IdmWebSettingParameter,
+    IdmWebSettingUnavailableError,
+    IdmWebWebSocketError,
+)
 
 from custom_components.idm_heatpump import web_data
 from custom_components.idm_heatpump.const import MODEL
@@ -2076,3 +2083,445 @@ async def test_system_overview_reader_without_diff_temp_fields_adds_nothing() ->
     assert "diff_temp_buffer_temp" not in result.sensor_values
     assert "diff_temp_reference_temp" not in result.sensor_values
     assert "diff_temp_pump_active" not in result.sensor_values
+
+
+# ---------------------------------------------------------------------------
+# Hot-water setpoint definition (#804)
+# ---------------------------------------------------------------------------
+
+UNAVAILABLE_NOTE = "no setting item found for setting id [13256]!"
+
+
+def _dhw_parameter(value: int = 48) -> IdmWebSettingParameter:
+    return IdmWebSettingParameter(
+        setting_id="13256",
+        name="N2_HOT_WATER_DESIRED_TEMP",
+        param="FW030",
+        value=value,
+        min_value=30,
+        max_value=60,
+        increment="0.5",
+    )
+
+
+class _LegacySetpointClient:
+    """A client of an API without the by-name read: only the fixed-ID read exists."""
+
+    def __init__(self, answer: object) -> None:
+        self.answer = answer
+        self.asks: list[str] = []
+
+    async def read_setting_parameter(self, setting_id: str):
+        self.asks.append(setting_id)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+class _SetpointClient(_LegacySetpointClient):
+    """Answers the by-name read and the fixed-ID read with the same thing."""
+
+    async def read_dhw_setpoint_setting(self):
+        self.asks.append("by name")
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+class _SlottedSetpointClient:
+    """Cannot be referenced weakly, so the latch cannot hold it."""
+
+    __slots__ = ("answer", "asks")
+
+    def __init__(self, answer: Exception) -> None:
+        self.answer = answer
+        self.asks = 0
+
+    async def read_dhw_setpoint_setting(self):
+        self.asks += 1
+        raise self.answer
+
+
+class _UnavailableSetpointFakeClient(_FakeWebClient):
+    def __init__(self, data, unavailable: Exception) -> None:
+        super().__init__(data)
+        self.unavailable = unavailable
+        self.asks = 0
+
+    async def read_dhw_setpoint_setting(self):
+        self.asks += 1
+        raise self.unavailable
+
+
+class TestDhwSetpointRead:
+    async def test_the_definition_read_locates_the_item_by_name(self) -> None:
+        client = _SetpointClient(_dhw_parameter())
+
+        result = await web_data._read_optional_dhw_setpoint(client, IdmWebSupplement(web_variant="nav10"))
+
+        assert result.dhw_setpoint == _dhw_parameter()
+        assert client.asks == ["by name"]
+
+    async def test_a_client_without_the_definition_read_falls_back_to_the_fixed_id(self) -> None:
+        client = _LegacySetpointClient(_dhw_parameter())
+
+        result = await web_data._read_optional_dhw_setpoint(client, IdmWebSupplement(web_variant="nav10"))
+
+        assert result.dhw_setpoint == _dhw_parameter()
+        assert client.asks == ["13256"]
+
+    async def test_a_definition_that_is_not_freshwater_is_ignored(self) -> None:
+        client = _SetpointClient(IdmWebSettingParameter(setting_id="13256", param="FW028", value=50))
+
+        result = await web_data._read_optional_dhw_setpoint(client, IdmWebSupplement(web_variant="nav10"))
+
+        assert result.dhw_setpoint is None
+
+    @pytest.mark.parametrize("reason", ["not_found", "not_accessible", "not_a_detail_item"])
+    async def test_an_unavailable_setting_is_asked_once_per_client(self, caplog, reason: str) -> None:
+        error = IdmWebSettingUnavailableError("13256", reason, UNAVAILABLE_NOTE)
+        client = _SetpointClient(error)
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            assert await web_data._read_optional_dhw_setpoint(client, supplement) is supplement
+            assert await web_data._read_optional_dhw_setpoint(client, supplement) is supplement
+
+        assert client.asks == ["by name"]
+        messages = [record.message for record in caplog.records if "hot-water setpoint" in record.message]
+        assert len(messages) == 1
+        assert f"({reason})" in messages[0]
+
+    async def test_the_latch_dies_with_the_client(self) -> None:
+        error = IdmWebSettingUnavailableError("13256", "not_found", UNAVAILABLE_NOTE)
+        first = _SetpointClient(error)
+        second = _SetpointClient(error)
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        await web_data._read_optional_dhw_setpoint(first, supplement)
+        await web_data._read_optional_dhw_setpoint(first, supplement)
+        # A rebuilt client — reconnect or entry reload — asks once more.
+        await web_data._read_optional_dhw_setpoint(second, supplement)
+
+        assert first.asks == ["by name"]
+        assert second.asks == ["by name"]
+
+    async def test_a_generic_response_error_is_latched_as_well(self, caplog) -> None:
+        """An API without the dedicated error raises the generic one for the same answer."""
+        client = _LegacySetpointClient(IdmWebResponseError("Navigator 10 response does not contain settingDetail"))
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            await web_data._read_optional_dhw_setpoint(client, supplement)
+            await web_data._read_optional_dhw_setpoint(client, supplement)
+
+        assert client.asks == ["13256"]
+        messages = [record.message for record in caplog.records if "hot-water setpoint" in record.message]
+        assert len(messages) == 1
+        assert "(unexpected response)" in messages[0]
+
+    async def test_a_transport_failure_is_retried_on_the_next_cycle(self, caplog) -> None:
+        client = _SetpointClient(IdmWebWebSocketError("Navigator 10 websocket was closed by the device"))
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.web_data"):
+            assert await web_data._read_optional_dhw_setpoint(client, supplement) is supplement
+            assert await web_data._read_optional_dhw_setpoint(client, supplement) is supplement
+
+        assert client.asks == ["by name", "by name"]
+        assert sum(1 for record in caplog.records if record.exc_info) == 2
+        assert not any(record.levelno >= logging.INFO for record in caplog.records)
+
+    async def test_a_client_that_cannot_be_held_weakly_is_asked_again(self) -> None:
+        client = _SlottedSetpointClient(IdmWebSettingUnavailableError("13256", "not_found", UNAVAILABLE_NOTE))
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        await web_data._read_optional_dhw_setpoint(client, supplement)
+        await web_data._read_optional_dhw_setpoint(client, supplement)
+
+        assert client.asks == 2
+
+    async def test_a_pooled_client_is_asked_once_across_polls(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        client = _UnavailableSetpointFakeClient(
+            _nav10_base_data(), IdmWebSettingUnavailableError("13256", "not_found", UNAVAILABLE_NOTE)
+        )
+        _install_fake_clients(monkeypatch, client)
+        pool = IdmWebClientPool()
+
+        first = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+        second = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+
+        assert first is not None and first.dhw_setpoint is None
+        assert second is not None and second.dhw_setpoint is None
+        assert client.asks == 1
+
+    async def test_a_pooled_client_that_serves_the_setting_is_read_on_every_poll(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class _Serving(_FakeWebClient):
+            def __init__(self, data) -> None:
+                super().__init__(data)
+                self.asks = 0
+
+            async def read_dhw_setpoint_setting(self):
+                self.asks += 1
+                return _dhw_parameter()
+
+        client = _Serving(_nav10_base_data())
+        _install_fake_clients(monkeypatch, client)
+        pool = IdmWebClientPool()
+
+        first = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+        second = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+
+        assert first is not None and first.dhw_setpoint == _dhw_parameter()
+        assert second is not None and second.dhw_setpoint == _dhw_parameter()
+        assert client.asks == 2
+
+    @pytest.mark.parametrize("variant", ["nav20", None])
+    async def test_other_variants_never_ask(self, variant) -> None:
+        client = _SetpointClient(_dhw_parameter())
+        supplement = IdmWebSupplement(web_variant=variant)
+
+        assert await web_data._read_optional_dhw_setpoint(client, supplement) is supplement
+        assert client.asks == []
+
+
+# ---------------------------------------------------------------------------
+# Hot water station detection (#809)
+# ---------------------------------------------------------------------------
+
+
+class _Client:
+    """A web client double that can be referenced weakly, like the real one."""
+
+    def __init__(self, read_settings_tree=None) -> None:
+        if read_settings_tree is not None:
+            self.read_settings_tree = read_settings_tree
+
+
+def _tree_item(name: str, type_: str = "hparam", setting_id: str = "1") -> object:
+    from idm_heatpump import IdmWebSettingItem
+
+    return IdmWebSettingItem(setting_id=setting_id, name=name, type=type_, index=1)
+
+
+def _settings_tree(*items: object, complete: bool = True) -> object:
+    from idm_heatpump import IdmWebSettingPage, IdmWebSettingsTree
+
+    return IdmWebSettingsTree(
+        pages=(IdmWebSettingPage(setting_id="-1", name="N2_SETTINGS", items=tuple(items)),),
+        truncated=not complete,
+    )
+
+
+STATION_PAGE = _tree_item("N2_HWS_3", "sub", "13231")
+STATION_SETPOINT = _tree_item("N2_HOT_WATER_DESIRED_TEMP", "hparam", "13256")
+STATION_INFO = _tree_item("N2_HWS_INFO", "info", "13259")
+TANK_CHARGE = _tree_item("N2_HOTWATER_MAX_TEMP", "hparam", "9948")
+
+
+class TestHotwaterStationDetection:
+    def test_the_tree_rule_counts_the_station_page_and_its_setpoint(self) -> None:
+        assert web_data._tree_shows_hotwater_station(_settings_tree(STATION_PAGE))
+        assert web_data._tree_shows_hotwater_station(_settings_tree(STATION_SETPOINT))
+        assert web_data._tree_shows_hotwater_station(_settings_tree(TANK_CHARGE, STATION_PAGE))
+
+    def test_a_storage_tank_alone_is_no_station(self) -> None:
+        assert not web_data._tree_shows_hotwater_station(_settings_tree(TANK_CHARGE))
+        assert not web_data._tree_shows_hotwater_station(_settings_tree())
+
+    def test_the_stations_information_entry_decides_nothing(self) -> None:
+        """Whether a plant without a station lists N2_HWS_INFO is not known, so it never counts."""
+        assert not web_data._tree_shows_hotwater_station(_settings_tree(STATION_INFO))
+        assert not web_data._tree_shows_hotwater_station(_settings_tree(TANK_CHARGE, STATION_INFO))
+        # Only a page of the station family counts, not any item with the prefix.
+        assert not web_data._tree_shows_hotwater_station(_settings_tree(_tree_item("N2_HWS_3", "info", "13231")))
+
+    def test_only_a_complete_negative_answer_counts_as_absent(self) -> None:
+        assert web_data.hotwater_station_absent(None) is False
+        assert web_data.hotwater_station_absent(IdmWebSupplement()) is False
+        assert web_data.hotwater_station_absent(IdmWebSupplement(hotwater_station=True)) is False
+        assert web_data.hotwater_station_absent(IdmWebSupplement(hotwater_station=False)) is True
+
+    async def test_a_served_setpoint_is_a_station_and_needs_no_tree(self) -> None:
+        asks: list[int] = []
+
+        async def read_settings_tree() -> object:
+            asks.append(1)
+            return _settings_tree(TANK_CHARGE)
+
+        client = _Client(read_settings_tree=read_settings_tree)
+        supplement = IdmWebSupplement(web_variant="nav10", dhw_setpoint=_dhw_parameter())
+
+        result = await web_data._read_optional_hotwater_station(client, supplement)
+
+        assert result.hotwater_station is True
+        assert asks == []
+
+    async def test_a_complete_tree_without_a_station_is_logged_once_per_client(self, caplog) -> None:
+        client = _Client(read_settings_tree=self._tree(TANK_CHARGE))
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            first = await web_data._read_optional_hotwater_station(client, supplement)
+            second = await web_data._read_optional_hotwater_station(client, supplement)
+
+        assert first.hotwater_station is False
+        assert second.hotwater_station is False
+        messages = [record.message for record in caplog.records if "hot water station" in record.message]
+        assert len(messages) == 1
+        assert "left out on this plant" in messages[0]
+
+    async def test_a_client_that_cannot_be_held_weakly_is_reported_again(self, caplog) -> None:
+        """Without a weak reference the fact cannot be remembered; nothing leaks instead."""
+
+        class _Slotted:
+            __slots__ = ("read_settings_tree",)
+
+        client = _Slotted()
+        client.read_settings_tree = self._tree(TANK_CHARGE)
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            first = await web_data._read_optional_hotwater_station(client, supplement)
+            await web_data._read_optional_hotwater_station(client, supplement)
+
+        assert first.hotwater_station is False
+        assert sum(1 for record in caplog.records if "hot water station" in record.message) == 2
+
+    async def test_a_tree_with_the_station_page_is_not_logged(self, caplog) -> None:
+        client = _Client(read_settings_tree=self._tree(TANK_CHARGE, STATION_PAGE))
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            result = await web_data._read_optional_hotwater_station(client, IdmWebSupplement(web_variant="nav10"))
+
+        assert result.hotwater_station is True
+        assert not any("hot water station" in record.message for record in caplog.records)
+
+    async def test_an_incomplete_tree_leaves_the_flag_unset(self, caplog) -> None:
+        client = _Client(read_settings_tree=self._tree(TANK_CHARGE, complete=False))
+
+        with caplog.at_level(logging.INFO, logger="custom_components.idm_heatpump.web_data"):
+            result = await web_data._read_optional_hotwater_station(client, IdmWebSupplement(web_variant="nav10"))
+
+        assert result.hotwater_station is None
+        assert not any("hot water station" in record.message for record in caplog.records)
+
+    async def test_a_failed_tree_read_leaves_the_flag_unset(self, caplog) -> None:
+        async def read_settings_tree() -> object:
+            raise RuntimeError("settings tree unavailable")
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.web_data"):
+            result = await web_data._read_optional_hotwater_station(
+                _Client(read_settings_tree=read_settings_tree), IdmWebSupplement(web_variant="nav10")
+            )
+
+        assert result.hotwater_station is None
+        assert any(record.exc_info for record in caplog.records)
+        assert not any(record.levelno >= logging.INFO for record in caplog.records)
+
+    async def test_clients_without_the_tree_read_leave_the_flag_unset(self) -> None:
+        result = await web_data._read_optional_hotwater_station(_Client(), IdmWebSupplement(web_variant="nav10"))
+
+        assert result.hotwater_station is None
+
+    async def test_other_variants_are_untouched(self) -> None:
+        for variant in ("nav20", None):
+            supplement = IdmWebSupplement(web_variant=variant)
+            assert await web_data._read_optional_hotwater_station(_Client(), supplement) is supplement
+
+    @staticmethod
+    def _tree(*items: object, complete: bool = True):
+        async def read_settings_tree() -> object:
+            return _settings_tree(*items, complete=complete)
+
+        return read_settings_tree
+
+
+class TestHotwaterStationInSupplement:
+    async def test_a_plant_without_a_station_is_flagged_on_every_poll(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        class _TankOnly(_UnavailableSetpointFakeClient):
+            def __init__(self, data) -> None:
+                super().__init__(data, IdmWebSettingUnavailableError("13256", "not_found", UNAVAILABLE_NOTE))
+                self.tree_reads = 0
+
+            async def read_settings_tree(self):
+                self.tree_reads += 1
+                return _settings_tree(TANK_CHARGE, STATION_INFO)
+
+        client = _TankOnly(_nav10_base_data())
+        _install_fake_clients(monkeypatch, client)
+        pool = IdmWebClientPool()
+
+        first = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+        second = await async_read_web_supplement("192.0.2.10", "1234", client_pool=pool)
+
+        assert first is not None and first.hotwater_station is False
+        assert second is not None and second.hotwater_station is False
+        assert client.tree_reads == 2
+        assert len(first.sensor_values) == len(second.sensor_values)
+
+    async def test_a_plant_with_a_station_never_reads_the_tree(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        class _WithStation(_FakeWebClient):
+            def __init__(self, data) -> None:
+                super().__init__(data)
+                self.tree_reads = 0
+
+            async def read_dhw_setpoint_setting(self):
+                return _dhw_parameter()
+
+            async def read_settings_tree(self):
+                self.tree_reads += 1
+                return _settings_tree(TANK_CHARGE)
+
+        client = _WithStation(_nav10_base_data())
+        _install_fake_clients(monkeypatch, client)
+
+        result = await async_read_web_supplement("192.0.2.10", "1234")
+
+        assert result is not None and result.hotwater_station is True
+        assert result.dhw_setpoint == _dhw_parameter()
+        assert client.tree_reads == 0
+
+    async def test_a_client_without_tree_support_leaves_the_flag_unset(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        nav10 = _FakeWebClient(_nav10_base_data())
+        _install_fake_clients(monkeypatch, nav10)
+
+        result = await async_read_web_supplement("192.0.2.10", "1234")
+
+        assert result is not None and result.hotwater_station is None
+
+
+@pytest.mark.parametrize("station", [True, False])
+async def test_nav10_donations_station_visibility_is_plant_specific(station: bool) -> None:
+    items = [_tree_item("N2_HW_CIRCULATION", "sub"), _tree_item("N2_DHW_HEATING", "sub")]
+    if station:
+        items.extend([STATION_PAGE, STATION_SETPOINT])
+
+    async def read_settings_tree():
+        return _settings_tree(*items)
+
+    client = _Client(read_settings_tree=read_settings_tree)
+    # Both controllers report tank charging. Station visibility is independent.
+    supplement = IdmWebSupplement(web_variant="nav10", values={"water_temp_top": "51.0"})
+    result = await web_data._read_optional_hotwater_station(client, supplement)
+    assert result.hotwater_station is station
+    assert result.values["water_temp_top"] == "51.0"
+    assert "water_temp_top" not in web_data.HOTWATER_STATION_VALUE_KEYS
+
+
+def test_http_pro_zone_evidence_is_independent_of_controller_and_circuit_order() -> None:
+    from custom_components.idm_heatpump.diagnostics import _web_supplement_diagnostics
+
+    data = SimpleNamespace(navigator_version="Navigator 2.0", navigator_pro_zones_observed=True)
+    supplement = web_data._normalize_web_data(data, "nav20")
+    assert supplement.model_name == "Navigator 2.0"
+    assert _web_supplement_diagnostics(SimpleNamespace(web_supplement=supplement))["navigator_pro_zones_observed"]
+    assert not web_data._normalize_web_data(data, "nav10").navigator_pro_zones_observed
+    assert web_data.web_to_register_value("flow_setpoint_HK_A") == "hc_a_setpoint_flow_temp"
+    assert web_data.web_to_register_value("flow_setpoint_HK_C") == "hc_c_setpoint_flow_temp"
+    assert web_data.web_to_register_value("flow_setpoint_HK_X") is None

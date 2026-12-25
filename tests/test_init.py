@@ -896,9 +896,9 @@ class TestAsyncUnloadEntry:
         """#171: unloading an entry must not remove the domain services."""
         await async_setup_services(mock_hass)
         registered_before = mock_hass.services.async_register.call_count
-        # Core services plus the two DHW boost actions, the advisor snooze
-        # pair and the dashboard generator.
-        assert registered_before == 18
+        # Core services plus the DHW boost actions, the advisor snooze pair,
+        # the dashboard generator, the read-only history and report actions.
+        assert registered_before == 21
 
         entry = MagicMock()
         entry.runtime_data = MagicMock()
@@ -910,7 +910,7 @@ class TestAsyncUnloadEntry:
 
         # Services are untouched: no removals, registration count unchanged.
         mock_hass.services.async_remove.assert_not_called()
-        assert mock_hass.services.async_register.call_count == 18
+        assert mock_hass.services.async_register.call_count == 21
 
     async def test_services_survive_entry_reload(self, mock_hass):
         """#171: after unload + re-setup services remain registered exactly once."""
@@ -927,7 +927,7 @@ class TestAsyncUnloadEntry:
         await async_setup_services(mock_hass)
 
         mock_hass.services.async_remove.assert_not_called()
-        assert mock_hass.services.async_register.call_count == 18
+        assert mock_hass.services.async_register.call_count == 21
 
 
 class TestAsyncReloadEntry:
@@ -2269,6 +2269,74 @@ class TestBackgroundTaskHelpers:
         # succeeded and reset the interval.
         assert sleeps == [0.3, 60, 30]
         assert coordinator.async_refresh_web_supplement.await_count == 2
+
+    async def test_web_poll_loop_removes_station_entities_once_the_tree_says_there_is_none(self):
+        """Setup may load the platforms before the web supplement answers (#809).
+
+        When the tree then shows no hot water station, the station entities
+        registered meanwhile are removed once, not on every poll.
+        """
+        import asyncio as _asyncio
+
+        from custom_components.idm_heatpump import _web_poll_loop
+        from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+        coordinator = MagicMock()
+        coordinator.web_supplement = None
+        coordinator.web_auth_blocked = False
+        coordinator.last_web_error = None
+        coordinator.web_variant = "nav10"
+
+        async def _refresh() -> None:
+            coordinator.web_supplement = IdmWebSupplement(hotwater_station=False)
+
+        coordinator.async_refresh_web_supplement = _refresh
+        sleeps: list[float] = []
+
+        async def _sleep(delay: float) -> None:
+            sleeps.append(delay)
+            if len(sleeps) >= 4:
+                raise _asyncio.CancelledError
+
+        with (
+            patch("custom_components.idm_heatpump.asyncio.sleep", _sleep),
+            patch("custom_components.idm_heatpump.cleanup_stale_web_sensor_entities") as cleanup,
+            pytest.raises(_asyncio.CancelledError),
+        ):
+            await _web_poll_loop(coordinator, 30)
+
+        cleanup.assert_called_once_with(coordinator.hass, coordinator)
+
+    async def test_web_poll_loop_keeps_station_entities_while_the_tree_is_unknown(self):
+        import asyncio as _asyncio
+
+        from custom_components.idm_heatpump import _web_poll_loop
+        from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+        coordinator = MagicMock()
+        coordinator.web_supplement = None
+        coordinator.web_auth_blocked = False
+        coordinator.last_web_error = None
+
+        async def _refresh() -> None:
+            coordinator.web_supplement = IdmWebSupplement(hotwater_station=None)
+
+        coordinator.async_refresh_web_supplement = _refresh
+        sleeps: list[float] = []
+
+        async def _sleep(delay: float) -> None:
+            sleeps.append(delay)
+            if len(sleeps) >= 4:
+                raise _asyncio.CancelledError
+
+        with (
+            patch("custom_components.idm_heatpump.asyncio.sleep", _sleep),
+            patch("custom_components.idm_heatpump.cleanup_stale_web_sensor_entities") as cleanup,
+            pytest.raises(_asyncio.CancelledError),
+        ):
+            await _web_poll_loop(coordinator, 30)
+
+        cleanup.assert_not_called()
 
     async def test_web_poll_loop_backs_off_while_the_navigator_stays_unreachable(self):
         """A Navigator that is switched off must not be probed at full rate forever."""

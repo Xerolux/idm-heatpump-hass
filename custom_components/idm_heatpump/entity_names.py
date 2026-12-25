@@ -366,9 +366,17 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
             "Coefficient of performance (current)",
             "Jahresarbeitszahl (COP, momentan)",
         ),
+        "calculated_carnot_efficiency": (
+            "Carnot efficiency",
+            "Carnot-Wirkungsgrad (Gütegrad)",
+        ),
         "calculated_hc_flow_deviation": (
             "Heating circuit {circuit} flow deviation",
             "Heizkreis {circuit} Vorlauf-Abweichung",
+        ),
+        "calculated_hc_heating_curve_preview": (
+            "Heating circuit {circuit} curve preview (-10 °C)",
+            "Heizkreis {circuit} Heizkurven-Vorschau (-10 °C)",
         ),
         "calculated_hp_flow_deviation": (
             "Heat pump flow deviation",
@@ -391,6 +399,8 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "analysis_operating_share_dhw": ("Operating share hot water", "Betriebsanteil Warmwasser"),
         "analysis_operating_share_cooling": ("Operating share cooling", "Betriebsanteil Kühlen"),
         "analysis_operating_share_defrost": ("Operating share defrost", "Betriebsanteil Abtauen"),
+        # === Health monitor ===
+        "health_score": ("Plant health score", "Anlagen-Gesundheitswert"),
         # === Local Navigator web supplement ===
         "web_4way_valve_circuit1": ("4-way valve circuit 1 (Web)", "4-Wege-Ventil Kreis 1 (Web)"),
         "web_airsource_temperature": ("Air source temperature (Web)", "Luftquellen Temperatur (Web)"),
@@ -544,6 +554,71 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "web_loading_temperature": ("Charging temperature (Web)", "Ladetemperatur (Web)"),
         "web_mixer_heating_circuit": ("Heating circuit {circuit} mixer (Web)", "Mischer Heizkreis {circuit} (Web)"),
         "web_myidm_id": ("myIDM ID (Web)", "myIDM ID (Web)"),
+        "web_nav20_dhw_charge_on_temp": (
+            "DHW charging start temperature (Web)",
+            "Warmwasser-Einschalttemperatur (Web)",
+        ),
+        "web_nav20_dhw_charge_off_temp": (
+            "DHW charging stop temperature (Web)",
+            "Warmwasser-Ausschalttemperatur (Web)",
+        ),
+        "web_nav20_heat_source_inlet_temp": (
+            "Heat source inlet temperature (Web)",
+            "Wärmequelle Eintrittstemperatur (Web)",
+        ),
+        "web_nav20_heat_source_outlet_temp": (
+            "Heat source outlet temperature (Web)",
+            "Wärmequelle Austrittstemperatur (Web)",
+        ),
+        "web_nav20_solar_collector_temp": ("Solar collector temperature (Web)", "Solarkollektortemperatur (Web)"),
+        "web_nav20_solar_return_temp": (
+            "Solar collector return temperature (Web)",
+            "Solarkollektor Rücklauftemperatur (Web)",
+        ),
+        "web_nav20_solar_charging_temp": ("Solar charging temperature (Web)", "Solarladetemperatur (Web)"),
+        "web_nav20_solar_dhw_r2": ("Solar DHW temperature R2 (Web)", "Solar Warmwassertemperatur R2 (Web)"),
+        "web_nav20_solar_buffer_r2": ("Solar buffer temperature R2 (Web)", "Solar Puffertemperatur R2 (Web)"),
+        "web_nav20_solar_dhw_max": ("Solar DHW maximum temperature (Web)", "Solar Warmwasser-Maximaltemperatur (Web)"),
+        "web_nav20_solar_buffer_max": (
+            "Solar buffer maximum temperature (Web)",
+            "Solar Pufferspeicher-Maximaltemperatur (Web)",
+        ),
+        "web_nav20_solar_mode": ("Solar operating mode code (Web)", "Solar Betriebsart (Code) (Web)"),
+        "web_nav20_solar_sensor_type": ("Collector sensor type code (Web)", "Kollektorfühlertyp (Code) (Web)"),
+        "web_nav20_solar_defrost_minutes": (
+            "Solar recooling or defrost time (Web)",
+            "Solar Rückkühl- oder Abtauzeit (Web)",
+        ),
+        "web_nav20_solar_defrost_mode": (
+            "Solar recooling or defrost code (Web)",
+            "Solar Rückkühlen oder Abtauen (Code) (Web)",
+        ),
+        "web_nav20_groundwater_pump_output": (
+            "Groundwater pump output M15 (Web)",
+            "Grundwasserpumpe Ausgang M15 (Web)",
+        ),
+        "web_nav20_source_pump_output": ("Heat source pump output M16 (Web)", "Wärmequellenpumpe Ausgang M16 (Web)"),
+        "web_nav20_dhw_setpoint": ("Hot water setpoint (Web)", "Warmwasser-Solltemperatur (Web)"),
+        "web_nav20_hc_a_heat_normal_setpoint": (
+            "Heating circuit A heating setpoint normal (Web)",
+            "Heizkreis A Heiz-Solltemperatur Normal (Web)",
+        ),
+        "web_nav20_hc_a_heat_eco_setpoint": (
+            "Heating circuit A heating setpoint eco (Web)",
+            "Heizkreis A Heiz-Solltemperatur Eco (Web)",
+        ),
+        "web_nav20_dhw_boost_target": (
+            "Hot water boost target (Web)",
+            "Warmwasser-Boost-Solltemperatur (Web)",
+        ),
+        "web_nav20_hc_a_cooling_normal_setpoint": (
+            "Heating circuit A cooling setpoint normal (Web)",
+            "Heizkreis A Kühl-Solltemperatur Normal (Web)",
+        ),
+        "web_nav20_hc_a_cooling_eco_setpoint": (
+            "Heating circuit A cooling setpoint eco (Web)",
+            "Heizkreis A Kühl-Solltemperatur Eco (Web)",
+        ),
         "web_navigator_version": ("Navigator version (Web)", "Navigator Version (Web)"),
         "web_outside_air_temperature": ("Outside air temperature (Web)", "Außenlufttemperatur (Web)"),
         "web_return_temperature": ("Return temperature (Web)", "Rücklauftemperatur (Web)"),
@@ -602,11 +677,22 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
     },
     "button": {
         "connection_reload": ("Reload connection", "Verbindung neu laden"),
+        "knx_resend_values": ("Resend KNX values", "KNX-Werte erneut senden"),
         "dhw_priority_charge": ("Request DHW priority charge", "Vorrangladung anfordern"),
         "ai_report_daily": ("AI daily report (experimental)", "KI-Tagesbericht (experimentell)"),
         "ai_report_weekly": ("AI weekly report (experimental)", "KI-Wochenbericht (experimentell)"),
         "ai_report_health": ("AI health explanation (experimental)", "KI-Zustand erklären (experimentell)"),
         "ai_report_efficiency": ("AI efficiency explanation (experimental)", "KI-Effizienz erklären (experimentell)"),
+        "ai_report_daily_read": ("AI daily report — Read (experimental)", "KI-Tagesbericht lesen (experimentell)"),
+        "ai_report_weekly_read": ("AI weekly report — Read (experimental)", "KI-Wochenbericht lesen (experimentell)"),
+        "ai_report_health_read": (
+            "AI health explanation — Read (experimental)",
+            "KI-Zustandsbericht lesen (experimentell)",
+        ),
+        "ai_report_efficiency_read": (
+            "AI efficiency explanation — Read (experimental)",
+            "KI-Effizienzbericht lesen (experimentell)",
+        ),
     },
     "conversation": {
         "assist_agent": ("Assistant", "Assistent"),

@@ -4,7 +4,15 @@ import struct
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from idm_heatpump import DataType, IdmConnectionError, IdmDeviceError, IdmModbusClient, IdmModbusError, RegisterDef
+from idm_heatpump import (
+    DataType,
+    IdmConnectionError,
+    IdmDeviceError,
+    IdmModbusClient,
+    IdmModbusError,
+    IdmTransportError,
+    RegisterDef,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -586,6 +594,61 @@ class TestReadGroupFailureTracking:
         client.reset_failed_registers()
         assert not client._register_failures
         assert not client._permanently_failed_registers
+
+    async def test_transport_error_never_retires_a_register(self, client_and_tcp):
+        """A gateway exception fails the poll without counting against any register.
+
+        The integration reports Modbus gateway exceptions 0x0A/0x0B - a proxy
+        that cannot reach its target, or whose circuit breaker is open - as
+        transport errors. As device errors the API fanned every failed group
+        out into per-register reads and retired the registers of the first poll
+        group after three polls, so their entities stayed unavailable for the
+        rest of the session (Xerolux/modbridge#278).
+        """
+        client, tcp = client_and_tcp
+        client._max_retries = 1
+        tcp.read_input_registers.side_effect = IdmTransportError(
+            "Modbus read at address 74 failed: Modbus Exception 0x0b (exception_code=11)"
+        )
+        regs = [_make_reg(74, DataType.FLOAT, "pv_surplus"), _make_reg(76, DataType.FLOAT, "electric_heater_power")]
+
+        for _ in range(5):
+            with pytest.raises(IdmTransportError):
+                await client.read_batch(regs)
+
+        assert not client._register_failures
+        assert client.get_diagnostics().permanently_failed_registers == ()
+
+        # Once the proxy answers again the same registers are read as before.
+        tcp.read_input_registers.side_effect = None
+        tcp.read_input_registers.return_value = _mock_read_result([0x3FC0, 0x0000, 0x0000, 0x0000])
+        assert set(await client.read_batch(regs)) == {"pv_surplus", "electric_heater_power"}
+
+    async def test_device_busy_answer_never_retires_a_register(self, client_and_tcp):
+        """Acknowledge and Server Device Busy are answers for the endpoint, not for a register.
+
+        The integration keeps codes 5/6 as device errors so that the API retries
+        them in place. Since idm-heatpump-api 2.26.0 the API raises them after
+        those retries instead of reading every register of the group on its own
+        and counting each failure, which retired the registers after three
+        polls (Xerolux/modbridge#278).
+        """
+        client, tcp = client_and_tcp
+        client._max_retries = 1
+        tcp.read_input_registers.side_effect = IdmDeviceError(
+            "Modbus read at address 74 failed: busy (exception_code=6)", exception_code=6
+        )
+        regs = [_make_reg(74, DataType.FLOAT, "pv_surplus"), _make_reg(76, DataType.FLOAT, "electric_heater_power")]
+
+        for _ in range(5):
+            with pytest.raises(IdmDeviceError) as exc_info:
+                await client.read_batch(regs)
+            assert exc_info.value.exception_code == 6
+
+        # One group request per poll: no per-register fallback.
+        assert tcp.read_input_registers.call_count == 5
+        assert not client._register_failures
+        assert client.get_diagnostics().permanently_failed_registers == ()
 
     async def test_incomplete_data_skips_register(self, client_and_tcp):
         """When batch returns fewer registers than needed, register is skipped."""

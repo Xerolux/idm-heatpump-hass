@@ -181,3 +181,45 @@ async def test_handler_rejects_empty_plant() -> None:
         pytest.raises(ServiceValidationError),
     ):
         await _handle_generate_dashboard(hass, _make_call("test_entry"))
+
+
+def test_health_view_composes_score_checks_and_report() -> None:
+    entry = "test_entry"
+    entities = {
+        ("sensor", f"{entry}_health_score"): "sensor.health_score",
+        ("sensor", f"{entry}_health_report"): "sensor.health_report",
+        ("binary_sensor", f"{entry}_health_communication"): "binary_sensor.health_communication",
+        ("binary_sensor", f"{entry}_health_low_cop"): "binary_sensor.health_low_cop",
+    }
+    dashboard = build_plant_dashboard(entry, _registry(entities), ["a"])
+    health = next(view for view in dashboard["views"] if view["path"] == "idm-health")
+    assert health["cards"][0]["type"] == "gauge"
+    assert health["cards"][0]["entity"] == "sensor.health_score"
+    checks = health["cards"][1]["entities"]
+    assert "binary_sensor.health_communication" in checks
+    assert "binary_sensor.health_low_cop" in checks
+    assert health["cards"][2]["type"] == "markdown"
+
+
+def test_flow_card_and_knx_resend_button_inclusion() -> None:
+    from custom_components.idm_heatpump.dashboard_generator import build_plant_dashboard
+
+    mapping = {
+        ("test_entry_outdoor_temp", "sensor"): "sensor.idm_outdoor",
+        ("test_entry_hp_flow_temp", "sensor"): "sensor.idm_flow",
+        ("test_entry_calculated_cop", "sensor"): "sensor.idm_cop",
+        ("test_entry_knx_resend_values", "button"): "button.idm_knx_resend",
+    }
+    dashboard = build_plant_dashboard(
+        "test_entry",
+        lambda uid, domain: mapping.get((uid, domain)),
+        ["a"],
+        include_flow_card=True,
+    )
+    overview = next(v for v in dashboard["views"] if v["path"] == "idm-overview")
+    flow_cards = [c for c in overview["cards"] if c.get("type") == "custom:heatpump-flow-card"]
+    assert len(flow_cards) == 1
+    assert flow_cards[0]["entities"]["outdoor_temp"] == "sensor.idm_outdoor"
+    assert flow_cards[0]["entities"]["cop"] == "sensor.idm_cop"
+    diag = next(v for v in dashboard["views"] if v["path"] == "idm-diagnostics")
+    assert "button.idm_knx_resend" in diag["cards"][0]["entities"]

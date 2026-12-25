@@ -60,10 +60,14 @@ nicht im Recorder gespeichert.
 </p>
 
 Aktiviere **KI-Schwerpunkte** bei Bedarf separat. Der Anbieter kann bis zu drei
-feste Themen priorisieren: Abdeckung, Energie, Effizienz und Anlagenzustand.
+feste Themen priorisieren; seit 0.33.0 stehen acht zur Wahl: Abdeckung, Energie,
+Effizienz, Anlagenzustand, Lernstand, Vergleich, Betrieb und Optimierung.
 Die Integration prüft die Themenkennungen und schreibt den gesamten Bericht
 aus den Messwerten. Sie zeigt oder speichert keinen Modelltext; bei ungültiger
-Auswahl entsteht ein reiner Messwertbericht. Die Gewichtung ist keine Diagnose.
+Auswahl entsteht ein reiner Messwertbericht. Lokale Modelle, die ihre Antwort
+in einen Markdown-Codeblock wickeln, werden vor der Prüfung entpackt. Der
+Bericht nutzt kompakte Abschnitte mit Abdeckungsbalken und Statusabzeichen.
+Die Gewichtung ist keine Diagnose.
 Beim Update werden gespeicherte Freitextberichte aus den ursprünglichen Fakten
 neu erstellt. Zeitstempel, Freigaben und Anbieter-Einstellungen bleiben erhalten.
 Beim Abschalten entfallen die Schwerpunkte auch in gespeicherten Berichten,
@@ -247,10 +251,17 @@ entfernt. Modellausgaben sind rein textuell und werden nie ausgeführt.
 
 Der Sensor **KI-Bericht (experimentell)** verwendet `idle`, `generating`, `ready`
 oder `error` als Zustand. Attribute sind unter anderem `report`, `generated_at`,
-`report_type`, `facts`, `error` und `history_samples`. Vier Buttons fordern die
-jeweiligen Berichte an; sie ändern keine Wärmepumpen-Einstellungen. Im reinen
-Web-Betrieb verwendest du die unten stehende Aktion, da die Button-Plattform nicht
-geladen wird.
+`report_type`, `facts`, `error` und `history_samples`.
+
+Auf der Geräteseite des KI-Anlagenberaters findest du unter **Diagnose** vier
+Buttons zum Erzeugen von Berichten (Tag, Woche, Zustand und Effizienz). Sobald
+ein Bericht vorliegt, drücke den zugehörigen **Lesen**-Button und öffne in
+Home Assistant die **Benachrichtigungen**. Dort erscheint der letzte
+erfolgreiche Bericht dieses Typs mit seinem ursprünglichen Zeitstempel, auch
+nach einer fehlgeschlagenen Neuerstellung. Die Meldung bleibt im gemeinsamen
+Benachrichtigungsbereich, bis sie geschlossen wird. Erneutes Lesen ersetzt
+die Meldung für diesen Berichtstyp. Beim Lesen wird kein neuer Bericht erzeugt
+und kein Modell aufgerufen.
 
 Die Aktion `idm_heatpump.generate_ai_report` benötigt eine explizite `entry_id` und
 akzeptiert `report_type`: `daily`, `weekly`, `health` oder `efficiency` (Standard

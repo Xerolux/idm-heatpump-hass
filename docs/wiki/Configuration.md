@@ -316,8 +316,7 @@ Important behavior:
   heat pump IP as **Web host** so the local Navigator web interface can still
   be reached.
 
-Navigator 2.0 uses a local HTTP/CSRF login; Navigator 10 and Navigator Pro use
-the Navigator-10 WebSocket login family. See [Local Navigator Web
+Navigator 2.0 uses HTTP, Navigator 10 uses WebSocket. Pro zoning can occur with either protocol. See [Local Navigator Web
 Interface](Local-Web-Interface) for the complete detection and recovery state
 machine.
 
@@ -345,7 +344,15 @@ Important behavior:
   invalid sensors are skipped, so a single dead sensor never stalls a circuit.
 - When every source of a circuit is unavailable or switched off, the register's
   documented "no value" sentinel is written so the controller falls back to its
-  own regulation instead of trusting a stale room temperature.
+  own regulation instead of trusting a stale room temperature. That sentinel
+  lies outside the register's valid range (a room temperature is valid from
+  15 °C, its sentinel is -1), so the write carries the device library's
+  explicit opt-in for a declared sentinel. Up to 0.35.0 the range check refused
+  the write, the last value stayed and a warning appeared on every interval
+  ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). A sentinel
+  that the library or the controller refuses is reported once per circuit and
+  asked again only after a source was valid
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - The optional per-circuit offset is added after averaging and bounded to
   ±5 K; a result outside the register bounds is never written.
 - Invalid, unavailable, non-numeric or out-of-range values are skipped.
@@ -494,12 +501,19 @@ Important behavior:
   registry), whereas the read-only `sensor` entities without that suffix display
   what the controller reports back. Enable the corresponding `number` entity in
   Home Assistant if you want to inspect the exact GLT value written by
-  forwarding.
+  forwarding. For measurement inputs — PV surplus, house consumption, electric
+  heater power — *setpoint* names the value handed to the controller as a
+  building-management input. It is not a command the controller passes on to
+  another device; see
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 
 External-power GLT sensors are created even when their first supported readback
 is an unset sentinel. They report unavailable until a valid readback arrives,
 then recover without a reload. The writable Number remains available with an
-unknown value while unset. This does not depend on automatic forwarding being
+unknown value while unset. With debug logging on, that Number writes one
+`unset sentinel` line when it is first seen unset and one more each time a
+forwarded value is erased again, not on every update
+([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). This does not depend on automatic forwarding being
 enabled. Absent or unsupported registers remain filtered. Disabling forwarding
 stops writes; it does not reset the controller input or guarantee its retention.
 
@@ -663,13 +677,7 @@ use:
 - **Modbus + web supplement** pins both paths on and disables the web-only
   setup fallback: a failing Modbus connection retries instead of degrading to
   web-only.
-- **Web only** runs the entry entirely through the local web interface —
-  setup does not attempt a Modbus connection. On a Navigator 10 the
-  **operating mode** and **error acknowledgement** are controlled through the
-  web interface (same numbering as Modbus, validated before sending);
-  setpoints and further controls still require Modbus. It needs a configured
-  web PIN and is available on Navigator 10/Pro (WebSocket) and Navigator 2.0
-  (HTTP) web interfaces — the web controls need the WebSocket variant.
+- **Web only** uses a local PIN and skips the Modbus connection. With Navigator 10 WebSocket, available controls can include system mode, error acknowledgement, DHW temperature and heating circuit mode and setpoint. Navigator 2.0 HTTP can report targets but cannot change them. Both clients support a separate clock action. GLT forwarding and one-shot DHW boost require Modbus.
 - **Modbus only** never contacts the web interface, even with a PIN configured;
   the web entities are not created for this entry.
 
@@ -708,11 +716,11 @@ This project has two independently versioned packages:
 | Home Assistant custom integration | See the current source-tree version on [Home](Home) | Integration code, config flow, diagnostics, entities or bundled user documentation changes |
 | Connection library | `modbus-connection>=4.12.7` | Transport contract, connection lifecycle or error semantics change |
 | Direct socket backend | `tmodbus[async-serial]>=1.1.0` | Wire/backend implementation changes |
-| Python register/web library | `idm-heatpump-api[web]==2.19.1` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
+| Python register/web library | `idm-heatpump-api[web]==2.28.0` | Register schema, encoding/decoding, batching, model detection, write safety or reusable web-client implementation changes |
 
 The manifest lists the tested runtime in this order:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.19.1`. The first two packages own the direct
+and `idm-heatpump-api[web]==2.28.0`. The first two packages own the direct
 socket. `idm-heatpump-api` remains responsible for IDM-specific device logic
 and owns its exception hierarchy; the integration no longer installs
 pymodbus. `4.12.7` is the version of `modbus-connection`, not an IDM integration
@@ -738,7 +746,7 @@ integration, not a Home Assistant add-on.
 
 The integration ships a local Assist agent (entity *Assistant* under the heat
 pump device). Select it under **Settings → Devices & Services → Assist** as
-the preferred agent — or address it explicitly — and ask in German or English:
+the preferred agent — or address it explicitly — and ask in one of these languages on main: English, German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian.
 
 - "Why is the heat pump running?" — answered by the operation-reason
   composer: operating mode, power draw, temperatures and the controller's own

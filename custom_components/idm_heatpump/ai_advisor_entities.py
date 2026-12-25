@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime
+from html import escape
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity
@@ -87,17 +88,19 @@ class IdmAiReportSensor(IdmCoordinatorEntityBase, SensorEntity):
 
 
 class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
-    """Request a report; never control the heat pump."""
+    """Generate a report or display the last saved report of one type."""
 
-    _attr_icon = "mdi:robot-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: IdmCoordinator, report_type: str) -> None:
+    def __init__(self, coordinator: IdmCoordinator, report_type: str, *, read_saved: bool = False) -> None:
         super().__init__(coordinator)
         assert coordinator.config_entry is not None
         self.report_type = report_type
-        self._attr_translation_key = f"ai_report_{report_type}"
+        self._read_saved = read_saved
+        self._attr_translation_key = f"ai_report_{report_type}{'_read' if read_saved else ''}"
         self._attr_unique_id = build_entity_unique_id(coordinator.config_entry.entry_id, self._attr_translation_key)
+        if not read_saved:
+            self._attr_icon = "mdi:robot-outline"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -108,6 +111,21 @@ class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
         manager = getattr(self.coordinator.config_entry.runtime_data, "ai_advisor", None)
         if not isinstance(manager, AiAdvisor):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ai_disabled")
+        if self._read_saved:
+            saved = manager.reports.get(self.report_type)
+            if saved is None:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ai_report_not_saved")
+            await self.hass.services.async_call(
+                "persistent_notification",
+                "create",
+                {
+                    "title": self.name or "IDM heat pump report",
+                    "message": f"<pre>{escape(saved['generated_at'])}\n\n{escape(saved['report'])}</pre>",
+                    "notification_id": f"idm_{self.unique_id}",
+                },
+                blocking=True,
+            )
+            return
         try:
             await manager.async_generate(self.report_type)
         except AdvisorError as err:
@@ -156,8 +174,9 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             return {}
         if not self.manager.learning_enabled:
             return {"enabled": False}
-        comparison = self.manager.learning.comparison(capture_sample(self.coordinator, time.time()))
-        totals = self.manager.learning.summary(time.time())
+        now = time.time()
+        comparison = self.manager.learning.comparison(capture_sample(self.coordinator, now))
+        totals = self.manager.learning.summary(now)
         best = comparison.get("best_bucket")
         best = best if isinstance(best, dict) else {}
         return {
@@ -171,8 +190,11 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             "mode": comparison.get("mode"),
             "outdoor_bin_c": comparison.get("outdoor_bin_c"),
             "baseline_cop": comparison.get("baseline_cop"),
+            "baseline_std": comparison.get("baseline_std"),
             "current_cop": comparison.get("current_cop"),
             "deviation_percent": comparison.get("deviation_percent"),
+            "deviation_z": comparison.get("deviation_z"),
+            "deviation_significance": comparison.get("deviation_significance"),
             "best_bucket_days": best.get("days"),
             "best_bucket_mode": best.get("mode"),
             "best_bucket_outdoor_bin_c": best.get("outdoor_bin_c"),
@@ -180,6 +202,8 @@ class IdmAiMetricSensor(IdmCoordinatorEntityBase, SensorEntity):
             "total_days": totals.get("total_days"),
             "total_hours": totals.get("total_hours"),
             "total_buckets": totals.get("buckets"),
+            "ready_bins": totals.get("ready_bins"),
+            "ready_bin_list": self.manager.learning.ready_bins(now),
             "modes": totals.get("modes"),
             "oldest_learning_day_utc": totals.get("oldest_learning_day_utc"),
         }

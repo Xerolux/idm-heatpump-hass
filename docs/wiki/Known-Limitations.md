@@ -10,7 +10,7 @@
 
 ## Modbus TCP
 
-- Only **Modbus TCP** is supported (no serial Modbus RTU)
+- Register access requires **Modbus TCP**. Serial Modbus RTU is unsupported. Web access has a separate feature set.
 - Port and Slave ID must be configured correctly
 - Some controller/firmware combinations tolerate only limited parallel Modbus clients. If timeouts correlate with another automation system, test with that client stopped or increase the polling interval
 
@@ -44,6 +44,7 @@
 - Navigator 10 has direct maintainer hardware coverage.
 - Navigator 2.0 and Navigator Pro remain dependent on complete community diagnostics across firmware variants.
 - A responding probe address alone may not prove an optional feature exists; unavailable sentinels are considered where hardware evidence exists.
+- What the controller does with a value in `electric_heater_power` (76) is only partly observed: on the maintainer's Navigator 10 a write of 0.10 and 0.20 kW at night without surplus (2026-12-23, with the owner's consent) was accepted and returned and moved nothing in the Modbus map. The *PV Leistung* page, the behaviour under real surplus and values near a heating-element stage are unobserved; iDM documents a use only for the native Fronius Ohmpilot path ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). See [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
 - See [Stability & Release Readiness](Stability-and-Release-Readiness) for the current blockers before removing the beta label.
 - Zone module configuration is adjustable via options after initial setup
 - Rooms without a physical sensor may return `-1.0` as a value (marked as unavailable)
@@ -58,6 +59,7 @@
 ## Firmware Version
 
 - The current firmware version is read as a diagnostic sensor (`firmware_version`)
+- On the maintainer's Navigator 10 the controller rejects register 4120 (exception 2, read 2026-12-23), so `firmware_version` is unavailable there and the version is known only from the local web interface
 - Firmware updates directly from Home Assistant are **not** possible
 - Updates are done via the **myIDM cloud portal** or via a **USB stick using the
   controller display's service menu**, which your heating installer or iDM

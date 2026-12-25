@@ -318,6 +318,27 @@ def test_observe_falls_back_to_current_power_when_flow_sensor_is_zero() -> None:
     assert len(analytics._cop_map) == 1
 
 
+def test_observe_uses_the_navigator_17_thermal_power() -> None:
+    """Issue #838: 1072 is the only thermal source a Navigator 1.x offers."""
+    data = {
+        "outdoor_temp": 5.0,
+        "power_consumption_hp": 1.67,
+        "thermal_power_total": 8.56,
+        "hp_operating_mode": 1,
+        "hc_a_active_mode": 1,
+        "hp_flow_temp": 32.4,
+        "hp_return_temp": 28.0,
+        "hc_a_room_temp": 21.0,
+        "hc_a_room_setpoint_heat_normal": 21.0,
+        "hc_a_flow_temp": 29.0,
+    }
+    engine, _advisor, analytics, _coordinator = _engine(data)
+    engine.observe(now=T0)
+    engine.observe(now=T0 + timedelta(minutes=1))
+    assert analytics.building_model["heat_fit_samples"] == 2
+    assert len(analytics._cop_map) == 1
+
+
 # ----------------------------------------------------------------------
 # Anomaly producer
 # ----------------------------------------------------------------------

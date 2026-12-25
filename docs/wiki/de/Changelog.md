@@ -5,6 +5,66 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.38.0 — 2026-12-24
+
+COP- und Energiestatistiken für Navigator 1.0/1.7: `thermal_power_total` (1072) gilt jetzt als Wärmequelle, wenn die Register der gemeinsamen Familie fehlen – für COP, Energiestatistik, Advisor und Assist-Agenten –, und `idm-heatpump-api` 2.27.0 findet den elektrischen Verbrauch (4122) auch an Anlagen ohne PV-Block ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). Erfordert die automatische Modellerkennung; bei einem manuell überschriebenen Modell fehlt die Leistungsmessung. Keine Änderung an Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0)
+
+## v0.37.2 — 2026-12-23
+
+Bindet `idm-heatpump-api` 2.26.0 ein, das Acknowledge- und Server-Device-Busy-Antworten kein Register mehr streichen lässt: Die Bibliothek las bisher jedes Register einer betroffenen Gruppe einzeln und strich es nach drei Abfragen; eine solche Antwort bricht die Abfrage jetzt wie eine verlorene Verbindung ab, und die Modellerkennung meldet eine fehlgeschlagene Probe statt einer Anlage mit weniger Heizkreisen ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.2)
+
+## v0.37.1 — 2026-12-22
+
+Ein Patch für Anlagen hinter einem Modbus-Proxy: Die Gateway-Exception eines Proxys („keine Antwort vom Regler") gilt als verlorene Verbindung, statt gegen die Register der ersten Abfragegruppe gezählt zu werden, deren Entitäten daraufhin bei jeder Abfrage zwischen nicht verfügbar und Wert wechselten; ein Schreibvorgang, der auf sie trifft, wird als nicht zugestellt statt als abgelehnt gemeldet, und die Warnung der Bibliothek, ein Register nicht mehr zu lesen, wird nicht mehr aus dem Protokoll gefiltert ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.1)
+
+## v0.37.0 — 2026-12-21
+
+Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.37.0)
+
+## v0.36.1 — 2026-12-20
+
+Ein Patch: Die Debug-Zeile, die die Register nennt, die das Web-Supplement füllt, weil Modbus sie als nicht vorhanden meldet, wird einmal pro geändertem Satz geschrieben statt bei jeder Abfrage ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)); das Manifest nennt seine Kategorien (Wärmepumpen und Klimageräte, Warmwasserbereiter). Keine Änderung an Registern, Optionen oder Schreibzugriffen auf den Regler. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.1)
+
+## v0.36.0 — 2026-12-20
+
+Anlagenbericht (`generate_plant_report`), Anlagen-Gesundheitswert mit Gesundheitsansicht im Dashboard, drei weitere Automatisierungs-Blueprints (Abtauung gestartet, niedriger COP, Wartung), Entitätsnamen in sieben weiteren Sprachen, eine spanische und rumänische Oberfläche sowie ein Assist-Agent in neun Sprachen. Die Raumtemperatur-Weiterleitung schreibt ihren Kein-Wert-Sentinel jetzt wirklich; ein abgelehnter Sentinel wird je Heizkreis einmal gemeldet ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804), [#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Pinnt `idm-heatpump-api` 2.24.0. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.36.0)
+
+## v0.35.0 — 2026-12-19
+
+Navigator 2.0 liest Vorlauf-Sollwerte, den Warmwasser-Sollwert und die Heizsollwerte Normal und Eco für Heizkreis A per HTTP. Die Diagnose trennt Pro-Zonen vom Webprotokoll. [Versionshinweise](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.35.0)
+
+## v0.34.1 — 2026-12-19
+
+Anlagen ohne Warmwasserstation erhalten keine Entitäten mehr für Stationsdurchfluss, Strömungsschalter und Pumpe (#809); die Einstellungen des Reglers entscheiden. Pinnt `idm-heatpump-api` 2.22.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.1)
+
+## v0.34.0 — 2026-12-18
+
+Vier Lesen-Buttons zeigen die gespeicherten Berichte des KI-Anlagenberaters auf seiner Geräteseite. Das Navigator-10-Web-Supplement findet den Warmwasser-Sollwert über den Namen im Einstellungsbaum des Reglers und fragt nur einmal pro Verbindung nach, wenn ein Regler ihn nicht bereitstellt (#804); ein nicht gesetzter GLT-Rücklesewert wird einmal protokolliert statt bei jeder Aktualisierung (#805). Enthält die DHCP-Erkennungskorrektur aus 0.33.2 (#801) und pinnt `idm-heatpump-api` 2.21.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0)
+
+## v0.34.0-b1 — 2026-12-16
+
+Vier Lesen-Buttons auf der Geräteseite des KI-Anlagenberaters zeigen die gespeicherten Tages-, Wochen-, Zustands- und Effizienzberichte in den Home-Assistant-Benachrichtigungen. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.34.0-b1)
+
+## v0.33.2 — 2026-12-18
+
+Die DHCP-Erkennung überspringt bereits manuell eingerichtete Anlagen mit identischem Anschluss (#801). [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.2)
+
+## v0.33.1 — 2026-12-16
+
+Veröffentlicht die 0.33.0-Funktionslinie unter dieser Version, weil das Tag `v0.33.0` nie ein Release-Artefakt erzeugt hat: Carnot-Wirkungsgrad und Heizkurven-Vorschau, ein externer elektrischer Leistungszähler, der HeatpumpMonitor-Export-Dienst, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf weitere UI-Sprachen, KNX-Laufzeitdiagnostik mit Sende-Button, erweiterte KI-Berater-Schwerpunkte und Lernstand, Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die Reparaturen der Release-Gates, die der 0.33.0-Merge offen gelassen hatte. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.1)
+
+## v0.33.0 — 2026-12-15
+
+Fügt Carnot-Wirkungsgrad- und Heizkurven-Vorschau-Sensoren hinzu, einen externen elektrischen Leistungszähler für die Energiestatistik, den Dienst `idm_heatpump.export_heatpump_monitor`, DHCP-Autoerkennung, sieben Automations-Blueprints, fünf weitere UI-Sprachen (Italienisch, Französisch, Niederländisch, Polnisch, Tschechisch), KNX-Laufzeitdiagnostik mit dem Dienst `idm_heatpump.resend_knx_values` und einem Sende-Button, erweiterte KI-Berater-Schwerpunkte und statistisches Lernen, lokale Assist-Antworten zu PV und Lernstand, Nachverfolgung von Firmware-Fehlern sowie die finale `idm-heatpump-api`-Pin 2.20.0. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.33.0)
+
+## v0.32.0 — 2026-12-15
+
+Fügt drei lesende Navigator-2.0-Websensoren hinzu, verwendet `idm-heatpump-api` 2.20.0rc2 und härtet Lifecycle-Teardown, Web-Notification-Timeouts, Persistenz von Firmware-Beobachtungen, COP-Divisionsschutz im Advisor sowie Plattform- und Config-Flow-Validierung. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0)
+
+## v0.32.0-rc.1 — 2026-12-13
+
+Drei lesende Websensoren für Navigator 2.0 zeigen die Warmwasser-Boost-Solltemperatur und die Kühl-Sollwerte Normal und Eco für Heizkreis A. Die Version verwendet idm-heatpump-api 2.20.0rc1. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.32.0-rc.1)
+
 ## v0.31.1 — 2026-12-05
 
 Die gepinnte `idm-heatpump-api` wechselt auf 2.19.1: Ihre Historie-Lesevorgänge entfernen den binären Rest der 32-Bit-Fließkommawerte des Reglers direkt an der Quelle (`95.96000000000001` kWh wird `95.96`). Sonst ändert sich nichts. [Release-Notizen](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.31.1)

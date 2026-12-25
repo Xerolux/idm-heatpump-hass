@@ -7,7 +7,7 @@ from __future__ import annotations
 # Created by Xerolux | https://github.com/Xerolux/idm-heatpump-hass
 # SPDX-License-Identifier: MIT
 import enum
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 try:
@@ -134,6 +134,7 @@ CONF_ENERGY_MANAGER_COOLDOWN: str = "energy_manager_cooldown"
 CONF_HEALTH_MONITOR: str = "health_monitor"
 CONF_ENERGY_PRICE: str = "energy_price_per_kwh"
 CONF_DYNAMIC_PRICE_ENTITY: str = "dynamic_price_entity"
+CONF_ENERGY_ELECTRIC_POWER_SOURCE: str = "energy_electric_power_source"
 CONF_ADVISOR_PV_FORECAST_ENTITY: str = "advisor_pv_forecast_entity"
 #: Read-only HA temperature sensors standing in for circuits without a wired
 #: room sensor; consumed by the predictive advisor only (#504 follow-up).
@@ -514,3 +515,21 @@ CONF_PLANT_MODEL = "plant_model"
 CONF_FIRMWARE_CHECK = "firmware_check"
 CONF_FIRMWARE_POLICY = "firmware_policy"
 CONF_FIRMWARE_CONSENT_AT = "firmware_consent_at"
+
+# Instantaneous heat output in kW, in order of preference: 4126, then 1790 on
+# plants whose flow sensor stays at 0, then 1072, the only one of the three a
+# Navigator 1.0/1.7 has (#838).
+THERMAL_POWER_REGISTERS: tuple[str, ...] = ("thermal_power_flow_sensor", "current_power", "thermal_power_total")
+
+
+def select_thermal_power(values: Iterable[float | None]) -> float | None:
+    """Return the first positive reading, else the first available one."""
+    selected: float | None = None
+    for value in values:
+        if value is None:
+            continue
+        if value > 0.0:
+            return value
+        if selected is None:
+            selected = value
+    return selected

@@ -29,7 +29,7 @@ Erkenntnisse aus der Community.
 
 | Bereich | Adressen | Beschreibung |
 |---------|-----------|-------------|
-| PV/Batterie | 74-86 | Photovoltaik und Batterie |
+| PV/Batterie | 74-88 | Photovoltaik, Batterie und PV-Zielwert |
 | System | 1000-1199 | Systemparameter, Temperaturen, Drücke |
 | Kaskade/Bivalenz | 1200-1349 | Mehrere Wärmepumpen, Heizstab |
 | Heizkreise A-G | 1350-1699 | Einzelne Heizkreise |
@@ -60,6 +60,28 @@ Erkenntnisse aus der Community.
 | FC Input lesen | 04 (Read Input Registers) |
 | FC Holding lesen | 03 (Read Holding Registers) |
 | FC Schreiben | 16 (Write Multiple Registers) |
+
+Auf einem Navigator 10 antwortete jedes implementierte Register auf beide
+Lese-Funktionscodes mit denselben Daten: Lesend am 2026-12-23 ließ sich das
+erste Wort jedes der 168 lesbaren Register der erkannten Karte gleichermaßen mit
+FC04 und FC03 lesen, auch live Werte, wenn beide Codes unmittelbar
+hintereinander gelesen wurden; nur 4120 (`firmware_version`) wird auf beiden
+abgelehnt. Ein zweiter Durchlauf über jedes Wort in an Registergrenzen
+ausgerichteten Blöcken — 255 Wörter in 61 Blöcken — fand ebenfalls keinen
+Unterschied. Die Integration liest mit dem Registertyp, den die API vergibt. Ein
+Regler, der ein Register nur über einen Code beantwortet, ist kein Widerspruch —
+ein Navigator-1.x-Bericht beschreibt 4122 dort als Holding-Register
+([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)).
+
+Eine Leseanfrage muss am ersten Wort eines Registers beginnen. Auf demselben
+Regler wird ein Ein-Wort-Zugriff, der am zweiten Wort eines Zwei-Wörter-Registers
+beginnt, mit Exception 2 (Illegal Data Address) abgelehnt, obwohl das Wort in
+einem Block zurückgegeben wird, der am ersten Wort des Registers beginnt; die
+Anzahl darf überall enden, auch im nächsten Register. Ein Client, der einen
+scheiternden Bereich mitten im Register teilt, meldet deshalb vorhandene Wörter
+als fehlend. Die API bündelt ganze Register und fällt auf einzelne Register
+zurück, die Integration sendet solche Anfragen also nie. Siehe
+[Erkenntnisse und Dokumentation](Findings-and-Documentation).
 
 ## Zonen-Basisadressen
 
@@ -128,12 +150,17 @@ Batterie-SOC darf nicht als Float über zwei Register kodiert werden.
 | Adresse | Entität | Datentyp | Einheit | Anmerkungen |
 |---------|--------|----------|------|-------|
 | 74 | `pv_surplus` | FLOAT, wortgetauscht | kW | Beschreibbarer GLT-Eingang; kein EEPROM |
-| 76 | `electric_heater_power` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung |
+| 76 | `electric_heater_power` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung; iDM dokumentiert keine Funktion, und ein Schreibtest auf einem Navigator 10 bewegte nichts in der Karte (2026-12-23), siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76) |
 | 78 | `pv_production` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung |
 | 82 | `house_consumption` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung |
 | 84 | `battery_discharge` | FLOAT, wortgetauscht | kW | Beschreibbare GLT-Messung; bei Batterie erforderlich, siehe unten |
 | 86 | `battery_soc` | INT16 mit Vorzeichen, ein Register | % | `0–100`; `-1` bedeutet nicht verfügbar |
-| 88 | `pv_target_value` | FLOAT, wortgetauscht | kW | Modell-/Firmware-abhängig |
+| 88 | `pv_target_value` | FLOAT, wortgetauscht | kW | Modell-/Firmware-abhängig; auf einem Navigator 10 vorhanden (2026-12-23) |
+
+Alle sieben Register dieser Tabelle existieren auf einem Navigator 10 und
+antworten auf beiden Funktionscodes (gelesen am 2026-12-23). Der Block hat dort
+Lücken: 80–81 antworten −1,0, und 87 wird mit Exception 2 abgelehnt; ein
+Lesezugriff über den ganzen Block muss an diesen Adressen geteilt werden.
 
 Wenn eine Batterie genutzt wird, verlangt der IDM-Support, dass Register 84
 (`battery_discharge`) zusammen mit dem Batterie-SOC (Register 86) geschrieben
@@ -173,7 +200,7 @@ geräteabhängiges Verhalten stehen unter
 <!-- BEGIN GENERATED REGISTER REFERENCE -->
 ## Vollständiger Registerkatalog
 
-> Generiert aus `idm-heatpump-api[web]==2.19.1`. Bearbeite diesen Abschnitt nicht manuell.
+> Generiert aus `idm-heatpump-api[web]==2.28.0`. Bearbeite diesen Abschnitt nicht manuell.
 
 Dieser maximale Katalog enthält **687 logische Registerdefinitionen**: alle Heizkreise A–G, zehn Zonenmodule mit jeweils acht Räumen sowie Solar-, ISC-, PV-, Kaskaden- und Navigator-10-Erweiterungen. Die Integration wählt daraus nur die Teilmenge aus, die auf der erkannten Installation unterstützt und aktiviert ist.
 
@@ -905,7 +932,7 @@ Die deutsche Beschreibung dient der Identifikation; der Registername in Codeform
 
 ## Navigator 1.7 (eigene Protokollfamilie)
 
-> Ebenfalls aus `idm-heatpump-api[web]==2.19.1` generiert.
+> Ebenfalls aus `idm-heatpump-api[web]==2.28.0` generiert.
 
 Die Regler Navigator 1.0/1.7 verwenden ein anderes Registerlayout: Dieselbe Adresse kann einen anderen Datenpunkt tragen als im Katalog oben. Diese Familie hat daher eine eigene Tabelle mit **154** Definitionen (davon 83 beschreibbar). Der offizielle RW-Holding-Block von ma_de_812049 Rev.1 steuert 79 beschreibbare, EEPROM-empfindliche Parameter bei (Betriebsarten, Raum-/Vorlaufsollwerte, Heizkurven, Grenzen, Bivalenzpunkte, Solar-Betriebsart, Warmwasser-Sollwert); das PV-Supplement erscheint nur, wenn der Regler die Adresse 74 beantwortet. Eine Zonenmodul-Steuerung existiert in dieser Familie nicht.
 

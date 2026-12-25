@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .health_monitor import HEALTH_CHECKS
+from .temperature_plausibility import is_uninitialized_temperature
 
 _TEMPERATURE_KEYS = (
     "outdoor_temp",
@@ -46,7 +47,11 @@ def _finite(value: Any, key: str | None = None, unused: frozenset[str] = frozens
         number = float(value)
     except (TypeError, ValueError):
         return None
-    return number if math.isfinite(number) and number not in (-1.0, 65535.0, 6553.5) else None
+    if not math.isfinite(number) or number in (-1.0, 65535.0, 6553.5):
+        return None
+    if key is not None and "temp" in key and is_uninitialized_temperature(number):
+        return None
+    return number
 
 
 def _fault_reading(value: Any, key: str | None = None, unused: frozenset[str] = frozenset()) -> float | bool | None:

@@ -349,3 +349,34 @@ def test_pump_sensor_lands_on_its_heating_circuit_subdevice():
     assert info["name"] == "Heizkreis A"
     assert info["model"] == "Heizkreis"
     assert info["identifiers"] == {("idm_heatpump", "test_entry_heating_circuit_a")}
+
+
+def test_hotwater_station_entities_need_a_station_in_the_settings():
+    """Flow B108, flow switch B1 and pump M22 are listed whether or not a station exists (#809).
+
+    The controller lists the rows on a storage-tank plant too, and an idle
+    station reads like a missing one, so only the settings tree decides.
+    """
+    from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+    from custom_components.idm_heatpump.web_data import HOTWATER_STATION_VALUE_KEYS
+
+    listed = {
+        "hotwater_station_flowmeter": IdmWebSensorValue("0.0", 0.0, "L/min"),
+        "hotwater_station_flow_switch": IdmWebSensorValue("Aus", 0),
+        "hotwater_station_pump_percentage": IdmWebSensorValue("0.0", 0.0, "%"),
+        "hotgas_temperature": IdmWebSensorValue("72.5°C", 72.5, "°C"),
+    }
+
+    def created(station: bool | None) -> set[str]:
+        coordinator = _coordinator(listed)
+        coordinator.web_supplement = IdmWebSupplement(sensor_values=listed, hotwater_station=station)
+        sensors = {definition.key for definition in _web_sensor_definitions(coordinator)}
+        binaries = {key.removeprefix("web_") for key in _entities_by_key(coordinator)}
+        return sensors | binaries
+
+    # Not determined and "has a station": the entities exist as before.
+    assert set(HOTWATER_STATION_VALUE_KEYS) <= created(None)
+    assert set(HOTWATER_STATION_VALUE_KEYS) <= created(True)
+    without_station = created(False)
+    assert not (set(HOTWATER_STATION_VALUE_KEYS) & without_station)
+    assert {"hotgas_temperature", "compressor_1", "pump_heating_circuitA"} <= without_station

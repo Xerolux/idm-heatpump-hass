@@ -13,8 +13,8 @@ registers on [Modbus Registers](Modbus-Register), hardware on
 | Path | Port | Authentication | Families | Role |
 |---|---|---|---|---|
 | **Modbus TCP** | 502 (unit 1) | none | 1.0/1.7 · 2.0 · 10/Pro | The spine: full register telemetry, *all* validated writes |
-| **Web, old generation** (PHP, no CSRF) | 80 | local network code, plain login session | 2.0 (older firmware) | Read-only supplement |
-| **Web, newer generation** (PHP + CSRF) | 80 | local network code + CSRF token | 2.0 (newer firmware) | Read-only supplement |
+| **Web, old generation** (PHP, no CSRF) | 80 | local network code, plain login session | 2.0 (older firmware) | Readings and separate clock action |
+| **Web, newer generation** (PHP + CSRF) | 80 | local network code + CSRF token | 2.0 (newer firmware) | Readings and separate clock action |
 | **WebSocket** | 61220 | local PIN (`SYSLPIN`) | 10 / Pro | First-class second path: values Modbus lacks + validated writes |
 
 
@@ -61,13 +61,13 @@ their row; where a capability is firmware-dependent it says so.
 | DHW circulation / statusInfo | — | — | — | — | **R** (`system.freshwater`) |
 | Controller clock / jsonVersion / userlevel | — | — | — | — | **R** (`status/overview`) |
 | Operating mode (system) | R/W (holding block) | R/W | — | R/W | **R/W** (`home/save`) |
-| DHW setpoint | R/W (2152) | R/W | — | R/W | **R/W** (FW030, device-range-validated) |
+| DHW setpoint | R/W (2152) | R/W | R | R/W | **R/W** (FW030, device-range-validated, located by name) |
 | Heating-circuit mode | R/W (holding block) | R/W | — | R/W | **R/W** (HK\<x\>01) |
-| Room setpoint (normal) | R/W (holding block) | R/W | — | R/W | **R/W** (HK\<x\>04, device-range-validated) |
+| Room setpoint (normal) | R/W (holding block) | R/W | R (A) | R/W | **R/W** (HK\<x\>04, device-range-validated) |
 | Heating curve / limits / shift | R/W (holding block) | R/W | — | R/W | W possible *(parameter ids known, not yet mapped)* |
 | Error acknowledge | W (coil c3000, FC05) | W (register 1999) | — | W (register 1999) | **W** (`notification/save`) |
 | DHW one-shot boost | W (demand coil c3003) | W (one-time demand 1713 + setpoint) | — | W (one-time demand 1713 + setpoint) | **—** *(weekly timetable only, no one-shot command)* |
-| GLT inputs (ext. room temp, humidity, PV surplus) | W (PV supplement 74–88) | W | — | W | **—** *(level-0 GLT container answers empty)* |
+| GLT inputs (ext. room temp, humidity, PV surplus) | W (PV supplement 74/76/78/82) | W | — | W | **—** *(level-0 GLT container answers empty)* |
 | Zone-module rooms | — (separate family) | R/W *(registers)* | — | R/W | R/W *(room controller; not yet mapped)* |
 | KNX bridge | serve *(shared names only)* | serve + commands | — | serve + commands | serve + commands *(everyday controls via WS)* |
 | COP / energy statistics | — | partly | — | **yes** | **no** *(needs the power inputs)* |
@@ -83,14 +83,9 @@ their row; where a capability is firmware-dependent it says so.
   of the matrix above. What it cannot replace: COP/energy statistics
   (power values), GLT forwarding and the one-shot DHW boost — those need
   Modbus.
-- **Navigator 2.0:** Modbus carries the load; the CSRF web interface is a
-  read-only supplement (its write semantics were never captured and
-  validated — deliberately not offered).
-- **Navigator 1.0/1.7:** Modbus only, including the official RW holding
-  block and the coil commands. No web module exists; the local web
-  supplement should stay disabled. Holding-block writes are
-  EEPROM-limited — the integration guards them with cooldowns and EEPROM
-  intervals.
+- **Navigator 2.0:** Navigator 2.0 HTTP can report flow targets, the DHW target and circuit A normal and eco heating targets when the controller supplies them. The integration reads these values without changing them. The separate `set_controller_clock` action can set the clock.
+- **Pro:** Pro zoning can occur with HTTP (`nav20`) or WebSocket (`nav10`). Check the detected protocol in diagnostics.
+- **Navigator 1.0/1.7:** Use Modbus for holding registers and momentary coil commands. Observe EEPROM limits. A retrofitted web module can provide partial readings.
 
 ## Write safety on every path
 

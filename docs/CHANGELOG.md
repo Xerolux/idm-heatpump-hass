@@ -4,14 +4,259 @@
 > Falls es dir gefällt und du die Entwicklung unterstützen möchtest, freue ich mich riesig über eine kleine Aufmerksamkeit. Kein Muss – aber mega motivierend! 😊☕
 
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor%20on%20GitHub-ea4aaa?logo=githubsponsors&logoColor=white&style=for-the-badge)](https://github.com/sponsors/xerolux)
+[![Join on Patreon](https://img.shields.io/badge/Join%20on-Patreon-141518?logo=patreon&logoColor=white&style=for-the-badge)](https://www.patreon.com/c/Xerolux)
 [![Tip on Ko-fi](https://img.shields.io/badge/Tip%20on-Ko--fi-ff5e5b?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/xerolux)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-xerolux-ffdd00?logo=buy-me-a-coffee&logoColor=black&style=for-the-badge)](https://www.buymeacoffee.com/xerolux)
 [![PayPal](https://img.shields.io/badge/PayPal-xerolux-0070ba?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/xerolux)
 [![Tesla Referral](https://img.shields.io/badge/Tesla-Referral-cc0000?logo=tesla&logoColor=white&style=for-the-badge)](https://ts.la/sebastian564489)
 
+⭐ **[Leave a star on GitHub](https://github.com/Xerolux/idm-heatpump-hass/stargazers)**
+
 ---
 
 All notable changes to this project will be documented in this file.
+
+## [0.38.0] - 2026-12-24
+
+Navigator 1.0 and 1.7 controllers report their heat output under a register of their own, which COP, energy statistics, the advisor and the Assist agent did not know. They now accept it, and the electrical input is read on units without the PV block as well.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.27.0. Nothing resets and no controller write changes, and Navigator 2.0, 10 and Pro keep their register map. Rolling back is safe; the COP and energy entities of a Navigator 1.x then become unavailable again, and 0.37.2 restores the 2.26.0 pin.
+
+### ✨ New
+
+- **COP and energy statistics on Navigator 1.0/1.7.** `thermal_power_total` (1072) counts as a thermal source when the shared family's registers are absent, also for the advisor and the Assist agent ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)). The electrical value (4122) is now found on units without the PV block too, as a holding register where the input register is rejected.
+- **Pins `idm-heatpump-api` 2.27.0.** The library detects 4122 on a Navigator 1.x independently of the PV block; a busy or gateway answer during that probe fails the detection instead of returning a plant without the measurement.
+- **Known limits on Navigator 1.x.** The form without the PV block rests on reads from one unit, and a manual model override builds the register map from the chosen name, so it carries no power measurement. Whether a unit with a flow sensor reports its heat output on 1068 is open ([#838](https://github.com/Xerolux/idm-heatpump-hass/issues/838)).
+
+### 💼 Maintenance
+
+- **SolarEdge template mapping corrected.** The reference for typing the integration's options into the SolarEdge wizard no longer names the forwarding interval that left in 0.28.4.
+- **Navigator 10 findings in the wiki.** What the controller does with the electric heater power input, that function codes 03 and 04 answer alike, and that a read must start at a register's first word ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)).
+
+### ❤️ Thanks
+
+- **@bertrijken contributed the Navigator 1.x heat output and power meter.** Their Navigator 1.7 read the heat output on 1072 while 1068 and 1070 stayed at zero, and 4122 as a holding register without the PV block. Both changes arrived as pull requests: the integration's thermal source order and the library's detection ([#843](https://github.com/Xerolux/idm-heatpump-hass/pull/843), [idm-heatpump-api#203](https://github.com/Xerolux/idm-heatpump-api/pull/203)).
+
+## [0.37.2] - 2026-12-23
+
+0.37.2 pins idm-heatpump-api 2.26.0, which stops a busy controller from retiring registers: an answer for the whole heat pump is retried and then fails the poll, exactly like the gateway answer of a proxy since 0.37.1.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.26.0. No register, option or controller write changes, and nothing resets. Rolling back to 0.37.1 restores the 2.25.0 pin.
+
+### 🐛 Bugfixes
+
+- **Acknowledge and Server Device Busy no longer retire registers.** The library used to read every register of an affected group on its own and retire it after three polls. Such answers are now retried and then fail the poll like a lost connection; model detection reports a failed probe instead of a plant with fewer circuits ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+- **Pins `idm-heatpump-api` 2.26.0.** No register map, decode or write change; the library's only change is the one above.
+
+## [0.37.1] - 2026-12-22
+
+0.37.1 keeps a proxy outage from leaving entities behind. A gateway's "no
+answer from the controller" is treated as the lost connection it is, no
+register stays unread once the connection is back, and a write that never
+reached the heat pump is no longer reported as one the heat pump refused.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** No register, option or controller write changes, and nothing resets. An installation whose entities are already affected recovers with the reload that installs this version. Rolling back to 0.37.0 is safe.
+
+### 🐛 Bugfixes
+
+- **Entities no longer flap unavailable after a proxy outage.** A proxy with an open circuit breaker answers every request with exception 0x0B; the library counted that against the first poll group's registers and stopped reading them, so their entities went unavailable each scan. Gateway exceptions are now connection failures and no register stays skipped ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+- **A gateway answer is no longer a rejected write.** When a proxy reports that the controller did not respond, the write is reported as not delivered (*IDM register write connection failed*) instead of *write rejected* with its GLT-permission advice. Log line and write error lead with the exception code and its meaning.
+- **A register the library stopped reading is visible again.** Its one warning per register is no longer filtered from the log; that filter hid why entities stayed unavailable after an outage.
+
+### ❤️ Thanks
+
+- **@7weazel7 separated the proxy outage from the register behaviour.** Passive captures, entity history at poll timestamps and a precise description of both patterns made the cause traceable in the code ([modbridge#278](https://github.com/Xerolux/modbridge/issues/278)).
+
+## [0.37.0] - 2026-12-21
+
+Navigator 2.0 gains 17 optional local web readings.
+
+### ⚠️ Upgrade notes
+
+- **Update normally.** Home Assistant installs idm-heatpump-api 2.25.0. Enable the local web connection and reload with the controller online. Rolling back to 0.36.1 removes the new readings. No settings are migrated.
+
+### ✨ New
+
+- **Check source temperatures and pump outputs.** Labelled B43 and B36 distinguish inlet from outlet. Digital M15 and M16 show the controller outputs independently of fault inputs with the same identifiers.
+- **Inspect solar and hot water settings.** Read collector, return, charging and R2 temperatures, solar limits, mode, sensor type, recooling settings and DHW charging thresholds where available. Active Modbus registers retain precedence. No new controls or writes.
+
+## [0.36.1] - 2026-12-20
+
+0.36.1 quiets the debug log and names the integration's categories in its manifest. No register, option or controller write changes.
+
+### ⚠️ Upgrade notes
+
+- **Rolling back is safe.** Neither change below alters a register, option or controller write; nothing resets.
+
+### 🐛 Bugfixes
+
+- **The web fallback is no longer logged on every poll.** A register that Modbus reports as not present and the web supplement fills is named in one debug line when the set of filled registers changes. On a plant without a plate heat exchanger the same line was 781 of 1,249 log lines in under four hours ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+### 💼 Maintenance
+
+- **The manifest names its categories.** HACS reported the integration manifest as having none. It now declares heat pumps and air conditioning as its category and water heaters as its second one — the values Home Assistant passes to the Marketplace catalog. No behavior changes.
+
+## [0.36.0] - 2026-12-20
+
+0.36.0 completes the room temperature forwarding and widens the read-only side of the integration: a plant summary report, a plant health score, three more automation blueprints, and interface, entity names and Assist agent in more languages.
+
+### ⚠️ Upgrade notes
+
+- **Worth switching on.** The plant report service needs the Smart profile's statistics, the health score and the dashboard's Health view the health monitor; both are integration options. The three new blueprints appear in Home Assistant's blueprint chooser. An entry that keeps both off changes only by the fixes below.
+- **Rolling back is safe.** This release pins `idm-heatpump-api` 2.24.0, whose one new write option is used only for the sentinel below. Rolling back to 0.35.0 removes the new reports and returns the room temperature forwarding to its blocked sentinel write. No register addresses change.
+- **One new write reaches the heat pump.** With every source of a heating circuit unavailable, the register's "no value" sentinel is now written; it had been blocked before it was ever sent. A Navigator 10 accepted it in one guarded test. A controller that refuses it is reported once per heating circuit and keeps the last value.
+
+### ✨ New
+
+- **Read the plant's record as a report.** The `generate_plant_report` service returns a read-only summary of the energy, COP, cost, CO₂ and operating analysis observed since the trackers were enabled, as structured data and Markdown. It is no calendar year and writes nothing to the heat pump.
+- **See one number for the plant's health.** The *Plant health score* sensor distils the health checks into a value from 0 to 100; a check that does not apply to the plant costs nothing. The generated dashboard gains a Health view with the score, the report and the problem sensors.
+- **Start with three more automation blueprints.** *Defrost Started Notification*, *Low COP Alert* and *Maintenance Reminder* join the existing blueprints and are importable from the blueprint chooser.
+- **Use the integration in more languages.** Entity names arrive in French, Spanish, Italian, Dutch, Polish, Czech and Romanian, the interface in Spanish and Romanian, and the Assist agent answers in nine languages.
+
+### 🐛 Bugfixes
+
+- **The "no value" sentinel of the room temperature forwarding is written.** With every source of a circuit unavailable or switched off, the documented sentinel is sent so the controller falls back to its own regulation instead of trusting a stale room temperature. The library's range check had blocked that write since 0.28.3 ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)).
+- **A refused sentinel is reported once per heating circuit.** A library or controller that refuses the sentinel produces a single warning and is asked again only after a source was valid. The log no longer fills with the same line on every interval ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- **No coroutine leaks from the AI adviser's schedule loop.** The climate entities import `ClimateEntityFeature` from where current Home Assistant keeps it, and the repository's sensitive-data scan is faster ([#814](https://github.com/Xerolux/idm-heatpump-hass/pull/814)).
+
+### ❤️ Thanks
+
+- **Two and a half hours of log from @Holzkuder located the cause.** It showed the blocked write on every interval and confirmed the 0.34.x corrections on a storage-tank plant that runs the same firmware as the reference plant.
+
+## [0.35.0] - 2026-12-19
+
+Navigator 2.0 now reads additional temperature targets from the local web interface. Diagnostics distinguish Navigator Pro rooms from the controller protocol.
+
+### ⚠️ Upgrade notes
+
+- **No configuration change is needed.** This release pins `idm-heatpump-api` 2.23.0. Rolling back to 0.34.1 removes the new web readings and diagnostic flag. No register addresses or write permissions change.
+
+### ✨ New
+
+- **Compare target and actual flow temperatures.** The HTTP client matches targets by circuit letter, so a system with A and C keeps those readings separate even when B is missing. Web-only consumers can use the existing register names.
+- **See three additional read-only targets.** Home Assistant shows the domestic hot water setpoint and circuit A normal and eco heating setpoints when supplied by the controller. Existing Modbus entities take precedence.
+- **Check Pro zoning in diagnostics.** The web supplement reports `navigator_pro_zones_observed` when structured HTTP room entries confirm zoning. A missing observation leaves the installation type open.
+
+### 🐛 Bugfixes
+
+- **Pro zoning alone no longer triggers a protocol conflict.** The controller can expose its rooms over HTTP. The integration keeps the connected protocol separate from the presence of room controls.
+
+### ❤️ Thanks
+
+- **Three voluntary contributions helped verify these changes.** Synthetic tests cover sparse circuits and Navigator 10 installations with different access to the hot water station. A hidden station setting does not rule out tank charging.
+
+## [0.34.1] - 2026-12-19
+
+Plants without a hot water station no longer receive entities for one. The integration now asks the controller's own settings before it creates the three station entities, and the pinned device library reads those settings in one walk.
+
+### ⚠️ Upgrade notes
+
+- **No settings change, and rolling back to 0.34.0 is safe.** On a plant without a hot water station three entities disappear after the update; a rollback brings them back. This version pins `idm-heatpump-api` 2.22.0.
+
+### ✨ New
+
+- **The pinned device library is `idm-heatpump-api` 2.22.0.** It reads the Navigator 10 settings tree in one cached walk, so the integration can tell a hot water station from a storage-tank plant.
+
+### 🐛 Bugfixes
+
+- **No hot water station entities on a plant without a station.** The controller lists the station's flow, flow switch and pump rows whether or not one is installed, and an idle station reads like a missing one. The three entities now exist only where the controller's settings show a station; registered leftovers are removed ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)).
+
+### 💼 Maintenance
+
+- **Field confirmation is pending.** The reporting storage-tank installation has not yet confirmed that its settings show no station. If the three entities remain there, its diagnostics will show why.
+
+### ❤️ Thanks
+
+- **@Holzkuder reported the station entities on a plant without a station.** His storage-tank installation without a fresh-water station showed flow, flow switch and pump entities for hardware that is not built in (#809).
+
+## [0.34.0] - 2026-12-18
+
+The 0.34 line adds four buttons that read the AI adviser's saved reports from its device page, and it makes the Navigator 10 web supplement quieter and more robust. The web hot-water setpoint is now located by name in the controller's own settings tree, and an unset GLT readback is logged once instead of on every update.
+
+### ⚠️ Upgrade notes
+
+- **No settings change, and rolling back to 0.33.2 is safe.** This version pins `idm-heatpump-api` 2.21.0, tested read-only on a Navigator 10. 0.33.2 pins 2.20.0.
+- **Existing reports are ready to read.** With the experimental AI adviser enabled, look for the four new buttons under Diagnostic. Previously saved reports are available immediately.
+
+### ✨ New
+
+- **Read AI reports from the adviser's device page.** Daily, weekly, health and efficiency each have a Read button. It puts the last successful report of that type and its original timestamp in Home Assistant's shared notifications panel. It does not generate a report or contact a model.
+- **The pinned device library is `idm-heatpump-api` 2.21.0.** It lists the Navigator 10 settings tree and names the controller's own answers to an unknown setting: not found, not a parameter, or not accessible.
+
+### 🐛 Bugfixes
+
+- **DHCP discovery recognizes manually configured heat pumps again.** After the 0.33.1 update Home Assistant offered a second entry for an already configured heat pump. An existing entry with the same IP address, port and unit ID now suppresses the extra discovery card ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)).
+- **The web hot-water setpoint is located by name on every Navigator 10.** The integration finds the `FW030` parameter in the controller's own settings tree when a plant does not serve the confirmed numeric ID. A controller without the parameter is asked once per connection instead of every 30 seconds, with one log line instead of a traceback ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- **An unset GLT readback is logged once, not on every update.** A writable control writes its sentinel debug line when it is first seen unset and again each time a forwarded value is erased. The nine lines per update on plants that never forward those registers are gone; the erases stay countable ([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)).
+
+### ❤️ Thanks
+
+- **@Holzkuder reported the duplicate discovery card and passed on a Navigator 10 log report.** The first became the discovery fix (#801). The second showed the web hot-water setpoint read failing on every poll and the repeated sentinel lines behind #804 and #805.
+
+## [0.33.2] - 2026-12-18
+
+### ⚠️ Upgrade notes
+
+- **Keep your existing entry.** Update and restart Home Assistant. No migration is required. Rolling back to 0.33.1 can bring back the duplicate discovery card.
+
+### 🐛 Bugfixes
+
+- **DHCP discovery recognizes manually configured heat pumps again.** The duplicate check now reads Home Assistant’s read-only configuration data. An existing entry with the same IP address, port and unit ID suppresses the extra discovery card. Manual setup and reconfiguration still allow distinct units behind a shared gateway ([#801](https://github.com/Xerolux/idm-heatpump-hass/issues/801)).
+
+## [0.33.1] - 2026-12-16
+
+### ⚠️ Upgrade notes
+
+- **No migration step, and 0.33.0 never shipped.** The `v0.33.0` tag was pushed but its release artifact was never published — the validation gate refused it, so no installation can have picked it up. Updating from 0.32.0 is the ordinary 0.33-line update, and rolling back to 0.32.0 stays safe.
+
+### ✨ New
+
+- **Ships the complete 0.33.0 feature line for the first time.** Carnot efficiency and heating-curve previews, an external electric power meter, the HeatpumpMonitor export service, DHCP auto-discovery, seven automation blueprints, five more UI languages, KNX runtime diagnostics with a resend button, expanded AI adviser highlights and learning, Assist PV and learning answers, firmware failure tracking, and the `idm-heatpump-api` 2.20.0 pin.
+
+### 🐛 Bugfixes
+
+- **Repairs the release gates the 0.33.0 merge left open.** Ruff formatting and a mypy typing violation in the HeatpumpMonitor service, the missing `resend_knx_values` and `export_heatpump_monitor` service texts and the KNX resend button translation source, tests pinning the new services and discovery paths, and hassfest compliance for the DHCP discovery flow (unique ID) and the brand logo size.
+
+## [0.33.0] - 2026-12-15
+
+### ⚠️ Upgrade notes
+
+- **No reconfiguration required; rolling back to 0.32.0 is safe.** Existing entries keep their settings, stored learning baselines, and consent timestamps.
+
+### ✨ New
+
+- **Added Carnot efficiency sensor, heating-curve preview sensor, external electric power source, and `idm_heatpump.export_heatpump_monitor`.** Installations now expose live Carnot quality grade (`%`), per-circuit heating-curve previews (`-15 °C` to `+20 °C`) anchored at the live setpoint, optional external electrical power meters for `EnergyStatistics`, and a standardized OpenEnergyMonitor/HeatpumpMonitor JSON export service.
+- **Expanded AI Plant Adviser highlights, statistical learning, and visual report layout.** Reports now support 8 fact-validated highlight topics (`coverage`, `energy`, `efficiency`, `health`, `learning`, `comparison`, `operation`, `optimization`), unwrap fenced JSON from local models, classify COP deviations by z-score, list ready learning bins, and render compact Markdown sections with coverage bars and status badges.
+- **Added DHCP auto-discovery, 7 automation blueprints, and 5 additional UI languages.** Home Assistant can now auto-discover `idm*`/`navigator*` hosts, import 7 ready-to-use automation blueprints under `blueprints/automation/idm_heatpump/`, and render UI translations in Italian, French, Dutch, Polish, and Czech.
+- **Added KNX runtime diagnostics, `idm_heatpump.resend_knx_values`, and a KNX resend button.** The KNX bridge now tracks telegram/write counters in HA diagnostics and supports immediate full-bus republishing via service or diagnostic button.
+- **Extended local Assist agent and firmware diagnostics.** Assist now answers local `pv` and `learning` queries (DE/EN), and firmware observations track consecutive failures and privacy-safe error reasons locally.
+- **Updated pinned device library to final `idm-heatpump-api` 2.20.0.**
+
+### 🐛 Bugfixes
+
+- **Improved reconfigure flow routing, firmware consent preservation, and model hint detection.** The reconfigure menu now dispatches all options consistently, preserves unchanged firmware consent timestamps, and passes freshly probed model hints to web supplement detection.
+
+## [0.32.0] - 2026-12-15
+
+### ⚠️ Upgrade notes
+
+- **Navigator 2.0 web access is required for the new sensors.** Existing controls do not need to be reconfigured. Rolling back to 0.31.1 is safe; that release pins `idm-heatpump-api` 2.19.1.
+
+### ✨ New
+
+- **Navigator 2.0 shows three additional read-only temperatures.** The web connection can report the hot water boost target and the normal/eco cooling setpoints for heating circuit A. Existing Modbus cooling controls take precedence when present.
+- **The pinned device library is `idm-heatpump-api` 2.20.0rc2.**
+
+### 🐛 Bugfixes
+
+- **Hardened runtime lifecycle, web client cleanup, and polling re-plans.** Debounced polling re-plans no longer orphan tasks on unload, web notification reads enforce a timeout, aiohttp sessions release safely on cancellation, and entry teardown handles failed background tasks cleanly.
+- **Fixed firmware persistence, advisor math guards, and platform validation.** Restored firmware observations keep their source and observation count across restarts, advisor COP calculations guard against zero division, `select` enforces `exclude_from_write`, and config/repair flows attach validation errors cleanly.
 
 ## [0.31.1] - 2026-12-05
 

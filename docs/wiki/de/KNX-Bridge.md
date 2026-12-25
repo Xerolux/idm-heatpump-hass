@@ -301,6 +301,28 @@ veröffentlichen.
 
 ---
 
+## Laufzeitdiagnostik und erneutes Senden
+
+Seit 0.33.0 führt die Bridge Telegrammzähler und legt sie über den
+Diagnose-Download des Eintrags offen: gesendete Telegramme, Sende-Fehler,
+Leseantworten, angewendete und fehlgeschlagene Schreibvorgänge,
+Echo-unterdrückte Schreibvorgänge, Warteschlange und ausstehende
+Schreibvorgänge, dazu den Laufzeitstatus (Basisadresse, Richtungen,
+Objektanzahlen, registrierte Ereignisgruppen). Lade die Diagnose auf der
+Geräteseite herunter und sieh dir den Abschnitt `knx_bridge` an.
+
+Zwei Wege geben jeden aktuell bekannten Wert erneut auf den Bus:
+
+- der Diagnose-Button **KNX-Werte erneut senden** am Gerät, oder
+- die Aktion `idm_heatpump.resend_knx_values`
+  ([Aktionen und Dienste](Services#resend-knx-values)).
+
+Beide stellen die Werte in die Warteschlange, die die Bridge bereits hält —
+nützlich nach einem Bus-Reset oder Gateway-Neustart. Es wird nichts von der
+Wärmepumpe abgefragt und nichts auf sie geschrieben.
+
+---
+
 ## Datenpunkttypen
 
 Der Katalog verwendet IDMs eigene Datenpunkttypen, wo das Beispielprojekt

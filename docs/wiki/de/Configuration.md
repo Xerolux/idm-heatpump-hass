@@ -347,8 +347,7 @@ Attribut am Sensor *Navigator-Version (Web)* — siehe [Entitäten](Entities).)
   ursprüngliche Wärmepumpen-IP als **Web-Host** ein, damit das lokale
   Navigator-Webinterface weiterhin erreichbar bleibt.
 
-Der Navigator 2.0 verwendet einen lokalen HTTP/CSRF-Login; Navigator 10 und
-Navigator Pro verwenden die WebSocket-Login-Familie des Navigator 10. Siehe
+Navigator 2.0 verwendet HTTP, Navigator 10 nutzt WebSocket. Pro-Zonenregelung ist bei beiden Protokollen möglich. Siehe
 [Lokales Navigator-Webinterface](Local-Web-Interface) für die vollständige
 Zustandsmaschine aus Erkennung und Wiederherstellung.
 
@@ -379,7 +378,16 @@ zum Beispiel `hc_a_ext_room_temp`.
 - Sind alle Quellen eines Heizkreises nicht verfügbar oder abgeschaltet, wird
   der dokumentierte Kein-Wert-Sentinel des Registers geschrieben, damit der
   Regler auf seine eigene Regelung zurückfällt, statt einer veralteten
-  Raumtemperatur zu vertrauen.
+  Raumtemperatur zu vertrauen. Dieser Sentinel liegt außerhalb des zulässigen
+  Wertebereichs des Registers (eine Raumtemperatur ist ab 15 °C gültig, ihr
+  Sentinel ist -1), deshalb trägt der Schreibvorgang das ausdrückliche Opt-in
+  der Gerätebibliothek für einen deklarierten Sentinel. Bis 0.35.0 lehnte die
+  Bereichsprüfung den Schreibvorgang ab: Der letzte Wert blieb stehen, und in
+  jedem Intervall erschien eine Warnung
+  ([#819](https://github.com/Xerolux/idm-heatpump-hass/issues/819)). Lehnt die
+  Bibliothek oder der Regler den Sentinel ab, erscheint das je Heizkreis einmal
+  als Warnung; erneut versucht wird er erst wieder, nachdem eine Quelle gültig
+  war ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
 - Der optionale Offset je Heizkreis wird nach der Mittelung addiert und auf
   ±5 K begrenzt; ein Ergebnis außerhalb der Registergrenzen wird nie
   geschrieben.
@@ -542,13 +550,21 @@ der PV-Erzeugung — in die IDM-GLT-Leistungsregister (`pv_surplus`,
   ohne diesen Zusatz (z. B. *Hausverbrauch*) den vom Regler zurückgemeldeten
   Messwert anzeigen. Um den exakt per Weiterleitung geschriebenen GLT-Wert in
   Home Assistant zu prüfen, aktiviere die entsprechende `number`-Entität mit
-  dem Zusatz *(Vorgabe)*.
+  dem Zusatz *(Vorgabe)*. Bei Messwerten — PV-Überschuss, Hausverbrauch,
+  E-Heizstab-Leistung — bezeichnet *(Vorgabe)* den Wert, der der Regelung als
+  Leittechnik-Eingang übergeben wird. Es ist kein Befehl, den die Regelung an
+  ein anderes Gerät weitergibt; siehe
+  [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 GLT-Sensoren für externe Leistung werden auch angelegt, wenn ihr erster
 unterstützter Rücklesewert „nicht gesetzt“ meldet. Sie bleiben bis zu einem
 gültigen Rücklesewert nicht verfügbar und erholen sich dann ohne Neuladen.
 Die beschreibbare Number bleibt bei einem nicht gesetzten Wert mit unbekanntem
-Zustand bedienbar. Dies gilt unabhängig von der automatischen Weiterleitung.
+Zustand bedienbar. Bei eingeschaltetem Debug-Protokoll schreibt diese Number
+eine `unset sentinel`-Zeile, wenn sie erstmals als nicht gesetzt gesehen wird,
+und je eine weitere, sobald ein weitergeleiteter Wert wieder gelöscht wird —
+nicht bei jeder Aktualisierung
+([#805](https://github.com/Xerolux/idm-heatpump-hass/issues/805)). Dies gilt unabhängig von der automatischen Weiterleitung.
 Fehlende oder nicht unterstützte Register bleiben ausgefiltert. Das Abschalten
 der Weiterleitung beendet Schreibzugriffe; es setzt den Reglereingang nicht
 zurück und garantiert keine Aufbewahrungsdauer.
@@ -732,15 +748,7 @@ nutzen darf:
 - **Modbus + Web-Ergänzung** legt beide Pfade fest und deaktiviert den
   Web-only-Fallback beim Einrichten: Eine scheiternde Modbus-Verbindung wird
   erneut versucht, statt auf Web-only zurückzufallen.
-- **Nur Web** betreibt den Eintrag vollständig über die lokale
-  Web-Oberfläche — beim Einrichten wird keine Modbus-Verbindung aufgebaut.
-  Auf einem Navigator 10 werden **Betriebsart** und
-  **Störungsquittierung** über die Web-Oberfläche gesteuert (gleiche
-  Numerierung wie Modbus, vor dem Senden validiert); Sollwerte und weitere
-  Steuermöglichkeiten erfordern weiterhin Modbus. Er benötigt eine
-  konfigurierte Web-PIN und ist mit den Web-Oberflächen von Navigator 10/Pro
-  (WebSocket) und Navigator 2.0 (HTTP) verfügbar — die Web-Steuerung braucht
-  die WebSocket-Variante.
+- **Nur Web** verwendet die lokale PIN und baut keine Modbus-Verbindung auf. Mit Navigator-10-WebSocket sind je nach Anlage Betriebsart, Störungsquittierung, Warmwassertemperatur sowie Modus und Sollwert der Heizkreise verfügbar. Navigator 2.0 kann Sollwerte über HTTP auslesen, aber nicht ändern. Beide Webclients unterstützen eine separate Aktion zum Stellen der Regleruhr. GLT-Weiterleitung und einmaliger Warmwasser-Boost benötigen Modbus.
 - **Nur Modbus** kontaktiert niemals die Web-Oberfläche, auch nicht mit
   konfigurierter PIN; die Web-Entitäten werden für diesen Eintrag nicht
   erstellt.
@@ -784,11 +792,11 @@ Dieses Projekt hat zwei unabhängig versionierte Pakete:
 | Benutzerdefinierte Home-Assistant-Integration | Aktueller Quellstand: siehe [Übersicht](Home) | Änderungen an Integrationscode, Konfigurationsfluss, Diagnose, Entitäten oder der mitgelieferten Nutzerdokumentation |
 | Verbindungsbibliothek | `modbus-connection>=4.12.7` | Änderungen am Transportvertrag, am Verbindungslebenszyklus oder an der Fehlersemantik |
 | Direktes Socket-Backend | `tmodbus[async-serial]>=1.1.0` | Änderungen an der Leitungs-/Backend-Implementierung |
-| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.19.1` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
+| Python-Register-/Web-Bibliothek | `idm-heatpump-api[web]==2.28.0` | Änderungen an Registerschema, Kodierung/Dekodierung, Batching, Modellerkennung, Schreibsicherheit oder der wiederverwendbaren Web-Client-Implementierung |
 
 Das Manifest listet die getestete Laufzeit in dieser Reihenfolge:
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.19.1`. Die ersten beiden Pakete besitzen den
+und `idm-heatpump-api[web]==2.28.0`. Die ersten beiden Pakete besitzen den
 direkten Socket. `idm-heatpump-api` bleibt für die IDM-spezifische
 Gerätelogik verantwortlich und besitzt ihre eigene Ausnahmehierarchie; die
 Integration installiert kein pymodbus mehr. `4.12.7` ist die Version von
@@ -817,7 +825,7 @@ Integration, kein Home-Assistant-Add-on.
 Die Integration bringt einen lokalen Assist-Agenten mit (Entität *Assistent*
 unter dem Wärmepumpen-Gerät). Wähle ihn unter **Einstellungen → Geräte &
 Dienste → Assist** als bevorzugten Agenten — oder sprich ihn gezielt an — und
-frage auf Deutsch oder Englisch:
+frage auf main in einer dieser Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch.
 
 - „Warum läuft die Wärmepumpe gerade?" — beantwortet vom Betriebsgrund-
   Erklärer: Betriebsmodus, Leistungsaufnahme, Temperaturen und der eigene

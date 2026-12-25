@@ -105,6 +105,7 @@ class TestDiagnostics:
         assert isinstance(data["versions"]["home_assistant"], str)
         assert isinstance(data["versions"]["python"], str)
         assert data["web_supplement"] == {
+            "navigator_pro_zones_observed": False,
             "enabled": True,
             "available": True,
             "last_error": None,

@@ -1985,14 +1985,26 @@
       "ai_report_daily": {
         "name": "AI daily report (experimental)"
       },
+      "ai_report_daily_read": {
+        "name": "AI daily report — Read (experimental)"
+      },
       "ai_report_efficiency": {
         "name": "AI efficiency explanation (experimental)"
+      },
+      "ai_report_efficiency_read": {
+        "name": "AI efficiency explanation — Read (experimental)"
       },
       "ai_report_health": {
         "name": "AI health explanation (experimental)"
       },
+      "ai_report_health_read": {
+        "name": "AI health explanation — Read (experimental)"
+      },
       "ai_report_weekly": {
         "name": "AI weekly report (experimental)"
+      },
+      "ai_report_weekly_read": {
+        "name": "AI weekly report — Read (experimental)"
       },
       "connection_reload": {
         "name": "Reload connection"
@@ -2005,6 +2017,9 @@
       },
       "dhw_priority_charge": {
         "name": "Request DHW priority charge"
+      },
+      "knx_resend_values": {
+        "name": "Resend KNX values"
       }
     },
     "climate": {
@@ -2489,6 +2504,9 @@
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"
       },
+      "calculated_carnot_efficiency": {
+        "name": "Carnot efficiency"
+      },
       "calculated_cop": {
         "name": "Coefficient of performance (current)"
       },
@@ -2497,6 +2515,9 @@
       },
       "calculated_hc_flow_deviation": {
         "name": "Heating circuit {circuit} flow deviation"
+      },
+      "calculated_hc_heating_curve_preview": {
+        "name": "Heating circuit {circuit} curve preview (-10 °C)"
       },
       "calculated_heat_source_temperature_delta": {
         "name": "Heat source temperature spread"
@@ -2772,6 +2793,9 @@
       },
       "health_report": {
         "name": "iDM health report"
+      },
+      "health_score": {
+        "name": "Plant health score"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
@@ -3130,6 +3154,75 @@
       },
       "web_myidm_id": {
         "name": "myIDM ID (Web)"
+      },
+      "web_nav20_dhw_boost_target": {
+        "name": "Hot water boost target (Web)"
+      },
+      "web_nav20_dhw_charge_off_temp": {
+        "name": "DHW charging stop temperature (Web)"
+      },
+      "web_nav20_dhw_charge_on_temp": {
+        "name": "DHW charging start temperature (Web)"
+      },
+      "web_nav20_dhw_setpoint": {
+        "name": "Hot water setpoint (Web)"
+      },
+      "web_nav20_groundwater_pump_output": {
+        "name": "Groundwater pump output M15 (Web)"
+      },
+      "web_nav20_hc_a_cooling_eco_setpoint": {
+        "name": "Heating circuit A cooling setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_cooling_normal_setpoint": {
+        "name": "Heating circuit A cooling setpoint normal (Web)"
+      },
+      "web_nav20_hc_a_heat_eco_setpoint": {
+        "name": "Heating circuit A heating setpoint eco (Web)"
+      },
+      "web_nav20_hc_a_heat_normal_setpoint": {
+        "name": "Heating circuit A heating setpoint normal (Web)"
+      },
+      "web_nav20_heat_source_inlet_temp": {
+        "name": "Heat source inlet temperature (Web)"
+      },
+      "web_nav20_heat_source_outlet_temp": {
+        "name": "Heat source outlet temperature (Web)"
+      },
+      "web_nav20_solar_buffer_max": {
+        "name": "Solar buffer maximum temperature (Web)"
+      },
+      "web_nav20_solar_buffer_r2": {
+        "name": "Solar buffer temperature R2 (Web)"
+      },
+      "web_nav20_solar_charging_temp": {
+        "name": "Solar charging temperature (Web)"
+      },
+      "web_nav20_solar_collector_temp": {
+        "name": "Solar collector temperature (Web)"
+      },
+      "web_nav20_solar_defrost_minutes": {
+        "name": "Solar recooling or defrost time (Web)"
+      },
+      "web_nav20_solar_defrost_mode": {
+        "name": "Solar recooling or defrost code (Web)"
+      },
+      "web_nav20_solar_dhw_max": {
+        "name": "Solar DHW maximum temperature (Web)"
+      },
+      "web_nav20_solar_dhw_r2": {
+        "name": "Solar DHW temperature R2 (Web)"
+      },
+      "web_nav20_solar_mode": {
+        "name": "Solar operating mode code (Web)"
+      },
+      "web_nav20_solar_return_temp": {
+        "name": "Solar collector return temperature (Web)"
+      },
+      "web_nav20_solar_sensor_type": {
+        "name": "Collector sensor type code (Web)"
+      },
+      "web_nav20_source_pump_output": {
+        "name": "Heat source pump output M16 (Web)"
       },
       "web_navigator_version": {
         "name": "Navigator version (Web)"
@@ -3544,6 +3637,9 @@
     },
     "invalid_ai_language": {
       "message": "Choose de or en."
+    },
+    "ai_report_not_saved": {
+      "message": "There is no saved report of this type yet. Generate it first."
     },
     "ai_disabled": {
       "message": "Enable the experimental AI adviser for this loaded IDM entry first."
@@ -3985,6 +4081,16 @@
         }
       }
     },
+    "export_heatpump_monitor": {
+      "name": "Export HeatpumpMonitor snapshot",
+      "description": "Return a standardized JSON snapshot of temperatures, thermal/electrical power, COP, Carnot efficiency and cumulative energy totals compatible with OpenEnergyMonitor / HeatpumpMonitor.org. Read-only; returns a response.",
+      "fields": {
+        "entry_id": {
+          "name": "Heat pump",
+          "description": "IDM heat pump config entry to export."
+        }
+      }
+    },
     "get_logged_history": {
       "name": "Get logged history",
       "description": "Return the controller's own logged history as a graph excerpt over the local web interface of a Navigator 10. At most 1,000,000 seconds back, about 100 to 120 points per channel: an excerpt of the 16-second log, not the log itself. Read-only.",
@@ -4016,6 +4122,10 @@
           "description": "Daily or weekly rows."
         }
       }
+    },
+    "resend_knx_values": {
+      "name": "Resend KNX Values",
+      "description": "Immediately queue all currently known KNX object values for republishing onto the KNX bus (useful after a KNX bus reset or gateway restart)."
     },
     "generate_ai_report": {
       "name": "Generate experimental AI report",
@@ -4104,6 +4214,16 @@
         "entry_id": {
           "name": "Integration",
           "description": "Select the IDM plant."
+        }
+      }
+    },
+    "generate_plant_report": {
+      "name": "Generate plant summary report",
+      "description": "Return a read-only summary of the locally observed energy, COP, cost, CO2 and operating analysis since the trackers were enabled, as structured data and Markdown. Not a calendar year; never writes to the heat pump.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM integration",
+          "description": "The IDM entry to summarize."
         }
       }
     }

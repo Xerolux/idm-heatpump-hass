@@ -5,10 +5,11 @@ from __future__ import annotations
 import socket
 
 import pytest
-from idm_heatpump import IdmConnectionError, IdmDeviceError, IdmModbusError
+from idm_heatpump import IdmConnectionError, IdmDeviceError, IdmModbusError, IdmTransportError
 
 from custom_components.idm_heatpump import error_messages
 from custom_components.idm_heatpump.error_messages import (
+    MODBUS_EXCEPTION_NAMES,
     classify_communication_error,
     classify_web_error,
     classify_write_error,
@@ -93,11 +94,58 @@ def test_classifies_web_errors(error: Exception, issue_id: str) -> None:
             IdmModbusError("Modbus write at address 1405 failed: busy (exception_code=6)"),
             "write_rejected_by_device",
         ),
+        # A gateway exception means no device was reached. Reported as a
+        # controller rejection it raised the "register write rejected" repair
+        # and its GLT-permission advice for a write nobody refused, while a
+        # proxy's circuit breaker answered every request with 0x0B
+        # (Xerolux/modbridge#278).
+        (
+            IdmDeviceError(
+                "Modbus write at address 76 failed: write_registers(76, [0, 0]): "
+                "Modbus Exception 0x0b for function code 0x10 (exception_code=11)",
+                exception_code=11,
+            ),
+            "write_connection_failed",
+        ),
+        (IdmModbusError("Modbus write at address 76 failed: no path (exception_code=10)"), "write_connection_failed"),
+        (
+            IdmTransportError("Modbus write at address 76 failed: target silent (exception_code=11)"),
+            "write_connection_failed",
+        ),
+        (
+            IdmDeviceError("Modbus write at address 1405 failed: unsupported function (exception_code=1)"),
+            "write_rejected_by_device",
+        ),
     ],
 )
 def test_classifies_write_errors(error: Exception, translation_key: str) -> None:
     assert classify_write_error(error) == translation_key
     assert friendly_write_error(translation_key, "test_register")
+
+
+@pytest.mark.parametrize(
+    ("error", "issue_id"),
+    [
+        (
+            IdmTransportError("Modbus read at address 74 failed: Modbus Exception 0x0b (exception_code=11)"),
+            "modbus_timeout",
+        ),
+        (
+            IdmDeviceError("Modbus read at address 74 failed: no path (exception_code=10)", exception_code=10),
+            "modbus_timeout",
+        ),
+    ],
+)
+def test_gateway_exceptions_are_connection_failures_for_reads(error: Exception, issue_id: str) -> None:
+    """A gateway that reached no device is an outage, not an unsupported register."""
+    from custom_components.idm_heatpump.error_messages import friendly_communication_error
+
+    assert classify_communication_error(error) == issue_id
+    text = friendly_communication_error(issue_id, "192.0.2.20", 502, error)
+    assert "192.0.2.20:502" in text
+    assert "gateway or proxy" in text
+    assert MODBUS_EXCEPTION_NAMES[modbus_exception_code(error)] in text
+    assert "The controller was not reached" in text
 
 
 class _TranslatedCooldownError(Exception):

@@ -66,6 +66,12 @@ _TEMPERATURE_UNITS = frozenset(
 )
 #: Humidity units a source sensor may report.
 _HUMIDITY_UNITS = frozenset({PERCENTAGE})
+#: Write failures that say nothing about the "no value" sentinel itself. The
+#: next interval simply tries the sentinel again. Every other failure of a
+#: sentinel write is a refusal, reported once per heating circuit.
+_SENTINEL_RETRY_ON_NEXT_INTERVAL = frozenset(
+    {"write_cooldown_active", "write_eeprom_blocked", "write_connection_failed"}
+)
 
 
 @dataclass(frozen=True)
@@ -345,6 +351,9 @@ class RoomTempForwarder:
         self._disabled_sources: set[tuple[str, str]] = set()
         self._controls_loaded = False
         self._reported_unit_mismatches: set[str] = set()
+        # Whether each heating circuit's register took its "no value" sentinel.
+        # A refusal is asked again only after a source of the circuit was valid.
+        self._sentinel_taken: dict[str, bool] = {}
         self._last_written: dict[str, float] = {}
         self._last_write_monotonic: dict[str, float] = {}
         self._unsub_state: list[Callable[[], None]] = []
@@ -498,6 +507,48 @@ class RoomTempForwarder:
             self._value_label,
         )
 
+    def _register_takes_sentinel(self, circuit: str, reg: RegisterDef, sentinel: float) -> bool:
+        """Return whether the register takes its own "no value" sentinel.
+
+        The sentinel lies outside the valid range of some external inputs
+        (a room temperature is valid from 15 °C, its sentinel is -1), so the
+        write carries the API's explicit opt-in. The dry run asks the same
+        question the same way, once per circuit. A refusal - here or when the
+        controller answers the write - is reported once, and the circuit stays
+        quiet until a source is valid again (#804, #819).
+        """
+        known = self._sentinel_taken.get(circuit)
+        if known is None:
+            try:
+                self._coordinator.simulate_write(reg, sentinel, allow_sentinel=True)
+            except ValueError as err:
+                if classify_write_error(err) != "write_out_of_range":
+                    # Not a refused sentinel: the write attempt below reports it.
+                    return True
+                known = False
+            else:
+                known = True
+            self._sentinel_taken[circuit] = known
+            if not known:
+                self._report_refused_sentinel(
+                    circuit, reg, sentinel, friendly_write_error("write_out_of_range", reg.name)
+                )
+        return known
+
+    def _report_refused_sentinel(self, circuit: str, reg: RegisterDef, sentinel: float, reason: str) -> None:
+        """Explain once why a heating circuit keeps its last forwarded value."""
+        _LOGGER.warning(
+            "IDM %s forwarding for %s %s: every source is unusable and the 'no value' sentinel %.1f for register "
+            "%s was refused (%s). The last forwarded value stays with the controller until a source is valid "
+            "again. Check the source sensors",
+            self._value_label,
+            self._key_label,
+            circuit,
+            sentinel,
+            reg.name,
+            reason,
+        )
+
     async def _async_write_circuit(self, circuit: str, temperature: float | None, origin: str) -> None:
         reg = self._register_for_key(self._coordinator, circuit)
         if reg is None:
@@ -509,6 +560,12 @@ class RoomTempForwarder:
             )
             return
 
+        # The declared sentinel lies outside the register's valid range (a room
+        # temperature is valid from 15 °C, its "no value" sentinel is -1), so
+        # that one write needs the API's explicit opt-in. Without it the range
+        # check blocked the sentinel on every interval and the stale value
+        # stayed in the register (#819).
+        sentinel_write = temperature is None
         if temperature is None:
             sentinels = reg.sentinel_values or ()
             if not sentinels:
@@ -521,6 +578,8 @@ class RoomTempForwarder:
                 )
                 return
             temperature = float(sentinels[0])
+            if not self._register_takes_sentinel(circuit, reg, temperature):
+                return
         else:
             if reg.min_val is not None and temperature < float(reg.min_val):
                 _LOGGER.warning(
@@ -557,10 +616,23 @@ class RoomTempForwarder:
             return
 
         try:
-            await self._coordinator.async_write_register(reg, temperature)
+            if sentinel_write:
+                await self._coordinator.async_write_register(reg, temperature, allow_sentinel=True)
+            else:
+                await self._coordinator.async_write_register(reg, temperature)
             self._connection_down = False
         except Exception as err:
             error_kind = classify_write_error(err)
+            if sentinel_write and error_kind not in _SENTINEL_RETRY_ON_NEXT_INTERVAL:
+                # The controller or the library refused the sentinel itself.
+                # Repeating the attempt would repeat the refusal on every
+                # interval, so it is reported once and the circuit keeps its
+                # last forwarded value until a source is valid again.
+                self._sentinel_taken[circuit] = False
+                self._report_refused_sentinel(circuit, reg, temperature, friendly_write_error(error_kind, reg.name))
+                _LOGGER.debug("Technical IDM write error for %s: %s", reg.name, write_error_detail(err))
+                _LOGGER.debug("Technical %s forwarding error", self._value_label, exc_info=True)
+                return
             if error_kind == "write_cooldown_active":
                 _LOGGER.debug(
                     "Skipping IDM %s forwarding from %s to %s: write cooldown active (%s)",
@@ -604,6 +676,10 @@ class RoomTempForwarder:
 
         self._last_written[circuit] = temperature
         self._last_write_monotonic[circuit] = time.monotonic()
+        # A write that went through gives a refused sentinel a new chance the
+        # next time every source of this circuit is unusable.
+        if not sentinel_write:
+            self._sentinel_taken.pop(circuit, None)
         _LOGGER.debug("Forwarded %s %.2f from %s to %s", self._value_label, temperature, origin, reg.name)
 
     # ------------------------------------------------------------------

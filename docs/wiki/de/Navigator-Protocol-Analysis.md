@@ -15,8 +15,20 @@ Sie ist keine vollständige Protokollspezifikation.
 - Für den implementierten Webzugriff nutzt der Navigator Pro die WebSocket-Variante
   des Navigator 10.
 - Webdaten werden als typisierte Werte mit Einheiten oder als übersetzter Status
-- Parallele WebSocket-Sitzungen funktionieren: Am 2026-09-28 lief ein Live-Home-Assistant-Integrationpoll (eine Sitzung) und mehrere zusätzliche parallele Sitzungen (Sonde, Verifikation, Capture-Proxy) auf demselben Navigator 10 ohne Störung authentifiziert und antworteten. Das ist eine Einzelbeobachtung unter normaler Last, kein Stresstest.
   geliefert.
+- Parallele WebSocket-Sitzungen funktionieren: Am 2026-09-28 lief ein Live-Home-Assistant-Integrationpoll (eine Sitzung) und mehrere zusätzliche parallele Sitzungen (Sonde, Verifikation, Capture-Proxy) auf demselben Navigator 10 ohne Störung authentifiziert und antworteten. Das ist eine Einzelbeobachtung unter normaler Last, kein Stresstest.
+- Funktionscodes: Lesend auf einem Navigator 10 (2026-12-23) antwortete das
+  erste Wort jedes der 168 lesbaren Register der erkannten Karte auf Read Input
+  Registers (FC04) und Read Holding Registers (FC03) mit denselben Wörtern, und
+  ein zweiter Durchlauf über jedes Wort in an Registergrenzen ausgerichteten
+  Blöcken (255 Wörter in 61 Blöcken) fand keinen Unterschied; nur 4120–4121
+  wurde auf beiden abgelehnt. Der Registertyp ist auf diesem Regler keine
+  Lese-Einschränkung.
+- Startadresse: Ein Lesezugriff muss am ersten Wort eines Registers beginnen.
+  Ein Ein-Wort-Zugriff, der am zweiten Wort eines Zwei-Wörter-Registers beginnt,
+  wird auf allen 17 geprüften Registern mit Exception 2 abgelehnt, obwohl das
+  Wort in einem Block antwortet, der am ersten Wort des Registers beginnt; die
+  Anzahl darf überall enden.
 
 Die Integration behält daher Modbus als Basispfad bei und nutzt die lokale
 Weboberfläche nur als optionales Web-Supplement oder als Fallback. Cloud-Logins
@@ -391,7 +403,7 @@ unvollständige Bild aus der statischen EXE-Analyse.
 | `home` | `overview`, `detail` | Status des Startbildschirms (Frostschutz-Info, Authentifizierung aktiv, Demomodus, Kopfzeile) und Detaildaten einschließlich Energiefluss (PV, Hausverbrauch, Netz) |
 | `system` | `overview` | System-Detailblock (Energiemengen heute, Typenverzeichnis) |
 | `system.freshwater` | `overview` | Warmwasser-Detail (Zirkulation, StatusInfo, SystemMode, temperatures) |
-| `setting` | `detail`, `save`, `execute` | Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
+| `setting` | `overview`, `detail`, `save`, `execute` | Eine Einstellungsseite auflisten (`overview`), Einstellungen lesen (`detail`), schreiben (`save`), Aktionen auslösen (`execute`) |
 | `statistic` | `overview`, `detail` | Statistikblöcke |
 | `graph` | `overview`, `detail`, `traverse`, `save` | geloggte Historie als ausgedünnter Graph-Auszug (lesen: `detail`, `traverse`; siehe unten), gespeicherte Graph-Vorlagen (`save`) |
 | `cascade` | `overview` | Kaskaden-Information (leere Antwort auf einer Einzelgeräte-Anlage) |
@@ -579,6 +591,79 @@ weiterhin die Capture-Sitzung unten — der Level-0-Lesekatalog legt nahe, dass
 die beschreibbare Endnutzer-Menge klein ist, denn jede zugängliche Seite
 dieser Firmware ist vom Typ `info` oder eine einzelne `action`.
 
+### Auflistung des Einstellungsbaums (`setting/overview`, live verifiziert Dezember 2026)
+
+Die mitgelieferte Oberfläche navigiert den Einstellungsbaum mit einem
+weiteren Lesebefehl. `setting/overview {settingId}` antwortet mit dem `name`
+der Seite und ihren `items`, je mit `id`, `idx`, `name` und `type` (`sub`,
+`cparam_sub`, `rparam_sub`, `kparam_sub` für Seiten; `iparam`, `hparam`,
+`info`, `action` und `execute` für Blätter). Die Oberfläche startet an der
+Wurzel `-1` und steigt in jeden Eintrag eines Seitentyps ab. Streng lesend,
+verifiziert an einem Navigator 10 mit jsonVersion 11 auf userlevel 0: 21
+Seiten, auf dieser Stufe keine level-beschränkt. Die numerischen IDs sind
+Baumknoten-IDs genau dieser Firmware und Anlage; der `name` identifiziert
+einen Parameter.
+
+Wo die Warmwasser-Parameter auf diesem Regler lagen:
+
+| Pfad von der Wurzel | Eintrag | Parameter | Deklarierter Bereich |
+|---|---|---|---|
+| `N2_DHW_HEATING` → `N2_HWS_3` | `N2_HOT_WATER_DESIRED_TEMP` (13256) | `FW030` | 30–60 °C, Schritt 0,5 |
+| `N2_BUFFER_MANAGEMENT` → `N2_DHW_BUFFER` → `N2_HOTWATER_CHARGE` | `N2_HOTWATER_MIN_TEMP` (9955) | `FW027` | 30–50 °C, Schritt 1 |
+| dieselbe Seite | `N2_HOTWATER_MAX_TEMP` (9948) | `FW028` | 46–67 °C, Schritt 1 |
+
+`FW030` ist die Zapftemperatur der Frischwasserstation, die die Integration
+schreibt. `FW027`/`FW028` sind die Ladegrenzen des Speichers; ihre Bereiche
+entsprechen den Modbus-Registern 1033 und 1034 — ein Schluss aus den Bereichen,
+keine Aussage eines iDM-Dokuments. `idm-heatpump-api` 2.21.0 kapselt die
+Auflistung (`read_setting_overview()`, `find_setting_item()`) und liest den
+Warmwasser-Sollwert über den Namen, wenn eine Anlage die ID 13256 nicht
+bereitstellt
+([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+
+Ein Blatt antwortet auf `setting/overview` mit `no children found for setting
+id [X]!` und einem `redirect` zu der Seite, auf der es liegt; eine Anfrage ohne
+`settingId` antwortet mit `data is empty!`. Seit 2.21.0 lösen die drei
+Fehlermeldungen oben `IdmWebSettingUnavailableError` mit Grund aus, nicht mehr
+den allgemeinen Antwortfehler — ein Konsument kann also aufhören zu fragen.
+
+Der Regler liefert zusätzlich das Wörterbuch seiner eigenen Oberfläche als
+`assets/translations/de.json` und `en.json` (je rund 11.000 Schlüssel). Im
+Dezember 2026 von einem live Navigator 10 gelesen, benennt es, was der Baum
+listet: `N2_HWS_3` ist „Warmwasserstation 3.0", `N2D_HOT_WATER_DESIRED_TEMP`
+definiert `N2_HOT_WATER_DESIRED_TEMP` als Zapf-Solltemperatur „bei Anlagen mit
+iDM Warmwasserstation", `N2D_HOTWATER_MAX_TEMP` ist die Ausschalttemperatur im
+Trinkwarmwasserspeicher, und `N2D_HOT_WATER_STATION` beschreibt den
+Installer-Parameter, der „Ja" (Station 2.0), „WW-Station 3.0" oder „Kaskade"
+wählt und für Anwendungen ohne Station auf „Nein" bleibt. Dieser Parameter ist
+mit der Web-PIN nicht lesbar. Die E/A-Seiten listet die Zeilen für
+Stationsdurchfluss (B108), Strömungsschalter (B1) und Pumpe (M22) in beiden
+Fällen, daher trennt der Baum — kein Wert — eine Anlage mit Station von einer
+Speicheranlage (#809).
+
+Dasselbe Wörterbuch führt die PV- und Heizstab-Begriffe der Firmware (gelesen
+am 2026-12-23; die Webdateien auf dem Regler waren zuletzt am 2026-12-10
+geändert): `N2_POWER_EH` „Leistung E-Heizstab" — Modbus-Register 76 — steht in
+einer Familie mit `N2_POWER_HEAT`, `N2_POWER_COOL` und `N2_POWER_PRIORITY`; die
+Namen des PV-Blocks lauten `N2_PV_EXCESS`, `N2_PV_YIELD`, `N2_PV_HOUSE`,
+`N2_PV_BAT_DISCHARGE`, `N2_PV_BAT_SOC` und `N2_PV_TARGET`; der eigene Heizstab
+erscheint als Stufen `N2_EHEATER1KW`, `N2_EHEATER2KW` und `N2_EHEATER3KW`, dazu
+`PV025` (`N2_BIVALENCE_WW`), `PV026` (`N2_ELEC_HEATING_SWITCHTEMP`) und die
+Statistik `N2_EMEH`. Die `N2D_`-Zwillinge tragen die Parameter-Hilfetexte des
+Reglers, die neuer sind als die gedruckten Handbücher. Keiner dieser Schlüssel
+wird im Skript-Paket der Weboberfläche referenziert: Der Regler liefert sie mit
+seinen Seitendefinitionen, welche davon eine Anlage wirklich zeigt, lässt sich
+also nur mit der Web-PIN lesen. Das Live-Widget des Energieflusses bindet zehn
+Kanäle — `pv`, `gridTake`, `gridFeed`, `batTake`, `batFeed`, `batSoc`, `house`,
+`heatpump`, `chargePointTake`, `chargePointFeed` — und keinen Heizstab. Siehe
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+
+Eine Auflistung trägt ein Geheimnis: `N2_NETWORK_SETTINGS` zeigt den lokalen
+Netzwerk-Code — die Web-PIN — als `displayValue` von `N2_NETWORK_LOCAL_CODE`.
+Die geparste Auflistung der API enthält daher gar keine Werte. Eine rohe
+Auflistung dieser Seite (`include_raw=True`) schon und gehört in dieselben
+Hände wie die PIN.
+
 ## Schreibsemantik (statische Analyse, capture-bestätigt September 2026)
 
 Der Regler liefert seine Weboberfläche (`lighttpd`, Angular-SPA) über einfaches
@@ -697,12 +782,7 @@ abgewiesenen Login-Versuchen:
   ein falscher Code antwortet mit `{“authorized”: false}`, ohne die Verbindung
   zu trennen. Wiederholte Fehlversuche sperren die Code-Eingabe am Regler für
   eine Weile (Parameter `N2_USERLEVELINPUTBLOCKED`).
-- Die zeitabhängigen Installateur-Codes L1/L2, die diese Integration berechnet,
-  gelten **nur im Service-Menü des Regler-Displays**. Am WebSocket getestet:
-  Weder die Endbenutzer-PIN noch korrekt berechnete L1/L2-Codes werden für
-  userlevel 4 akzeptiert. Der Fachmann-Code für den WebSocket ist ein eigener,
-  anlagenspezifischer Code (Display-Menü `CODE_ENTRY_EXPERT`), den IDM nur über
-  seine Servicepartner verteilt.
+- Die Integration berechnet keine Fachmanncodes. Am 25.12.2026 lehnte eine AERO ALM 6–15 den direkten Login auf Ebene 4 ab. Die autorisierte Codeeingabe über den lokalen Menüpunkt per WebSocket ergab dagegen Ebene 2, 16 statt neun Menüpunkte und Meldung 20005. Der ältere Befund zu zwei Ebenen ist nicht übertragbar. Ein fehlender Hinweis beweist keine Abmeldung. Siehe [lokale Abmeldung](Local-Web-Interface).
 
 Welche Display-Menüs iDM hinter den Fachmann-Code legt, listet die
 Navigator-10-Bedienungsanleitung von iDM (`ba_de_812650` Rev 0, Vorab-Fassung):
@@ -721,11 +801,6 @@ Zugangsrelevante Regler-Parameter (aus der dekodierten Parameter-Tabelle):
 | `SYSSSC` | Einfacher Service Code (Display/ältere Module) |
 | `SYSDPTO` | Display-PIN-Timeout |
 | `T13_CODE_VOREINST_1` / `T21_CODE_VOREINST_2` | Werksvoreinstellungen des Fachmann-Codes |
-
-**Regler-Uhr:** Auf der Capture-Anlage ging die Regler-Uhr etwa zwei Stunden
-vor (vermutlich doppelt angewendete Sommerzeit). Die L1/L2-Codes sind aus der
-Zeit **auf dem Regler-Display** abzuleiten, nicht aus der Uhr des abfragenden
-Rechners — immer zuerst die Display-Zeit prüfen.
 
 In derselben Session außerdem bestätigt: `setting/detail` ohne `settingId`
 antwortet mit `”data is empty!”`, die Assistenten `frostprotection` und

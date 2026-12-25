@@ -12,11 +12,32 @@ import asyncio
 
 from homeassistant.components import repairs
 from homeassistant.components.repairs import issue_handler, repairs_flow_manager
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_DHCP, ConfigEntryState
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from custom_components.idm_heatpump.repairs import async_create_fix_flow
+
+
+async def test_dhcp_skips_existing_manual_entry(smoke_hass, patched_client, smoke_entry) -> None:
+    """A manual entry without a MAC must suppress rediscovery after setup (#801)."""
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.state is ConfigEntryState.LOADED
+    assert smoke_entry.unique_id is None
+    result = await entries.flow.async_init(
+        smoke_entry.domain,
+        context={"source": SOURCE_DHCP},
+        data=DhcpServiceInfo(ip=smoke_entry.data["host"], hostname="idm-navigator", macaddress="020000000001"),
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entries.async_entries(smoke_entry.domain) == [smoke_entry]
+    assert not entries.flow.async_progress_by_handler(smoke_entry.domain)
+    assert await entries.async_unload(smoke_entry.entry_id)
 
 
 async def test_differential_circuit_reload_preserves_temperature_ids(
@@ -825,3 +846,27 @@ async def test_room_forwarding_switches_exist_after_a_real_setup(smoke_hass, pat
     await smoke_hass.async_block_till_done()
     pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
     assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
+
+
+async def test_resend_knx_values_service_registered_and_dhcp_flow_starts(
+    smoke_hass, patched_client, smoke_entry
+) -> None:
+    """Verify resend_knx_values is registered and DHCP discovery opens the manual form."""
+    from types import SimpleNamespace
+
+    from custom_components.idm_heatpump.const import DOMAIN
+
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_hass.services.has_service(DOMAIN, "resend_knx_values")
+
+    result = await smoke_hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "dhcp"},
+        data=SimpleNamespace(ip="192.0.2.99", hostname="idm-navigator"),
+    )
+    assert result["type"] == "form"
+    assert result["step_id"] == "manual"
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()

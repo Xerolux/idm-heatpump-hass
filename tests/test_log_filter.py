@@ -73,8 +73,6 @@ class TestLibraryIllegalAddressFilter:
             # idm-heatpump-api _retry_command WARNING on retry exhaustion
             "Modbus read at address 1000 failed after 3 attempts: Modbus Error: ...",
             "Modbus write at address 1200 failed after 1 attempts: ...",
-            # idm-heatpump-api _read_individual_fallback permanent-failure WARNING
-            "Register cascade_temp (address 1200) has failed 3 times. Marking as permanently failed.",
         ],
     )
     def test_drops_repeated_register_failure_warnings(self, message: str) -> None:
@@ -85,6 +83,10 @@ class TestLibraryIllegalAddressFilter:
     @pytest.mark.parametrize(
         "message",
         [
+            # The one line per register that says the library stopped reading
+            # it. Dropping it hid why entities stayed unavailable after a
+            # proxy outage (Xerolux/modbridge#278).
+            "Register cascade_temp (address 1200) has failed 3 times. Marking as permanently failed.",
             # Genuine connection-loss warning must still surface
             "Connection lost while reading group at address 1000",
             "Connection lost during individual read of outdoor_temp (address 1000)",

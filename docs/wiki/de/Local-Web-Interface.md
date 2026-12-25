@@ -1,5 +1,19 @@
 # Lokale Navigator-Weboberfläche
 
+## Navigator 2.0 ab 0.37.0
+
+Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang.
+
+Bei fehlenden Werten die Integration mit erreichbarem Regler neu laden.
+
+- B43 / B36 zeigen Eintritt und Austritt der Wärmequelle. Nur die beschrifteten Eingänge zählen, da srcout und srcin in der geprüften Aufnahme in umgekehrter Reihenfolge vorliegen.
+- M15 / M16 zeigen die digitalen Ausgänge für Grundwasser- und Wärmequellenpumpe. Der Ausgang belegt keinen mechanischen Betrieb.
+- FW027 / FW028 zeigen Ein- und Ausschalttemperatur der Warmwasserladung, unabhängig vom Zapfsollwert.
+- B73 / B75 / B74 intern zeigen Kollektor, Rücklauf und Solarladung. B127 / B128 liefern die Solartemperaturen R2 für Warmwasser und Puffer.
+- SC006 / SC007 zeigen die solaren Maximaltemperaturen für Warmwasser und Puffer. SC002 nennt die Betriebsart (0 Automatik, 1 Warmwasser, 2 Heizung, 3 beide), SC020 den Kollektorfühler (0 PT1000, 1 KTY). SC133 / SC134 zeigen Rückkühl- oder Abtauzeit in Minuten und Freigabe (0 nein, 1 ja).
+
+Antworten auf 4122 und 4126 allein belegen keinen Navigator 10. Die verbundene Navigator-2.0-Webschnittstelle kann eine solche Modbus-Erkennung korrigieren. Ohne Webverbindung bleibt die Zuordnung unter Umständen mehrdeutig.
+
 ## Zweck und Grenzen
 
 Die optionale lokale Web-Verbindung liefert Navigator-Metadaten und Diagnose
@@ -12,7 +26,13 @@ auf die Web-Verbindung ausweichen, wenn Modbus nicht verfügbar ist.
 | Nur Modbus | ja | nein | Alle unterstützten Modbus-Entitäten, Steuerelemente und Aktionen |
 | Modbus + Web-Supplement | ja | ja | Modbus-Funktionen plus zusätzliche Web-Daten |
 | Nur Web, Navigator 10/Pro | nein | ja | Web-Daten, Systemmodus, Warmwasser-Sollwert, Störungsquittierung, Heizkreismodus/-Sollwert und Klima-/Warmwasserkarten, soweit vom Regler bereitgestellt |
-| Nur Web, Navigator 2.0 | nein | ja | Ausschließlich lesbare Werte der lokalen HTTP-Oberfläche |
+| Nur Web, Navigator 2.0 | nein | ja | HTTP-Messwerte und separate Uhrzeitaktion, keine Sollwertsteuerung |
+
+Über HTTP kann Navigator 2.0 Vorlauf-Sollwerte, den Warmwasser-Sollwert sowie die Heizsollwerte Normal und Eco für Heizkreis A liefern. Die Integration liest diese Werte aus. Die separate Aktion `set_controller_clock` kann die Regleruhr stellen. Pro-Zonenregelung ist mit HTTP (`nav20`) und WebSocket (`nav10`) möglich. Das erkannte Protokoll steht in der Diagnose.
+
+Navigator 2.0 kann die Warmwasser-Boost-Solltemperatur und die Kühl-Sollwerte
+Normal und Eco von Heizkreis A als Sensoren anzeigen. Die Entitäten lesen die
+vom Regler gemeldeten Werte. Vorhandene Modbus-Kühlregler haben Vorrang.
 
 Web-Steuerungen für Navigator 10/Pro prüfen Schreibwerte gegen die vom Regler
 angegebenen Grenzen. Differenztemperaturgeregelte Kreise erhalten keine
@@ -59,6 +79,24 @@ Navigator
     └── Meldungsverlauf
 ```
 
+### Fachmannebene lokal prüfen und verlassen
+
+Am 25.12.2026 zeigte ein Navigator 10 (AERO ALM 6–15) lokal unter **Einstellungen → Fachmann Codeeingabe** einen Zugang, der im Smart Navigator desselben myiDM-Kontos fehlte. Das ist eine Beobachtung an einer Anlage. Berechtigungen und Firmware können abweichen.
+
+1. Für autorisiertes Fachpersonal gilt der aktuelle Code im lokalen Navigator. Die normale Integration verwendet ausschließlich den lokalen Netzwerkcode. Keinen Fachmanncode in Home Assistant, Automationen oder Supportdateien hinterlegen.
+2. Nach der Anmeldung erschienen SERVICE, zusätzliche Menüs und die aktive Meldung **20005 Fachmanncode aktiv**. Unter Wärmepumpe → Allgemeine Einstellungen stehen Mindestlaufzeit und Mindeststehzeit. Unter Modulation stehen die Leistungsgrenzen. Bivalenz → Zweiter Wärmeerzeuger enthält die eigenen Zeitgrenzen und die EVU-Option.
+3. Zum Abmelden das **Infosystem** (Warndreieck) öffnen. Nur den Papierkorb neben der aktiven Meldung **20005** wählen, die Nummer im Dialog prüfen und **Quittieren** bestätigen. **Alle quittieren** würde auch andere Meldungen betreffen. Prüfen, dass SERVICE, die aktive Meldung und die zusätzlichen Menüs verschwinden. Der Verlauf darf erhalten bleiben. Neu laden allein beendete die Sitzung im Test nicht.
+
+**Konsolentest am selben Regler.** Der Netzwerkcode öffnete Ebene 0 mit neun Hauptmenüpunkten. Die direkte Anfrage für Ebene 4 wurde abgelehnt. Die reguläre Fachmann-Codeeingabe im lokalen Menü funktionierte auch über WebSocket und öffnete Ebene 2 mit 16 Einträgen. Auch eine andere Verbindung sah die Freischaltung. Die Einzelquittierung per API entfernte die Meldung, ließ aber Ebene 2 aktiv. Erst nach erneuter Codeeingabe und dem oben beschriebenen Abmelden im Navigator bestätigte eine neue Verbindung wieder Ebene 0 und neun Einträge. Keine automatischen Anmeldeversuche oder Sammelquittierungen. Die Integration bietet keine Fachmann-Freischaltung. Siehe [Hardwaretest](Findings-and-Documentation).
+
+Bei einer getrennten, einmaligen Bestandsaufnahme über die lokale API wurden 41 Seiten geprüft. Von 238 ausgewählten Einträgen lieferten 219 Zahlen oder Auswahlindizes, sieben Schalter, sechs Zeitprogramme und einer die Sprache. Uhrzeit, Verlauf, Lizenz und zwei Heizkreisnamen blieben ohne exportierten Einzelwert. Zugangsdaten, Kennungen und Aktionen waren ausgeschlossen. Lesbarkeit belegt keine Schreibberechtigung.
+
+Die separate [Python-API für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
+
+**[Fachmannebene im Navigator 10](Navigator-Technician-Reference)** erklärt alle 233 ausgelesenen Felder mit ihren Bereichen und API-Schlüsseln.
+
+Im API-Test mit `python -m idm_heatpump.inspect_session <IPv4> --technician` lieferte die Funktion `read_technician_snapshot` 233 freigegebene Werte in 27 Gruppen. Der einzige speichernde Aufruf dient der Anmeldung. Die Funktion ändert keine Anlagenparameter und quittiert keine Meldungen. Die Abmeldung im lokalen Navigator bleibt erforderlich.
+
 ### Wo stehen PV-, Zähler- und GLT-Werte?
 
 | Pfad im Navigator | Was dort zu sehen ist |
@@ -69,8 +107,13 @@ Navigator
 | Einstellungen → Gebäudeleittechnik → **GLT Monitor** | Registernummer, Zugriff, Reglerwert und empfangener GLT-Wert. Dazu gehören 74 (Überschuss), 78 (PV-Erzeugung), 82 (Hausverbrauch), 84 (Batterieentladung) und 86 (Akkustand). |
 | Einstellungen → Gebäudeleittechnik | Modbus TCP, KNX, BACnet IP, konfigurierte GLT-Fühlereingänge und GLT-Log. |
 | Einstellungen → Energiemonitoring → **S0-Zähler** | Konfiguration des S0-Impulszählers. |
+| Home → **Energiefluss** | Das Live-Widget des Energieflusses. Seine Kanäle sind PV, Netzbezug und Einspeisung, Batteriebezug, -abgabe und Akkustand, Haus, Wärmepumpe und Ladestation — kein Heizstab. |
+| Statistik → **Energiemanagement** | Energieherkunft (PV, Netz, Batterieentladung) und Energieverwendung (Hausverbrauch, Wärmepumpe, Netzeinspeisung, Batterieladung) je Zeitraum (iDM-Bedienungsanleitung `ba_de_812650`, S. 26). Die Oberfläche definiert für diese Diagramme außerdem eine Heizstab-Reihe und die Statistik *Elektrische Energie E-Heizstab* (`N2_EMEH`). |
 | Einstellungen → Konfiguration → **Stromzähler** | Laut Hilfetext aktiviert dieser Schalter die Anzeige der elektrischen Leistungsaufnahme der Wärmepumpe in der Statistik. |
 | Infosystem → Meldungen → Meldung aufklappen | Zeitpunkt und Beschreibung des Reglers. **20303** bezieht sich auf den Smart Meter der PV-Anlage. Ein sichtbarer GLT-Wert bestätigt den Empfang dieses Werts. Die Meldung nennt die genaue Auslösebedingung für 20303 nicht. |
+
+Register 76 (*Leistung E-Heizstab*) gehört zum PV-Block von iDM, steht aber in keiner der oben dokumentierten oder beobachteten Wertelisten, und keine Live-Seite ist bekannt, die ihn zeigt; was über das Register bekannt ist, steht unter
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
 
 Relaistest, Fühlerabgleich und Reset sind Servicefunktionen. Für die Anbindung
 an Home Assistant und die Einordnung der GLT-Werte siehe
@@ -86,7 +129,9 @@ Benutzer wählbaren Einstellungen.
 |-------------------|------------------|-------------------|-------------------|
 | Navigator 2.0 | `nav20` | HTTP, normalerweise Port 80 | Anmeldeformular mit CSRF-Token und Code für das lokale Netzwerk |
 | Navigator 10 | `nav10` | WebSocket, Port 61220 | Autorisierungsframe mit dem Code für das lokale Netzwerk als `auth_code` |
-| Navigator Pro | `nav10` | WebSocket-Familie des Navigator 10 | Dieselbe lokale Autorisierung wie beim Navigator 10 |
+| Navigator Pro mit Zonenregelung | `nav20` oder `nav10` | Abhängig vom Regler | Protokoll der verbundenen Schnittstelle |
+
+Das Diagnosefeld `navigator_pro_zones_observed` zeigt erkannte Pro-Raumeinträge der HTTP-Schnittstelle. Bei `false` fehlt dieser Nachweis. Weder der Seitentitel noch die Zonenregelung bestimmen die Reglerfirmware. Liefert der Regler den Vorlauf-Sollwert über HTTP, ordnet ihn die Integration unabhängig vom Istwert nach dem Heizkreisbuchstaben zu. Fehlende Kreise werden übersprungen. Bei vorhandenen Daten liest die Integration auch den Warmwasser-Sollwert (FW030) sowie die Heizsollwerte Normal und Eco für Kreis A (HKA04 und HKA05) über HTTP. Die Schreibrechte bleiben unverändert.
 
 Diese Transports sind lokale Regler-Schnittstellen. Weder ein Cloud-Passwort,
 ein myIDM-Kontologin noch ein Zwei-Faktor-Code wird akzeptiert.
@@ -174,6 +219,16 @@ M88-Signal), das HGL-Mischer-Steuersignal (M71) und das Ventil Heizen/Kühlen
   verwenden sie die in Home Assistant eingestellte Ortszeit.
 - Der zwischengespeicherte Client wird geschlossen, wenn der
   Konfigurationseintrag entladen wird oder seine Sitzung neu aufgebaut werden muss.
+- Eine Einstellung, die der Regler nachweislich nicht bereitstellt — zum
+  Beispiel den Warmwasser-Sollwert auf einer Anlage ohne ihn —, wird pro
+  Verbindung einmal angefragt und danach ausgelassen, bis der Client neu
+  aufgebaut wird. Das Protokoll meldet es einmal
+  ([#804](https://github.com/Xerolux/idm-heatpump-hass/issues/804)).
+- Die drei Entitäten der Warmwasserstation werden nur angelegt, wenn der
+  Einstellungsbaum des Reglers eine Station zeigt ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)). Auf Anlagen, die
+  den Sollwert bereitstellen, entscheidet dessen Lesevorgang; überall sonst
+  antwortet der bereits gelaufene Baum-Durchlauf, einmal pro Verbindung und
+  ohne zusätzliche Abfrage.
 
 ## Checkliste zur Fehlerbehebung
 
@@ -220,12 +275,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.19.1`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.28.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.19.1`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.28.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.

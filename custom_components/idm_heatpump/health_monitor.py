@@ -236,6 +236,49 @@ HEALTH_CHECKS: tuple[HealthCheck, ...] = (
 )
 
 
+#: Severity weight deducted from the health score for each active check. The
+#: score is 100 minus the summed weight of the active checks, clamped to [0, 100].
+#: A communication outage costs the most because it invalidates every other
+#: reading; recurring alarms come next; the rest are single symptoms.
+_HEALTH_CHECK_WEIGHTS: Final[dict[str, int]] = {
+    "health_communication": 50,
+    "health_recurrent_alarms": 20,
+    "health_implausible_sensor": 15,
+    "health_low_cop": 10,
+    "health_dhw_not_reaching_target": 10,
+    "health_long_defrost": 10,
+    "health_shortening_cycles": 10,
+    "health_many_compressor_starts": 10,
+}
+
+
+def health_score(
+    coordinator: IdmCoordinator,
+    analysis: Any = None,
+) -> tuple[int | None, list[str], list[str]]:
+    """Return ``(score, active_keys, unknown_keys)`` for the current snapshot.
+
+    The score is ``100`` minus the summed weight of every active check, clamped
+    to ``[0, 100]``. A check that does not apply to this plant evaluates to
+    ``None`` and costs nothing. While communication has failed the other checks
+    are not evaluated — their data is stale — matching the report sensor.
+    ``None`` as the score means *not yet determined*: nothing is active and no
+    snapshot has arrived yet.
+    """
+    checks: dict[str, bool | None] = {}
+    for check in HEALTH_CHECKS:
+        if check.key == "health_communication" or coordinator.last_update_success is not False:
+            checks[check.key] = check.evaluate(coordinator, analysis)
+        else:
+            checks[check.key] = None
+    active = [key for key, value in checks.items() if value is True]
+    unknown = [key for key, value in checks.items() if value is None]
+    if not active and not coordinator.data:
+        return None, [], unknown
+    deduction = sum(_HEALTH_CHECK_WEIGHTS.get(key, 10) for key in active)
+    return max(0, 100 - deduction), active, unknown
+
+
 def health_binary_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthBinarySensor]:
     """Create optional problem entities; they never write to the heat pump."""
     return [IdmHealthBinarySensor(coordinator, check, analysis) for check in HEALTH_CHECKS]
@@ -294,9 +337,9 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        active = [check.label for check in HEALTH_CHECKS if check.evaluate(self.coordinator, self._analysis)]
         if self.coordinator.last_update_success is False:
             return "problem" if _communication(self.coordinator, self._analysis) else None
+        active = [check.label for check in HEALTH_CHECKS if check.evaluate(self.coordinator, self._analysis)]
         if not self.coordinator.data:
             return "problem" if active else None
         return "problem" if active else "ok"
@@ -328,3 +371,45 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
 
 def health_report_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthReportSensor]:
     return [IdmHealthReportSensor(coordinator, analysis)]
+
+
+class IdmHealthScoreSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Aggregate plant health score (0-100) from the snapshot checks."""
+
+    def __init__(self, coordinator: IdmCoordinator, analysis: Any = None) -> None:
+        super().__init__(coordinator)
+        assert coordinator.config_entry is not None
+        self._analysis = analysis
+        self._attr_unique_id = build_entity_unique_id(coordinator.config_entry.entry_id, "health_score")
+        self.entity_description = SensorEntityDescription(
+            key="health_score",
+            translation_key="health_score",
+            icon="mdi:heart-pulse",
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        score, _active, _unknown = health_score(self.coordinator, self._analysis)
+        return score
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        _score, active, unknown = health_score(self.coordinator, self._analysis)
+        labels = {check.key: check.label for check in HEALTH_CHECKS}
+        top_issues = sorted(active, key=lambda key: _HEALTH_CHECK_WEIGHTS.get(key, 10), reverse=True)
+        return {
+            "top_issues": [labels[key] for key in top_issues],
+            "active_checks": active,
+            "unknown_checks": unknown,
+            "scoring": "100 minus the summed severity weight of every active check",
+            "write_actions": False,
+        }
+
+
+def health_score_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthScoreSensor]:
+    return [IdmHealthScoreSensor(coordinator, analysis)]

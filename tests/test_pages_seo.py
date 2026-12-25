@@ -59,6 +59,20 @@ def test_new_feature_links_resolve_to_built_documentation(built_public_dir: Path
             assert "Schreibende Funktionen" not in section.group(1)
 
 
+def test_sponsor_card_links_and_local_logos(built_public_dir: Path) -> None:
+    for folder, label in (("", "Stern auf GitHub geben"), ("en", "Leave a star on GitHub")):
+        page = built_public_dir / folder / "index.html"
+        card = page.read_text(encoding="utf-8").split('id="support"', 1)[1].split("</section>", 1)[0]
+        assert label in card
+        assert 'class="support-star" href="https://github.com/Xerolux/idm-heatpump-hass"' in card
+        images = re.findall(r'<img src="([^"]+)"', card)
+        assert len(set(images)) == len(images) == 5
+        for src in images:
+            asset = (page.parent / src).resolve()
+            assert asset.parent == (built_public_dir / "assets/support").resolve()
+            assert asset.is_file()
+
+
 def test_model_compatibility_is_linked_from_both_homepages(built_public_dir: Path) -> None:
     for prefix, href in (
         ("", "docs/de/supported-devices/"),

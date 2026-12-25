@@ -166,6 +166,7 @@ async def test_scheduler_manual_default_and_restart_safe_due_date():
     assert obj._scheduler is None
     obj._options[ai.CONF_AI_INTERVAL] = 24
     obj.start()
+    await asyncio.sleep(0)
     first = obj.next_run
     obj.start()
     assert first == obj.next_run and first > time.time()
@@ -175,6 +176,7 @@ async def test_scheduler_manual_default_and_restart_safe_due_date():
     restored._options[ai.CONF_AI_INTERVAL] = 24
     await restored.async_load()
     restored.start()
+    await asyncio.sleep(0)
     assert restored.next_run == first
     await restored.async_stop()
 
@@ -315,12 +317,17 @@ def test_learning_summary_totals_across_modes_and_days():
     history.buckets[f"{20000}:1:1"] = [9.0, 9.0, 9999.0, 99]  # today never counts
     summary = history.summary(now)
     assert summary["total_days"] == 3 and summary["buckets"] == 6
+    assert summary["ready_bins"] == 1  # DHW has 3 days and 6.0h; heating has only 3.0h
     assert summary["total_hours"] == 9.0  # 3x1h heating + 3x2h DHW
     assert summary["modes"] == ["dhw", "heating"]
     assert summary["oldest_learning_day_utc"] == datetime.fromtimestamp(19997 * 86400, UTC).date().isoformat()
+    assert history.ready_bins(now) == [
+        {"mode": "dhw", "outdoor_bin_c": 10, "days": 3, "hours": 6.0, "baseline_cop": 3.0}
+    ]
     assert LearningHistory().summary(now) == {
         "total_days": 0,
         "buckets": 0,
+        "ready_bins": 0,
         "total_hours": 0,
         "modes": [],
         "oldest_learning_day_utc": None,
@@ -346,9 +353,99 @@ def test_cloud_facts_project_learning_totals():
     from custom_components.idm_heatpump.ai_cloud import cloud_facts
 
     facts = manager().build_facts("daily", time.time())
-    facts["learning_totals"] = {"total_days": 2, "buckets": 5, "total_hours": 7.5, "modes": ["dhw"]}
+    facts["learning_totals"] = {"total_days": 2, "buckets": 5, "ready_bins": 1, "total_hours": 7.5, "modes": ["dhw"]}
     projected = cloud_facts(facts)
-    assert projected["learning_totals"] == {"total_days": 2, "buckets": 5, "total_hours": 7.5}
+    assert projected["learning_totals"] == {"total_days": 2, "buckets": 5, "ready_bins": 1, "total_hours": 7.5}
+
+
+def test_extended_highlights_and_json_code_fence_guard():
+    facts = manager().build_facts("efficiency", time.time())
+    facts["learning"] = {
+        "status": "ready",
+        "baseline_cop": 4.0,
+        "baseline_std": 0.2,
+        "current_cop": 3.4,
+        "deviation_percent": -15.0,
+        "deviation_z": -3.0,
+        "deviation_significance": "significant",
+    }
+    facts["comparison"] = {
+        "status": "observed_comparison",
+        "electrical_kwh_observed_change_percent": -5.2,
+        "thermal_kwh_observed_change_percent": 2.1,
+        "cop_observed_change_percent": 7.7,
+    }
+    facts["period"]["compressor_starts_observed"] = 12
+    facts["period"]["dhw_share_observed_percent"] = 18.5
+
+    fenced = '```json\n["learning", "comparison", "operation"]\n```'
+    report, quality = ai.guard_report(fenced, facts, "de")
+    assert quality["model_highlights"] == ["learning", "comparison", "operation"]
+    assert quality["fallback_reason"] is None
+    assert "Lernvergleich: aktueller COP 3.40 vs. Basis 4.00 (-15,0 %)" in report
+    assert "Vergleich zum vorherigen Fenster: Strom -5,2 %, Wärme +2,1 %, COP +7,7 %" in report
+    assert "Betriebskennzahlen: Verdichterstarts 12, Warmwasseranteil 18,5 %" in report
+    assert "Statistische Einordnung der COP-Abweichung: deutliche statistische Abweichung" in report
+
+    # Surrounding prose around a code fence must still be rejected.
+    rejected_report, rejected_quality = ai.guard_report(f"Here you go:\n{fenced}", facts, "de")
+    assert rejected_quality["model_highlights"] == []
+    assert rejected_quality["fallback_reason"] == "invalid_highlights"
+    assert "ohne KI-Deutung" in rejected_report
+
+    # New highlights are rejected when the backing facts are unavailable.
+    empty_facts = manager().build_facts("daily", time.time())
+    for topic in ("learning", "comparison", "operation", "optimization"):
+        _, q = ai.guard_report(json.dumps([topic]), empty_facts, "en")
+        assert q["model_highlights"] == []
+        assert q["fallback_reason"] == "invalid_highlights"
+
+    # Optimization highlight renders observed review metrics when available.
+    facts["optimization_review"] = {
+        "status": "improved",
+        "cop_change_percent": 6.4,
+        "comfort_change_k": -0.15,
+        "matched_heating_hours": 14.5,
+    }
+    opt_report, opt_quality = ai.guard_report('["optimization"]', facts, "de")
+    assert opt_quality["model_highlights"] == ["optimization"]
+    assert "Optimierungsrückblick: COP +6,4 %, Komfort -0,15 K, 14,5 h" in opt_report
+
+
+def test_health_report_prioritizes_measurement_checks_and_flagged_items():
+    facts = manager().build_facts("health", time.time())
+    facts["health_checks_current"] = {
+        "health_communication": False,
+        "health_low_cop": True,
+        "health_long_defrost": None,
+    }
+    report = ai.fact_report(facts, "de")
+    assert "#### Messprüfungen" in report
+    assert "#### Datengrundlage" in report
+    assert report.index("#### Messprüfungen") < report.index("#### Datengrundlage")
+    assert report.index("Niedriger COP: auffällig") < report.index("Kommunikation: kein Hinweis")
+
+
+def test_learning_metric_exposes_dispersion_and_ready_bins():
+    obj = manager()
+    obj._options[ai.CONF_AI_LEARNING] = True
+    obj._coordinator.data["hp_operating_mode"] = 1
+    obj._coordinator.data["outdoor_temp"] = 7.0
+    day = int(time.time() // 86400)
+    # 3 prior days with 2h each and COP moments (cop=4.0, 4.2, 3.8)
+    for offset, cop in ((1, 4.0), (2, 4.2), (3, 3.8)):
+        obj.learning.buckets[f"{day - offset}:1:1"] = [2.0, 2.0 * cop, 7200.0, 24, cop * 7200.0, cop * cop * 7200.0]
+    # Today: 1h at COP 3.0 -> clear negative z-score
+    obj.learning.buckets[f"{day}:1:1"] = [1.0, 3.0, 3600.0, 12, 3.0 * 3600.0, 9.0 * 3600.0]
+    sensor = IdmAiMetricSensor(obj._coordinator, obj, "ai_learning_status")
+    attrs = sensor.extra_state_attributes
+    assert attrs["status"] == "ready"
+    assert attrs["baseline_std"] is not None
+    assert attrs["deviation_z"] is not None and attrs["deviation_z"] < -2.5
+    assert attrs["deviation_significance"] == "significant"
+    assert attrs["ready_bins"] == 1
+    assert len(attrs["ready_bin_list"]) == 1
+    assert attrs["ready_bin_list"][0]["mode"] == "heating"
 
 
 def test_learning_metric_exposes_progress_attributes():
@@ -495,6 +592,7 @@ async def test_interval_change_resets_deadline_and_ai_sources_remain_polled():
     await obj.async_load()
     assert obj.next_run is None
     obj.start()
+    await asyncio.sleep(0)
     assert 3590 < obj.next_run - time.time() <= 3600
     await obj.async_stop()
     assert {"hp_flow_temp", "hp_return_temp", "hp_operating_mode"} <= _entity_dependencies("ai_report")

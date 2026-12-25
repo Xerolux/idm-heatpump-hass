@@ -22,13 +22,13 @@ Die **IDM-Heatpump-Home-Assistant-Integration** verbindet [Home Assistant](https
 | Funktion | Details |
 |---------|---------|
 | **Protokoll** | Modbus TCP (Port 502, Slave-ID 1) |
-| **Optionales Supplement** | Lokale Navigator-Web-API; PIN für Web-Zugriff erforderlich, unterstützte Steuerungen im Navigator-10/Pro-Modus `web_only` |
-| **Dokumentationsversion** | Quellstand `0.31.1`; [aktuellstes stabiles Release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
+| **Optionales Supplement** | Lokale Navigator-Web-API; PIN für Web-Zugriff erforderlich, ausgewählte Steuerungen mit Navigator-10-WebSocket im Modus `web_only` |
+| **Dokumentationsversion** | Quellstand `0.38.0`; [aktuellstes stabiles Release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest) |
 | **Unterstützte/getestete HA-Baseline** | 2026.11.0 |
 | **Python** | 3.14+ (von Home Assistant verwaltet) |
 | **Verbindungsbibliothek** | modbus-connection>=4.12.7 |
 | **Socket-Backend** | tmodbus[async-serial]>=1.1.0 |
-| **Geräte-/Web-Bibliothek** | idm-heatpump-api[web]==2.19.1 |
+| **Geräte-/Web-Bibliothek** | idm-heatpump-api[web]==2.28.0 |
 | **Lizenz** | MIT |
 | **Sprachen** | DE, EN; Einrichtung und Aktionsoberflächen zusätzlich ES, IT, RO, CS, PL |
 | **Entitäten** | Modell- und konfigurationsabhängige Sensoren, Binärsensoren, Zahl-Entitäten, Auswahl-Entitäten, Schalter-Entitäten, Klima-Entitäten, Warmwasserbereiter und Buttons |
@@ -53,7 +53,7 @@ CI, Release-Prüfung und Pages-Veröffentlichung gleichen aktuelle Angaben mit
 dem ausgecheckten Manifest ab. Die Bibliotheksautomatik synchronisiert sie;
 veröffentlichte Changelogs und Release-Nachweise bleiben historische Dokumente.
 
-### Aktuell in der 0.26-Reihe
+### Einrichtung, Diagnose und Berichte
 
 Die aktuelle Funktionsübersicht umfasst:
 
@@ -63,7 +63,8 @@ Die aktuelle Funktionsübersicht umfasst:
 | Freiwillige Anlagenberichte | Separates Opt-in für tägliche Anlagenberichte; Datenumfang, Speicherung und Löschung erklärt [Telemetrie und Datenschutz](Telemetry) |
 | Unabhängige Firmware-Abfrage | Installierte und von der Community beobachtete Firmware vergleichen; separat aktivierbar, ohne automatische Installation oder Verfügbarkeitsgarantie |
 | PV-Nullwert-Workaround | Optional gültige Produktion unter der 5-W-Registerauflösung als alternierender 10/20-W-Herzschlag weiterleiten, wenn der Navigator sonst Meldung 20300 ausgibt; kann die PV-Anzeige und Statistik des Reglers beeinflussen |
-| Weitere UI-Sprachen | Einrichtung, Optionen, Aktionen, Reparaturen und Fehlertexte zusätzlich auf Spanisch, Italienisch, Rumänisch, Tschechisch und Polnisch; Entitätsnamen bleiben Deutsch/Englisch |
+| Lokaler Anlagenbericht (main) | [generate_plant_report](Services#generate-plant-report) fasst Energie- und Betriebsdaten ohne Telemetrieversand zusammen. Siehe auch [Automationsvorlagen](Automation-Blueprints). |
+| Weitere UI-Sprachen | Einrichtung, Optionen, Aktionen, Reparaturen und Fehlertexte zusätzlich auf Spanisch, Italienisch, Rumänisch, Tschechisch und Polnisch; Entitätsnamen übersetzt auf Deutsch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch |
 | Installateur-Checkliste | [Druckbare Vorbereitung](Installer-Checklist) für Modbus TCP, Netzwerk, GLT/PV und Web-Zugang |
 
 Ab dieser Integrationslinie ist **Home Assistant 2026.11.0 oder neuer** erforderlich.
@@ -144,7 +145,7 @@ Datenschutz und das Dashboard.
 | **Klima-Entität** | je Kreis + Zonenraum | Heiz-/Kühlmodus + Zieltemperatur für Heizkreise und Zonenmodul-Räume |
 | **Warmwasserbereiter** | 1 | Warmwasser-Zieltemperatur mit Rücklesen der aktuellen Temperatur |
 | **Button** | abhängig von Modell und Optionen | Fehler quittieren, Verbindung neu laden, unterstützte Warmwasseraktionen und optionale KI-Berichte |
-| **Conversation** | lokaler Agent | Deterministische Assist-Antworten auf Deutsch und Englisch |
+| **Conversation** | lokaler Agent | Deterministische Assist-Antworten auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch |
 
 ---
 
@@ -167,7 +168,7 @@ Datenschutz und das Dashboard.
 
 ### Ich habe ein Problem
 1. [Fehlerbehebung](Troubleshooting)
-2. [Lokale Navigator-Weboberfläche](Local-Web-Interface)
+2. [Lokale Navigator-Weboberfläche](Local-Web-Interface) · [Fachmannebene im Navigator 10](Navigator-Technician-Reference)
 3. [Modbus-Register](Modbus-Register)
 4. [Stabilität & Release-Bereitschaft](Stability-and-Release-Readiness)
 
@@ -186,7 +187,7 @@ Datenschutz und das Dashboard.
 - **Datentypen**: FLOAT, UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM-Schutz**: Sensible Register werden verfolgt und geschützt
 - **Transportgrenze**: Rohe FC03/FC04-Lese- und FC16-Schreibvorgänge nutzen das exakte Paar `modbus-connection>=4.12.7` / `tmodbus[async-serial]>=1.1.0`; `4.12.7` ist die Version der Verbindungsbibliothek, nicht die Version der IDM-Integration
-- **API-Grenze**: `idm-heatpump-api[web]==2.19.1` stellt Batching, Dekodierung und Schreibsicherheit bereit. Die API besitzt ihre eigene Exception-Hierarchie; die Integration nutzt den tmodbus-gestützten Socket ohne pymodbus-Abhängigkeit
+- **API-Grenze**: `idm-heatpump-api[web]==2.28.0` stellt Batching, Dekodierung und Schreibsicherheit bereit. Die API besitzt ihre eigene Exception-Hierarchie; die Integration nutzt den tmodbus-gestützten Socket ohne pymodbus-Abhängigkeit
 - **Automatische Wiederherstellung**: API-Retry/Backoff plus Wiederverbindung nach Bedarf in der tmodbus-gestützten Verbindung
 - **Verbindungsbesitz**: Jeder Eintrag nutzt nach Möglichkeit die gemeinsame Modbus-Verbindung von Home Assistant (`owns_socket: false`, `supports_shared_connection: true`); wenn diese nicht beansprucht werden kann, wird ein eigener Socket verwendet
 - **Validierungsstatus**: Automatisierte Checks und Nur-Lese-Beobachtungen am Navigator 10 liegen vor; sie ersetzen keine kandidatenspezifische Clean-Install-, Langzeit- und breitere Modellvalidierung. Siehe [Stabilität & Release-Bereitschaft](Stability-and-Release-Readiness).

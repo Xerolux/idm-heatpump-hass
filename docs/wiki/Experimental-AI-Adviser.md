@@ -55,13 +55,16 @@ Detailed recommendation payloads remain visible but are excluded from Recorder.
 </p>
 
 Enable **AI-selected highlights** separately if desired. The provider can rank
-up to three fixed topics: coverage, energy, efficiency and health. The integration
-validates the topic IDs and renders the whole report from the measured facts. It
-never displays or stores model prose; invalid selections produce a plain
-measured-data report. The choice of emphasis is not a diagnosis. On upgrade,
-saved free-form reports are rebuilt from their original facts and timestamps.
-Existing opt-in and provider settings are retained; switching highlights off
-also removes them from saved reports when the entry reloads.
+up to three fixed topics; since 0.33.0 there are eight to choose from: coverage,
+energy, efficiency, health, learning, comparison, operation and optimization. The
+integration validates the topic IDs and renders the whole report from the measured
+facts. It never displays or stores model prose; invalid selections produce a plain
+measured-data report. Local models that wrap their answer in a Markdown code fence
+are unwrapped before validation. The rendered report uses compact sections with
+coverage bars and status badges. The choice of emphasis is not a diagnosis. On
+upgrade, saved free-form reports are rebuilt from their original facts and
+timestamps. Existing opt-in and provider settings are retained; switching highlights
+off also removes them from saved reports when the entry reloads.
 
 ## Setup
 
@@ -217,9 +220,15 @@ diagnostics. Model output is text only and is never executed.
 
 The **AI report (experimental)** sensor uses `idle`, `generating`, `ready` or
 `error` as its state. Attributes include `report`, `generated_at`, `report_type`,
-`facts`, `error` and `history_samples`. Four buttons request the respective
-reports; they do not change heat-pump settings. In web-only mode, use the action
-below because the button platform is not loaded.
+`facts`, `error` and `history_samples`.
+
+On the adviser's device page under **Diagnostic**, four buttons generate
+reports (daily, weekly, health and efficiency). Once a report exists, press
+its matching **Read** button and open **Notifications** in Home Assistant.
+It shows the last successful report of that type with its original timestamp,
+even if a more recent request failed. The notification stays until dismissed
+and is shared in the Home Assistant notifications panel. Reading again replaces
+that report type's notification. Reading requires no new report or model request.
 
 The `idm_heatpump.generate_ai_report` action requires an explicit `entry_id`
 and accepts `report_type`: `daily`, `weekly`, `health` or `efficiency` (default

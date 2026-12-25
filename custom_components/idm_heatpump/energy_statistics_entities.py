@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import UnitOfEnergy
 
+from .const import THERMAL_POWER_REGISTERS
 from .coordinator import IdmCoordinator
 from .energy_statistics import EnergyStatistics
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
@@ -150,7 +151,7 @@ def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergySta
     if statistics is None:
         return []
     data = coordinator.data or {}
-    if "power_consumption_hp" not in data or not ({"thermal_power_flow_sensor", "current_power"} & set(data)):
+    if "power_consumption_hp" not in data or not set(THERMAL_POWER_REGISTERS) & set(data):
         return []
     return [IdmEnergyStatisticsSensor(coordinator, statistics, definition) for definition in _ENERGY_DEFINITIONS]
 
