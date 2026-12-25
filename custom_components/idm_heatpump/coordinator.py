@@ -2260,13 +2260,20 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Serialize manual changes with the bridge read/check/write transaction."""
         if reg.address == 4108:
             async with self.power_limit_lock:
-                return await self.async_write_locked(
+                result = await self.async_write_locked(
                     reg,
                     value,
                     allow_custom_register=allow_custom_register,
                     confirm=confirm,
                     allow_sentinel=allow_sentinel,
                 )
+                from .bridge_api import BridgeLimit
+
+                manager = getattr(getattr(self.config_entry, "runtime_data", None), "bridge_limit", None)
+                if isinstance(manager, BridgeLimit) and manager.expected is not None:
+                    # An explicit HA write takes ownership even for the same wattage.
+                    await manager.forget()
+                return result
         return await self.async_write_locked(
             reg, value, allow_custom_register=allow_custom_register, confirm=confirm, allow_sentinel=allow_sentinel
         )

@@ -52,7 +52,16 @@ def main() -> None:
         if type(watts) is not int or not 1000 <= watts <= 20000 or not re.fullmatch("[a-zA-Z0-9_-]{43}", nonce):
             sys.exit("Invalid challenge.")
         if args.command == "status":
+            owned = data.get("owned_limit_w")
+            if owned is not None and (type(owned) is not int or owned != watts):
+                sys.exit("Unexpected bridge limit. Check register 4108 locally.")
             print(f"Allowed ceiling {watts} W. No write requested.")
+            if data.get("release_pending"):
+                print("Release pending. Check register 4108 locally.")
+            elif owned is not None:
+                print(f"Active bridge lease {owned} W. This is not a meter reading.")
+            else:
+                print("No active bridge lease reported.")
             return
         if args.command not in ("release", str(watts)):
             sys.exit("This watt value is not enabled. No write attempted.")
