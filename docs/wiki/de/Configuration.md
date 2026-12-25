@@ -923,3 +923,11 @@ Mit Bridge 0.0.3 erlaubt eine Untergrenze zusätzlich kleinere Werte bis zur Obe
 Für gegenseitiges TLS je Eintrag einen eigenen Port ab 1024 wählen. Vorher in `/config/bridge_tls/ENTRY_ID/` Serverkette `server.pem`, privaten Schlüssel `server.key` und ausschließlich die Client-CA dieser Bridge `client-ca.pem` ablegen. Der Listener bindet alle IPv4-Adressen. Firewall auf die Bridge begrenzen. Nur dieser Port bedient dann beide Schlüssel. Bei Fehlern gibt es keinen Rückfall. Nach Zertifikatswechsel neu laden.
 
 Im Quellverzeichnis mit installierter API einmalig `python scripts/idm_technician_report.py --host LAN_IP --de neu` ausführen. Codes nur im lokalen Terminal eingeben. Auch bei Fehler sofort unter Infosystem 20005 löschen und SERVICE prüfen. Zum Offlinevergleich `python scripts/idm_technician_report.py --snapshot neu/snapshot.json --compare alt/snapshot.json --de vergleich` ausführen. report.html lokal öffnen und als PDF drucken. Δ zeigt Änderungen, der Strich fehlende Daten. Hinweise am Gerät prüfen. Berichte vertraulich behandeln.
+
+### Automatischer Schlüsselwechsel ab 0.40.1
+
+Im Lesemenü ausdrücklich freigeben. Die App 0.0.4 erneuert die Schlüssel nach 30 Tagen. Nur der Leseschlüssel darf direkt über 127.0.0.1 auf demselben Host erneuert werden. Für andere Verbindungen und jeden Steuerschlüssel ist der eigene mTLS-Port erforderlich. Während einer aktiven Begrenzung wartet die App. Der Wechsel ersetzt den bisherigen Schlüssel unmittelbar. Nur einen Client pro Freigabe verwenden. Bei Fehlern den Zugang widerrufen und neu einrichten. Der persönliche Home-Assistant-Zugang bleibt davon getrennt.
+
+### Live-Prognose im frühen Versuchsstadium
+
+**Standardmäßig aus. Prognosen können falsch sein.** Im Lesemenü Wetter und gewünschte Entitäts-IDs auswählen und die Weitergabe an den Leseklienten bewusst bestätigen. Ohne neue Zustimmung beim Speichern endet die Freigabe. Zusätzlich in der Bridge-App die Warnung bestätigen. Die App berechnet alle 15 Minuten eine Einschätzung und protokolliert sie lokal. Keine Sollwertänderung, kein Boost und kein Zugriff auf Register 4108 durch die Prognose. Veraltete Werte werden ausgelassen. Die Wetterprognose ist keine PV-Ertragsmessung. Das Ergebnis ist keine Schaltfreigabe.

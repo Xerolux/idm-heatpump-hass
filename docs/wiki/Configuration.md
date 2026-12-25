@@ -841,3 +841,11 @@ With Bridge 0.0.3 a minimum also allows smaller values up to the maximum. Zero r
 For mutual TLS select a unique port above 1023 per entry. First place the server chain `server.pem`, private key `server.key` and only this bridge's dedicated client CA `client-ca.pem` under `/config/bridge_tls/ENTRY_ID/`. The listener binds all IPv4 interfaces. Restrict the firewall to the bridge. Only that port serves both keys, with no fallback on failure. Reload after certificate changes.
 
 With the API installed, run `python scripts/idm_technician_report.py --host LAN_IP new` once from source. Enter codes only at local prompts. Even after failure delete 20005 in Infosystem immediately and verify SERVICE is off. Compare offline with `python scripts/idm_technician_report.py --snapshot new/snapshot.json --compare old/snapshot.json comparison`. Open report.html locally and print to PDF. Δ marks changes and a dash represents missing data. Check warnings on the controller. Keep reports private.
+
+### Automatic key rotation from 0.40.1
+
+Enable explicitly in the read menu. App 0.0.4 rotates keys after 30 days. Only the read key may rotate over direct 127.0.0.1 on the same host. Other connections and all control keys require the dedicated mutual TLS port. Rotation pauses during an active lease. POST /rotate takes the existing scoped credential and X-IDM-Next-Digest containing the new SHA-256 hex digest. Replacement immediately invalidates the old key. Use one client per grant. Revoke and reconfigure if recovery fails. This does not rotate personal Home Assistant tokens.
+
+### Early experimental live forecast
+
+**Off by default. Predictions can be wrong.** Enter the hourly weather source and optional entity IDs in the read menu and explicitly consent to sharing them with the read client. Saving without consent revokes the forecast. Separately acknowledge the warning in the bridge app. The app calculates and logs a local assessment every 15 minutes. No setpoint changes, boost or 4108 access by forecasting. Stale inputs are omitted. Cloud cover cannot establish future PV production. Never use the result as permission to switch.

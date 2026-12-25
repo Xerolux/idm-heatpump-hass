@@ -17,7 +17,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "5e368725a9fff71abee5cec129334742451b8c041e686571c7c020fe3ca4e0fb"
+      "reviewed_source_sha256": "3c4698fd0d44d96cc24e4ce8de577b630ff1b01bed71d984b2dcf49cca5b1ad0"
     },
     {
       "feature": "Model and register semantics",
@@ -206,7 +206,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "a7cef7fdc5e6373c3a1be072decf40002fc3660f42a751e14a4e18b1091db02e"
+      "reviewed_source_sha256": "1f53cf5f3199f3af8e9d549a425b7548a925426853844f233aa9ee6dead084f6"
     },
     {
       "feature": "KNX bridge and catalog",

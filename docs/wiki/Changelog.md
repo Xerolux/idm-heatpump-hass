@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.40.1 — 2026-12-25
+
+Optional automatic credential rotation with Bridge 0.0.4.
+
 ## v0.40.0 — 2026-12-25
 
 Optional EEBUS diagnostics, mTLS, limit range, local revocation and technician comparison.

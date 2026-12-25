@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.40.1 — 2026-12-25
+
+Optionaler automatischer Schlüsselwechsel für die Bridge 0.0.4.
+
 ## v0.40.0 — 2026-12-25
 
 Optionale EEBUS-Diagnose, mTLS, Leistungsbereich, lokaler Widerruf und Fachmannvergleich.
