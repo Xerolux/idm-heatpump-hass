@@ -879,7 +879,7 @@ Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Advise
 
 ## Experimentelle lokale Bridge-Schnittstelle
 
-Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Verfügbar ab 0.39.0-b1. EEBUS-Simulator und Beobachtungsmodus senden keine Steuerbefehle.
+Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Verfügbar ab 0.39.0. EEBUS-Simulator und Beobachtungsmodus senden keine Steuerbefehle.
 
 ### Leistung und Preise lesen
 

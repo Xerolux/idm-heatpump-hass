@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.39.0 release decision
+
+The maintainer waived the seven-day soak for this release. The integration uses the same runtime code as the beta. Read and control permissions default to off. Upgrading preserves previously granted access.
+
+The isolated test exercised SHIP, SPINE, HTTPS and Home Assistant with a simulated Modbus controller. Register 4108 returned to −1 kW after explicit release and after a timed request expired. The earlier direct hardware test did not cover the automated path. [Automatic LPC control](Configuration#automatic-lpc-in-the-lab) remains experimental. Auxiliary heater coverage and interoperability with an independent controller remain unverified.
+
 ## 0.38.0 release decision
 
 Cut as a stable minor release on the maintainer's instruction, without the seven-day soak the policy below asks for. What ships: the heat output of a Navigator 1.0/1.7 (`thermal_power_total`, 1072) counts as a thermal source for the COP, the energy statistics, the advisor and the Assist agent when the shared family's registers are absent, and the `idm-heatpump-api` pin moves to 2.27.0, which detects the power measurement at 4122 on a Navigator 1.x independently of the PV block — as an input register (FC04) or, where that is rejected, as a holding register (FC03). A busy or gateway answer during that probe fails the detection as it does for every other probe since 2.26.0. No register map, decode or write change for Navigator 2.0, 10 or Pro, and no option or controller write change anywhere. The pin itself needed [#845](https://github.com/Xerolux/idm-heatpump-hass/pull/845) first: a sentence in `AGENTS.md` that dates the busy-answer change to 2.26.0 was not registered as history, so the automated pin update stopped on it.
@@ -776,7 +782,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.39.0-b1` and `idm-heatpump-api` `2.28.0` form the current
+Source-tree integration `0.39.0` and `idm-heatpump-api` `2.28.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

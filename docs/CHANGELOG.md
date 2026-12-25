@@ -16,19 +16,19 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.39.0-b1] - 2026-12-25
+## [0.39.0] - 2026-12-25
 
-This beta adds independent read and control permissions for a local bridge.
+The integration now offers separate permissions for reading local bridge data and controlling one power limit. Automatic LPC control remains experimental. The maintainer waived the seven-day soak for this release.
 
 ### ⚠️ Upgrade notes
 
-- **Both permissions default to off.** An authorized control client can stop the compressor. Use only in supervised trials with direct HTTPS and independent metering. Before rollback, stop the client, verify release of register 4108 locally and revoke both keys. A network outage can prevent automatic release.
+- **Both permissions default to off.** Upgrading preserves existing grants. An authorized control client can stop the compressor. Use only in supervised trials with direct HTTPS and independent metering. Before rollback, stop the client, verify release of register 4108 locally and revoke both keys. A network outage can prevent automatic release.
 - Home Assistant installs idm-heatpump-api 2.28.0. No technician code is needed for bridge access.
 
 ### ✨ New
 
 - Read electrical power and configured tariffs with a dedicated key. Authorize a separate client for one preselected watt limit. Use a single-use challenge, verified register readback and five-minute leases. The interactive client supports status and manual release.
-- Pair with EEBUS Heat Pump Bridge 0.0.2 for experimental automatic control. Bind renewal and release to the originating lease. Prioritize manual changes and retry pending recovery after restart.
+- Pair with [EEBUS Heat Pump Bridge 0.0.2](https://github.com/Xerolux/eebus-heatpump-bridge/releases/tag/v0.0.2) for experimental automatic control. Bind renewal and release to the originating lease. Prioritize manual changes and retry pending recovery after restart.
 - Document all 233 reviewed Navigator 10 technician fields, sign-out and power-limit observations in English and German.
 
 ## [0.38.0] - 2026-12-24

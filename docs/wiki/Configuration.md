@@ -797,7 +797,7 @@ control the plant. See [setup, actions, data coverage and limits](Experimental-A
 
 ## Experimental local bridge API
 
-Both permissions are **off by default** and independent. Available from 0.39.0-b1. The EEBUS simulator and shadow observer do not send control requests.
+Both permissions are **off by default** and independent. Available from 0.39.0. The EEBUS simulator and shadow observer do not send control requests.
 
 ### Read power and prices
 
