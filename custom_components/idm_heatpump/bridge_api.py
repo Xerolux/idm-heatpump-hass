@@ -79,7 +79,13 @@ class _IdmBridgeView(HomeAssistantView):
         key = request.headers.get(self.key_header, "")
         if hasattr(request.headers, "getall") and len(request.headers.getall(self.key_header, [])) != 1:
             raise web.HTTPUnauthorized()
-        if not isinstance(digest, str) or len(key) != 43 or not compare_digest(digest, bridge_key_hash(key)):
+        if (
+            not isinstance(digest, str)
+            or not digest.isascii()
+            or len(key) != 43
+            or not key.isascii()
+            or not compare_digest(digest, bridge_key_hash(key))
+        ):
             raise web.HTTPUnauthorized()
         if entry.state is not ConfigEntryState.LOADED:
             raise web.HTTPServiceUnavailable()
@@ -175,6 +181,7 @@ class BridgeLimit:
         self.timer: asyncio.TimerHandle | None = None
         self.expected: int | None = None
         self.closed = False
+        self.releasing = False
         self.nonce = ""
         self.until = 0.0
         self.digest = entry.options.get("bridge_control_hash")
@@ -189,6 +196,7 @@ class BridgeLimit:
                 _LOGGER.error("Bridge recovery record does not match installation. Check register 4108 manually")
                 return
             self.expected = watts
+            self.releasing = True
             await self.expire()
 
     def schedule(self, seconds: int) -> None:
@@ -198,6 +206,7 @@ class BridgeLimit:
 
     def _fire(self) -> None:
         self.timer = None
+        self.releasing = True
         self.hass.async_create_task(self.expire())
 
     async def expire(self) -> None:
@@ -227,9 +236,24 @@ class BridgeLimit:
     async def forget(self) -> None:
         await self.store.async_save({})
         self.expected = None
+        self.releasing = False
         if self.timer:
             self.timer.cancel()
             self.timer = None
+
+    def check_grant(self) -> None:
+        """Check again after asynchronous reads or persistence and before any renewal."""
+        if (
+            self.closed
+            or not self.digest
+            or self.digest != self.entry.options.get("bridge_control_hash")
+            or self.target != self.entry.options.get("bridge_control_target")
+            or self.target != bridge_target(self.entry)
+            or self.entry.state is not ConfigEntryState.LOADED
+        ):
+            raise web.HTTPForbidden()
+        if self.releasing or (self.timer and self.timer.when() <= asyncio.get_running_loop().time()):
+            raise web.HTTPConflict()
 
     async def apply(self, watts: int | None) -> None:
         """Caller holds the coordinator lock. Always read actual Modbus data."""
@@ -239,7 +263,13 @@ class BridgeLimit:
             raise web.HTTPServiceUnavailable()
         if watts is None and self.expected is None:
             return
+        if watts is None:
+            self.releasing = True
+        else:
+            self.check_grant()
         current = await c.client.read_register(reg)
+        if watts is not None:
+            self.check_grant()
         if type(current) not in (float, int) or not math.isfinite(current) or (current < 0 and current != -1):
             raise web.HTTPServiceUnavailable()
         if self.expected is not None:
@@ -257,14 +287,20 @@ class BridgeLimit:
         elif current != -1:
             raise web.HTTPConflict()
         if watts is not None:
-            if self.closed or self.digest != self.entry.options.get("bridge_control_hash"):
-                raise web.HTTPForbidden()
             await self.store.async_save({"watts": watts, "target": self.target})
-            self.expected = watts
-            self.schedule(15)
-            if self.closed or self.digest != self.entry.options.get("bridge_control_hash"):
+            try:
+                self.check_grant()
+                # Persistence may take time. Do not overwrite an intervening local limit.
+                confirmed = await c.client.read_register(reg)
+                self.check_grant()
+                if type(confirmed) not in (int, float) or confirmed != -1:
+                    raise web.HTTPConflict()
+            except (Exception, asyncio.CancelledError):
                 await self.forget()
-                raise web.HTTPForbidden()
+                raise
+            self.expected = watts
+            self.releasing = True
+            self.schedule(15)
         value = -1.0 if watts is None else watts / 1000
         await c.async_write_locked(reg, value, confirm=False)
         actual = await c.client.read_register(reg)
@@ -273,7 +309,16 @@ class BridgeLimit:
         if watts is None:
             await self.forget()
         else:
+            if self.timer is None or self.timer.when() <= asyncio.get_running_loop().time():
+                raise web.HTTPServiceUnavailable()
+            self.releasing = False
             self.schedule(LEASE_SECONDS)
+            try:
+                self.check_grant()
+            except web.HTTPForbidden:
+                self.releasing = True
+                self.schedule(0)
+                raise
 
 
 class IdmBridgeLimitView(_IdmBridgeView):
@@ -306,6 +351,8 @@ class IdmBridgeLimitView(_IdmBridgeView):
                 "nonce": manager.nonce,
                 "limit_w": manager.entry.options["bridge_limit_w"],
                 "lease_seconds": LEASE_SECONDS,
+                "release_pending": manager.releasing,
+                "owned_limit_w": manager.expected,
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -334,7 +381,7 @@ class IdmBridgeLimitView(_IdmBridgeView):
         if lock.locked():
             raise web.HTTPConflict()
         async with lock:
-            if watts is None and manager.expected is not None:
+            if watts is None and manager.expected is not None and not manager.releasing:
                 # A failed immediate release must retry even if the original lease was renewed recently.
                 manager.schedule(15)
             try:

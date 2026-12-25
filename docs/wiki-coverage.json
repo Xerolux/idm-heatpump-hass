@@ -16,7 +16,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "0cf95f1998f7cd1263d0551ed87acc809de4e1e3392db4bc33f6bf1994fff151"
+      "reviewed_source_sha256": "84e3b825e55ac49f191755c862da86f2ed935586840be53c749500795ee27610"
     },
     {
       "feature": "Model and register semantics",
@@ -60,7 +60,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "2dde88efd5920e3db22a0684c514e5412cdf3a02444e29ad03644431584f656b"
+      "reviewed_source_sha256": "6508e7b765bc86d3b932ed0e1657626be73122575bae789d31ff09b956f22b4b"
     },
     {
       "feature": "Core entities and device placement",

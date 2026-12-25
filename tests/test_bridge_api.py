@@ -315,7 +315,7 @@ async def test_control_reads_back_and_expires(limit_lab):
     async with c.power_limit_lock:
         with pytest.raises(web.HTTPConflict):
             await issue(lab, "4200")
-    c.client.read_register = AsyncMock(side_effect=[-1.0, 3.8, 4.2, -1.0])
+    c.client.read_register = AsyncMock(side_effect=[-1.0, -1.0, 3.8, 4.2, -1.0])
     with pytest.raises(web.HTTPServiceUnavailable):
         await issue(lab, "4200")
     assert lab.manager.expected == 4200
@@ -343,3 +343,66 @@ async def test_expired_control_challenge_and_failed_release(limit_lab):
     lab.device.value = 4.2
     assert await lab.manager.stop()
     assert lab.device.writes == [4.2, -1]
+
+
+@pytest.mark.asyncio
+async def test_release_retry_cannot_be_cancelled_by_renewal(limit_lab):
+    lab = limit_lab
+    await issue(lab, "4200")
+    lab.device.value = None
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await issue(lab, "release")
+    timer = lab.manager.timer
+    lab.device.value = 4.2
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    assert lab.manager.timer is timer
+    response = await lab.view.get(lab.req, "entry")
+    status = json.loads(response.text)
+    assert status["release_pending"] and status["owned_limit_w"] == 4200
+    await issue(lab, "release")
+    assert lab.device.writes == [4.2, -1]
+
+
+@pytest.mark.asyncio
+async def test_control_revoked_during_renewal_read(limit_lab):
+    lab = limit_lab
+    await issue(lab, "4200")
+    timer = lab.manager.timer
+
+    async def revoke(reg):
+        lab.entry.options.pop("bridge_control_hash")
+        return 4.2
+
+    c = lab.manager.coordinator
+    c.client.read_register = revoke
+    with pytest.raises(web.HTTPForbidden):
+        await issue(lab, "4200")
+    assert lab.manager.timer is timer
+    c.client.read_register = AsyncMock(side_effect=[4.2, -1.0])
+    assert await lab.manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_manual_limit_during_persistence_wins(limit_lab):
+    lab = limit_lab
+    lab.manager.coordinator.client.read_register = AsyncMock(side_effect=[-1.0, 2.1])
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    assert not lab.device.writes
+    assert not await lab.manager.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_same_watt_manual_write_ends_bridge_ownership(limit_lab):
+    from custom_components.idm_heatpump.coordinator import IdmCoordinator
+
+    lab = limit_lab
+    await issue(lab, "4200")
+    c = lab.manager.coordinator
+    c.config_entry = lab.entry
+    c.async_write_locked = AsyncMock()
+    await IdmCoordinator.async_write_register(c, c.get_register("power_limit_hp"), 4.2)
+    assert lab.manager.timer is None and not await lab.manager.store.async_load()
+    await lab.manager.stop()
+    assert lab.device.writes == [4.2]
