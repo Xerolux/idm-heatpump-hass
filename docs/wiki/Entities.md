@@ -1171,6 +1171,18 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `advisor_status` | Advisor status |
 | `sensor` | `advisor_recommendations` | Advisor recommendations |
 | `sensor` | `advisor_confidence` | Advisor confidence |
+| `sensor` | `bridge_link` | Bridge reporting |
+| `sensor` | `bridge_phase` | LPC state |
+| `sensor` | `bridge_requested` | Reported ceiling |
+| `sensor` | `bridge_owned` | Owned limit |
+| `sensor` | `bridge_actual` | Heat pump input |
+| `sensor` | `bridge_lease` | Lease remaining |
+| `sensor` | `bridge_heartbeat` | Heartbeat age |
+| `sensor` | `bridge_failsafe` | Failsafe |
+| `sensor` | `bridge_comparison` | Limit comparison |
+| `sensor` | `bridge_last_command` | Last local command |
+| `sensor` | `bridge_manual` | Intervention |
+| `sensor` | `bridge_restart` | Estimated restart delay |
 | `sensor` | `advisor_operation_reason` | Advisor operation reason |
 | `sensor` | `advisor_health_score` | Advisor health score |
 | `sensor` | `advisor_efficiency_score` | Advisor efficiency score |
@@ -1327,6 +1339,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `switch` | `room_temp_forwarding_active` | Room temperature forwarding |
 | `switch` | `room_temp_source` | Room temperature source {circuit} {source} |
 | `button` | `connection_reload` | Reload connection |
+| `button` | `bridge_revoke` | Revoke control and release limit |
 | `button` | `knx_resend_values` | Resend KNX values |
 | `button` | `dhw_priority_charge` | Request DHW priority charge |
 | `button` | `ai_report_daily` | AI daily report (experimental) |

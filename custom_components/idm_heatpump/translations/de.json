@@ -1033,14 +1033,18 @@
         "data": {
           "enable": "Ich erlaube die Steuerung mit diesem Schlüssel",
           "client_ip": "Private IP-Adresse der Bridge",
-          "limit_w": "Einzige erlaubte Leistungsgrenze in Watt"
+          "limit_w": "Obergrenze in Watt",
+          "min_w": "Untergrenze in Watt (0 = nur Obergrenze zulassen)",
+          "tls_port": "Separater mTLS-Port (0 = aus)"
         }
       },
       "bridge_api": {
         "title": "Experimentell · EEBUS lesen",
         "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff.",
         "data": {
-          "enable": "Lesezugriff mit neuem Schlüssel aktivieren"
+          "enable": "Lesezugriff mit neuem Schlüssel aktivieren",
+          "standstill": "Mindeststillstand in Minuten für Schätzung (0 = aus)",
+          "diagnostics": "EEBUS & Netzsteuerung anzeigen"
         }
       },
       "options": {
@@ -1854,7 +1858,8 @@
       "ai_cloud_rate_limited": "Kontingent oder Anfragelimit des Anbieters erreicht. Kein automatischer Wiederholungsversuch.",
       "ai_cloud_budget_unavailable": "Das Anfragelimit konnte nicht sicher geladen oder gespeichert werden. Keine Cloud-Anfrage gesendet.",
       "ai_cloud_daily_limit_reached": "Das Cloud-Anfragelimit für diesen UTC-Tag wurde erreicht.",
-      "ai_task_entity_required": "Eine vorhandene ai_task-Entität zur Datengenerierung auswählen."
+      "ai_task_entity_required": "Eine vorhandene ai_task-Entität zur Datengenerierung auswählen.",
+      "bridge_range": "Untergrenze zu hoch"
     }
   },
   "entity": {
@@ -2016,6 +2021,9 @@
       },
       "ai_report_weekly_read": {
         "name": "KI-Wochenbericht lesen (experimentell)"
+      },
+      "bridge_revoke": {
+        "name": "Steuerzugang sperren und Begrenzung aufheben"
       },
       "connection_reload": {
         "name": "Verbindung neu laden"
@@ -2511,6 +2519,42 @@
       },
       "booster_interlock": {
         "name": "Booster Verriegelung"
+      },
+      "bridge_actual": {
+        "name": "Leistungsaufnahme"
+      },
+      "bridge_comparison": {
+        "name": "Grenzwertvergleich"
+      },
+      "bridge_failsafe": {
+        "name": "Rückfallbetrieb"
+      },
+      "bridge_heartbeat": {
+        "name": "Heartbeat-Alter"
+      },
+      "bridge_last_command": {
+        "name": "Letzter lokaler Befehl"
+      },
+      "bridge_lease": {
+        "name": "Restlaufzeit"
+      },
+      "bridge_link": {
+        "name": "Bridge-Meldung"
+      },
+      "bridge_manual": {
+        "name": "Eingriff"
+      },
+      "bridge_owned": {
+        "name": "Eigene Begrenzung"
+      },
+      "bridge_phase": {
+        "name": "LPC-Status"
+      },
+      "bridge_requested": {
+        "name": "Gemeldete Grenze"
+      },
+      "bridge_restart": {
+        "name": "Geschätzte Wiederanlaufsperre"
       },
       "brine_pump_status": {
         "name": "Sole-/Zwischenkreispumpe"
@@ -3963,6 +4007,18 @@
           "entry_not_found": "Der Konfigurationseintrag der IDM-Wärmepumpe wurde nicht gefunden."
         }
       }
+    },
+    "bridge_release": {
+      "title": "EEBUS prüfen",
+      "description": "Register 4108 lokal prüfen. Freigabe nicht bestätigt."
+    },
+    "bridge_access": {
+      "title": "EEBUS prüfen",
+      "description": "Bridge-IP prüfen und bei unbekanntem Zugriff Schlüssel wechseln."
+    },
+    "bridge_tls": {
+      "title": "EEBUS prüfen",
+      "description": "Separaten TLS-Port und Zertifikatsdateien prüfen."
     }
   },
   "services": {

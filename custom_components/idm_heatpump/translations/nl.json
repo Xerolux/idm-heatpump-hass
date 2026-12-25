@@ -1993,6 +1993,9 @@
       "ai_report_weekly_read": {
         "name": "AI weekly report — Read (experimental)"
       },
+      "bridge_revoke": {
+        "name": "Revoke control and release limit"
+      },
       "connection_reload": {
         "name": "Verbinding herladen"
       },
@@ -2487,6 +2490,42 @@
       },
       "booster_interlock": {
         "name": "Booster interlock"
+      },
+      "bridge_actual": {
+        "name": "Heat pump input"
+      },
+      "bridge_comparison": {
+        "name": "Limit comparison"
+      },
+      "bridge_failsafe": {
+        "name": "Failsafe"
+      },
+      "bridge_heartbeat": {
+        "name": "Heartbeat age"
+      },
+      "bridge_last_command": {
+        "name": "Last local command"
+      },
+      "bridge_lease": {
+        "name": "Lease remaining"
+      },
+      "bridge_link": {
+        "name": "Bridge reporting"
+      },
+      "bridge_manual": {
+        "name": "Intervention"
+      },
+      "bridge_owned": {
+        "name": "Owned limit"
+      },
+      "bridge_phase": {
+        "name": "LPC state"
+      },
+      "bridge_requested": {
+        "name": "Reported ceiling"
+      },
+      "bridge_restart": {
+        "name": "Estimated restart delay"
       },
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"

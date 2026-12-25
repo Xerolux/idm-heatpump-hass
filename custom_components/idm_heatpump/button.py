@@ -97,6 +97,11 @@ async def async_setup_entry(
     entities.extend(web_control_button_entities(coordinator))
     entities += connection_button_entities(coordinator)
 
+    if getattr(entry, "options", {}).get("bridge_diagnostics") is True:
+        from .bridge_entities import BridgeRevoke
+
+        if entry.options.get("bridge_control_hash"):
+            entities.append(BridgeRevoke(entry))
     async_add_entities(entities)
 
 

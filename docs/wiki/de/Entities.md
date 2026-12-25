@@ -993,6 +993,18 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `advisor_status` | Advisor-Status |
 | `sensor` | `advisor_recommendations` | Advisor-Empfehlungen |
 | `sensor` | `advisor_confidence` | Advisor-Konfidenz |
+| `sensor` | `bridge_link` | Bridge-Meldung |
+| `sensor` | `bridge_phase` | LPC-Status |
+| `sensor` | `bridge_requested` | Gemeldete Grenze |
+| `sensor` | `bridge_owned` | Eigene Begrenzung |
+| `sensor` | `bridge_actual` | Leistungsaufnahme |
+| `sensor` | `bridge_lease` | Restlaufzeit |
+| `sensor` | `bridge_heartbeat` | Heartbeat-Alter |
+| `sensor` | `bridge_failsafe` | Rückfallbetrieb |
+| `sensor` | `bridge_comparison` | Grenzwertvergleich |
+| `sensor` | `bridge_last_command` | Letzter lokaler Befehl |
+| `sensor` | `bridge_manual` | Eingriff |
+| `sensor` | `bridge_restart` | Geschätzte Wiederanlaufsperre |
 | `sensor` | `advisor_operation_reason` | Advisor-Anforderungsgrund |
 | `sensor` | `advisor_health_score` | Advisor-Anlagenzustand |
 | `sensor` | `advisor_efficiency_score` | Advisor-Effizienzwert |
@@ -1149,6 +1161,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `switch` | `room_temp_forwarding_active` | Raumtemperatur-Weiterleitung |
 | `switch` | `room_temp_source` | Raumtemperatur-Quelle {circuit} {source} |
 | `button` | `connection_reload` | Verbindung neu laden |
+| `button` | `bridge_revoke` | Steuerzugang sperren und Begrenzung aufheben |
 | `button` | `knx_resend_values` | KNX-Werte erneut senden |
 | `button` | `dhw_priority_charge` | Vorrangladung anfordern |
 | `button` | `ai_report_daily` | KI-Tagesbericht (experimentell) |

@@ -53,7 +53,7 @@ def main() -> None:
             sys.exit("Invalid challenge.")
         if args.command == "status":
             owned = data.get("owned_limit_w")
-            if owned is not None and (type(owned) is not int or owned != watts):
+            if owned is not None and (type(owned) is not int or not data.get("min_limit_w", watts) <= owned <= watts):
                 sys.exit("Unexpected bridge limit. Check register 4108 locally.")
             print(f"Allowed ceiling {watts} W. No write requested.")
             if data.get("release_pending"):

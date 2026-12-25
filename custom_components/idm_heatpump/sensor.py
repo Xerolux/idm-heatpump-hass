@@ -672,6 +672,10 @@ async def async_setup_entry(
             coordinator,
             runtime_operation_analysis(entry.runtime_data),
         )
+    if getattr(entry, "options", {}).get("bridge_diagnostics") is True:
+        from .bridge_entities import FIELDS, BridgeSensor
+
+        async_add_entities([BridgeSensor(entry, key) for key in FIELDS])
     async_add_entities(entities)
 
 

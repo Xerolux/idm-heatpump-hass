@@ -1033,14 +1033,18 @@
         "data": {
           "enable": "I authorize control with this key",
           "client_ip": "Private IP address of the bridge",
-          "limit_w": "Only permitted power limit in watts"
+          "limit_w": "Maximum watts",
+          "min_w": "Minimum watts (0 allows only the maximum)",
+          "tls_port": "Dedicated mTLS port (0 disables)"
         }
       },
       "bridge_api": {
         "title": "Experimental · EEBUS read access",
         "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access.",
         "data": {
-          "enable": "Enable reads with the new key"
+          "enable": "Enable reads with the new key",
+          "standstill": "Minimum off time in minutes for estimate (0 disables)",
+          "diagnostics": "Show EEBUS diagnostics"
         }
       },
       "options": {
@@ -1854,7 +1858,8 @@
       "ai_cloud_rate_limited": "The provider rejected the request because of quota or rate limits. No automatic retry was made.",
       "ai_cloud_budget_unavailable": "The request budget could not be safely loaded or saved. No cloud request was sent.",
       "ai_cloud_daily_limit_reached": "The cloud request limit for this UTC day has been reached.",
-      "ai_task_entity_required": "Select an existing ai_task entity that supports data generation."
+      "ai_task_entity_required": "Select an existing ai_task entity that supports data generation.",
+      "bridge_range": "Minimum exceeds maximum"
     }
   },
   "entity": {
@@ -2016,6 +2021,9 @@
       },
       "ai_report_weekly_read": {
         "name": "AI weekly report — Read (experimental)"
+      },
+      "bridge_revoke": {
+        "name": "Revoke control and release limit"
       },
       "connection_reload": {
         "name": "Reload connection"
@@ -2511,6 +2519,42 @@
       },
       "booster_interlock": {
         "name": "Booster interlock"
+      },
+      "bridge_actual": {
+        "name": "Heat pump input"
+      },
+      "bridge_comparison": {
+        "name": "Limit comparison"
+      },
+      "bridge_failsafe": {
+        "name": "Failsafe"
+      },
+      "bridge_heartbeat": {
+        "name": "Heartbeat age"
+      },
+      "bridge_last_command": {
+        "name": "Last local command"
+      },
+      "bridge_lease": {
+        "name": "Lease remaining"
+      },
+      "bridge_link": {
+        "name": "Bridge reporting"
+      },
+      "bridge_manual": {
+        "name": "Intervention"
+      },
+      "bridge_owned": {
+        "name": "Owned limit"
+      },
+      "bridge_phase": {
+        "name": "LPC state"
+      },
+      "bridge_requested": {
+        "name": "Reported ceiling"
+      },
+      "bridge_restart": {
+        "name": "Estimated restart delay"
       },
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"
@@ -3963,6 +4007,18 @@
           "entry_not_found": "The IDM Heatpump config entry was not found."
         }
       }
+    },
+    "bridge_release": {
+      "title": "Check EEBUS",
+      "description": "Check register 4108 locally. Release could not be verified."
+    },
+    "bridge_access": {
+      "title": "Check EEBUS",
+      "description": "Check the bridge IP and rotate credentials if unexpected."
+    },
+    "bridge_tls": {
+      "title": "Check EEBUS",
+      "description": "Check the dedicated TLS port and certificate files."
     }
   },
   "services": {

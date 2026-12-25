@@ -49,9 +49,9 @@
 
 Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gültiger lokaler PIN kann `auto` bei einem Modbus-Ausfall auf den Webzugriff wechseln. Im reinen Webbetrieb entfallen direkte Registerzugriffe und der einmalige Warmwasser-Boost.
 
-**Versionshinweis.** [0.39.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.39.0) enthält die experimentelle Bridge-Schnittstelle. Beim Update von der Beta bleiben bereits erteilte Freigaben erhalten.
+**Versionshinweis.** [0.40.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.40.0) enthält die experimentelle Bridge-Schnittstelle. Beim Update von der Beta bleiben bereits erteilte Freigaben erhalten.
 
-**0.39.0 · Bridge 0.0.2** – [Experimentelle EEBUS-Schnittstelle](docs/wiki/de/Configuration.md#experimentelle-lokale-bridge-schnittstelle) · Lesen und Leistungsgrenze 4108 sind getrennt und standardmäßig aus. Der Steuerschlüssel kann den Verdichter stoppen.
+**0.40.0 · Bridge 0.0.3** – [Experimentelle EEBUS-Schnittstelle](docs/wiki/de/Configuration.md#experimentelle-lokale-bridge-schnittstelle) · Lesen und Leistungsgrenze 4108 sind getrennt und standardmäßig aus. Der Steuerschlüssel kann den Verdichter stoppen.
 
 [Lokaler Fachmannzugang und Abmeldung](docs/wiki/de/Local-Web-Interface.md) · [Fachmannebene im Navigator 10](docs/wiki/de/Navigator-Technician-Reference.md) · [Leistungslimit 4108 im Hardwaretest](docs/wiki/de/Findings-and-Documentation.md). Ein niedriges Limit kann den Verdichter stoppen. Die Integration benötigt keinen Fachmanncode.
 

@@ -3,24 +3,40 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
 import re
 import secrets
+import ssl
 import time
 from datetime import UTC, datetime
 from hashlib import sha256
 from hmac import compare_digest
 from ipaddress import ip_address
+from pathlib import Path
 from typing import Any
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.storage import Store
 
 from .const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
+
+TLS_ENTRY = web.AppKey("idm_tls_entry", str)
+
+
+def tls_context(path: Path) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(path / "server.pem", path / "server.key")
+    context.load_verify_locations(cafile=str(path / "client-ca.pem"))
+    context.verify_mode = ssl.CERT_REQUIRED
+    return context
+
 
 CONF_BRIDGE_KEY_HASH = "bridge_key_hash"
 BRIDGE_KEY_HEADER = "X-IDM-Bridge-Key"
@@ -47,9 +63,14 @@ class _IdmBridgeView(HomeAssistantView):
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN:
             raise web.HTTPNotFound()
+        bound = request.app.get(TLS_ENTRY)
+        if (bound and bound != entry_id) or (entry.options.get("bridge_tls_port") and not bound):
+            raise web.HTTPForbidden()
         digest = entry.options.get(self.key_option)
         if not digest:
             raise web.HTTPNotFound()
+        manager = getattr(getattr(entry, "runtime_data", None), "bridge_limit", None)
+        guard = manager if isinstance(manager, BridgeLimit) else None
         if self.key_option == "bridge_control_hash":
             transport = request.transport
             if (
@@ -65,6 +86,8 @@ class _IdmBridgeView(HomeAssistantView):
                 raise web.HTTPForbidden()
             peer = transport.get_extra_info("peername")
             if not peer or peer[0] != entry.options.get("bridge_control_ip"):
+                if guard:
+                    guard.issue("bridge_access")
                 raise web.HTTPForbidden()
         elif not request.secure:
             try:
@@ -77,6 +100,8 @@ class _IdmBridgeView(HomeAssistantView):
                 loopback = False
             if not loopback:
                 raise web.HTTPForbidden()
+        if guard and guard.blocked.get(self.key_option, 0) > time.monotonic():
+            raise web.HTTPTooManyRequests()
         key = request.headers.get(self.key_header, "")
         if hasattr(request.headers, "getall") and len(request.headers.getall(self.key_header, [])) != 1:
             raise web.HTTPUnauthorized()
@@ -87,6 +112,8 @@ class _IdmBridgeView(HomeAssistantView):
             or not key.isascii()
             or not compare_digest(digest, bridge_key_hash(key))
         ):
+            if guard:
+                guard.failed(self.key_option)
             raise web.HTTPUnauthorized()
         if entry.state is not ConfigEntryState.LOADED:
             raise web.HTTPServiceUnavailable()
@@ -101,6 +128,8 @@ class IdmBridgePowerView(_IdmBridgeView):
 
     async def get(self, request: web.Request, entry_id: str) -> web.Response:
         entry = self._authorized_entry(request, entry_id)
+        if entry.options.get("bridge_diagnostics") and (raw := request.headers.get("X-IDM-Status")):
+            entry.runtime_data.bridge_limit.receive(raw)
         coordinator = entry.runtime_data.coordinator
         last_success = coordinator.poll_statistics.last_success
         if (
@@ -188,13 +217,107 @@ class BridgeLimit:
         self.until = 0.0
         self.digest = entry.options.get("bridge_control_hash")
         self.target = bridge_target(entry)
+        self.sample: dict[str, Any] = {}
+        self.command = "idle"
+        self.failures: dict[str, list[float]] = {}
+        self.blocked: dict[str, float] = {}
+        self.runner: web.AppRunner | None = None
+
+    def issue(self, kind: str) -> None:
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"{kind}_{self.entry.entry_id}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=kind,
+        )
+
+    def failed(self, key: str) -> None:
+        now = time.monotonic()
+        hits = [x for x in self.failures.get(key, []) if x > now - 60]
+        self.failures[key] = [*hits, now]
+        if len(hits) >= 4:
+            self.blocked[key] = now + 60
+            self.issue("bridge_access")
+
+    def receive(self, raw: str) -> None:
+        if len(raw) > 512:
+            return
+        try:
+            row = json.loads(raw)
+        except (ValueError, RecursionError):
+            return
+        if not isinstance(row, dict) or row.get("state") not in (
+            "init",
+            "limited",
+            "failsafe",
+            "unlimited/controlled",
+            "unlimited/autonomous",
+        ):
+            return
+        if row.get("comparison") not in (
+            None,
+            "within",
+            "exceeded",
+            "unavailable",
+            "unrestricted",
+            "above",
+            "unknown",
+            "stale",
+            "within_cap",
+            "above_cap",
+            "awaiting_sample",
+        ):
+            return
+        if (
+            any(type(row.get(k)) is not int or not 0 <= row[k] <= 10**10 for k in ("at", "beat"))
+            or not 0 <= time.time() - row["at"] <= 35
+            or row["beat"] > row["at"]
+        ):
+            return
+        if row.get("watts") is not None and (type(row["watts"]) is not int or not 0 <= row["watts"] <= 10**9):
+            return
+        self.sample = {k: row.get(k) for k in ("at", "beat", "watts", "state", "comparison")}
+
+    async def listen(self, port: int) -> None:
+        app = web.Application()
+        app[KEY_HASS] = self.hass
+        app[TLS_ENTRY] = self.entry.entry_id
+        for view in (IdmBridgeLimitView(), IdmBridgePowerView(), IdmBridgePricesView()):
+            app.router.add_get(view.url, self.route, allow_head=False)
+        app.router.add_post(IdmBridgeLimitView.url, self.route)
+        runner = web.AppRunner(app, access_log=None, shutdown_timeout=5)
+        try:
+            path = Path(self.hass.config.path("bridge_tls", self.entry.entry_id))
+            ctx = await self.hass.async_add_executor_job(tls_context, path)
+            await runner.setup()
+            await web.TCPSite(runner, "0.0.0.0", port, ssl_context=ctx).start()
+            self.runner = runner
+        except (ValueError, OSError):
+            await runner.cleanup()
+            self.closed = True
+            self.issue("bridge_tls")
+
+    async def route(self, request: web.Request) -> web.Response:
+        entry_id = request.match_info["entry_id"]
+        if request.method == "POST":
+            return await IdmBridgeLimitView().post(request, entry_id)
+        if request.path.endswith("/power"):
+            return await IdmBridgePowerView().get(request, entry_id)
+        if request.path.endswith("/prices"):
+            return await IdmBridgePricesView().get(request, entry_id)
+        return await IdmBridgeLimitView().get(request, entry_id)
 
     async def start(self) -> None:
+        if port := self.entry.options.get("bridge_tls_port"):
+            await self.listen(port)
         saved = await self.store.async_load()
         if saved:
             watts = saved.get("watts")
             if saved.get("target") != self.target or type(watts) is not int or not 1000 <= watts <= 20000:
                 self.closed = True
+                self.issue("bridge_release")
                 _LOGGER.error("Bridge recovery record does not match installation. Check register 4108 manually")
                 return
             self.expected = watts
@@ -218,11 +341,15 @@ class BridgeLimit:
             try:
                 await self.apply(None)
             except Exception:  # noqa: BLE001 - retry recovery even after unexpected adapter failures
+                self.issue("bridge_release")
                 _LOGGER.error("Cannot verify release of bridge limit on 4108. Retrying in 15 seconds")
                 self.schedule(15)
 
     async def stop(self) -> bool:
         self.closed = True
+        if self.runner:
+            await self.runner.cleanup()
+            self.runner = None
         async with self.coordinator.power_limit_lock:
             if self.timer:
                 self.timer.cancel()
@@ -231,12 +358,15 @@ class BridgeLimit:
                 try:
                     await self.apply(None)
                 except Exception:  # noqa: BLE001 - preserve the recovery record and retry
+                    self.issue("bridge_release")
                     self.schedule(15)
                     return False
             return True
 
     async def forget(self) -> None:
         await self.store.async_save({})
+        ir.async_delete_issue(self.hass, DOMAIN, f"bridge_release_{self.entry.entry_id}")
+        self.command = "release" if self.releasing else "external"
         self.expected = None
         self.owner = None
         self.releasing = False
@@ -278,6 +408,7 @@ class BridgeLimit:
         if self.expected is not None:
             if not math.isclose(current, self.expected / 1000, abs_tol=0.00001):
                 await self.forget()
+                self.command = "external"
                 _LOGGER.warning("Register 4108 changed externally. Leaving it unchanged")
                 if watts is not None:
                     raise web.HTTPConflict()
@@ -353,6 +484,7 @@ class IdmBridgeLimitView(_IdmBridgeView):
             {
                 "nonce": manager.nonce,
                 "limit_w": manager.entry.options["bridge_limit_w"],
+                "min_limit_w": manager.entry.options.get("bridge_min_w", manager.entry.options["bridge_limit_w"]),
                 "lease_seconds": LEASE_SECONDS,
                 "release_pending": manager.releasing,
                 "owned_limit_w": manager.expected,
@@ -379,8 +511,16 @@ class IdmBridgeLimitView(_IdmBridgeView):
         watts = manager.entry.options.get("bridge_limit_w")
         if raw == "release":
             watts = None
-        elif type(watts) is not int or not 1000 <= watts <= 20000 or raw != str(watts):
-            raise web.HTTPBadRequest()
+        else:
+            minimum = manager.entry.options.get("bridge_min_w", watts)
+            if (
+                type(watts) is not int
+                or type(minimum) is not int
+                or not re.fullmatch("[1-9][0-9]{3,4}", raw or "")
+                or not 1000 <= minimum <= int(raw) <= watts <= 20000
+            ):
+                raise web.HTTPBadRequest()
+            watts = int(raw)
         lease = headers.get("X-IDM-Lease")
         operation = headers.get("X-IDM-Operation")
         if lease is not None or operation is not None:
@@ -409,6 +549,8 @@ class IdmBridgeLimitView(_IdmBridgeView):
                 manager.schedule(15)
             try:
                 await manager.apply(watts)
+                if watts is not None:
+                    manager.command = operation or "manual"
                 if operation == "acquire":
                     manager.owner = lease
             except web.HTTPException:
