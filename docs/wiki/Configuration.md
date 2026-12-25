@@ -834,7 +834,7 @@ The challenge advertises `lease_protocol: 1`. Automatic POST requests include bo
 
 ### Extensions in 0.40.0
 
-Enable diagnostics in the read menu. Saving replaces or revokes the read key. **EEBUS & Netzsteuerung** shows bridge reports, LPC heartbeat age, watts and remaining HA lease time. X-IDM-Status is an advisory report from the read client, stale after 35 seconds. Restart delay remains unknown without a reliable source. The button revokes control and tries to release the owned limit. Verify the register locally after any failure.
+Enable diagnostics in the read menu. Saving replaces or revokes the read key. **EEBUS & Netzsteuerung** shows bridge reports, LPC heartbeat age, watts and remaining HA lease time. X-IDM-Status is an advisory report from the read client, stale after 35 seconds. Enter the verified minimum off time in minutes to estimate the remaining interval after a recorded cycle ends. Zero disables the estimate. Unknown or elapsed time does not establish restart permission. The button revokes control and tries to release the owned limit. Verify the register locally after any failure.
 
 With Bridge 0.0.3 a minimum also allows smaller values up to the maximum. Zero retains fixed mode. Release before changing values. Five incorrect keys in one minute pause that permission for a minute.
 

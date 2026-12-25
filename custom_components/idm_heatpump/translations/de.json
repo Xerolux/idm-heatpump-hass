@@ -1043,6 +1043,7 @@
         "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff.",
         "data": {
           "enable": "Lesezugriff mit neuem Schlüssel aktivieren",
+          "standstill": "Mindeststillstand in Minuten für Schätzung (0 = aus)",
           "diagnostics": "EEBUS & Netzsteuerung anzeigen"
         }
       },
@@ -2553,7 +2554,7 @@
         "name": "Gemeldete Grenze"
       },
       "bridge_restart": {
-        "name": "Gemeldete Wiederanlaufsperre"
+        "name": "Geschätzte Wiederanlaufsperre"
       },
       "brine_pump_status": {
         "name": "Sole-/Zwischenkreispumpe"

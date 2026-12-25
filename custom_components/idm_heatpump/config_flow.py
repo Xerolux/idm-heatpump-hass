@@ -3594,6 +3594,9 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
 
         if user_input is not None:
             self._options.pop("bridge_diagnostics", None)
+            self._options.pop("bridge_standstill", None)
+            if user_input.get("standstill"):
+                self._options["bridge_standstill"] = user_input["standstill"]
             if user_input.get("diagnostics"):
                 self._options["bridge_diagnostics"] = True
             if user_input.get("enable"):
@@ -3609,6 +3612,9 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                 {
                     vol.Required("enable", default=False): bool,
                     vol.Optional("diagnostics", default=self._options.get("bridge_diagnostics", False)): bool,
+                    vol.Optional("standstill", default=self._options.get("bridge_standstill", 0)): vol.All(
+                        vol.Coerce(int), vol.Range(min=0, max=240)
+                    ),
                 }
             ),
             description_placeholders={"bridge_key": self._bridge_key, "entry_id": self.config_entry.entry_id},

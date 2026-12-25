@@ -1182,7 +1182,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `bridge_comparison` | Limit comparison |
 | `sensor` | `bridge_last_command` | Last local command |
 | `sensor` | `bridge_manual` | Intervention |
-| `sensor` | `bridge_restart` | Reported restart delay |
+| `sensor` | `bridge_restart` | Estimated restart delay |
 | `sensor` | `advisor_operation_reason` | Advisor operation reason |
 | `sensor` | `advisor_health_score` | Advisor health score |
 | `sensor` | `advisor_efficiency_score` | Advisor efficiency score |

@@ -916,7 +916,7 @@ Die Abfrage liefert `lease_protocol: 1`. Für automatische Befehle stehen `X-IDM
 
 ### Erweiterungen ab 0.40.0
 
-Im Lesemenü die Diagnose aktivieren. Speichern ersetzt oder widerruft den Leseschlüssel. Die Gruppe **EEBUS & Netzsteuerung** zeigt Bridge-Meldungen, Alter des LPC-Heartbeat, Leistung und Restzeit der HA-Freigabe. Die Meldung über X-IDM-Status ist eine unverbindliche Angabe des Leseklienten. Nach 35 Sekunden ist sie veraltet. Die Wiederanlaufsperre bleibt ohne verlässliche Quelle unbekannt. Der Knopf sperrt die Steuerung und versucht die eigene Grenze zu lösen. Bei Störungen Register lokal prüfen.
+Im Lesemenü die Diagnose aktivieren. Speichern ersetzt oder widerruft den Leseschlüssel. Die Gruppe **EEBUS & Netzsteuerung** zeigt Bridge-Meldungen, Alter des LPC-Heartbeat, Leistung und Restzeit der HA-Freigabe. Die Meldung über X-IDM-Status ist eine unverbindliche Angabe des Leseklienten. Nach 35 Sekunden ist sie veraltet. Die geprüfte Mindeststillstandszeit in Minuten ermöglicht eine Schätzung nach erfasstem Zyklusende. Null schaltet die Schätzung aus. Eine fehlende oder abgelaufene Schätzung bestätigt keine Startfreigabe. Der Knopf sperrt die Steuerung und versucht die eigene Grenze zu lösen. Bei Störungen Register lokal prüfen.
 
 Mit Bridge 0.0.3 erlaubt eine Untergrenze zusätzlich kleinere Werte bis zur Obergrenze. Null behält die feste Grenze bei. Vor einem Wechsel zuerst freigeben. Nach fünf falschen Schlüsseln in einer Minute pausiert der jeweilige Zugang eine Minute.
 

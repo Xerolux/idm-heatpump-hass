@@ -60,6 +60,24 @@ class BridgeSensor(SensorEntity):
         beat = sample.get("beat")
         timer = manager.timer
         restart = data.get("restart_lockout_seconds")
+        analysis = getattr(self.entry.runtime_data, "operation_analysis", None)
+        ended = getattr(analysis, "last_cycle_ended", None)
+        minutes = self.entry.options.get("bridge_standstill", 0)
+        if (
+            restart is None
+            and minutes
+            and isinstance(ended, datetime)
+            and ended.tzinfo
+            and manager.coordinator.last_update_success
+            and analysis is not None
+            and analysis.current_cycle_started is None
+            and data.get("compressor_status_1") in (False, 0)
+            and not any(data.get(f"compressor_status_{n}") for n in range(2, 5))
+        ):
+            age = now - ended.timestamp()
+            if 0 <= age < minutes * 60:
+                restart = int(minutes * 60 - age + 0.999)
+
         values: dict[str, Any] = {
             "link": "online" if fresh else "offline",
             "phase": sample.get("state") if fresh else None,

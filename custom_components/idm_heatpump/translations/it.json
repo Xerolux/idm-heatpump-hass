@@ -2525,7 +2525,7 @@
         "name": "Reported ceiling"
       },
       "bridge_restart": {
-        "name": "Reported restart delay"
+        "name": "Estimated restart delay"
       },
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"

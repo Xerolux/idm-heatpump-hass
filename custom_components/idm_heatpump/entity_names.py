@@ -344,7 +344,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "bridge_comparison": ("Limit comparison", "Grenzwertvergleich"),
         "bridge_last_command": ("Last local command", "Letzter lokaler Befehl"),
         "bridge_manual": ("Intervention", "Eingriff"),
-        "bridge_restart": ("Reported restart delay", "Gemeldete Wiederanlaufsperre"),
+        "bridge_restart": ("Estimated restart delay", "Geschätzte Wiederanlaufsperre"),
         "advisor_operation_reason": ("Advisor operation reason", "Advisor-Anforderungsgrund"),
         "advisor_health_score": ("Advisor health score", "Advisor-Anlagenzustand"),
         "advisor_efficiency_score": ("Advisor efficiency score", "Advisor-Effizienzwert"),

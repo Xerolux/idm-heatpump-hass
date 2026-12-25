@@ -1043,6 +1043,7 @@
         "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access.",
         "data": {
           "enable": "Enable reads with the new key",
+          "standstill": "Minimum off time in minutes for estimate (0 disables)",
           "diagnostics": "Show EEBUS diagnostics"
         }
       },
@@ -2553,7 +2554,7 @@
         "name": "Reported ceiling"
       },
       "bridge_restart": {
-        "name": "Reported restart delay"
+        "name": "Estimated restart delay"
       },
       "brine_pump_status": {
         "name": "Brine/intermediate circuit pump"

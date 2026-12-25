@@ -21,7 +21,7 @@ async def test_range_and_emergency(limit_lab):
     flow.config_entry = lab.entry
     await flow.async_step_init()
     await flow.async_step_bridge_api()
-    result = await flow.async_step_bridge_api({"diagnostics": True, "enable": True})
+    result = await flow.async_step_bridge_api({"diagnostics": True, "enable": True, "standstill": 10})
     assert result["data"]["bridge_diagnostics"]
     await flow.async_step_bridge_control()
     args = {"client_ip": "192.0.2.8", "enable": True, "limit_w": 4200, "min_w": 5000, "tls_port": 8443}
@@ -42,6 +42,15 @@ async def test_range_and_emergency(limit_lab):
     m.coordinator.last_update_success = True
     values = {k: BridgeSensor(lab.entry, k).native_value for k in FIELDS}
     assert values["actual"] == 2400 and values["owned"] == 3100 and values["link"] == "online"
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    lab.entry.options["bridge_standstill"] = 10
+    m.coordinator.data["compressor_status_1"] = False
+    lab.entry.runtime_data.operation_analysis = SimpleNamespace(
+        last_cycle_ended=datetime.now(UTC), current_cycle_started=None
+    )
+    assert 598 <= BridgeSensor(lab.entry, "restart").native_value <= 600
     await BridgeRevoke(lab.entry).async_press()
     assert m.closed and lab.device.value == -1
     assert "bridge_control_hash" not in m.hass.config_entries.async_update_entry.call_args.kwargs["options"]

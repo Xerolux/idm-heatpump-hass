@@ -1004,7 +1004,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `bridge_comparison` | Grenzwertvergleich |
 | `sensor` | `bridge_last_command` | Letzter lokaler Befehl |
 | `sensor` | `bridge_manual` | Eingriff |
-| `sensor` | `bridge_restart` | Gemeldete Wiederanlaufsperre |
+| `sensor` | `bridge_restart` | Geschätzte Wiederanlaufsperre |
 | `sensor` | `advisor_operation_reason` | Advisor-Anforderungsgrund |
 | `sensor` | `advisor_health_score` | Advisor-Anlagenzustand |
 | `sensor` | `advisor_efficiency_score` | Advisor-Effizienzwert |
