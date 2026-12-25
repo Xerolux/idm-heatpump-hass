@@ -766,12 +766,7 @@ from rejected login attempts:
   a wrong code answers `{"authorized": false}` without dropping the
   connection. Repeated wrong entries block the code input on the controller
   for a while (parameter `N2_USERLEVELINPUTBLOCKED`).
-- The time-dependent installer codes L1/L2 that this integration computes are
-  valid **only on the controller display's service menu**. Tested on the
-  WebSocket: neither the end-user PIN nor correctly computed L1/L2 codes are
-  accepted for userlevel 4. The WebSocket technician code is a separate,
-  per-installation code (display menu `CODE_ENTRY_EXPERT`), which IDM
-  distributes only through its service partners.
+- The integration does not calculate technician codes. On 2026-12-25 an AERO ALM 6–15 rejected direct level 4 login. Authorized code entry through the local menu over WebSocket yielded level 2, 16 instead of nine root items and message 20005. The earlier two-level observation does not generalize. A missing notification does not prove sign-out. See [local sign-out](Local-Web-Interface).
 
 Which display menus iDM places behind the technician code is listed in iDM's
 operating manual for the Navigator 10 (`ba_de_812650` Rev 0, a preliminary
@@ -790,12 +785,6 @@ Access-relevant controller parameters (from the decoded parameter table):
 | `SYSSSC` | simple service code (display/older modules) |
 | `SYSDPTO` | display PIN timeout |
 | `T13_CODE_VOREINST_1` / `T21_CODE_VOREINST_2` | factory presets of the technician code |
-
-**Controller clock:** on the capture installation the controller clock ran
-about two hours ahead of local time (most likely a doubly applied
-daylight-saving offset). The L1/L2 codes are derived from the time **shown on
-the controller display**, not from the querying computer's clock — always
-verify the display time first.
 
 Also confirmed in the same session: `setting/detail` without a `settingId`
 answers `"data is empty!"`, the `frostprotection` and `relaytest` wizards

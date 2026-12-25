@@ -80,6 +80,22 @@ Navigator
     └── Message history (Meldungsverlauf)
 ```
 
+### Local technician access and sign-out
+
+On 2026-12-25 one Navigator 10 (AERO ALM 6–15) offered **Settings → Technician code entry** locally. The same installation's myiDM Smart Navigator view omitted that entry. Visibility can vary with firmware and permissions.
+
+1. Authorized technicians enter the current code in the local Navigator. Regular integration access uses only the local network PIN. Keep technician codes out of Home Assistant, automations and support files.
+2. Sign-in exposed SERVICE, additional menus and active message **20005**. Heat pump → General settings lists minimum run and standstill times. Modulation lists output limits. Bivalence → Second heat generator has separate timers and a utility lock option.
+3. To sign out, open **Info system** (warning triangle). Select the trash icon beside active message **20005** only, check the number in the dialog and confirm **Acknowledge**. Avoid **Acknowledge all**. Verify that SERVICE, the active message and extra menus disappear. History may remain. Reloading alone did not end this session.
+
+**Console test on the same controller.** The network PIN opened level 0 with nine root items. Direct level 4 authentication was rejected. The local menu's technician sign-in also worked over WebSocket and opened level 2 with 16 items. Another connection saw the expanded access too. A single API acknowledgement removed the message but left level 2 active. A fresh connection confirmed level 0 and nine items after renewed code entry and sign-out in the Navigator as described above. Avoid automatic login attempts or bulk acknowledgements. The integration does not elevate access. See the [field results](Findings-and-Documentation).
+
+A separate one-time local API inventory covered 41 pages. Of 238 selected entries, 219 returned numbers or option indices, seven returned switches, six returned schedules and one returned the language. Clock, history, licence and two circuit labels had no exported scalar value. Credentials, identifiers and actions were excluded. Read access does not establish write permission.
+
+The separate [API proposal for a one-time inspection](https://github.com/Xerolux/idm-heatpump-api/pull/207) is outside the HA action set. It prompts privately for the network PIN and current technician code. Other clients can gain access during the session. Supervise the controller, sign out locally even after interruption and verify the original access level. Do not schedule the command.
+
+In the API test with `python -m idm_heatpump.inspect_session <IPv4> --technician`, `read_technician_snapshot` returned 233 allowlisted readings in 27 groups. The only save request signs in. It changes no plant settings and acknowledges no messages. Manual sign-out in the local Navigator remains essential.
+
 ### Where to find PV, meter and GLT information
 
 | Navigator path | What you can see |
