@@ -293,6 +293,14 @@ Hochdruckstörungen auslösen können. Ist diese Logik aktiv, beeinflussen der
 Regler und diese Automation beide die Warmwassertemperatur; wie sie
 zusammenspielen, ist nicht getestet.
 
+### EEBUS und Leistungsbegrenzung im Labor
+
+Die [EEBUS Heat Pump Bridge 0.0.1](https://github.com/Xerolux/eebus-heatpump-bridge/releases/tag/v0.0.1) ist eine eigenständige Linux-Vorabversion. Die [Anleitung](https://xerolux.github.io/eebus-heatpump-bridge/) startet mit einer simulierten Messung von 1500 W. Für die Beobachtung einer realen Anlage kann die Bridge einen HA-Leistungssensor in W oder kW per REST lesen. Ein Fachmanncode ist dafür nicht erforderlich.
+
+- ITPCM handelt Verbrauchspläne mit einem Test-HEMS aus. LPC prüft Testlimits und das Verhalten bei fehlendem Heartbeat. Nur in einem isolierten Testnetz koppeln.
+- Im [HA-Labor](https://github.com/Xerolux/eebus-heatpump-bridge/tree/v0.0.1/lab) erhält der Testserver eine Vorgabe von 3200 W. Bei 4090 W Messwert meldet die Bridge 890 W Überschreitung. Nur der Testaufbau schreibt an einen simulierten Modbus-Server. Er verwendet eine experimentelle iDM-Schnittstelle aus einem separaten Entwicklungszweig.
+- Beim [direkten Hardwaretest an Register 4108](Findings-and-Documentation) stoppte der Verdichter bei 1 kW. Das war kein LPC-Befehl der Bridge. Die Einbeziehung der Zusatzheizung, unabhängige Gegenstellen und die Eignung für eine produktive §14a-Steuerung sind offen.
+
 ### Leistung des E-Heizstabs (Register 76)
 
 iDM führt Register 76 als *Leistung E-Heizstab* (Leistung des elektrischen

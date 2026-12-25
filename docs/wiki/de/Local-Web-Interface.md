@@ -91,7 +91,7 @@ Am 25.12.2026 zeigte ein Navigator 10 (AERO ALM 6–15) lokal unter **Einstellun
 
 Bei einer getrennten, einmaligen Bestandsaufnahme über die lokale API wurden 41 Seiten geprüft. Von 238 ausgewählten Einträgen lieferten 219 Zahlen oder Auswahlindizes, sieben Schalter, sechs Zeitprogramme und einer die Sprache. Uhrzeit, Verlauf, Lizenz und zwei Heizkreisnamen blieben ohne exportierten Einzelwert. Zugangsdaten, Kennungen und Aktionen waren ausgeschlossen. Lesbarkeit belegt keine Schreibberechtigung.
 
-Der separate [API-Entwurf für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/pull/207) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
+Die separate [Python-API für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
 
 Im API-Test mit `python -m idm_heatpump.inspect_session <IPv4> --technician` lieferte die Funktion `read_technician_snapshot` 233 freigegebene Werte in 27 Gruppen. Der einzige speichernde Aufruf dient der Anmeldung. Die Funktion ändert keine Anlagenparameter und quittiert keine Meldungen. Die Abmeldung im lokalen Navigator bleibt erforderlich.
 

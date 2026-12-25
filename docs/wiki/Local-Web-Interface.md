@@ -92,7 +92,7 @@ On 2026-12-25 one Navigator 10 (AERO ALM 6–15) offered **Settings → Technici
 
 A separate one-time local API inventory covered 41 pages. Of 238 selected entries, 219 returned numbers or option indices, seven returned switches, six returned schedules and one returned the language. Clock, history, licence and two circuit labels had no exported scalar value. Credentials, identifiers and actions were excluded. Read access does not establish write permission.
 
-The separate [API proposal for a one-time inspection](https://github.com/Xerolux/idm-heatpump-api/pull/207) is outside the HA action set. It prompts privately for the network PIN and current technician code. Other clients can gain access during the session. Supervise the controller, sign out locally even after interruption and verify the original access level. Do not schedule the command.
+The separate [Python API for a one-time inspection](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) is outside the HA action set. It prompts privately for the network PIN and current technician code. Other clients can gain access during the session. Supervise the controller, sign out locally even after interruption and verify the original access level. Do not schedule the command.
 
 In the API test with `python -m idm_heatpump.inspect_session <IPv4> --technician`, `read_technician_snapshot` returned 233 allowlisted readings in 27 groups. The only save request signs in. It changes no plant settings and acknowledges no messages. Manual sign-out in the local Navigator remains essential.
 

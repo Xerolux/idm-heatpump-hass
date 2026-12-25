@@ -266,6 +266,14 @@ near the maximum can cause maximum-temperature or high-pressure faults. With
 that logic enabled, the controller and this automation both influence the
 hot-water temperature; how they interact has not been tested.
 
+### EEBUS and power limits in the lab
+
+The [EEBUS Heat Pump Bridge 0.0.1](https://github.com/Xerolux/eebus-heatpump-bridge/releases/tag/v0.0.1) is a standalone Linux preview. The [guide](https://xerolux.github.io/eebus-heatpump-bridge/) starts with a simulated 1500 W reading. For real observations the bridge can read a Home Assistant power sensor in W or kW via REST. No technician code is required.
+
+- ITPCM negotiates load plans with a test HEMS. LPC exercises trial ceilings and heartbeat loss. Pair only in an isolated test network.
+- In the [HA lab](https://github.com/Xerolux/eebus-heatpump-bridge/tree/v0.0.1/lab), the test peer requests 3200 W. At 4090 W the bridge reports an excess of 890 W. Only the fixture writes to a simulated Modbus server. It uses an experimental iDM endpoint from a separate development branch.
+- The [direct register 4108 field test](Findings-and-Documentation) stopped the compressor at 1 kW. The bridge did not issue this command. Auxiliary load coverage, independent peers and suitability for production §14a control remain unverified.
+
 ### Electric heater power (register 76)
 
 iDM lists register 76 as *Leistung E-Heizstab* (electric heating element power,
