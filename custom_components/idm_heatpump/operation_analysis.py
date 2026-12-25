@@ -149,6 +149,11 @@ class OperationAnalysis:
         self._dhw_reconciled = False
 
     @property
+    def compressor_running(self) -> bool | None:
+        """Latest observed state of the compressor group."""
+        return self._compressor_on if self.supports_compressor else None
+
+    @property
     def supports_compressor(self) -> bool:
         """Return whether at least one verified compressor status register exists."""
         return any(self._register_getter(key) is not None for key in _COMPRESSOR_KEYS)

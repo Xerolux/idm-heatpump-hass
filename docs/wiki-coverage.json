@@ -7,6 +7,7 @@
         "custom_components/idm_heatpump/config_flow.py",
         "custom_components/idm_heatpump/bridge_api.py",
         "custom_components/idm_heatpump/optimizer.py",
+        "custom_components/idm_heatpump/advisor_simulation.py",
         "custom_components/idm_heatpump/bridge_entities.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
@@ -18,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "79bc989cb722823fcca38e32069ffeb1e64be79d2a1211c2fe72621eae10f261"
+      "reviewed_source_sha256": "6c362d625a3bd552f910a3cc47797badb6ac3b024722e99d199b45fa844a0a25"
     },
     {
       "feature": "Model and register semantics",
@@ -121,7 +122,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "c2e36b7debd30ed5d281f113507a88706f5cd3fbf57abc01d613e7efb893d7c0"
+      "reviewed_source_sha256": "2db8e5a0b456a8e56fc3bbf6db1caf12865e6c5e4e70a9ef2731e782d3f175f7"
     },
     {
       "feature": "External climate and power forwarding",
@@ -172,7 +173,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "dcb8102da746706e32a2a0829a1ea93e98210b80cdec16f7f641fb5f706baafc"
+      "reviewed_source_sha256": "770e425c3be8b2b1f71e696b28983d9dd98d999ef1e72b60c155c1d5370a507b"
     },
     {
       "feature": "Experimental reports and providers",

@@ -18,9 +18,24 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.storage import Store
 
-from .const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
+from . import advisor_simulation as sim
+from .const import CONF_DYNAMIC_PRICE_ENTITY, CONF_ENERGY_PRICE, DOMAIN
 from .energy_manager import _spawn_background_task
 
+ALERTS = {
+    "fault": ("Plant fault", "Anlagenstörung"),
+    "limit": ("Limit or unclear clearance", "Begrenzung oder unklare Freigabe"),
+    "red": ("SG Ready red", "SG Ready Rot"),
+    "missing": ("Missing inputs", "Messwerte fehlen"),
+    "unknown_grid": ("Grid status unknown", "Netzstatus unbekannt"),
+    "unavailable": ("Data unavailable", "Keine aktuellen Daten"),
+    "comfort": ("Below comfort range", "Raum unter Komfortgrenze"),
+    "colder": ("Colder tomorrow", "Morgen kälter"),
+    "water": ("Possible hot water window", "Mögliches Warmwasserfenster"),
+    "cycling": ("At least four starts in an hour", "Mindestens vier Starts in einer Stunde"),
+    "heater": ("Heater energy detected", "Heizstabverbrauch erkannt"),
+    "high_power": ("Unusually high consumption", "Ungewöhnlich hoher Verbrauch"),
+}
 LOG = logging.getLogger(__name__)
 AGE = 14 * 86400
 PANEL = "idm-optimizer"
@@ -31,6 +46,8 @@ REGISTERS = {
     "power_consumption_hp",
     "hp_sum_alarm",
     "hp_operating_mode",
+    "outdoor_temp",
+    "compressor_status_1",
 }
 
 FORECAST_SOURCES = {
@@ -94,7 +111,7 @@ def measurements(hass: Any, sources: dict[str, str], now: datetime) -> dict[str,
     readings: dict[str, Any] = {}
     for key, source in sources.items():
         state = hass.states.get(source)
-        if key == "weather" or not state or not 0 <= (now - state.last_reported).total_seconds() <= 900:
+        if key in ("weather", "solar") or not state or not 0 <= (now - state.last_reported).total_seconds() <= 900:
             continue
         unit = state.attributes.get("unit_of_measurement")
         try:
@@ -117,29 +134,52 @@ def measurements(hass: Any, sources: dict[str, str], now: datetime) -> dict[str,
                 ):
                     readings[key] = value
                 elif (
-                    key in ("export", "pv", "thor", "heater", "battery")
+                    key in ("export", "pv", "thor", "heater", "battery", "house", "ev", "load")
                     and unit in ("W", "kW")
-                    and 0 <= value <= 1000000
+                    and 0 <= value <= (1000 if unit == "kW" else 1000000)
                 ):
                     readings[key] = round(value * (1000 if unit == "kW" else 1))
+                elif key == "wind" and unit in ("m/s", "km/h") and 0 <= value <= 300:
+                    readings[key] = round(value / (3.6 if unit == "km/h" else 1), 2)
+                elif key == "sun" and unit in ("W/m²", "W/m2") and 0 <= value <= 1800:
+                    readings[key] = value
         except (TypeError, ValueError, KeyError, OverflowError):
             continue
     return readings
 
 
 def configure(options: dict[str, Any], values: dict[str, Any]) -> dict[str, str]:
-    if not values.get("enable"):
-        options.pop("optimizer_sources", None)
+    mode = values.get("mode")
+    if mode not in sim.CHOICES:
+        return {"base": "optimizer_mode_invalid"}
+    if mode == "off":
+        for key in ("optimizer_sources", "optimizer_mode", "optimizer_settings"):
+            options.pop(key, None)
         return {}
     if values.get("ack") != "PROGNOSE":
         return {"base": "optimizer_ack"}
-    sources = forecast_config({**values, "forecast_consent": True})
+    sources = forecast_config({**values, "enable": True, "forecast_consent": True})
     if "weather" not in sources or any(values.get(k) and k not in sources for k in FORECAST_SOURCES):
         return {"base": "optimizer_source"}
     if pv := values.get("solar"):
         if not re.fullmatch(r"sensor\.[a-z0-9_]+", pv):
             return {"base": "optimizer_source"}
         sources["solar"] = pv
+    for key in sim.EXTRAS:
+        if values.get(key):
+            if not isinstance(values[key], str) or not re.fullmatch(r"sensor\.[a-z0-9_]+", values[key]):
+                return {"base": "optimizer_source"}
+            sources[key] = values[key]
+    settings: dict[str, Any] = {}
+    for key, (low, high) in sim.BOUNDS.items():
+        value = values.get(key, sim.DEFAULTS[key])
+        if not finite(value) or not low <= value <= high:
+            return {"base": "optimizer_range"}
+        settings[key] = value
+    settings["alerts"] = values.get("alerts") is True
+    settings["feed_known"] = values.get("feed_known") is True
+    options["optimizer_mode"] = mode
+    options["optimizer_settings"] = settings
     options["optimizer_sources"] = sources
     if values.get("retire"):
         options.pop("bridge_forecast", None)
@@ -209,7 +249,8 @@ def project_days(now: datetime, daily: list[Any], engine: Any) -> list[dict[str,
     return result
 
 
-def live_check(r: dict[str, Any], blocked: bool) -> dict[str, Any]:
+def live_check(r: dict[str, Any], blocked: bool, settings: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = settings or sim.DEFAULTS
     missing = sorted((set(FORECAST_SOURCES) - {"weather", "dhw"} | {"dhw_gap"}) - r.keys())
     reason = (
         "limit"
@@ -221,14 +262,19 @@ def live_check(r: dict[str, Any], blocked: bool) -> dict[str, Any]:
         else "heater"
         if r["heater"] or r["thor"]
         else "runtime"
-        if r["runtime"] < 10
+        if r["runtime"] < cfg["min_run"]
         else "battery"
-        if r["battery"] > 0 or r["soc"] < 30
+        if r["battery"] > 0 or r["soc"] < cfg["reserve"]
         else "surplus"
-        if r["export"] >= 1000 and r["pv"] >= 1000
+        if min(r["export"], r["pv"]) >= cfg["threshold"]
         else "window"
     )
-    return {"readings": r, "missing": missing, "reason": reason, "dhw": reason == "surplus" and r["dhw_gap"] >= 2}
+    return {
+        "readings": r,
+        "missing": missing,
+        "reason": reason,
+        "dhw": reason == "surplus" and r["dhw_gap"] >= cfg["gap"],
+    }
 
 
 def advisor_snapshot(runtime: Any) -> dict[str, Any]:
@@ -343,6 +389,12 @@ class Optimizer:
         self.sg: str | None = None
         self.days: list[dict[str, Any]] = []
         self.refresh_at = 0.0
+        self.mode = sim.selected(entry.options)
+        self.settings = {**sim.DEFAULTS, **entry.options.get("optimizer_settings", {})}
+        self.tz = ZoneInfo(hass.config.time_zone) if isinstance(hass.config.time_zone, str) else ZoneInfo("UTC")
+        self.analysis: dict[str, Any] = {}
+        self.raw_days: list[dict[str, Any]] = []
+        self.alert_times: dict[str, int] = {}
         self.unsubscribe: Any = None
 
     def grid_history(self) -> dict[str, Any]:
@@ -374,13 +426,18 @@ class Optimizer:
             self.grid_event("sg" if previous and state else "baseline" if state else "gap", previous, state)
 
     async def start(self) -> None:
-        self.rows = (await self.store.async_load() or {}).get("rows", [])
+        if self.mode == "off":
+            return
+        saved = await self.store.async_load() or {}
+        self.rows = [x for x in saved.get("rows", []) if time.time() - AGE < x["observed"] <= time.time()]
+        self.alert_times = saved.get("alert_times", {})
         self.release = self.entry.runtime_data.coordinator.register_required_registers("optimizer", REGISTERS)
         history = await self.grid_store.async_load() or {}
         self.events = history.get("events", [])
         self.since = history.get("since", self.since)
         self.unsubscribe = self.entry.runtime_data.coordinator.async_add_listener(self.poll_grid)
         self.poll_grid()
+        self.analyze()
         if "frontend" in self.hass.config.components:
             from homeassistant.components.panel_custom import async_register_panel
 
@@ -393,7 +450,7 @@ class Optimizer:
                         "idm-smart-optimizer",
                         sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=0411",
+                        module_url="/api/idm_heatpump/optimizer.js?v=0420",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,
@@ -434,9 +491,122 @@ class Optimizer:
             for item in items:
                 rows.setdefault(item["observed"], item)
             ordered = [rows[k] for k in sorted(rows)[-1500:]]
-            await self.store.async_save({"rows": ordered})
+            await self.store.async_save({"rows": ordered, "alert_times": self.alert_times})
             self.rows = ordered
             return len(rows) - n
+
+    def analyze(self) -> None:
+        now = int(time.time())
+        scores = sim.scorecards(self.rows, now, self.tz)
+        fit = sim.calibration(scores)
+        self.days = sim.adjusted(self.raw_days, fit)
+        self.analysis = {
+            "scores": scores,
+            "fit": fit,
+            "model": sim.building(self.rows, now),
+            "review": sim.review(self.rows, self.events),
+            "day": sim.period(self.rows, self.events, now - 86400, now),
+            "week": sim.period(self.rows, self.events, now - 604800, now),
+        }
+
+    def enrich(self, item: dict[str, Any], fresh: bool, now: datetime) -> None:
+        runtime = self.entry.runtime_data
+        options = self.entry.options
+        engine = getattr(runtime, "advisor_engine", None)
+        data = (runtime.coordinator.data or {}) if fresh else {}
+        op = getattr(runtime, "operation_analysis", None)
+        stats = getattr(runtime, "energy_statistics", None)
+        meters: dict[str, Any] = {}
+        if fresh:
+            for key, attr in (
+                ("power", "heating_electrical_kwh"),
+                ("heat", "heating_thermal_kwh"),
+                ("water", "dhw_electrical_kwh"),
+                ("total", "total_electrical_kwh"),
+            ):
+                v = getattr(stats, attr, None)
+                if sim.numeric(v):
+                    meters[key] = v
+            if op and op.supports_compressor is True:
+                meters["starts"] = op.total_compressor_starts
+                item["running"] = op.compressor_running
+            if op and op.supports_operating_mode is True:
+                meters["defrost"] = op.total_defrost_starts
+            if engine and hasattr(engine, "comfort_reading"):
+                indoor, target = engine.comfort_reading()
+                if sim.numeric(indoor) and sim.numeric(target):
+                    item.update(indoor=indoor, target=target, cold=indoor < target - self.settings["comfort"])
+        item["meters"] = meters
+        item["thresholds"] = {k: self.settings[k] for k in ("reserve", "gap", "threshold", "min_run")}
+        for key, attr in (("outdoor", "outdoor_temp"), ("mode", "hp_operating_mode")):
+            if sim.numeric(data.get(attr)):
+                item[key] = data[attr]
+        if "running" not in item and data.get("compressor_status_1") in (0, 1):
+            item["running"] = bool(data["compressor_status_1"])
+        item["cooling"] = self.analysis.get("model", {}).get("cool", {}).get("rate")
+        item["energy"] = sim.energy(item, self.settings, self.rows, self.tz, getattr(engine, "outlook_pv", []))
+        if (
+            self.days
+            and "low" in self.days[0]
+            and "outdoor" in item
+            and self.days[0]["date"] == (now.astimezone(self.tz).date() + timedelta(days=1)).isoformat()
+        ):
+            item["future_cold"] = self.days[0]["low"] <= item["outdoor"] - 4
+        if options.get(CONF_DYNAMIC_PRICE_ENTITY):
+            state = self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY])
+            if state and 0 <= (now - state.last_reported).total_seconds() <= 900:
+                unit = state.attributes.get("unit_of_measurement")
+                with suppress(ValueError, TypeError):
+                    if unit in ("EUR/kWh", "€/kWh", "c/kWh", "ct/kWh"):
+                        price = float(state.state) / (100 if unit in ("c/kWh", "ct/kWh") else 1)
+                        if -5 <= price <= 10:
+                            item["price"] = price
+        elif sim.numeric(options.get(CONF_ENERGY_PRICE)):
+            item["price"] = options[CONF_ENERGY_PRICE]
+        window = (advisor_snapshot(runtime).get("plan") or {}).get("expensive_hours")
+        if window:
+            with suppress(ValueError, TypeError, KeyError):
+                start = datetime.fromisoformat(window["start"])
+                item["expensive"] = start <= now < start + timedelta(hours=window["hours"])
+        r = item["readings"]
+        if item["reason"] in ("window", "surplus", "battery"):
+            reason = {2: "cooling", 4: "busy", 8: "defrost"}.get(item.get("mode", -1))
+            if not reason and item.get("cold"):
+                reason = "comfort"
+            if not reason and r["soc"] < item["energy"]["reserve"]:
+                reason = "battery"
+            if not reason and item.get("expensive"):
+                reason = "price"
+            if not reason and (
+                any(k in options["optimizer_sources"] and k not in r for k in ("ev", "house", "load"))
+                or (options.get(CONF_DYNAMIC_PRICE_ENTITY) and "price" not in item)
+            ):
+                reason = "stale"
+            if reason:
+                item.update(reason=reason, dhw=False)
+        if self.mode == "simulate" and sim.selected(options) == "simulate":
+            item["trial"] = sim.simulate(item, self.settings, self.rows)
+
+    async def notify(self, item: dict[str, Any]) -> None:
+        if self.settings.get("alerts") is not True:
+            return
+        now = item["observed"]
+        codes = [k for k in item["insights"] if now - self.alert_times.get(k, 0) >= 86400]
+        if not codes:
+            return
+        de = self.hass.config.language == "de"
+        message = " · ".join(ALERTS[k][int(de)] for k in codes)
+        await self.hass.services.async_call(
+            "persistent_notification",
+            "create",
+            {
+                "notification_id": f"idm_advisor_{self.entry.entry_id}",
+                "title": "iDM Predictive Advisor",
+                "message": message + "\n\n[Predictive Advisor](/idm-optimizer)",
+            },
+            blocking=True,
+        )
+        self.alert_times.update(dict.fromkeys(codes, now))
 
     def current(self, r: dict[str, Any] | None = None) -> dict[str, Any]:
         """Evaluate the latest cached readings without polling the plant."""
@@ -457,11 +627,11 @@ class Optimizer:
         )
         if data.get("hp_sum_alarm") in (1, True, "on"):
             r["fault"] = True
-        item = live_check(r, blocked)
+        item = live_check(r, blocked, self.settings)
         item["sg"] = self.sg
         if self.sg == "Red":
             item.update(reason="red", dhw=False)
-        elif self.sg is None and item["dhw"]:
+        elif self.sg is None and item["reason"] in ("window", "battery", "surplus"):
             item.update(reason="unknown_grid", dhw=False)
         elif item["dhw"] and (advisor_snapshot(runtime).get("plan") or {}).get(
             "dhw_window_conflicts_with_expensive_hours"
@@ -472,6 +642,7 @@ class Optimizer:
         if fresh and finite(data.get("power_consumption_hp")):
             item["watts"] = round(data["power_consumption_hp"] * 1000)
         item["observed"] = int(time.time())
+        self.enrich(item, fresh, now)
         return item
 
     async def sample(self) -> dict[str, Any]:
@@ -485,7 +656,10 @@ class Optimizer:
             item = self.current()
             item["advisor"] = advisor
         else:
-            hours, r = await read_inputs(self.hass, sources)
+            try:
+                hours, r = await read_inputs(self.hass, sources)
+            except web.HTTPServiceUnavailable:
+                return self.current()
             now = datetime.now(UTC)
             state = (
                 self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY])
@@ -507,12 +681,14 @@ class Optimizer:
                 solar,
                 False,
             )
+            item["forecast_price"] = item.pop("price", None)
             item.update(self.current(r))
         return item
 
     async def refresh_days(self) -> None:
         engine = getattr(self.entry.runtime_data, "advisor_engine", None)
-        if engine is None or time.monotonic() < self.refresh_at:
+        tomorrow = (datetime.now(self.tz).date() + timedelta(days=1)).isoformat()
+        if engine is None or (time.monotonic() < self.refresh_at and self.days and self.days[0]["date"] == tomorrow):
             return
         weather = self.entry.options["optimizer_sources"]["weather"]
         state = self.hass.states.get(weather)
@@ -530,25 +706,32 @@ class Optimizer:
                 rows = response[weather]["forecast"]
             except Exception:  # noqa: BLE001 - optional daily provider
                 rows = []
-        self.days = project_days(
+        self.raw_days = project_days(
             datetime.now(ZoneInfo(self.hass.config.time_zone)), rows if isinstance(rows, list) else [], engine
         )
+        self.days = sim.adjusted(self.raw_days, self.analysis.get("fit") or sim.calibration([]))
         self.refresh_at = time.monotonic() + (10800 if rows and engine.weather_hours else 900)
 
     async def run(self) -> None:
         while True:
             try:
-                item = await self.sample()
-            except Exception:  # noqa: BLE001 - isolate provider errors
-                item = {"reason": "unavailable"}
-            try:
-                await self.save([{**item, "observed": int(time.time())}])
-            except Exception:  # noqa: BLE001 - retry next interval
-                LOG.warning("Could not save optimizer history")
-            try:
                 await self.refresh_days()
-            except Exception:  # noqa: BLE001 - isolate optional outlook from the live check
-                self.days = []
+            except Exception:  # noqa: BLE001 - isolate optional provider or storage failures
+                self.days, self.raw_days = [], []
+            try:
+                item = await self.sample()
+            except Exception:  # noqa: BLE001 - isolate optional provider or storage failures
+                item = {"reason": "unavailable", "observed": int(time.time())}
+            try:
+                if self.days:
+                    item["tomorrow"] = self.days[0]
+                item["insights"] = sim.insights(item, [*self.rows, item], self.days)
+                with suppress(Exception):
+                    await self.notify(item)
+                await self.save([item])
+                self.analyze()
+            except Exception:  # noqa: BLE001 - isolate optional provider or storage failures
+                LOG.warning("Could not save optimizer history")
             await asyncio.sleep(900)
 
 
@@ -563,7 +746,9 @@ class OptimizerView(HomeAssistantView):
         return {
             e.entry_id: opt
             for e in request.app[KEY_HASS].config_entries.async_entries(DOMAIN)
-            if isinstance(opt := getattr(getattr(e, "runtime_data", None), "optimizer", None), Optimizer) and opt.task
+            if isinstance(opt := getattr(getattr(e, "runtime_data", None), "optimizer", None), Optimizer)
+            and opt.task
+            and sim.selected(e.options) != "off"
         }
 
     async def get(self, request: web.Request) -> web.Response:
@@ -571,6 +756,9 @@ class OptimizerView(HomeAssistantView):
             [
                 {
                     "entry_id": o.entry.entry_id,
+                    "mode": o.mode,
+                    "settings": o.settings,
+                    "analysis": o.analysis,
                     "advisor": advisor_summary(o.entry.runtime_data),
                     "grid": o.grid_status(),
                     "live": o.current(),
@@ -586,7 +774,12 @@ class OptimizerView(HomeAssistantView):
     async def post(self, request: web.Request) -> web.Response:
         data = await request.json()
         active = self.active(request)
-        if not isinstance(data, dict) or not isinstance(data.get("entry_id"), str) or data["entry_id"] not in active:
+        if (
+            not isinstance(data, dict)
+            or set(data) != {"entry_id", "records"}
+            or not isinstance(data.get("entry_id"), str)
+            or data["entry_id"] not in active
+        ):
             raise web.HTTPBadRequest()
         return web.json_response(
             {"added": await active[data["entry_id"]].save(legacy(data.get("records"), int(time.time())))}

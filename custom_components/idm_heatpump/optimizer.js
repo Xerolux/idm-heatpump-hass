@@ -142,14 +142,81 @@ details article p{margin:4px 0}
           dhw_gap: "Hot water gap",
           dhw: "Hot water",
         };
+    const messages = {
+      comfort: tr(
+        "Die Raumtemperatur oder der Wärmebedarf spricht gegen den Vorschlag.",
+        "Room temperature or demand rules out this scenario.",
+      ),
+      stale: tr(
+        "Last- oder Preisdaten fehlen oder sind veraltet.",
+        "Missing or stale load or price data.",
+      ),
+      price: tr(
+        "Teures Zeitfenster. Komfortreserve prüfen.",
+        "Expensive period. Check comfort margin.",
+      ),
+      busy: tr(
+        "Kein bestätigter Heizbetrieb des Verdichters.",
+        "No confirmed compressor heating cycle.",
+      ),
+      defrost: tr("Abtauung läuft.", "Defrost in progress."),
+      cooling: tr("Kühlbetrieb aktiv.", "Cooling active."),
+      power: tr(
+        "Zu wenig Überschuss für die Zusatzlast.",
+        "Insufficient surplus for the extra load.",
+      ),
+      reserve: tr(
+        "Akku entlädt oder Reserve fehlt.",
+        "Battery discharging or reserve insufficient.",
+      ),
+      tariff: tr(
+        "Einspeisen bringt mindestens so viel wie vermiedener Bezug.",
+        "Export pays at least the import price.",
+      ),
+      pause: tr(
+        "Höchstens ein virtuelles Lastfenster pro Stunde.",
+        "At most one virtual load window per hour.",
+      ),
+      colder: tr(
+        "Morgen mindestens 4 °C kälter als jetzt möglich.",
+        "Tomorrow may be at least 4 °C colder than now.",
+      ),
+      cycling: tr(
+        "Mindestens vier Starts in der letzten Stunde.",
+        "Four or more starts in the last hour.",
+      ),
+      high_power: tr(
+        "Über 25 % mehr Heizstrom bei ähnlicher Wärmemenge.",
+        "Over 25% more electricity for similar heat.",
+      ),
+      heater: tr(
+        "Bivalenter Heizstab in der letzten Stunde aktiv.",
+        "Bivalent heater active in the past hour.",
+      ),
+      water: tr(
+        "Günstiger Moment für Warmwasser.",
+        "Possible hot water window.",
+      ),
+      surplus: tr(
+        "PV-Überschuss deckt die simulierte Last.",
+        "Solar surplus covers the virtual load.",
+      ),
+    };
     function explain(r) {
+      if (
+        ["stale", "comfort", "price", "defrost", "cooling", "busy"].includes(
+          r.reason,
+        )
+      )
+        return messages[r.reason];
+      const limit = r.energy?.reserve ?? r.thresholds?.reserve ?? 30;
       const v = r.readings || {};
       switch (r.reason) {
         case "battery":
-          return v.soc < 30
+          return v.soc < limit
             ? tr(
-                `Der Akku liegt mit ${number(v.soc, " %")} unter der Schwelle von 30 %. Das spricht gegen zusätzliches Aufheizen mit PV-Strom.`,
-                `At ${number(v.soc, "%")}, the battery is below 30%. The optimizer would skip an extra hot water cycle.`,
+                `Der Akku liegt mit ${number(v.soc, " %")} unter der Schwelle von ${number(limit)} %. Das spricht gegen zusätzliches Aufheizen mit PV-Strom.`,
+                `At ${number(v.soc, "%")}, the battery is below ${number(limit)}%. The optimizer would skip an extra hot water cycle.`,
               )
             : tr(
                 `Der Akku liefert gerade ${number(v.battery, " W")}. Zusätzliches Aufheizen könnte ihn weiter entladen.`,
@@ -213,13 +280,13 @@ details article p{margin:4px 0}
           );
         case "runtime":
           return tr(
-            `Der Verdichter läuft erst ${number(v.runtime, " min")}. Die Auswertung wartet mindestens 10 Minuten ab.`,
-            `The compressor has run for ${number(v.runtime, " min")}. The analysis waits at least 10 minutes.`,
+            `Der Verdichter läuft erst ${number(v.runtime, " min")}. Die Auswertung wartet mindestens ${number(r.thresholds?.min_run ?? 10)} Minuten ab.`,
+            `The compressor has run for ${number(v.runtime, " min")}. The analysis waits at least ${number(r.thresholds?.min_run ?? 10)} minutes.`,
           );
         case "window":
           return tr(
-            "Für zusätzliches Warmwasser müssten PV-Erzeugung und Einspeisung jeweils mindestens 1.000 W erreichen.",
-            "An extra hot water cycle requires at least 1,000 W of both PV output and grid export.",
+            "Für zusätzliches Warmwasser müssten PV-Erzeugung und Einspeisung jeweils die eingestellte Schwelle erreichen.",
+            "An extra hot water cycle requires the configured minimum for both PV output and grid export.",
           );
         case "surplus":
           return r.dhw
@@ -228,8 +295,8 @@ details article p{margin:4px 0}
                 `You are exporting ${number(v.export, " W")}. Hot water is ${number(v.dhw_gap, " °C")} below target. Heating could make sense now.`,
               )
             : tr(
-                "PV-Überschuss ist vorhanden. Das Warmwasser liegt aber weniger als 2 °C unter dem Soll oder bereits darüber.",
-                "There is surplus solar power. Hot water is within 2 °C of target or above it.",
+                "PV-Überschuss ist vorhanden. Das Warmwasser liegt aber weniger als der eingestellte Abstand unter dem Soll oder bereits darüber.",
+                "There is surplus solar power. Hot water is within the configured gap or above it.",
               );
         case "legacy":
           return tr(
@@ -269,6 +336,9 @@ details article p{margin:4px 0}
       entry_id,
       advisor,
       grid: network,
+      mode,
+      settings = {},
+      analysis = {},
       live,
       days,
     } of systems) {
@@ -276,7 +346,16 @@ details article p{margin:4px 0}
       put(intro, "b", title);
       const r = live
         ? {
-            ...(rows.at(-1)?.imported ? {} : rows.at(-1)),
+            ...(rows.at(-1)?.imported
+              ? {}
+              : {
+                  window: rows.at(-1)?.window,
+                  samples: rows.at(-1)?.samples,
+                  temperature: rows.at(-1)?.temperature,
+                  cloud: rows.at(-1)?.cloud,
+                  solar: rows.at(-1)?.solar,
+                  forecast_price: rows.at(-1)?.forecast_price,
+                }),
             ...live,
             watts: live.watts,
           }
@@ -293,7 +372,14 @@ details article p{margin:4px 0}
 <path d="M6 57 45 21l38 36H72v24H17V57Z" fill="#195459"/><path d="M45 21h26l37 36H83M101 57v24H72M9 81h105M30 81V60h14v21M39 44h12v10H39z"/>
 <path d="M59 30h18l19 19H78zM68 30l19 19m-18-9h17"/><rect x="57" y="58" width="38" height="23" rx="4" fill="#133b4c"/><circle cx="70" cy="69.5" r="7"/><path d="M70 63v7l5 3m-5-3-5 3m18-8h6m-6 4h6"/>
 </svg>`;
-      put(hero, "span", tr("Live · Lesend", "Live · Read only"), "tag");
+      put(
+        hero,
+        "span",
+        mode === "simulate"
+          ? tr("Simulation · Nur Vorschau", "Simulation · Preview only")
+          : tr("Beobachten · Nur lesend", "Observe · Read only"),
+        "tag",
+      );
       const old = stale(r) || r.imported;
       put(
         hero,
@@ -340,6 +426,133 @@ details article p{margin:4px 0}
         put(labelRow, "span", label);
         put(card, "b", number(val, unit), "value");
       }
+      const trialText = (row) => {
+        const t = row.trial;
+        const action = {
+          wait: tr("Abwarten", "Wait"),
+          water: tr("Warmwasser erwärmen", "Heat water"),
+          heat: tr("Vorausheizen", "Preheat"),
+          store: tr("Akku priorisieren", "Prioritise battery"),
+          export: tr("Einspeisen", "Export"),
+          defer: tr("Heizen verschieben", "Defer heating"),
+        };
+        return [
+          action[t.action],
+          messages[t.reason] || explain({ ...row, reason: t.reason }),
+          ...(t.kwh
+            ? [
+                number(t.watts, " W") + " × 15 min",
+                number(t.kwh, " kWh"),
+                tr("Zusätzlicher Netzbezug ", "Extra grid demand ") +
+                  number(t.grid_w, " W"),
+                tr("Potenzial ", "Potential ") + number(t.eur, " €"),
+              ]
+            : []),
+        ].join(" · ");
+      };
+      const last = rows.filter((x) => !x.imported).at(-1);
+      if (mode === "simulate" || last?.insights?.length) {
+        const preview = put(layout, "article", "", "wide");
+        heading(
+          preview,
+          "flask-outline",
+          mode === "simulate"
+            ? tr("Was wäre jetzt sinnvoll?", "What if?")
+            : tr("Hinweise zur letzten Messung", "Latest observations"),
+        );
+        if (mode === "simulate" && live?.trial)
+          put(preview, "p", trialText(live));
+        if (last?.insights?.length)
+          put(
+            preview,
+            "p",
+            stamp(last) +
+              " · " +
+              last.insights
+                .map((k) => messages[k] || explain({ ...last, reason: k }))
+                .join(" · "),
+          );
+        put(
+          preview,
+          "small",
+          tr(
+            "Frühes Experiment · Prognosen können falsch liegen. Keine Schaltbefehle.",
+            "Early experiment · Forecasts can be wrong. No commands.",
+          ),
+        );
+      }
+      const balance = put(layout, "article");
+      heading(
+        balance,
+        "home-battery-outline",
+        tr("Wohin geht der Strom?", "Where does the power go?"),
+      );
+      for (const [k, l, u] of [
+        ["house", tr("Haus inkl. Auto", "House incl. EV"), " W"],
+        ["ev", "Wallbox", " W"],
+        ["load", tr("Weitere Last", "Other load"), " W"],
+        ["heater", tr("iDM-Heizstab", "iDM heater"), " W"],
+        ["thor", "AC THOR", " W"],
+      ])
+        line(balance, l, number(v[k], u));
+      for (const [k, l, u] of [
+        ["surplus", tr("Freier Überschuss", "Net surplus"), " W"],
+        ["night", tr("Nachtbedarf 0–6 Uhr", "Night demand 00–06"), " kWh"],
+        ["reserve", tr("Akku-Reserve", "Battery reserve"), " %"],
+        ["store", tr("Zur Reserve fehlen", "Reserve shortfall"), " kWh"],
+        ["future", tr("Überschuss nächste 24 h", "Next 24 h surplus"), " kWh"],
+      ])
+        line(balance, l, number(r.energy?.[k], u));
+      line(
+        balance,
+        tr("Bezug / Einspeisung", "Import / export"),
+        number(r.price) +
+          " / " +
+          number(settings.feed_known ? settings.feed : null, " €/kWh"),
+      );
+      put(
+        balance,
+        "small",
+        tr(
+          "Hauslast und Auto sind bereits in der Einspeisung berücksichtigt. Die Vorschau braucht ein vollständiges Lastprofil und 24 PV-Stunden.",
+          "Export already reflects house and car loads. Outlook requires a complete load profile and 24 solar hours.",
+        ),
+      );
+      const model = put(layout, "article");
+      heading(
+        model,
+        "home-thermometer-outline",
+        tr("Wie lange bleibt es warm?", "How long will it stay warm?"),
+      );
+      line(
+        model,
+        tr("Raum / Normalsoll", "Room / normal target"),
+        number(r.indoor, " °C") + " / " + number(r.target, " °C"),
+      );
+      line(
+        model,
+        tr("Geschätzter Spielraum", "Estimated margin"),
+        number(r.energy?.margin, " h"),
+      );
+      for (const [k, l] of [
+        ["cool", tr("Heizpause", "Idle")],
+        ["lag", tr("Nachwärme bis 90 min", "Residual heat up to 90 min")],
+        ["wind", tr("Wind ab 5 m/s", "Wind ≥5 m/s")],
+        ["calm", tr("Wenig Wind", "Light wind")],
+        ["sun", tr("Sonne ab 200 W/m²", "Sun ≥200 W/m²")],
+        ["shade", tr("Wenig Sonne", "Low light")],
+      ]) {
+        const m = analysis.model?.[k];
+        line(model, l + " · " + (m?.n || 0), number(m?.rate, " °C/h"));
+      }
+      put(
+        model,
+        "small",
+        tr(
+          "Ab 8 Intervallen je Gruppe. Wind und Sonne sind auf 10 K Innen-Außen-Abstand umgerechnet. Schätzung ohne Komfortgarantie.",
+          "Needs 8 intervals per group. Weather rates normalised to a 10 K indoor-outdoor difference. Comfort is not guaranteed.",
+        ),
+      );
       const outlook = put(layout, "article");
       if (advisor?.stage) {
         const w = advisor.window,
@@ -453,7 +666,9 @@ details article p{margin:4px 0}
             [
               number(r.temperature, " °C"),
               number(r.cloud, tr(" % Wolken", "% cloud")),
-              r.price != null ? number(r.price, " €/kWh") : "",
+              r.forecast_price != null
+                ? number(r.forecast_price, " €/kWh")
+                : "",
               r.solar != null ? number(r.solar, " W PV") : "",
             ]
               .filter(Boolean)
@@ -476,14 +691,14 @@ details article p{margin:4px 0}
             ),
             "muted",
           );
-          if (r.solar == null || r.price == null)
+          if (r.solar == null || r.forecast_price == null)
             put(
               outlook,
               "p",
               tr("Ohne vollständige Daten für ", "No complete data for ") +
                 [
                   r.solar == null ? tr("PV-Prognose", "solar forecast") : "",
-                  r.price == null ? tr("Strompreis", "tariff") : "",
+                  r.forecast_price == null ? tr("Strompreis", "tariff") : "",
                 ]
                   .filter(Boolean)
                   .join(tr(" und ", " and ")) +
@@ -752,6 +967,154 @@ details article p{margin:4px 0}
         };
         eventList.open = expanded.has(eventList.dataset.id);
       }
+      const reports = put(layout, "article", "", "wide");
+      heading(
+        reports,
+        "chart-timeline-variant",
+        tr("Was ist passiert?", "What happened?"),
+      );
+      const tabs42 = put(reports, "div", "", "tabs"),
+        body42 = put(reports, "div");
+      for (const [k, l] of [
+        ["day", "24 h"],
+        ["week", tr("7 Tage", "7 days")],
+        ["fit", tr("Prognosecheck", "Accuracy")],
+      ]) {
+        const btn = put(tabs42, "button", l);
+        btn.onclick = () => {
+          for (const b of tabs42.children) {
+            b.setAttribute("aria-pressed", String(b === btn));
+            b.classList.toggle("active", b === btn);
+          }
+          body42.replaceChildren();
+          const data = analysis[k] || {};
+          if (k === "fit") {
+            put(
+              body42,
+              "p",
+              tr(
+                "Vortagsprognose / Messwert / Abweichung. Ab 90 % Tagesabdeckung. Nach drei geeigneten Tagen korrigieren wir die Vorschau um maximal 20 %.",
+                "Previous forecast / actual / error. Requires 90% daily coverage. After three eligible days the correction is capped at 20%.",
+              ),
+            );
+            for (const [key, name] of [
+              ["power", tr("Heizstrom", "Heating electricity")],
+              ["heat", tr("Wärme", "Heat")],
+            ])
+              line(
+                body42,
+                name +
+                  " · " +
+                  (data[key]?.days || 0) +
+                  tr(" Lerntage", " learning days"),
+                "× " +
+                  number(data[key]?.factor) +
+                  " · Ø |Δ| " +
+                  number(data[key]?.mae, " kWh"),
+              );
+            for (const day of [...(analysis.scores || [])].reverse()) {
+              put(body42, "h3", day.date);
+              if (Object.keys(day).length === 1)
+                put(
+                  body42,
+                  "small",
+                  tr(
+                    "Noch kein vollständiger Vergleich.",
+                    "Insufficient coverage.",
+                  ),
+                );
+              for (const [field, label] of [
+                ["power", tr("Strom", "Power")],
+                ["heat", tr("Wärme", "Heat")],
+                ["cop", "COP"],
+                ["pv", "PV"],
+              ]) {
+                const v = day[field];
+                if (v)
+                  line(
+                    body42,
+                    label + (field === "cop" ? "" : " (kWh)"),
+                    [v.forecast, v.actual, v.error]
+                      .map((n) => number(n))
+                      .join(" / "),
+                  );
+              }
+            }
+            const check = analysis.review;
+            line(
+              body42,
+              tr(
+                "Überschuss beim nächsten Messpunkt noch da",
+                "Surplus still available at next sample",
+              ),
+              (check?.available || 0) + " / " + (check?.checked || 0),
+            );
+            put(
+              body42,
+              "small",
+              tr(
+                "14 Tage · Stichproben zeigen keine durchgängige Leistung oder erzielte Ersparnis.",
+                "14 days · Samples cannot prove sustained power or savings.",
+              ),
+            );
+            return;
+          }
+          put(
+            body42,
+            "p",
+            tr(
+              "Teilwerte bei Lücken. Prozent = erfasster Zeitanteil. Strich = keine Daten.",
+              "Partial totals where data is missing. Percent = time covered. Dash = no data.",
+            ),
+          );
+          for (const [key, label, unit] of [
+            ["power", tr("Heizstrom", "Heating electricity"), " kWh"],
+            ["heat", tr("Heizwärme", "Heat"), " kWh"],
+            ["cop", "COP", ""],
+            ["water", tr("Warmwasserstrom", "Hot water electricity"), " kWh"],
+            ["total", tr("Gesamtstrom WP", "Total HP electricity"), " kWh"],
+            ["starts", tr("Starts", "Starts"), ""],
+            ["running", tr("Laufzeit", "Runtime"), " h"],
+            ["defrost", tr("Abtauungen", "Defrost cycles"), ""],
+            ["heater", tr("Heizstab", "Heater"), " kWh"],
+            ["thor", "AC THOR", " kWh"],
+            ["cold", tr("Unter Komfortgrenze", "Below comfort floor"), " h"],
+            ["simulations", tr("Virtuelle Lastfenster", "Virtual windows"), ""],
+            [
+              "potential",
+              tr("Rechnerisches Potenzial", "Estimated potential"),
+              " €",
+            ],
+          ])
+            line(
+              body42,
+              label +
+                (data.coverage?.[key] != null
+                  ? " · " + number(data.coverage[key], "%")
+                  : ""),
+              number(data[key], unit),
+            );
+          line(
+            body42,
+            tr(
+              "SG-Wechsel / Limits / Freigaben",
+              "SG changes / limits / releases",
+            ),
+            ["sg", "limit", "release"]
+              .map((x) => number(data.events?.[x]))
+              .join(" / "),
+          );
+          put(
+            body42,
+            "small",
+            tr(
+              "0 Eingriffe des Advisors. Potenzial setzt voraus, dass die simulierte Energie späteren Netzbezug zum heutigen Preis ersetzt. Keine gemessene Ersparnis.",
+              "0 advisor actions. Potential assumes simulated energy replaces later imports at the current price. No measured savings.",
+            ),
+          );
+        };
+        if (k === "day") btn.click();
+      }
       const chart = put(layout, "article", "", "wide");
       heading(
         chart,
@@ -870,7 +1233,13 @@ details article p{margin:4px 0}
           for (const row of items) {
             const box = put(detail, "article");
             put(box, "b", stamp(row) + " · " + number(row.watts, " W"));
-            put(box, "p", explain(row));
+            put(box, "p", messages[row.reason] || explain(row));
+            if (row.trial)
+              put(
+                box,
+                "p",
+                tr("Simuliert · ", "Simulated · ") + trialText(row),
+              );
             const vals = Object.entries(row.readings || {}).map(
               ([k, val]) =>
                 (labels[k] || k) +
