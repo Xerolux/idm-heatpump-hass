@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.40.0 release decision
+
+Experimental and disabled by default. No seven-day soak or confirmation with an independent controller or bivalent heater.
+
 ## 0.39.0 release decision
 
 The maintainer waived the seven-day soak for this release. The integration uses the same runtime code as the beta. Read and control permissions default to off. Upgrading preserves previously granted access.
@@ -782,7 +786,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.39.0` and `idm-heatpump-api` `2.28.0` form the current
+Source-tree integration `0.40.0` and `idm-heatpump-api` `2.28.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

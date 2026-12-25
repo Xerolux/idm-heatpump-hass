@@ -6,6 +6,7 @@
         "custom_components/idm_heatpump/__init__.py",
         "custom_components/idm_heatpump/config_flow.py",
         "custom_components/idm_heatpump/bridge_api.py",
+        "custom_components/idm_heatpump/bridge_entities.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
         "custom_components/idm_heatpump/network_scan.py",
@@ -16,7 +17,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "bbbdb4be20448beed84f5a4754c8592eca4ff45068379f6652a2278b3f3ba599"
+      "reviewed_source_sha256": "ad3432c22cd31e623ef5fd434f1f296afb81a3b8f04ced6e32b22eb5aa24c98f"
     },
     {
       "feature": "Model and register semantics",
@@ -41,7 +42,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "f124a4c5144513455bd5056f99cb54800a2f4e4fe8ca7587e7ba9c2504a76dc9"
+      "reviewed_source_sha256": "303d0549c0570c72995cd0dc8c44b86f2d22c4526f2a8265f255edad8ad97ef5"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -81,7 +82,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "3b23b33c6b0f840c23c4e227105e1b2febe843587789f7aaf33e8d41e952b073"
+      "reviewed_source_sha256": "42edea80ab92891ba77045cabfe507d93f87a23547063dce6a87579b28102df0"
     },
     {
       "feature": "Local Navigator supplement and controls",

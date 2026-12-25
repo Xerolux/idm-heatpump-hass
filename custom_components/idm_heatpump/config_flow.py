@@ -3534,7 +3534,14 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         if user_input is None:
             self._control_key: str = token_urlsafe(32)
         elif not user_input.get("enable"):
-            for name in ("bridge_control_hash", "bridge_control_ip", "bridge_limit_w", "bridge_control_target"):
+            for name in (
+                "bridge_control_hash",
+                "bridge_control_ip",
+                "bridge_limit_w",
+                "bridge_control_target",
+                "bridge_min_w",
+                "bridge_tls_port",
+            ):
                 self._options.pop(name, None)
             return self.async_create_entry(data=self._options)
         else:
@@ -3545,6 +3552,13 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             except ValueError:
                 errors["client_ip"] = "bridge_client_ip"
             else:
+                if user_input.get("min_w", 0) > user_input["limit_w"]:
+                    errors["min_w"] = "bridge_range"
+            if not errors:
+                for field in ("min_w", "tls_port"):
+                    self._options.pop("bridge_" + field, None)
+                    if user_input.get(field):
+                        self._options["bridge_" + field] = user_input[field]
                 self._options.update(
                     bridge_control_hash=bridge_key_hash(self._control_key),
                     bridge_control_target=bridge_target(self.config_entry),
@@ -3558,6 +3572,12 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                 {
                     vol.Required("enable", default=False): bool,
                     vol.Optional("client_ip", default=self._options.get("bridge_control_ip", "")): str,
+                    vol.Optional("min_w", default=self._options.get("bridge_min_w", 0)): vol.Any(
+                        0, vol.All(vol.Coerce(int), vol.Range(min=1000, max=20000))
+                    ),
+                    vol.Optional("tls_port", default=self._options.get("bridge_tls_port", 0)): vol.Any(
+                        0, vol.All(vol.Coerce(int), vol.Range(min=1024, max=65535))
+                    ),
                     vol.Required("limit_w", default=self._options.get("bridge_limit_w", 4200)): vol.All(
                         vol.Coerce(int), vol.Range(min=1000, max=20000)
                     ),
@@ -3573,6 +3593,9 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         from .bridge_api import CONF_BRIDGE_KEY_HASH, bridge_key_hash
 
         if user_input is not None:
+            self._options.pop("bridge_diagnostics", None)
+            if user_input.get("diagnostics"):
+                self._options["bridge_diagnostics"] = True
             if user_input.get("enable"):
                 self._options[CONF_BRIDGE_KEY_HASH] = bridge_key_hash(self._bridge_key)
             else:
@@ -3582,7 +3605,12 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         self._bridge_key: str = token_urlsafe(32)
         return self.async_show_form(
             step_id="bridge_api",
-            data_schema=vol.Schema({vol.Required("enable", default=False): bool}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required("enable", default=False): bool,
+                    vol.Optional("diagnostics", default=self._options.get("bridge_diagnostics", False)): bool,
+                }
+            ),
             description_placeholders={"bridge_key": self._bridge_key, "entry_id": self.config_entry.entry_id},
         )
 

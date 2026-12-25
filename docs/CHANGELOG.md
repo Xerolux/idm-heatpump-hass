@@ -16,6 +16,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.40.0] - 2026-12-25
+
+Optional EEBUS diagnostics, client certificates and local service reports.
+
+### ⚠️ Upgrade notes
+
+- **Experimental control remains disabled by default.** Existing single limits stay fixed. A lower minimum grants additional commands that may stop the compressor. Revoke control and verify 4108 locally before rollback. No independent hardware qualification or seven-day soak.
+- The optional mutual TLS listener needs per-entry certificates and a private firewall rule. Keep the port at zero to retain the previous transport.
+
+### ✨ New
+
+- Inspect heartbeat, watts and lease state, revoke control locally, and receive Repairs for failed recovery or repeated authentication failures. A new lease can select a value in an explicitly authorized range.
+- Compare local read-only technician snapshots with the bilingual field reference and print the report to PDF.
+
 ## [0.39.0] - 2026-12-25
 
 The integration now offers separate permissions for reading local bridge data and controlling one power limit. Automatic LPC control remains experimental. The maintainer waived the seven-day soak for this release.

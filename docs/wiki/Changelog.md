@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.40.0 — 2026-12-25
+
+Optional EEBUS diagnostics, mTLS, limit range, local revocation and technician comparison.
+
 ## v0.39.0 — 2026-12-25
 
 Separate read and experimental 4108 control keys. Both permissions default to off. Automatic control with Bridge 0.0.2 needs direct HTTPS and independent approval. Verify register 4108 before rollback. The wiki explains 233 technician fields.
