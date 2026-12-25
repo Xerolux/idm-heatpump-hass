@@ -164,6 +164,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Lokale Web-Schnittstelle",
         "description": "Das optionale lokale, schreibgeschützte Navigator-Web-Supplement für zusätzliche Metadaten und Diagnose ohne Cloud nutzen.",
     },
+    "navigator-technician-reference": {
+        "title": "Fachmannebene im Navigator 10",
+        "description": "233 Felder nach Menü, Bedeutung, Wertebereich und API-Schlüssel nachschlagen, von der Verdichtersperre bis zur Bivalenz.",
+    },
     "known-limitations": {
         "title": "Bekannte Einschränkungen",
         "description": "Aktuelle Geräte-, Firmware-, Modbus-, KNX- und Home-Assistant-Einschränkungen der Integration nachlesen.",
@@ -352,6 +356,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "operation",
         "title": "Local Navigator Web Interface",
         "description": "Use the local Navigator web supplement for additional data and supported Navigator 10/Pro controls, including web-only operation.",
+    },
+    {
+        "slug": "navigator-technician-reference",
+        "file": "Navigator-Technician-Reference.md",
+        "group": "operation",
+        "title": "Navigator 10 technician settings",
+        "description": "Look up 233 Navigator fields by menu, meaning, range and API key, from compressor restart delays to auxiliary heating.",
     },
     {
         "slug": "known-limitations",

@@ -167,7 +167,7 @@ privacy and the dashboard.
 
 ### I have a problem
 1. [Troubleshooting](Troubleshooting)
-2. [Local Navigator Web Interface](Local-Web-Interface)
+2. [Local Navigator Web Interface](Local-Web-Interface) · [Navigator 10 technician settings](Navigator-Technician-Reference)
 3. [Modbus Registers](Modbus-Register)
 4. [Stability & Release Readiness](Stability-and-Release-Readiness)
 

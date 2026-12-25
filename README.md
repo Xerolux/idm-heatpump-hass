@@ -55,7 +55,7 @@ Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local P
 
 **Release availability.** [0.38.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0) includes COP and energy statistics on Navigator 1.0/1.7, the Navigator 2.0 target readings, the plant report, the health score, three more automation blueprints and the Spanish and Romanian interface. Check the [latest release][releases] before installing.
 
-[Local technician access and sign-out](docs/wiki/Local-Web-Interface.md) · [Hardware test of power limit 4108](docs/wiki/Findings-and-Documentation.md). A low limit can stop the compressor. The integration does not require a technician code.
+[Local technician access and sign-out](docs/wiki/Local-Web-Interface.md) · [Navigator 10 technician settings](docs/wiki/Navigator-Technician-Reference.md) · [Hardware test of power limit 4108](docs/wiki/Findings-and-Documentation.md). A low limit can stop the compressor. The integration does not require a technician code.
 
 [EEBUS 0.0.1 in the lab](docs/wiki/Smart-Energy-and-Comfort.md) · Standalone Linux preview for ITPCM and simulated LPC limits. The bridge reads measurements without controlling a real heat pump.
 
