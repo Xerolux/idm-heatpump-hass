@@ -51,7 +51,7 @@ Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gült
 
 **Versionshinweis.** [0.38.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.38.0) enthält COP- und Energiestatistiken nun auch für Navigator 1.0/1.7, die neuen Sollwerte für Navigator 2.0, den Anlagenbericht, den Anlagen-Gesundheitswert, drei weitere Automatisierungs-Blueprints sowie die spanische und rumänische Oberfläche. Prüfe vor der Installation die [aktuelle Veröffentlichung][releases].
 
-[Lokaler Fachmannzugang und Abmeldung](docs/wiki/de/Local-Web-Interface.md) · [Leistungslimit 4108 im Hardwaretest](docs/wiki/de/Findings-and-Documentation.md). Ein niedriges Limit kann den Verdichter stoppen. Die Integration benötigt keinen Fachmanncode.
+[Lokaler Fachmannzugang und Abmeldung](docs/wiki/de/Local-Web-Interface.md) · [Fachmannebene im Navigator 10](docs/wiki/de/Navigator-Technician-Reference.md) · [Leistungslimit 4108 im Hardwaretest](docs/wiki/de/Findings-and-Documentation.md). Ein niedriges Limit kann den Verdichter stoppen. Die Integration benötigt keinen Fachmanncode.
 
 [EEBUS 0.0.1 im Labor](docs/wiki/de/Smart-Energy-and-Comfort.md) · Eigenständige Linux-Vorabversion für ITPCM und simulierte LPC-Limits. Die Bridge kann Messwerte lesen und schaltet keine reale Wärmepumpe.
 

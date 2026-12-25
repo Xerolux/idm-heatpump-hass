@@ -168,7 +168,7 @@ Datenschutz und das Dashboard.
 
 ### Ich habe ein Problem
 1. [Fehlerbehebung](Troubleshooting)
-2. [Lokale Navigator-Weboberfläche](Local-Web-Interface)
+2. [Lokale Navigator-Weboberfläche](Local-Web-Interface) · [Fachmannebene im Navigator 10](Navigator-Technician-Reference)
 3. [Modbus-Register](Modbus-Register)
 4. [Stabilität & Release-Bereitschaft](Stability-and-Release-Readiness)
 

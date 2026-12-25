@@ -223,6 +223,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_scale_load.py
 │   ├── test_sensitive_data.py
 │   ├── test_services.py
+│   ├── test_technician_reference.py     # Bilingual technician fields match the inspection API
 │   ├── test_temperature_plausibility.py
 │   ├── test_translation_parity.py
 │   ├── test_firmware_notice.py

@@ -94,6 +94,8 @@ A separate one-time local API inventory covered 41 pages. Of 238 selected entrie
 
 The separate [Python API for a one-time inspection](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) is outside the HA action set. It prompts privately for the network PIN and current technician code. Other clients can gain access during the session. Supervise the controller, sign out locally even after interruption and verify the original access level. Do not schedule the command.
 
+**[Navigator 10 technician settings](Navigator-Technician-Reference)** explains all 233 fields with their ranges and API keys.
+
 In the API test with `python -m idm_heatpump.inspect_session <IPv4> --technician`, `read_technician_snapshot` returned 233 allowlisted readings in 27 groups. The only save request signs in. It changes no plant settings and acknowledges no messages. Manual sign-out in the local Navigator remains essential.
 
 ### Where to find PV, meter and GLT information

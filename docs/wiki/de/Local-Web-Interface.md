@@ -93,6 +93,8 @@ Bei einer getrennten, einmaligen Bestandsaufnahme über die lokale API wurden 41
 
 Die separate [Python-API für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
 
+**[Fachmannebene im Navigator 10](Navigator-Technician-Reference)** erklärt alle 233 ausgelesenen Felder mit ihren Bereichen und API-Schlüsseln.
+
 Im API-Test mit `python -m idm_heatpump.inspect_session <IPv4> --technician` lieferte die Funktion `read_technician_snapshot` 233 freigegebene Werte in 27 Gruppen. Der einzige speichernde Aufruf dient der Anmeldung. Die Funktion ändert keine Anlagenparameter und quittiert keine Meldungen. Die Abmeldung im lokalen Navigator bleibt erforderlich.
 
 ### Wo stehen PV-, Zähler- und GLT-Werte?

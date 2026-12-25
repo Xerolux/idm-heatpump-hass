@@ -35,6 +35,7 @@
 - [Findings and documentation](Findings-and-Documentation)
 - [Data Update](Data-Update)
 - [Local Navigator Web Interface](Local-Web-Interface)
+- [Navigator 10 technician settings](Navigator-Technician-Reference)
 - [Supported Devices](Supported-Devices)
 - [Compatibility Matrix](Compatibility-Matrix)
 - [Protocol Capabilities](Protocol-Capabilities)

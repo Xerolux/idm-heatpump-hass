@@ -98,6 +98,7 @@ const PAGES = [
   { slug: 'findings-and-documentation', file: 'Findings-and-Documentation.md', group: 'operation', de: 'Erkenntnisse & Dokumentation', en: 'Findings and documentation' },
   { slug: 'data-update', file: 'Data-Update.md', group: 'operation', de: 'Datenaktualisierung', en: 'Data update' },
   { slug: 'local-web-interface', file: 'Local-Web-Interface.md', group: 'operation', de: 'Lokale Web-Schnittstelle', en: 'Local web interface' },
+  { slug: 'navigator-technician-reference', file: 'Navigator-Technician-Reference.md', group: 'operation', de: 'Fachmannebene im Navigator 10', en: 'Navigator 10 technician settings' },
   { slug: 'known-limitations', file: 'Known-Limitations.md', group: 'operation', de: 'Bekannte Einschränkungen', en: 'Known limitations' },
   { slug: 'troubleshooting', file: 'Troubleshooting.md', group: 'operation', de: 'Fehlerbehebung', en: 'Troubleshooting' },
   { slug: 'modbus-register', file: 'Modbus-Register.md', group: 'operation', de: 'Modbus-Register', en: 'Modbus registers' },
