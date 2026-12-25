@@ -2257,23 +2257,23 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         confirm: bool = True,
         allow_sentinel: bool = False,
     ) -> Any:
-        """Serialize manual changes with the bridge read/check/write transaction."""
-        if reg.address == 4108:
-            async with self.power_limit_lock:
-                result = await self.async_write_locked(
-                    reg,
-                    value,
-                    allow_custom_register=allow_custom_register,
-                    confirm=confirm,
-                    allow_sentinel=allow_sentinel,
-                )
-                from .bridge_api import BridgeLimit
+        """Keep grid status and both words of the bridge limit out of user writes."""
+        from idm_heatpump import DataType
 
-                manager = getattr(getattr(self.config_entry, "runtime_data", None), "bridge_limit", None)
-                if isinstance(manager, BridgeLimit) and manager.expected is not None:
-                    # An explicit HA write takes ownership even for the same wattage.
-                    await manager.forget()
-                return result
+        width = 2 if getattr(reg, "datatype", None) == DataType.FLOAT else 1
+        protected = {4108, 4109}
+        if allow_custom_register:
+            protected.update({90, 1098})
+            for name in ("smart_grid_status", "evu_lock"):
+                signal = self.get_register(name)
+                if signal:
+                    protected.add(signal.address)
+        if protected.intersection(range(reg.address, reg.address + width)) or reg.name in (
+            "smart_grid_status",
+            "evu_lock",
+            "power_limit_hp",
+        ):
+            raise HomeAssistantError("Grid signals and the 4108 limit are reserved. Manual overrides are disabled.")
         return await self.async_write_locked(
             reg, value, allow_custom_register=allow_custom_register, confirm=confirm, allow_sentinel=allow_sentinel
         )

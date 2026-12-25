@@ -18,7 +18,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "d203530f3c2640455959d4c106caa82f09fd9444a4d7071629a5212250c6bd88"
+      "reviewed_source_sha256": "79bc989cb722823fcca38e32069ffeb1e64be79d2a1211c2fe72621eae10f261"
     },
     {
       "feature": "Model and register semantics",
@@ -43,7 +43,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "a0be2f7fc4d7bd1ec77be508ab4154ad75bc6990f925d40a3ba27638f2a432ba"
+      "reviewed_source_sha256": "cf34da6d11352ad369fd4e8b972a4b0fbe0a47ec2b59be7bf0c88013c54a39f1"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -62,7 +62,7 @@
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "6508e7b765bc86d3b932ed0e1657626be73122575bae789d31ff09b956f22b4b"
+      "reviewed_source_sha256": "51f35b0bc846b7d8d3484148871f4dda610aba1b4ba15249ac5cc4ff5284d715"
     },
     {
       "feature": "Core entities and device placement",
@@ -172,7 +172,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "d446efb74585305601d7b3be44cf44e5ff5667c9ec2de266253b7454d9e52be8"
+      "reviewed_source_sha256": "dcb8102da746706e32a2a0829a1ea93e98210b80cdec16f7f641fb5f706baafc"
     },
     {
       "feature": "Experimental reports and providers",

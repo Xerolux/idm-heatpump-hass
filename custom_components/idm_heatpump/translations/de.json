@@ -2058,7 +2058,7 @@
         "name": "KI-Wochenbericht lesen (experimentell)"
       },
       "bridge_revoke": {
-        "name": "Steuerzugang sperren und Begrenzung aufheben"
+        "name": "Steuerzugang der Bridge sperren"
       },
       "connection_reload": {
         "name": "Verbindung neu laden"

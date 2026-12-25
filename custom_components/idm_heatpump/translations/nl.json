@@ -1994,7 +1994,7 @@
         "name": "AI weekly report — Read (experimental)"
       },
       "bridge_revoke": {
-        "name": "Revoke control and release limit"
+        "name": "Revoke bridge control access"
       },
       "connection_reload": {
         "name": "Verbinding herladen"

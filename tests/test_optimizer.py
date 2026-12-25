@@ -131,5 +131,40 @@ async def test_observe_without_app(monkeypatch):
     assert item["reason"] == "limit"
     assert json.loads((await view.get(req)).text)[0]["advisor"]["tips"][0]["de"]["title"] == "de"
     h.services.async_call.assert_not_called()
+    engine = entry.runtime_data.advisor_engine
+    engine.planning_parameters = lambda: (120, 21, 3.8)
+    engine.outlook_pv = []
+    engine.outlook_weather = engine.weather_hours = [(now, 10)]
+    rows[0].update(datetime=(now + timedelta(days=1)).isoformat(), templow=4)
+    await opt.refresh_days()
+    await opt.refresh_days()
+    assert h.services.async_call.await_count == 1 and h.services.async_call.await_args.args[2]["type"] == "daily"
+    assert opt.days[0]["source"] == "daily" and opt.days[0]["heat"] > 0
+    from custom_components.idm_heatpump.bridge_api import BridgeLimit
+
+    c.get_register.return_value = NS(enum_options={0: "Red", 1: "Yellow", 2: "Green", 4: "Supergreen"})
+    for val in (1, 1, 2, 4, 4, None, 1):
+        c.data["smart_grid_status"] = val
+        opt.poll_grid()
+    assert [x["kind"] for x in opt.events] == ["baseline", "sg", "sg", "gap", "baseline"]
+    opt.sg = "Red"
+    assert opt.current()["reason"] == "red" and opt.current()["dhw"] is False
+    manager = NS(entry=entry)
+    BridgeLimit.note_limit(manager, "limit", None, 2300)
+    BridgeLimit.note_limit(manager, "release", 2300, None)
+    assert opt.grid_status()["events"][-2]["after"] == 2300
+    assert opt.grid_status()["events"][-1]["after"] is None
     await opt.stop()
     assert opt.task.cancelled()
+
+
+def test_complete_days_and_no_extrapolation():
+    now = datetime(2026, 3, 28, 12, tzinfo=ZoneInfo("Europe/Berlin"))
+    first = datetime(2026, 3, 28, 23, tzinfo=UTC)
+    series = [(first + timedelta(hours=i), 1) for i in range(23)]
+    engine = NS(outlook_weather=series, outlook_pv=series, planning_parameters=lambda: (100, 21, 4))
+    days = o.project_days(now, [{"datetime": "2026-03-30T12:00:00+02:00", "temperature": 12, "templow": 2}], engine)
+    assert len(days) == 7
+    assert days[0]["heat"] == 46 and days[0]["power"] == 11.5 and days[0]["pv"] == 23
+    assert days[1]["source"] == "daily" and days[1]["heat"] == 33.6 and "pv" not in days[1]
+    assert list(days[2]) == ["date"]

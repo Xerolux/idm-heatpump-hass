@@ -208,7 +208,9 @@ def parse_hourly_temperatures(
     return _bucket_hourly_mean(temperatures)
 
 
-def parse_pv_hourly_kwh(state: Any, now: datetime) -> list[tuple[datetime, float]]:
+def parse_pv_hourly_kwh(
+    state: Any, now: datetime, *, horizon: timedelta = _FORECAST_HORIZON, include_zero: bool = False
+) -> list[tuple[datetime, float]]:
     """Extract expected hourly PV energy from a forecast sensor.
 
     Supported shapes: ``detailed_forecast`` (mapping of ISO hour or
@@ -226,7 +228,12 @@ def parse_pv_hourly_kwh(state: Any, now: datetime) -> list[tuple[datetime, float
         for key, value in detailed.items():
             at = _parse_hour(key, now)
             kwh = _number(value)
-            if at is not None and kwh is not None and kwh > 0 and now <= at <= now + _FORECAST_HORIZON:
+            if (
+                at is not None
+                and kwh is not None
+                and (kwh > 0 or include_zero and kwh == 0)
+                and now <= at <= now + horizon
+            ):
                 hour = at.replace(minute=0, second=0, microsecond=0)
                 parsed[hour] = parsed.get(hour, 0.0) + kwh
         return sorted(parsed.items())
@@ -252,8 +259,8 @@ def parse_pv_hourly_kwh(state: Any, now: datetime) -> list[tuple[datetime, float
             if (
                 at is not None
                 and kw is not None
-                and kw > 0
-                and now - timedelta(hours=1) <= at <= now + _FORECAST_HORIZON
+                and (kw > 0 or include_zero and kw == 0)
+                and now - timedelta(hours=1) <= at <= now + horizon
             ):
                 parsed_kw.append((at, kw))
         return _bucket_hourly_kwh(parsed_kw)
@@ -359,6 +366,8 @@ class AdvisorEngine:
         self._off_outdoor_temp: float | None = None
         self._last_producer_run: datetime | None = None
 
+        self.outlook_weather: list[tuple[datetime, float]] = []
+        self.outlook_pv: list[tuple[datetime, float]] = []
         self._weather_hours: list[tuple[datetime, float]] = []
         self._pv_hours: list[tuple[datetime, float]] = []
         self._price_hours: list[tuple[datetime, float]] = []
@@ -761,6 +770,8 @@ class AdvisorEngine:
     async def async_refresh_forecasts(self, now: datetime | None = None) -> None:
         """Fetch external forecasts and derive DHW window plus 24 h plan."""
         current = now if now is not None else _utcnow()
+        self.outlook_weather = []
+        self.outlook_pv = []
         self._weather_hours = await self._fetch_weather_forecast(current)
         self._pv_hours = await self._fetch_pv_forecast(current)
         self._price_hours = self._fetch_price_forecast(current)
@@ -784,6 +795,7 @@ class AdvisorEngine:
             return []
         item = result.get(self._weather_entity) if isinstance(result, Mapping) else None
         forecast = item.get("forecast") if isinstance(item, Mapping) else None
+        self.outlook_weather = parse_hourly_temperatures(forecast, current, timedelta(days=8))
         return parse_hourly_temperatures(forecast, current)
 
     async def _fetch_pv_forecast(self, current: datetime) -> list[tuple[datetime, float]]:
@@ -792,7 +804,9 @@ class AdvisorEngine:
         hourly = await self._fetch_forecast_solar_hourly_kwh(current)
         if hourly is not None:
             return hourly
-        return parse_pv_hourly_kwh(self._hass.states.get(self._pv_forecast_entity), current)
+        state = self._hass.states.get(self._pv_forecast_entity)
+        self.outlook_pv = parse_pv_hourly_kwh(state, current, horizon=timedelta(days=8), include_zero=True)
+        return parse_pv_hourly_kwh(state, current)
 
     async def _fetch_forecast_solar_hourly_kwh(self, current: datetime) -> list[tuple[datetime, float]] | None:
         """Hourly PV energy from the core Forecast.Solar integration, if wired.
@@ -834,14 +848,19 @@ class AdvisorEngine:
         if not isinstance(wh_period, Mapping):
             return None
         hours: list[tuple[datetime, float]] = []
+        outlook: dict[datetime, float] = {}
         for stamp, wh in wh_period.items():
-            if not isinstance(wh, (int, float)) or isinstance(wh, bool) or wh <= 0:
+            if not isinstance(wh, (int, float)) or isinstance(wh, bool) or wh < 0:
                 continue
             at = _parse_hour(stamp, current) if isinstance(stamp, str) else None
             if at is None:
                 continue
-            if current - timedelta(hours=1) <= at <= current + _FORECAST_HORIZON:
+            if current <= at <= current + timedelta(days=8):
+                hour = at.replace(minute=0, second=0, microsecond=0)
+                outlook[hour] = outlook.get(hour, 0) + wh / 1000
+            if wh > 0 and current - timedelta(hours=1) <= at <= current + _FORECAST_HORIZON:
                 hours.append((at, float(wh) / 1000.0))
+        self.outlook_pv = sorted(outlook.items())
         # wh_period holds energies per hour: sum sub-hourly duplicates
         # instead of averaging them.
         buckets: dict[datetime, float] = {}
@@ -1141,6 +1160,15 @@ class AdvisorEngine:
     @property
     def curve_recommendations(self) -> dict[str, dict[str, Any]]:
         return getattr(self, "_curve_recommendations", {})
+
+    def planning_parameters(self) -> tuple[float | None, float, float | None]:
+        """Share the 24-hour plan's indoor assumption and heating-only COP."""
+        room, _ = self._primary_room_temp(self._coordinator.data or {})
+        return (
+            self._analytics.heat_loss_w_per_k,
+            room if room is not None else 21.0,
+            self._analytics.observed_cop(domain="heating"),
+        )
 
     @property
     def weather_hours(self) -> list[tuple[datetime, float]]:

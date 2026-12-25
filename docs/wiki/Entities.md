@@ -1339,7 +1339,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `switch` | `room_temp_forwarding_active` | Room temperature forwarding |
 | `switch` | `room_temp_source` | Room temperature source {circuit} {source} |
 | `button` | `connection_reload` | Reload connection |
-| `button` | `bridge_revoke` | Revoke control and release limit |
+| `button` | `bridge_revoke` | Revoke bridge control access |
 | `button` | `knx_resend_values` | Resend KNX values |
 | `button` | `dhw_priority_charge` | Request DHW priority charge |
 | `button` | `ai_report_daily` | AI daily report (experimental) |

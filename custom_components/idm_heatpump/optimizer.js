@@ -73,6 +73,11 @@ summary{cursor:pointer;font-weight:600}summary small{display:block;font-weight:4
 details article{background:none;border:0;border-top:1px solid var(--stroke);padding:14px 0 0;margin-top:14px;box-shadow:none;border-radius:0}
 details article p{margin:4px 0}
 @media(max-width:720px){main{padding:10px 13px 36px}header{font-size:16px;padding:6px 10px;gap:6px}section{grid-template-columns:1fr;gap:11px}.metrics{grid-template-columns:1fr 1fr;gap:9px}.art{width:85px;right:13px;top:18px}.hero{padding:18px}.hero p{margin-top:13px}.metrics article{padding:12px 13px}article,details{padding:16px}.label{font-size:13px}b.value{font-size:22px}.intro{margin-bottom:10px}}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--primary-background-color,#eef4f7);border-radius:13px;margin:12px 0}
+.tabs button{cursor:pointer;flex:1;font:inherit;color:inherit;background:transparent;border:0;border-radius:10px;padding:9px 3px}
+.tabs button[aria-pressed=true]{background:#086961;color:white;font-weight:600}
+.events,.daily{margin-top:12px}.events{padding:10px 12px}.daily{padding:12px 0 0;border-top:1px solid var(--stroke)}
+.strip{background:var(--stroke);border-radius:5px;margin:9px 0;height:7px}.strip div{background:#16a18f;border-radius:5px;height:7px}
 </style><header><ha-menu-button></ha-menu-button> iDM Predictive Advisor</header><main></main>`;
     this.menu = root.querySelector("ha-menu-button");
     this.menu.hass = this.client;
@@ -150,7 +155,31 @@ details article p{margin:4px 0}
                 `Der Akku liefert gerade ${number(v.battery, " W")}. Zusätzliches Aufheizen könnte ihn weiter entladen.`,
                 `The battery is supplying ${number(v.battery, " W")}. Additional heating could drain it further.`,
               );
+        case "red":
+          return tr(
+            "Der Regler meldet SG Ready Rot. Der Advisor schlägt kein zusätzliches Aufheizen vor.",
+            "The controller reports SG Ready Red. Additional heating suggestions are paused.",
+          );
+        case "unknown_grid":
+          return tr(
+            "Der aktuelle SG-Status fehlt. Ein PV-Überschuss allein reicht für die Empfehlung nicht aus.",
+            "SG status is unavailable. PV surplus alone is insufficient for advice.",
+          );
+        case "conflict":
+          return tr(
+            "Das Warmwasserfenster überschneidet sich mit hohen Preisen. Prüfe den 24-Stunden-Plan.",
+            "High prices overlap with the hot water window. Check the 24-hour plan.",
+          );
         case "limit":
+          if (r.limit_kw != null && r.limit_kw >= 0)
+            return (
+              tr("Die Wärmepumpe ist begrenzt auf ", "Heat pump limit is ") +
+              number(r.limit_kw, " kW.") +
+              tr(
+                " Zusätzliche Warmwasserbereitung wird nicht empfohlen.",
+                " Additional hot water heating is not suggested.",
+              )
+            );
           return tr(
             "Eine Leistungsgrenze oder EVU-Sperre ist aktiv oder die Freigabe ist unklar. Deshalb gibt es keine Empfehlung.",
             "A limit or utility lock is active or permission is unclear. Advice is paused.",
@@ -163,7 +192,7 @@ details article p{margin:4px 0}
         case "missing":
           return (
             tr(
-              "Für eine Empfehlung fehlen aktuelle Werte für ",
+              "Keine zuverlässigen Werte in den letzten 15 Minuten für ",
               "Advice needs recent readings for ",
             ) +
             (r.missing || []).map((k) => labels[k] || k).join(", ") +
@@ -217,7 +246,15 @@ details article p{margin:4px 0}
     const titleFor = (r) =>
       r.dhw
         ? tr("PV-Überschuss für Warmwasser", "Solar surplus for hot water")
-        : ["limit", "fault", "missing", "unavailable"].includes(r.reason)
+        : [
+              "red",
+              "conflict",
+              "unknown_grid",
+              "limit",
+              "fault",
+              "missing",
+              "unavailable",
+            ].includes(r.reason)
           ? tr("Empfehlung pausiert", "Advice paused")
           : tr("Kein Warmwasser-Boost", "No extra hot water now");
     if (!systems.length)
@@ -226,10 +263,24 @@ details article p{margin:4px 0}
         "p",
         tr("Keine aktive Beobachtung.", "No active observations."),
       );
-    for (const { title, rows, entry_id, advisor } of systems) {
+    for (const {
+      title,
+      rows,
+      entry_id,
+      advisor,
+      grid: network,
+      live,
+      days,
+    } of systems) {
       const intro = put(main, "div", "", "row intro");
       put(intro, "b", title);
-      const r = rows.at(-1);
+      const r = live
+        ? {
+            ...(rows.at(-1)?.imported ? {} : rows.at(-1)),
+            ...live,
+            watts: live.watts,
+          }
+        : rows.at(-1);
       if (!r) {
         put(intro, "small", tr("Erste Messung steht aus", "Waiting for data"));
         continue;
@@ -242,7 +293,7 @@ details article p{margin:4px 0}
 <path d="M6 57 45 21l38 36H72v24H17V57Z" fill="#195459"/><path d="M45 21h26l37 36H83M101 57v24H72M9 81h105M30 81V60h14v21M39 44h12v10H39z"/>
 <path d="M59 30h18l19 19H78zM68 30l19 19m-18-9h17"/><rect x="57" y="58" width="38" height="23" rx="4" fill="#133b4c"/><circle cx="70" cy="69.5" r="7"/><path d="M70 63v7l5 3m-5-3-5 3m18-8h6m-6 4h6"/>
 </svg>`;
-      put(hero, "span", tr("Nur Beobachtung", "Observation only"), "tag");
+      put(hero, "span", tr("Live · Lesend", "Live · Read only"), "tag");
       const old = stale(r) || r.imported;
       put(
         hero,
@@ -265,8 +316,8 @@ details article p{margin:4px 0}
         hero,
         "small",
         tr(
-          "0 Eingriffe · Die Wärmepumpe regelt wie bisher. Der Advisor ändert keine Sollwerte.",
-          "0 actions · Your heat pump operates as before. The optimizer never changes targets.",
+          "Aktualisierung jede Minute · Protokoll alle 15 Minuten. Der Advisor ändert keine Sollwerte.",
+          "Refreshes every minute · Logged every 15 minutes. The advisor never changes targets.",
         ),
       );
       const v = r.readings || {},
@@ -473,6 +524,234 @@ details article p{margin:4px 0}
         ),
         "muted",
       );
+      if (days?.length) {
+        const outlookDays = put(layout, "article", "", "wide");
+        heading(
+          outlookDays,
+          "calendar-range",
+          tr("Ausblick ab morgen", "Outlook from tomorrow"),
+          "blue",
+        );
+        const tabs = put(outlookDays, "div", "", "tabs");
+        const report = put(outlookDays, "div");
+        const choices = [1, 3, 7];
+        this.horizons ??= new Map();
+        const renderDays = (n) => {
+          this.horizons.set(entry_id, n);
+          report.replaceChildren();
+          [...tabs.children].forEach((el, i) =>
+            el.setAttribute("aria-pressed", String(choices[i] === n)),
+          );
+          const selected = days.slice(0, n);
+          const valid = selected.filter((x) => x.heat != null);
+          const total = valid.reduce((sum, x) => sum + x.heat, 0);
+          const max = Math.max(1, ...valid.map((x) => x.heat));
+          put(
+            report,
+            "h3",
+            valid.length
+              ? number(Math.round(total * 10) / 10, " kWh ") +
+                  tr("Wärme", "heat")
+              : tr("Wärmebedarf noch offen", "Heat demand unavailable"),
+          );
+          put(
+            report,
+            "small",
+            tr(
+              `Schätzung für ${valid.length} von ${n} Tagen mit Daten. Fehlende Tage sind nicht eingerechnet.`,
+              `Estimate covers ${valid.length} of ${n} days. Missing days are excluded.`,
+            ),
+          );
+          for (const row of selected) {
+            const date = new Date(row.date + "T12:00:00Z").toLocaleDateString(
+              de ? "de-DE" : "en-GB",
+              {
+                timeZone: "UTC",
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              },
+            );
+            const dayBox = put(report, "div", "", "daily");
+            const top = put(dayBox, "div", "", "row");
+            put(top, "b", date);
+            put(
+              top,
+              "span",
+              row.source
+                ? number(row.low, "°") + " – " + number(row.high, " °C")
+                : tr("Wetter fehlt", "Weather unavailable"),
+            );
+            if (!row.source) continue;
+            if (row.heat != null) {
+              const strip = put(dayBox, "div", "", "strip");
+              put(strip, "div").style.width = (row.heat / max) * 100 + "%";
+            }
+            put(
+              dayBox,
+              "p",
+              tr("Wärme ", "Heat ") +
+                number(row.heat, " kWh") +
+                " · " +
+                tr("Heizstrom ", "Heating electricity ") +
+                number(row.power, " kWh"),
+            );
+            put(
+              dayBox,
+              "small",
+              "PV " +
+                number(row.pv, " kWh") +
+                " · " +
+                (row.source === "daily"
+                  ? tr("Tagesmittel aus Tief und Hoch", "Mean of high and low")
+                  : tr("Stundenwerte", "Hourly data")),
+            );
+          }
+          put(
+            report,
+            "p",
+            tr(
+              "Der Balken zeigt den Wärmebedarf. Heizstrom ist der geschätzte Strombedarf der Wärmepumpe ohne Warmwasser und Heizstab. Ein Strich bedeutet, dass Daten fehlen.",
+              "Bars show heat demand. Heating electricity excludes hot water and auxiliary heaters. A dash means insufficient data.",
+            ),
+            "muted",
+          );
+          if (valid.length)
+            put(
+              report,
+              "p",
+              tr("Berechnet mit ", "Based on ") +
+                number(valid[0].indoor, " °C ") +
+                tr(
+                  "Raumtemperatur und dem gelernten Wärmeverlust.",
+                  "indoor temperature and learned heat loss.",
+                ) +
+                (valid[0].cop
+                  ? tr(
+                      " Für den Strombedarf wird durch die gemessene Leistungszahl geteilt (COP ",
+                      " Electricity uses the observed heating COP (",
+                    ) +
+                    number(valid[0].cop) +
+                    ")."
+                  : ""),
+              "muted",
+            );
+        };
+        for (const n of choices) {
+          const button = put(
+            tabs,
+            "button",
+            n + tr(n === 1 ? " Tag" : " Tage", n === 1 ? " day" : " days"),
+          );
+          button.onclick = () => renderDays(n);
+        }
+        renderDays(this.horizons.get(entry_id) || 3);
+      }
+      if (network) {
+        const card = put(layout, "article", "", "wide");
+        heading(
+          card,
+          "transmission-tower",
+          tr("Netzsignale und Eingriffe", "Grid signals and actions"),
+        );
+        put(
+          card,
+          "small",
+          tr("Aufzeichnung seit ", "Recording since ") +
+            fmt(network.since * 1000) +
+            tr(" · bis zu 14 Tage", " · up to 14 days"),
+        );
+        const ev = network.events;
+        const count = (k) => ev.filter((x) => x.kind === k).length;
+        const colors = de
+          ? {
+              Red: "Rot",
+              Yellow: "Gelb",
+              Green: "Grün",
+              Supergreen: "Supergrün",
+            }
+          : {};
+        const color = (s) => colors[s] || s || tr("Unbekannt", "Unknown");
+        const watts = (n) => (n == null ? tr("frei", "free") : number(n, " W"));
+        const sg = count("sg"),
+          limited = count("limit");
+        put(card, "h3", "SG Ready · " + color(network.sg));
+        line(
+          card,
+          tr("Beobachtete Wechsel", "Observed transitions"),
+          String(sg),
+        );
+        put(
+          card,
+          "small",
+          tr(
+            "Die Farbe kommt vom Regler. Der erste Wert zählt nicht als Wechsel. Kurze Signale zwischen Abfragen können fehlen.",
+            "The controller reports the colour. Initial values do not count as changes. Short signals between polls can be missed.",
+          ),
+        );
+        put(
+          card,
+          "h3",
+          "EEBUS · " +
+            (network.control
+              ? tr("Steuerzugang eingerichtet", "Control access configured")
+              : tr("Keine Steuerfreigabe", "Control disabled")),
+        );
+        line(
+          card,
+          tr("Bestätigte Begrenzungen", "Confirmed limits"),
+          String(limited),
+        );
+        line(
+          card,
+          tr("Bestätigte Freigaben", "Confirmed releases"),
+          String(count("release")),
+        );
+        put(
+          card,
+          "small",
+          tr(
+            "Gezählt werden zurückgelesene Änderungen über die Bridge-Schnittstelle an Register 4108. Verlängerungen zählen nicht erneut. Die Grenze sagt nicht, wie viel Strom tatsächlich eingespart wurde.",
+            "Counts verified register 4108 changes through the bridge interface. Renewals do not count again. A limit does not prove savings.",
+          ),
+        );
+        const eventList = put(card, "details", "", "events");
+        eventList.dataset.id = entry_id + "grid";
+        put(
+          eventList,
+          "summary",
+          tr("Zeitpunkte und Werte", "Times and values"),
+        );
+        eventList.ontoggle = () => {
+          if (!eventList.open || eventList.childElementCount > 1) return;
+          if (!ev.length)
+            put(
+              eventList,
+              "p",
+              tr("Noch keine Signale erfasst.", "No signals recorded yet."),
+            );
+          for (const x of ev.slice().reverse()) {
+            const names = {
+              baseline:
+                "SG · " + tr("Erster Wert ", "Initial value ") + color(x.after),
+              gap: "SG · " + tr("Datenlücke", "Data gap"),
+              sg: "SG · " + color(x.before) + " → " + color(x.after),
+              limit: tr("Begrenzt", "Limited"),
+              release: tr("Freigegeben", "Released"),
+              external: tr("Extern geändert", "Changed externally"),
+            };
+            const suffix = ["limit", "release", "external"].includes(x.kind)
+              ? " · " + watts(x.before) + " → " + watts(x.after)
+              : "";
+            put(
+              eventList,
+              "p",
+              fmt(x.at * 1000) + " · " + names[x.kind] + suffix,
+            );
+          }
+        };
+        eventList.open = expanded.has(eventList.dataset.id);
+      }
       const chart = put(layout, "article", "", "wide");
       heading(
         chart,
@@ -582,8 +861,8 @@ details article p{margin:4px 0}
           summary,
           "small",
           tr(
-            `${n} Mal genug PV für zusätzliches Warmwasser · 0 Eingriffe`,
-            `${n} solar hot water opportunities · 0 actions`,
+            `${n} Mal genug PV für zusätzliches Warmwasser`,
+            `${n} solar hot water opportunities`,
           ),
         );
         const render = () => {

@@ -689,7 +689,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
     },
     "button": {
         "connection_reload": ("Reload connection", "Verbindung neu laden"),
-        "bridge_revoke": ("Revoke control and release limit", "Steuerzugang sperren und Begrenzung aufheben"),
+        "bridge_revoke": ("Revoke bridge control access", "Steuerzugang der Bridge sperren"),
         "knx_resend_values": ("Resend KNX values", "KNX-Werte erneut senden"),
         "dhw_priority_charge": ("Request DHW priority charge", "Vorrangladung anfordern"),
         "ai_report_daily": ("AI daily report (experimental)", "KI-Tagesbericht (experimentell)"),

@@ -8,7 +8,7 @@ import math
 import re
 import time
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -24,7 +24,14 @@ from .energy_manager import _spawn_background_task
 LOG = logging.getLogger(__name__)
 AGE = 14 * 86400
 PANEL = "idm-optimizer"
-REGISTERS = {"power_limit_hp", "evu_lock", "power_consumption_hp", "hp_sum_alarm", "hp_operating_mode"}
+REGISTERS = {
+    "smart_grid_status",
+    "power_limit_hp",
+    "evu_lock",
+    "power_consumption_hp",
+    "hp_sum_alarm",
+    "hp_operating_mode",
+}
 
 FORECAST_SOURCES = {
     "weather": "weather",
@@ -162,6 +169,46 @@ def solar_map(state: Any) -> dict[int, float]:
     return result
 
 
+def project_days(now: datetime, daily: list[Any], engine: Any) -> list[dict[str, Any]]:
+    """Project complete local days, keeping partial PV and weather data out of totals."""
+    ranges = {}
+    for row in daily[:12]:
+        if not isinstance(row, dict):
+            continue
+        low, high = row.get("templow"), row.get("temperature")
+        if low is not None and high is not None and finite(low) and finite(high) and -80 <= low <= high <= 60:
+            with suppress(ValueError, TypeError, OSError, OverflowError):
+                ranges[datetime.fromtimestamp(epoch(row.get("datetime")), now.tzinfo).date()] = (low, high)
+    loss, room, cop = engine.planning_parameters()
+    weather = {int(t.timestamp()): v for t, v in engine.outlook_weather if finite(v) and -80 <= v <= 60}
+    solar = {int(t.timestamp()): v for t, v in engine.outlook_pv if finite(v) and v >= 0}
+    result = []
+    for offset in range(1, 8):
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=offset)
+        end = start + timedelta(days=1)
+        slots = range(int(start.timestamp()), int(end.timestamp()), 3600)
+        item: dict[str, Any] = {"date": start.date().isoformat()}
+        if all(t in solar for t in slots):
+            item["pv"] = round(sum(solar[t] for t in slots), 1)
+        if all(t in weather for t in slots):
+            temps = [weather[t] for t in slots]
+            item.update(low=min(temps), high=max(temps), source="hourly")
+        elif start.date() in ranges:
+            low, high = ranges[start.date()]
+            item.update(low=low, high=high, source="daily")
+            temps = [(low + high) / 2] * len(slots)
+        else:
+            result.append(item)
+            continue
+        if loss is not None and finite(loss) and loss > 0 and finite(room):
+            heat = loss / 1000 * sum(max(0, room - temp) for temp in temps)
+            item.update(heat=round(heat, 1), indoor=round(room, 1))
+            if cop is not None and finite(cop) and cop > 0:
+                item.update(power=round(heat / cop, 1), cop=round(cop, 2))
+        result.append(item)
+    return result
+
+
 def live_check(r: dict[str, Any], blocked: bool) -> dict[str, Any]:
     missing = sorted((set(FORECAST_SOURCES) - {"weather", "dhw"} | {"dhw_gap"}) - r.keys())
     reason = (
@@ -290,10 +337,50 @@ class Optimizer:
         self.lock = asyncio.Lock()
         self.task: asyncio.Task[None] | None = None
         self.release: Any = None
+        self.grid_store = Store[dict[str, Any]](hass, 1, f"{DOMAIN}.grid_history.{entry.entry_id}")
+        self.events: list[dict[str, Any]] = []
+        self.since = int(time.time())
+        self.sg: str | None = None
+        self.days: list[dict[str, Any]] = []
+        self.refresh_at = 0.0
+        self.unsubscribe: Any = None
+
+    def grid_history(self) -> dict[str, Any]:
+        cutoff = time.time() - AGE
+        return {"events": [e for e in self.events if e["at"] >= cutoff], "since": max(self.since, int(cutoff))}
+
+    def grid_status(self) -> dict[str, Any]:
+        return {**self.grid_history(), "sg": self.sg, "control": bool(self.entry.options.get("bridge_control_hash"))}
+
+    def grid_event(self, kind: str, previous: Any, current: Any) -> None:
+        """Record a transition without delaying a controller operation."""
+        now = int(time.time())
+        self.events.append({"at": now, "kind": kind, "before": previous, "after": current})
+        if len(self.events) > 4096:
+            self.events = self.events[-4096:]
+            self.since = self.events[0]["at"]
+        self.grid_store.async_delay_save(self.grid_history, 1)
+
+    def poll_grid(self) -> None:
+        c = self.entry.runtime_data.coordinator
+        reg = c.get_register("smart_grid_status")
+        value = (c.data or {}).get("smart_grid_status") if c.last_update_success else None
+        options = getattr(reg, "enum_options", None)
+        state = options.get(value) if isinstance(options, dict) and finite(value) else None
+        if state not in ("Red", "Yellow", "Green", "Supergreen"):
+            state = None
+        if state != self.sg:
+            previous, self.sg = self.sg, state
+            self.grid_event("sg" if previous and state else "baseline" if state else "gap", previous, state)
 
     async def start(self) -> None:
         self.rows = (await self.store.async_load() or {}).get("rows", [])
         self.release = self.entry.runtime_data.coordinator.register_required_registers("optimizer", REGISTERS)
+        history = await self.grid_store.async_load() or {}
+        self.events = history.get("events", [])
+        self.since = history.get("since", self.since)
+        self.unsubscribe = self.entry.runtime_data.coordinator.async_add_listener(self.poll_grid)
+        self.poll_grid()
         if "frontend" in self.hass.config.components:
             from homeassistant.components.panel_custom import async_register_panel
 
@@ -322,6 +409,12 @@ class Optimizer:
             self.task.cancel()
             with suppress(asyncio.CancelledError):
                 await self.task
+        if self.unsubscribe:
+            self.unsubscribe()
+            try:
+                await self.grid_store.async_save(self.grid_history())
+            except OSError:
+                LOG.warning("Unable to persist grid history")
         if self.release:
             self.release()
         ids = self.hass.data.get(PANEL)
@@ -345,17 +438,11 @@ class Optimizer:
             self.rows = ordered
             return len(rows) - n
 
-    async def sample(self) -> dict[str, Any]:
-        from .advisor_engine import parse_price_hourly
-
-        options = self.entry.options
-        sources = options["optimizer_sources"]
+    def current(self, r: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Evaluate the latest cached readings without polling the plant."""
         runtime = self.entry.runtime_data
-        advisor = advisor_snapshot(runtime)
-        if advisor:
-            r = measurements(self.hass, sources, datetime.now(UTC))
-        else:
-            hours, r = await read_inputs(self.hass, sources)
+        if r is None:
+            r = measurements(self.hass, self.entry.options["optimizer_sources"], datetime.now(UTC))
         now = datetime.now(UTC)
         c = runtime.coordinator
         m = getattr(runtime, "bridge_limit", None)
@@ -370,10 +457,36 @@ class Optimizer:
         )
         if data.get("hp_sum_alarm") in (1, True, "on"):
             r["fault"] = True
+        item = live_check(r, blocked)
+        item["sg"] = self.sg
+        if self.sg == "Red":
+            item.update(reason="red", dhw=False)
+        elif self.sg is None and item["dhw"]:
+            item.update(reason="unknown_grid", dhw=False)
+        elif item["dhw"] and (advisor_snapshot(runtime).get("plan") or {}).get(
+            "dhw_window_conflicts_with_expensive_hours"
+        ):
+            item.update(reason="conflict", dhw=False)
+        item["limit_kw"] = data["power_limit_hp"] if fresh and finite(data.get("power_limit_hp")) else None
+        item["utility_free"] = fresh and data.get("evu_lock") in (1, "Not Locked")
+        if fresh and finite(data.get("power_consumption_hp")):
+            item["watts"] = round(data["power_consumption_hp"] * 1000)
+        item["observed"] = int(time.time())
+        return item
+
+    async def sample(self) -> dict[str, Any]:
+        from .advisor_engine import parse_price_hourly
+
+        options = self.entry.options
+        sources = options["optimizer_sources"]
+        runtime = self.entry.runtime_data
+        advisor = advisor_snapshot(runtime)
         if advisor:
-            item = live_check(r, blocked)
+            item = self.current()
             item["advisor"] = advisor
         else:
+            hours, r = await read_inputs(self.hass, sources)
+            now = datetime.now(UTC)
             state = (
                 self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY])
                 if options.get(CONF_DYNAMIC_PRICE_ENTITY)
@@ -392,13 +505,35 @@ class Optimizer:
                 ZoneInfo(self.hass.config.time_zone),
                 prices,
                 solar,
-                blocked,
+                False,
             )
-        item["limit_kw"] = data["power_limit_hp"] if fresh and finite(data.get("power_limit_hp")) else None
-        item["utility_free"] = fresh and data.get("evu_lock") in (1, "Not Locked")
-        if fresh and finite(data.get("power_consumption_hp")):
-            item["watts"] = round(data["power_consumption_hp"] * 1000)
+            item.update(self.current(r))
         return item
+
+    async def refresh_days(self) -> None:
+        engine = getattr(self.entry.runtime_data, "advisor_engine", None)
+        if engine is None or time.monotonic() < self.refresh_at:
+            return
+        weather = self.entry.options["optimizer_sources"]["weather"]
+        state = self.hass.states.get(weather)
+        rows = []
+        if state and state.attributes.get("temperature_unit") == "°C":
+            try:
+                async with asyncio.timeout(12):
+                    response = await self.hass.services.async_call(
+                        "weather",
+                        "get_forecasts",
+                        {"entity_id": weather, "type": "daily"},
+                        blocking=True,
+                        return_response=True,
+                    )
+                rows = response[weather]["forecast"]
+            except Exception:  # noqa: BLE001 - optional daily provider
+                rows = []
+        self.days = project_days(
+            datetime.now(ZoneInfo(self.hass.config.time_zone)), rows if isinstance(rows, list) else [], engine
+        )
+        self.refresh_at = time.monotonic() + (10800 if rows and engine.weather_hours else 900)
 
     async def run(self) -> None:
         while True:
@@ -410,6 +545,10 @@ class Optimizer:
                 await self.save([{**item, "observed": int(time.time())}])
             except Exception:  # noqa: BLE001 - retry next interval
                 LOG.warning("Could not save optimizer history")
+            try:
+                await self.refresh_days()
+            except Exception:  # noqa: BLE001 - isolate optional outlook from the live check
+                self.days = []
             await asyncio.sleep(900)
 
 
@@ -433,6 +572,9 @@ class OptimizerView(HomeAssistantView):
                 {
                     "entry_id": o.entry.entry_id,
                     "advisor": advisor_summary(o.entry.runtime_data),
+                    "grid": o.grid_status(),
+                    "live": o.current(),
+                    "days": o.days,
                     "title": o.entry.title,
                     "rows": [r for r in o.rows if time.time() - AGE < r["observed"]],
                 }
