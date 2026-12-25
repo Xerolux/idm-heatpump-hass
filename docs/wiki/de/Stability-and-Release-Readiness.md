@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.39.0
+
+Der Maintainer hat für diese Version auf den siebentägigen Dauertest verzichtet. Der ausführbare Integrationscode entspricht der Beta. Die getrennten Lese- und Steuerfreigaben sind standardmäßig aus. Bereits erteilte Berechtigungen bleiben beim Update erhalten.
+
+Im isolierten Test liefen SHIP, SPINE, HTTPS und Home Assistant mit einem simulierten Modbus-Regler. Nach ausdrücklicher Freigabe und nach Ablauf einer zeitlich begrenzten Anforderung kehrte Register 4108 auf −1 kW zurück. Der frühere direkte Hardwaretest deckt die automatische Steuerkette nicht ab. Die [LPC-Steuerung](Configuration#automatisches-lpc-im-labor) bleibt experimentell. Die Einbeziehung der Zusatzheizung und die Zusammenarbeit mit einer unabhängigen Steuerbox sind offen.
+
 ## Release-Entscheidung zu 0.38.0
 
 Als stabiles Minor-Release auf Anweisung des Maintainers veröffentlicht, ohne den Sieben-Tage-Test, den die Richtlinie unten verlangt. Was ausgeliefert wird: Die Wärmeleistung eines Navigator 1.0/1.7 (`thermal_power_total`, 1072) gilt als thermische Quelle für COP, Energiestatistik, Advisor und Assist-Agenten, wenn die Register der gemeinsamen Familie fehlen, und der Pin von `idm-heatpump-api` wechselt zu 2.27.0, das die Leistungsmessung bei 4122 an einem Navigator 1.x unabhängig vom PV-Block erkennt – als Eingaberegister (FC04) oder, wo das abgelehnt wird, als Holding-Register (FC03). Eine Busy- oder Gateway-Antwort während dieser Probe lässt die Erkennung scheitern, wie es seit 2.26.0 jede andere Probe tut. Keine Änderung an Registerkarte, Dekodierung oder Schreibzugriffen für Navigator 2.0, 10 oder Pro und keine Änderung an Optionen oder Schreibzugriffen auf den Regler. Der Pin selbst brauchte zuerst [#845](https://github.com/Xerolux/idm-heatpump-hass/pull/845): Ein Satz in `AGENTS.md`, der die Busy-Änderung auf 2.26.0 datiert, war nicht als Historie eingetragen, sodass die automatische Pin-Aktualisierung an ihm stehen blieb.
@@ -820,7 +826,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.39.0-b1` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
+Integration im Quellstand `0.39.0` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

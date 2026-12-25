@@ -5,7 +5,7 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
-## v0.39.0-b1 — 2026-12-25
+## v0.39.0 — 2026-12-25
 
 Getrennte Schlüssel für Lesezugriff und die experimentelle Leistungsgrenze 4108. Beide Optionen sind aus. Die automatische Steuerung mit Bridge 0.0.2 benötigt direktes HTTPS und eine eigene Freigabe. Vor dem Zurückwechseln Register 4108 prüfen. Die Wiki erklärt 233 Fachmannfelder.
 
