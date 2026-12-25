@@ -1024,7 +1024,8 @@
         "menu_options": {
           "configuration": "Configure system",
           "bridge_api": "Experimental · EEBUS read access",
-          "bridge_control": "Experimental · EEBUS power limit (4108)"
+          "bridge_control": "Experimental · EEBUS power limit (4108)",
+          "optimizer": "iDM Smart Energy Optimizer · Experiment"
         }
       },
       "bridge_control": {
@@ -1848,6 +1849,26 @@
           "advisor_room_temp_f": "Use this sensor as circuit F's room temperature for advisor models and recommendations instead of the hc_f_room_temp register.",
           "advisor_room_temp_g": "Use this sensor as circuit G's room temperature for advisor models and recommendations instead of the hc_g_room_temp register."
         }
+      },
+      "optimizer": {
+        "title": "iDM Smart Energy Optimizer · Experiment",
+        "description": "Early experiment, off by default. Forecasts can be wrong. Observation only. No control or automatic transition. Measurements and advice are stored locally every 15 minutes for 14 days. Type PROGNOSE to confirm and enter entity IDs. Weather is required. Incomplete readings suppress advice. Administrators can review the sidebar history.",
+        "data": {
+          "enable": "Observe only",
+          "ack": "Confirmation",
+          "weather": "Weather in °C",
+          "export": "Grid export",
+          "pv": "PV generation",
+          "soc": "Battery percentage",
+          "thor": "AC THOR",
+          "heater": "Bivalent heater",
+          "dhw": "Water heater",
+          "fault": "General fault",
+          "runtime": "Compressor run time in minutes",
+          "battery": "Battery discharge",
+          "solar": "PV forecast (watts attribute)",
+          "retire": "Revoke legacy bridge forecast access"
+        }
       }
     },
     "error": {
@@ -1871,7 +1892,9 @@
       "ai_cloud_budget_unavailable": "The request budget could not be safely loaded or saved. No cloud request was sent.",
       "ai_cloud_daily_limit_reached": "The cloud request limit for this UTC day has been reached.",
       "ai_task_entity_required": "Select an existing ai_task entity that supports data generation.",
-      "bridge_range": "Minimum exceeds maximum"
+      "bridge_range": "Minimum exceeds maximum",
+      "optimizer_ack": "Type PROGNOSE to enable.",
+      "optimizer_source": "Check weather and entity IDs."
     }
   },
   "entity": {

@@ -3587,6 +3587,28 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             errors=errors,
         )
 
+    async def async_step_optimizer(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from .optimizer import FORECAST_SOURCES, configure
+
+        errors = {}
+        if user_input is not None:
+            errors = configure(self._options, user_input)
+            if not errors:
+                return self.async_create_entry(data=self._options)
+        sources = self._options.get("optimizer_sources") or self._options.get("bridge_forecast", {})
+        return self.async_show_form(
+            step_id="optimizer",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("enable", default=bool(self._options.get("optimizer_sources"))): bool,
+                    vol.Optional("ack", default=""): str,
+                    **{vol.Optional(k, default=sources.get(k, "")): str for k in (*FORECAST_SOURCES, "solar")},
+                    vol.Optional("retire", default=False): bool,
+                }
+            ),
+        )
+
     async def async_step_bridge_api(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         from secrets import token_urlsafe
 
@@ -3635,4 +3657,6 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         self._options = dict(self.config_entry.options)
         self._previous_options = dict(self.config_entry.options)
-        return self.async_show_menu(step_id="init", menu_options=["configuration", "bridge_api", "bridge_control"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["configuration", "optimizer", "bridge_api", "bridge_control"]
+        )

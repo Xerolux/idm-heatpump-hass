@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.40.1` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.41.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -49,6 +49,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── services.py                   # Custom HA services (set_system_mode, acknowledge_errors, write_register, generate_dashboard)
 │   ├── services.yaml                 # Service schema definitions
 │   ├── diagnostics.py                # HA diagnostics export
+│   ├── optimizer.py                # Local observation and admin history, no control path
 │   ├── bridge_api.py               # Opt-in power and tariff reads and separate experimental 4108 control
 │   ├── repairs.py                    # Repair flows (e.g. missing web PIN)
 │   ├── registers.py                  # Collects entity descriptions from idm-heatpump-api
@@ -142,6 +143,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_calculated_sensors.py
 │   ├── test_cop_plausibility.py
 │   ├── test_differential_circuits.py
+│   ├── test_optimizer.py           # Native observation, consent, blocking and journal imports
 │   ├── test_bridge_api.py          # Bridge credentials, revocation, power, prices and limited control
 │   ├── test_changelog_consolidation.py
 │   ├── test_changelog_style.py        # Release-notes style: upgrade-notes block first, closed header set, 60-word bullets (sections after 0.23.0)

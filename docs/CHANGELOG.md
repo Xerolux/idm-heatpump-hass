@@ -16,6 +16,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.41.0] - 2026-12-25
+
+Local forecast observation with no bridge dependency.
+
+### ⚠️ Upgrade notes
+
+- **Observation stays off.** Forecasts are experimental and may be wrong. Enable only after reviewing the data sources. Export any legacy journal before switching. Revoke legacy forecast sharing separately. No heating control is enabled.
+
+### ✨ New
+
+- Review 14 days of local heating and hot water opportunities in the administrator sidebar. Combine hourly weather, PV, tariff and plant observations. Distinguish imported history from learned patterns.
+
 ## [0.40.1] - 2026-12-25
 
 Scoped bridge key renewal for local observation and mutual TLS.

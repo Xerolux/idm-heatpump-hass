@@ -1,0 +1,422 @@
+"""Local read-only forecast and rolling evidence for each heat pump."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import re
+import time
+from contextlib import suppress
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from aiohttp import web
+from homeassistant.components.http import HomeAssistantView
+from homeassistant.helpers.http import KEY_HASS
+from homeassistant.helpers.storage import Store
+
+from .const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
+from .energy_manager import _spawn_background_task
+
+LOG = logging.getLogger(__name__)
+AGE = 14 * 86400
+PANEL = "idm-optimizer"
+REGISTERS = {"power_limit_hp", "evu_lock", "power_consumption_hp", "hp_sum_alarm", "hp_operating_mode"}
+
+FORECAST_SOURCES = {
+    "weather": "weather",
+    "export": "sensor",
+    "pv": "sensor",
+    "soc": "sensor",
+    "thor": "sensor",
+    "heater": "sensor",
+    "dhw": "water_heater",
+    "fault": "binary_sensor",
+    "runtime": "sensor",
+    "battery": "sensor",
+}
+
+
+def forecast_config(values: dict[str, Any]) -> dict[str, str]:
+    if not values.get("enable") or values.get("forecast_consent") is not True:
+        return {}
+    return {
+        k: values[k]
+        for k, domain in FORECAST_SOURCES.items()
+        if isinstance(values.get(k), str) and re.fullmatch(domain + r"\.[a-z0-9_]+", values[k])
+    }
+
+
+async def read_inputs(hass: Any, sources: dict[str, str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    weather = sources["weather"]
+    try:
+        async with asyncio.timeout(10):
+            answer: Any = await hass.services.async_call(
+                "weather",
+                "get_forecasts",
+                {"entity_id": weather, "type": "hourly"},
+                blocking=True,
+                return_response=True,
+            )
+        rows = answer[weather]["forecast"]
+    except Exception:  # noqa: BLE001 - suppress provider details at the API boundary
+        raise web.HTTPServiceUnavailable() from None
+    now = datetime.now(UTC)
+    provider = hass.states.get(weather)
+    if not provider or provider.attributes.get("temperature_unit") != "°C" or not isinstance(rows, list):
+        raise web.HTTPServiceUnavailable()
+    hours = []
+    for row in rows[:48]:
+        try:
+            at = datetime.fromisoformat(row["datetime"])
+            temp = float(row["temperature"])
+            clouds = float(row["cloud_coverage"])
+            if at.tzinfo and 0 <= (at - now).total_seconds() <= 86400 and -80 <= temp <= 60 and 0 <= clouds <= 100:
+                hours.append({"time": at.isoformat(), "temp": temp, "cloud": clouds})
+        except (TypeError, KeyError, ValueError, OverflowError):
+            continue
+    if len(hours) < 3:
+        raise web.HTTPServiceUnavailable()
+    readings: dict[str, Any] = {}
+    for key, source in sources.items():
+        state = hass.states.get(source)
+        if key == "weather" or not state or not 0 <= (now - state.last_reported).total_seconds() <= 900:
+            continue
+        unit = state.attributes.get("unit_of_measurement")
+        try:
+            if key == "fault" and state.state in ("on", "off"):
+                readings[key] = state.state == "on"
+            elif key == "dhw" and state.attributes.get("temperature_unit") == "°C":
+                actual = float(state.attributes["current_temperature"])
+                target = float(state.attributes["temperature"])
+                if 0 < actual < 100 and 0 < target < 100:
+                    readings["dhw_gap"] = round(target - actual, 2)
+            else:
+                value = float(state.state)
+                if (
+                    key == "soc"
+                    and unit == "%"
+                    and 0 <= value <= 100
+                    or key == "runtime"
+                    and unit == "min"
+                    and 0 <= value < 100000
+                ):
+                    readings[key] = value
+                elif (
+                    key in ("export", "pv", "thor", "heater", "battery")
+                    and unit in ("W", "kW")
+                    and 0 <= value <= 1000000
+                ):
+                    readings[key] = round(value * (1000 if unit == "kW" else 1))
+        except (TypeError, ValueError, KeyError, OverflowError):
+            continue
+    return hours, readings
+
+
+def configure(options: dict[str, Any], values: dict[str, Any]) -> dict[str, str]:
+    if not values.get("enable"):
+        options.pop("optimizer_sources", None)
+        return {}
+    if values.get("ack") != "PROGNOSE":
+        return {"base": "optimizer_ack"}
+    sources = forecast_config({**values, "forecast_consent": True})
+    if "weather" not in sources or any(values.get(k) and k not in sources for k in FORECAST_SOURCES):
+        return {"base": "optimizer_source"}
+    if pv := values.get("solar"):
+        if not re.fullmatch(r"sensor\.[a-z0-9_]+", pv):
+            return {"base": "optimizer_source"}
+        sources["solar"] = pv
+    options["optimizer_sources"] = sources
+    if values.get("retire"):
+        options.pop("bridge_forecast", None)
+    return {}
+
+
+def finite(v: Any) -> bool:
+    return type(v) in (float, int) and -1e9 < v < 1e9 and math.isfinite(v)
+
+
+def epoch(v: Any) -> int:
+    dt = datetime.fromisoformat(v)
+    if not dt.tzinfo:
+        raise ValueError
+    return int(dt.timestamp())
+
+
+def solar_map(state: Any) -> dict[int, float]:
+    result = {}
+    if state:
+        rows = state.attributes.get("watts")
+        if isinstance(rows, dict):
+            for key, value in list(rows.items())[:256]:
+                if finite(value) and value >= 0:
+                    with suppress(TypeError, ValueError, OverflowError, OSError):
+                        result[epoch(key) // 3600] = value
+    return result
+
+
+def assess(
+    hours: list[dict[str, Any]],
+    r: dict[str, Any],
+    history: list[dict[str, Any]],
+    tz: ZoneInfo,
+    prices: dict[int, float],
+    solar: dict[int, float],
+    blocked: bool,
+) -> dict[str, Any]:
+    """Rank comparable hours using the same evidence for every candidate."""
+    past: dict[int, list[float]] = {}
+    for item in history:
+        values = item.get("readings", {})
+        if not item.get("imported") and "export" in values and "battery" in values:
+            past.setdefault(datetime.fromtimestamp(item["observed"], tz).hour, []).append(
+                max(0, values["export"] - values["battery"])
+            )
+    keys = [epoch(row["time"]) // 3600 for row in hours]
+    tariff = all(k in prices for k in keys)
+    pv = all(k in solar for k in keys)
+
+    def score(row: dict[str, Any]) -> float:
+        stamp = epoch(row["time"])
+        k = stamp // 3600
+        seen = past.get(datetime.fromtimestamp(stamp, tz).hour, [])
+        surplus = min(2, sum(seen) / len(seen) / 1000) if len(seen) >= 8 else 0
+        sunlight = min(4, solar[k] / 1000) if pv else (100 - row["cloud"]) / 50
+        return float(row["temp"] * 0.2 + sunlight + surplus - (prices[k] * 20 if tariff else 0))
+
+    best = max(hours, key=score)
+    key = epoch(best["time"]) // 3600
+    missing = sorted((set(FORECAST_SOURCES) - {"weather", "dhw"} | {"dhw_gap"}) - r.keys())
+    reason = (
+        "limit"
+        if blocked
+        else "fault"
+        if r.get("fault")
+        else "missing"
+        if missing
+        else "heater"
+        if r["heater"] or r["thor"]
+        else "runtime"
+        if r["runtime"] < 10
+        else "battery"
+        if r["battery"] > 0 or r["soc"] < 30
+        else "surplus"
+        if r["export"] >= 1000 and r["pv"] >= 1000
+        else "window"
+    )
+    return {
+        "window": best["time"],
+        "temperature": best["temp"],
+        "cloud": best["cloud"],
+        "samples": len(hours),
+        "price": prices[key] if tariff else None,
+        "solar": solar[key] if pv else None,
+        "missing": missing,
+        "readings": r,
+        "reason": reason,
+        "dhw": reason == "surplus" and r["dhw_gap"] >= 2,
+        "learned": sum(len(v) >= 8 for v in past.values()),
+    }
+
+
+def legacy(records: Any, now: int) -> list[dict[str, Any]]:
+    if not isinstance(records, list) or len(records) > 2000:
+        raise web.HTTPBadRequest()
+    result: list[dict[str, Any]] = []
+    for row in records:
+        if not isinstance(row, list) or len(row) != 3:
+            continue
+        t, kind, data = row
+        if type(t) != int or not now - AGE < t <= now or kind not in ("forecast", "unavailable"):
+            continue
+        item: dict[str, Any] = {"observed": t, "imported": True, "reason": "unavailable"}
+        if kind == "forecast" and isinstance(data, dict) and isinstance(data.get("readings"), dict):
+            with suppress(ValueError, TypeError, OverflowError, OSError):
+                item.update(
+                    window=datetime.fromtimestamp(epoch(data["window"]), UTC).isoformat()
+                ) if "window" in data else None
+            item.update(
+                {k: data[k] for k in ("temperature", "price", "cloud", "samples", "watts") if finite(data.get(k))}
+            )
+            item["readings"] = {
+                k: v
+                for k, v in data["readings"].items()
+                if k in {*FORECAST_SOURCES, "dhw_gap"} and (finite(v) or type(v) is bool)
+            }
+            item["reason"] = "legacy"
+            item["missing"] = [
+                k for k in FORECAST_SOURCES if isinstance(data.get("missing"), list) and k in data["missing"]
+            ]
+        result.append(item)
+    return result
+
+
+class Optimizer:
+    def __init__(self, hass: Any, entry: Any) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.store = Store[dict[str, Any]](hass, 1, f"{DOMAIN}.optimizer.{entry.entry_id}")
+        self.rows: list[dict[str, Any]] = []
+        self.lock = asyncio.Lock()
+        self.task: asyncio.Task[None] | None = None
+        self.release: Any = None
+
+    async def start(self) -> None:
+        self.rows = (await self.store.async_load() or {}).get("rows", [])
+        self.release = self.entry.runtime_data.coordinator.register_required_registers("optimizer", REGISTERS)
+        if "frontend" in self.hass.config.components:
+            from homeassistant.components.panel_custom import async_register_panel
+
+            if PANEL not in self.hass.data:
+                self.hass.data[PANEL] = set()
+                try:
+                    await async_register_panel(
+                        self.hass,
+                        PANEL,
+                        "idm-smart-optimizer",
+                        sidebar_title="iDM Smart Energy Optimizer",
+                        sidebar_icon="mdi:heat-pump",
+                        module_url="/api/idm_heatpump/optimizer.js?v=0410",
+                        require_admin=True,
+                        embed_iframe=False,
+                        trust_external=True,
+                    )
+                except Exception:
+                    del self.hass.data[PANEL]
+                    raise
+            self.hass.data[PANEL].add(self.entry.entry_id)
+        self.task = _spawn_background_task(self.hass, self.run(), name=f"idm_optimizer_{self.entry.entry_id}")
+
+    async def stop(self) -> None:
+        if self.task:
+            self.task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self.task
+        if self.release:
+            self.release()
+        ids = self.hass.data.get(PANEL)
+        if ids and self.entry.entry_id in ids:
+            ids.remove(self.entry.entry_id)
+            if not ids:
+                from homeassistant.components.frontend import async_remove_panel
+
+                async_remove_panel(self.hass, PANEL)
+                del self.hass.data[PANEL]
+
+    async def save(self, items: list[dict[str, Any]]) -> int:
+        async with self.lock:
+            now = int(time.time())
+            rows = {v["observed"]: v for v in self.rows if now - AGE < v["observed"] <= now}
+            n = len(rows)
+            for item in items:
+                rows.setdefault(item["observed"], item)
+            ordered = [rows[k] for k in sorted(rows)[-1500:]]
+            await self.store.async_save({"rows": ordered})
+            self.rows = ordered
+            return len(rows) - n
+
+    async def sample(self) -> dict[str, Any]:
+        from .advisor_engine import parse_price_hourly
+
+        options = self.entry.options
+        sources = options["optimizer_sources"]
+        hours, r = await read_inputs(self.hass, sources)
+        now = datetime.now(UTC)
+        state = (
+            self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY]) if options.get(CONF_DYNAMIC_PRICE_ENTITY) else None
+        )
+        prices = (
+            {int(t.timestamp()) // 3600: v for t, v in parse_price_hourly(state, now) if finite(v)}
+            if state and state.attributes.get("unit_of_measurement") in ("EUR/kWh", "€/kWh", "c/kWh", "ct/kWh")
+            else {}
+        )
+        solar = solar_map(self.hass.states.get(sources["solar"])) if "solar" in sources else {}
+        runtime = self.entry.runtime_data
+        c = runtime.coordinator
+        m = getattr(runtime, "bridge_limit", None)
+        data = c.data or {}
+        last = c.poll_statistics.last_success
+        fresh = bool(c.last_update_success and last and 0 <= (now - last).total_seconds() <= 90)
+        blocked = bool(
+            not fresh
+            or data.get("power_limit_hp") != -1
+            or data.get("evu_lock") not in (1, "Not Locked")
+            or (m and (m.expected is not None or m.releasing))
+        )
+        if data.get("hp_sum_alarm") in (1, True, "on"):
+            r["fault"] = True
+        item = assess(
+            hours,
+            r,
+            [row for row in self.rows if row["observed"] > time.time() - AGE],
+            ZoneInfo(self.hass.config.time_zone),
+            prices,
+            solar,
+            blocked,
+        )
+        item["limit_kw"] = data["power_limit_hp"] if fresh and finite(data.get("power_limit_hp")) else None
+        item["utility_free"] = fresh and data.get("evu_lock") in (1, "Not Locked")
+        if fresh and finite(data.get("power_consumption_hp")):
+            item["watts"] = round(data["power_consumption_hp"] * 1000)
+        return item
+
+    async def run(self) -> None:
+        while True:
+            try:
+                item = await self.sample()
+            except Exception:  # noqa: BLE001 - isolate provider errors
+                item = {"reason": "unavailable"}
+            try:
+                await self.save([{**item, "observed": int(time.time())}])
+            except Exception:  # noqa: BLE001 - retry next interval
+                LOG.warning("Could not save optimizer history")
+            await asyncio.sleep(900)
+
+
+class OptimizerView(HomeAssistantView):
+    url = "/api/idm_heatpump/optimizer"
+    name = "api:idm_heatpump:optimizer"
+    requires_auth = True
+
+    def active(self, request: web.Request) -> dict[str, Optimizer]:
+        if not request["hass_user"].is_admin:
+            raise web.HTTPForbidden()
+        return {
+            e.entry_id: opt
+            for e in request.app[KEY_HASS].config_entries.async_entries(DOMAIN)
+            if isinstance(opt := getattr(getattr(e, "runtime_data", None), "optimizer", None), Optimizer) and opt.task
+        }
+
+    async def get(self, request: web.Request) -> web.Response:
+        return web.json_response(
+            [
+                {
+                    "entry_id": o.entry.entry_id,
+                    "title": o.entry.title,
+                    "rows": [r for r in o.rows if time.time() - AGE < r["observed"]],
+                }
+                for o in self.active(request).values()
+            ],
+            headers={"Cache-Control": "no-store"},
+        )
+
+    async def post(self, request: web.Request) -> web.Response:
+        data = await request.json()
+        active = self.active(request)
+        if not isinstance(data, dict) or not isinstance(data.get("entry_id"), str) or data["entry_id"] not in active:
+            raise web.HTTPBadRequest()
+        return web.json_response(
+            {"added": await active[data["entry_id"]].save(legacy(data.get("records"), int(time.time())))}
+        )
+
+
+class OptimizerScript(HomeAssistantView):
+    url = "/api/idm_heatpump/optimizer.js"
+    name = "api:idm_heatpump:optimizer_js"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        return web.FileResponse(Path(__file__).with_name("optimizer.js"), headers={"Content-Type": "text/javascript"})

@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.41.0 — 2026-12-25
+
+iDM Smart Energy Optimizer · An **early, read-only experiment** since 0.41.0. Off by default, including on upgrade. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run.
+
 ## v0.40.1 — 2026-12-25
 
 Optional automatic credential rotation with Bridge 0.0.4.

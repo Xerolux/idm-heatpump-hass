@@ -6,6 +6,7 @@
         "custom_components/idm_heatpump/__init__.py",
         "custom_components/idm_heatpump/config_flow.py",
         "custom_components/idm_heatpump/bridge_api.py",
+        "custom_components/idm_heatpump/optimizer.py",
         "custom_components/idm_heatpump/bridge_entities.py",
         "custom_components/idm_heatpump/const.py",
         "custom_components/idm_heatpump/ha_compat.py",
@@ -17,7 +18,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "3c4698fd0d44d96cc24e4ce8de577b630ff1b01bed71d984b2dcf49cca5b1ad0"
+      "reviewed_source_sha256": "f8788a8fa43aeee7dba5a8a3b3e3ce5aadab6e0d954a72b5aa772e692a34c7d5"
     },
     {
       "feature": "Model and register semantics",

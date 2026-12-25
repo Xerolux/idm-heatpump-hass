@@ -1,0 +1,124 @@
+"""Native optimizer isolation, safety, and evidence."""
+
+import asyncio
+import json
+import time
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace as NS
+from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
+
+import pytest
+from aiohttp import web
+from homeassistant.helpers.http import KEY_HASS
+
+from custom_components.idm_heatpump import optimizer as o
+from custom_components.idm_heatpump.config_flow import IdmHeatpumpOptionsFlow
+
+
+@pytest.mark.asyncio
+async def test_options():
+    f = IdmHeatpumpOptionsFlow()
+    f.config_entry = MagicMock()
+    f.config_entry.options = {"bridge_forecast": {"weather": "weather.test"}, "existing": 1}
+    await f.async_step_init()
+    await f.async_step_optimizer()
+    await f.async_step_optimizer({"enable": True})
+    v = {"enable": True, "ack": "PROGNOSE", "retire": True}
+    assert o.configure({}, v)
+    v["weather"] = "weather.test"
+    assert o.configure({}, dict(v, solar="switch.fake"))
+    await f.async_step_optimizer(v)
+    assert f._options == {"optimizer_sources": {"weather": "weather.test"}, "existing": 1}
+    await f.async_step_optimizer({"enable": False})
+    assert f._options == {"existing": 1}
+
+
+def test_score():
+    t = int(time.time())
+    hours = [{"time": datetime.fromtimestamp(t + n * 3600, UTC).isoformat(), "cloud": 10, "temp": 10} for n in range(3)]
+    prices = {t // 3600 + i: v for i, v in enumerate([1, 0.05, 0.5])}
+    solar = o.solar_map(NS(attributes={"watts": {x["time"]: 2000 for x in hours}}))
+    r = {
+        "dhw_gap": 3,
+        "runtime": 15,
+        "heater": 0,
+        "thor": 0,
+        "pv": 2500,
+        "export": 2000,
+        "battery": 0,
+        "fault": False,
+        "soc": 80,
+    }
+
+    def sample(block=False):
+        return o.assess(hours, r, [{"observed": t, "readings": r}] * 8, ZoneInfo("UTC"), prices, solar, block)
+
+    assert sample()["dhw"] and sample()["price"] == 0.05 and sample()["learned"] == 1
+    assert sample(True)["reason"] == "limit"
+    for key, value, reason in [
+        ("runtime", 2, "runtime"),
+        ("heater", 1, "heater"),
+        ("fault", True, "fault"),
+        ("battery", 500, "battery"),
+        ("export", 0, "window"),
+    ]:
+        old = r[key]
+        r[key] = value
+        assert sample()["reason"] == reason
+        r[key] = old
+    del r["pv"]
+    assert sample()["reason"] == "missing"
+
+
+@pytest.mark.asyncio
+async def test_observe_without_app(monkeypatch):
+    h = MagicMock()
+    h.config.components = set()
+    h.config.time_zone = "UTC"
+    h.data = {}
+    h.states.get.return_value = NS(attributes={"temperature_unit": "°C"})
+    now = datetime.now(UTC)
+    rows = [
+        {"datetime": (now + timedelta(hours=i)).isoformat(), "temperature": 10, "cloud_coverage": 20}
+        for i in range(1, 5)
+    ]
+    h.services.async_call = AsyncMock(return_value={"weather.home": {"forecast": rows}})
+    c = MagicMock(data={"evu_lock": 1, "power_limit_hp": -1, "power_consumption_hp": 1.5})
+    c.poll_statistics.last_success = now
+    entry = NS(
+        entry_id="test",
+        title="Test",
+        runtime_data=NS(coordinator=c),
+        options={"optimizer_sources": {"weather": "weather.home"}},
+    )
+    opt = o.Optimizer(h, entry)
+    entry.runtime_data.optimizer = opt
+    opt.store = NS(async_load=AsyncMock(return_value=None), async_save=AsyncMock())
+    monkeypatch.setattr(o, "_spawn_background_task", lambda h, co, name: asyncio.create_task(co))
+    await opt.start()
+    await asyncio.sleep(0.01)
+    assert opt.rows[0]["watts"] == 1500 and opt.rows[0]["reason"] == "missing"
+    c.data["power_limit_hp"] = 1
+    assert (await opt.sample())["reason"] == "limit"
+    assert all(call.args[:2] == ("weather", "get_forecasts") for call in h.services.async_call.await_args_list)
+    h.config_entries.async_entries.return_value = [entry]
+    req = MagicMock()
+    req.app = {KEY_HASS: h}
+    view = o.OptimizerView()
+    req.__getitem__.return_value.is_admin = False
+    with pytest.raises(web.HTTPForbidden):
+        await view.get(req)
+    req.__getitem__.return_value.is_admin = True
+    t = int(time.time()) - 10
+    records = [
+        [t, "forecast", {"readings": {"soc": 30, "junk": "secret"}, "window": rows[0]["datetime"]}],
+        [t - 1, "write", {}],
+        [t - o.AGE, "unavailable", {}],
+    ]
+    req.json = AsyncMock(return_value={"entry_id": "test", "records": records})
+    for count in (1, 0):
+        assert json.loads((await view.post(req)).text)["added"] == count
+    assert opt.rows[0]["imported"] and "secret" not in (await view.get(req)).text
+    await opt.stop()
+    assert opt.task.cancelled()
