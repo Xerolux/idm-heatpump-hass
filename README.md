@@ -57,6 +57,8 @@ Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local P
 
 [Local technician access and sign-out](docs/wiki/Local-Web-Interface.md) · [Hardware test of power limit 4108](docs/wiki/Findings-and-Documentation.md). A low limit can stop the compressor. The integration does not require a technician code.
 
+[EEBUS 0.0.1 in the lab](docs/wiki/Smart-Energy-and-Comfort.md) · Standalone Linux preview for ITPCM and simulated LPC limits. The bridge reads measurements without controlling a real heat pump.
+
 ## ⚡ Quick Start
 
 **1. Install — Marketplace or HACS (requires Home Assistant 2026.11+)**

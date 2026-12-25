@@ -53,6 +53,8 @@ Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gült
 
 [Lokaler Fachmannzugang und Abmeldung](docs/wiki/de/Local-Web-Interface.md) · [Leistungslimit 4108 im Hardwaretest](docs/wiki/de/Findings-and-Documentation.md). Ein niedriges Limit kann den Verdichter stoppen. Die Integration benötigt keinen Fachmanncode.
 
+[EEBUS 0.0.1 im Labor](docs/wiki/de/Smart-Energy-and-Comfort.md) · Eigenständige Linux-Vorabversion für ITPCM und simulierte LPC-Limits. Die Bridge kann Messwerte lesen und schaltet keine reale Wärmepumpe.
+
 ## ⚡ Schnellstart
 
 **1. Installation – Marketplace oder HACS (erfordert Home Assistant 2026.11+)**
