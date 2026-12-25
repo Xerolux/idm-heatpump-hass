@@ -406,3 +406,49 @@ async def test_same_watt_manual_write_ends_bridge_ownership(limit_lab):
     assert lab.manager.timer is None and not await lab.manager.store.async_load()
     await lab.manager.stop()
     assert lab.device.writes == [4.2]
+
+
+@pytest.mark.asyncio
+async def test_scoped_automatic_lease(limit_lab):
+    lab = limit_lab
+    h = lab.req.headers
+    h["X-IDM-Lease"] = "a" * 32
+    with pytest.raises(web.HTTPBadRequest):
+        await issue(lab, "4200")
+    h["X-IDM-Operation"] = "renew"
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    h["X-IDM-Operation"] = "acquire"
+    assert json.loads((await issue(lab, "4200")).text)["operation"] == "acquire"
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    h["X-IDM-Operation"] = "renew"
+    await issue(lab, "4200")
+    h["X-IDM-Lease"] = "b" * 32
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    h["X-IDM-Operation"] = "release"
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "release")
+    h["X-IDM-Lease"] = "a" * 32
+    await issue(lab, "release")
+    assert lab.device.writes == [4.2, -1.0]
+    h["X-IDM-Operation"] = "renew"
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    assert lab.device.value == -1.0
+
+
+@pytest.mark.asyncio
+async def test_manual_release_overrides_automatic_lease(limit_lab):
+    lab = limit_lab
+    h = lab.req.headers
+    h["X-IDM-Lease"] = "a" * 32
+    h["X-IDM-Operation"] = "acquire"
+    await issue(lab, "4200")
+    del h["X-IDM-Lease"]
+    del h["X-IDM-Operation"]
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    await issue(lab, "release")
+    assert lab.manager.owner is None

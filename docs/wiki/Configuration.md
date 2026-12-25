@@ -797,7 +797,7 @@ control the plant. See [setup, actions, data coverage and limits](Experimental-A
 
 ## Experimental local bridge API
 
-Both permissions are **off by default** and independent. This feature is in the development branch until included in a release. The EEBUS simulator and shadow observer do not send control requests. There is no automatic conversion from a grid command to a physical write.
+Both permissions are **off by default** and independent. Available from 0.39.0-b1. The EEBUS simulator and shadow observer do not send control requests.
 
 ### Read power and prices
 
@@ -825,3 +825,9 @@ Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allow
 - Missing or invalid keys, wrong peers, expired challenges and conflicting limits are rejected. A 503 or lost response leaves the hardware state uncertain. Check 4108 locally. A successful readback confirms the register value only.
 - Home Assistant attempts release after five minutes without renewal, on unload and on restart with a pending recovery record. An outage, write cooldown, entry removal or loss of storage can delay or prevent release. **The device has no guaranteed timeout through this API.** Check the controller manually if Home Assistant or Modbus fails. Keep the integration installed until recovery is verified.
 - Status includes the bridge-owned limit (`owned_limit_w`) and whether release is pending (`release_pending`). Pending release blocks renewal. Repeated requests cannot postpone the next recovery attempt.
+
+### Automatic LPC in the lab
+
+Use [Bridge 0.0.2](https://github.com/Xerolux/eebus-heatpump-bridge/blob/v0.0.2/docs/lpc.md) in `lpc_control` mode with explicit additional consent. Keep both keys separate. The HA ceiling must match `failsafe_w` and the requested watts. Other active commands are rejected. Startup and pairing alone never write. On heartbeat loss an existing limit may remain in place through the failsafe period.
+
+The challenge advertises `lease_protocol: 1`. Automatic POST requests include both `X-IDM-Lease` (32 random lowercase hexadecimal characters) and `X-IDM-Operation` (`acquire`, `renew`, `release`). Only the originating lease can renew. To intervene, stop the bridge, revoke its control key and verify release on the controller.

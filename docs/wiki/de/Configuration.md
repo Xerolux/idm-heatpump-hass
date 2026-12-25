@@ -879,7 +879,7 @@ Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Advise
 
 ## Experimentelle lokale Bridge-Schnittstelle
 
-Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Bis zur Veröffentlichung ist diese Funktion im Entwicklungszweig verfügbar. EEBUS-Simulator und Beobachtungsmodus senden keine Steuerbefehle. Ein Netzsignal führt damit noch zu keinem automatischen Schreibzugriff.
+Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Verfügbar ab 0.39.0-b1. EEBUS-Simulator und Beobachtungsmodus senden keine Steuerbefehle.
 
 ### Leistung und Preise lesen
 
@@ -907,3 +907,9 @@ Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüf
 - Fehlende oder falsche Schlüssel, fremde Geräte, abgelaufene Freigabenummern und konkurrierende Grenzen werden abgewiesen. Bei 503 oder fehlender Antwort ist der Anlagenzustand unklar. Register 4108 lokal prüfen. Erfolgreiches Rücklesen bestätigt allein den Registerwert.
 - Home Assistant versucht die Freigabe nach fünf Minuten ohne Verlängerung, beim Entladen und nach einem Neustart mit offenem Wiederherstellungseintrag. Ausfälle, Schreibsperren, Entfernen der Integration oder verlorene Speicherdaten können die Freigabe verzögern oder verhindern. **Eine automatische Rückstellung durch die Wärmepumpe ist über diese API nicht garantiert.** Bei Ausfall von Home Assistant oder Modbus am Regler prüfen. Integration erst nach bestätigter Rückstellung entfernen.
 - Der Status zeigt die von der Bridge verwaltete Grenze (`owned_limit_w`) und eine ausstehende Freigabe (`release_pending`). Bei offener Freigabe sind Verlängerungen gesperrt. Wiederholte Anfragen verschieben den nächsten Freigabeversuch nicht.
+
+### Automatisches LPC im Labor
+
+Nur mit [Bridge 0.0.2](https://github.com/Xerolux/eebus-heatpump-bridge/blob/v0.0.2/docs/lpc.md) im Modus `lpc_control` und zusätzlicher ausdrücklicher Freigabe. Bei der Einrichtung beide Schlüssel getrennt speichern. Der konfigurierte HA-Wert muss mit `failsafe_w` und dem angeforderten Wattwert übereinstimmen. Andere aktive Vorgaben werden abgelehnt. Start und Verbindungsaufbau allein schreiben nichts. Bei Heartbeat-Ausfall kann eine bestehende Begrenzung bis zum Ende der Failsafe-Zeit weiterlaufen.
+
+Die Abfrage liefert `lease_protocol: 1`. Für automatische Befehle stehen `X-IDM-Lease` (32 zufällige Hex-Zeichen in Kleinschreibung) und `X-IDM-Operation` (`acquire`, `renew`, `release`) zusammen im POST. Nur der ursprüngliche Vorgang darf die Begrenzung verlängern. Bei Bedarf die Bridge stoppen, den Steuerschlüssel widerrufen und die Freigabe am Regler prüfen.

@@ -16,6 +16,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.39.0-b1] - 2026-12-25
+
+This beta adds independent read and control permissions for a local bridge.
+
+### ⚠️ Upgrade notes
+
+- **Both permissions default to off.** An authorized control client can stop the compressor. Use only in supervised trials with direct HTTPS and independent metering. Before rollback, stop the client, verify release of register 4108 locally and revoke both keys. A network outage can prevent automatic release.
+- Home Assistant installs idm-heatpump-api 2.28.0. No technician code is needed for bridge access.
+
+### ✨ New
+
+- Read electrical power and configured tariffs with a dedicated key. Authorize a separate client for one preselected watt limit. Use a single-use challenge, verified register readback and five-minute leases. The interactive client supports status and manual release.
+- Pair with EEBUS Heat Pump Bridge 0.0.2 for experimental automatic control. Bind renewal and release to the originating lease. Prioritize manual changes and retry pending recovery after restart.
+- Document all 233 reviewed Navigator 10 technician fields, sign-out and power-limit observations in English and German.
+
 ## [0.38.0] - 2026-12-24
 
 Navigator 1.0 and 1.7 controllers report their heat output under a register of their own, which COP, energy statistics, the advisor and the Assist agent did not know. They now accept it, and the electrical input is read on units without the PV block as well.
