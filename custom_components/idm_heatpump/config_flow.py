@@ -3588,6 +3588,7 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         )
 
     async def async_step_optimizer(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        from . import advisor_simulation as sim
         from .optimizer import FORECAST_SOURCES, configure
 
         errors = {}
@@ -3596,14 +3597,32 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             if not errors:
                 return self.async_create_entry(data=self._options)
         sources = self._options.get("optimizer_sources") or self._options.get("bridge_forecast", {})
+        settings = self._options.get("optimizer_settings", {})
         return self.async_show_form(
             step_id="optimizer",
             errors=errors,
             data_schema=vol.Schema(
                 {
-                    vol.Required("enable", default=bool(self._options.get("optimizer_sources"))): bool,
+                    vol.Required("mode", default=sim.selected(self._options)): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(sim.CHOICES),
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key="optimizer_mode",
+                        )
+                    ),
                     vol.Optional("ack", default=""): str,
-                    **{vol.Optional(k, default=sources.get(k, "")): str for k in (*FORECAST_SOURCES, "solar")},
+                    **{
+                        vol.Optional(k, default=sources.get(k, "")): str
+                        for k in (*FORECAST_SOURCES, "solar", *sim.EXTRAS)
+                    },
+                    **{
+                        vol.Optional(k, default=settings.get(k, default)): vol.All(
+                            vol.Coerce(float), vol.Range(min=sim.BOUNDS[k][0], max=sim.BOUNDS[k][1])
+                        )
+                        for k, default in sim.DEFAULTS.items()
+                    },
+                    vol.Optional("feed_known", default=settings.get("feed_known", False)): bool,
+                    vol.Optional("alerts", default=settings.get("alerts", False)): bool,
                     vol.Optional("retire", default=False): bool,
                 }
             ),

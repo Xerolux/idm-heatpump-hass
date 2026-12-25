@@ -1161,6 +1161,13 @@ class AdvisorEngine:
     def curve_recommendations(self) -> dict[str, dict[str, Any]]:
         return getattr(self, "_curve_recommendations", {})
 
+    def comfort_reading(self) -> tuple[float | None, float | None]:
+        """Actual room sensor and normal heating reference, with no synthetic fallback."""
+        data = self._coordinator.data or {}
+        room, circuit = self._primary_room_temp(data)
+        target = _number(data.get(f"hc_{circuit}_room_setpoint_heat_normal")) if circuit else None
+        return room, target if target is not None and 5 <= target <= 35 else None
+
     def planning_parameters(self) -> tuple[float | None, float, float | None]:
         """Share the 24-hour plan's indoor assumption and heating-only COP."""
         room, _ = self._primary_room_temp(self._coordinator.data or {})

@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.42.0 — 2026-12-25
+
+Beobachten bleibt beim Update aktiv, falls bereits gewählt. Simulieren ergänzt rein virtuelle Entscheidungen, Tages- und Wochenberichte sowie einen Prognosevergleich. Automatik ist gesperrt.
+
 ## v0.41.1 — 2026-12-25
 
 Die mobile Ansicht erklärt Vorschläge anhand der Messwerte. Die Beobachtung steuert weiterhin nichts.

@@ -1851,10 +1851,10 @@
         }
       },
       "optimizer": {
-        "title": "Predictive Advisor · Live-Beobachtung (Experiment)",
-        "description": "Frühes Experiment, standardmäßig aus. Prognosen können falsch sein. Nur beobachten, keine Steuerung und kein automatischer Wechsel. Alle 15 Minuten werden Messwerte und Empfehlungen für 14 Tage lokal gespeichert. Gib PROGNOSE zur Bestätigung und die Entitäts-IDs ein. Mit aktivem Advisor wird sein bestehender Plan verwendet. Wetter dient als Reserve ohne Advisor. Ohne vollständige Daten entfällt die Empfehlung. Der Verlauf erscheint in der Seitenleiste für Administratoren.",
+        "title": "Predictive Advisor · Beobachtung und Simulation",
+        "description": "Frühes Experiment, standardmäßig aus. Prognosen können falsch liegen. Beobachten protokolliert alle 15 Minuten für 14 Tage. Simulieren ergänzt Was-wäre-wenn-Szenarien. Beide bleiben rein lesend. Kein automatischer Wechsel. Zum Aktivieren PROGNOSE und Entitäts-IDs eingeben. Wetter ist erforderlich. Bei fehlenden Daten können Empfehlungen entfallen. Berichte stehen lokal in der Admin-Seitenleiste.",
         "data": {
-          "enable": "Nur beobachten",
+          "mode": "Betriebsart",
           "ack": "Bestätigung",
           "weather": "Wetter in °C",
           "export": "Netzeinspeisung",
@@ -1867,7 +1867,22 @@
           "runtime": "Verdichterlaufzeit in Minuten",
           "battery": "Batterieentladung",
           "solar": "PV-Prognose (Attribut watts)",
-          "retire": "Bisherige Wetter- und Messwertfreigabe für die Bridge entziehen"
+          "retire": "Bisherige Wetter- und Messwertfreigabe für die Bridge entziehen",
+          "house": "Haus inkl. Auto, ohne Wärmepumpe und Akku (W/kW)",
+          "ev": "Wallbox (W/kW)",
+          "load": "Weiterer Verbraucher (W/kW)",
+          "wind": "Wind (m/s oder km/h)",
+          "sun": "Einstrahlung (W/m²)",
+          "reserve": "Mindestreserve Akku (%)",
+          "threshold": "Mindestüberschuss (W)",
+          "min_run": "Mindestlaufzeit (min)",
+          "gap": "Warmwasser-Abstand zum Soll (K)",
+          "comfort": "Toleranz unter Raum-Normalsoll (K)",
+          "capacity": "Nutzbare Akkukapazität (kWh, 0 unbekannt)",
+          "draw": "Simulierte Zusatzlast (W, 0 schätzen)",
+          "feed": "Einspeisevergütung (€/kWh)",
+          "feed_known": "Bestätigte Vergütung berücksichtigen",
+          "alerts": "Lokale Hinweise in HA anzeigen"
         }
       }
     },
@@ -1894,7 +1909,9 @@
       "ai_task_entity_required": "Eine vorhandene ai_task-Entität zur Datengenerierung auswählen.",
       "bridge_range": "Untergrenze zu hoch",
       "optimizer_ack": "Zum Aktivieren PROGNOSE eingeben.",
-      "optimizer_source": "Wetter und Entitäts-IDs prüfen."
+      "optimizer_source": "Wetter und Entitäts-IDs prüfen.",
+      "optimizer_mode_invalid": "Aus, Beobachten oder Simulieren wählen.",
+      "optimizer_range": "Zahlenbereiche prüfen."
     }
   },
   "entity": {
@@ -3590,6 +3607,13 @@
     },
     "plant_model": {
       "options": {}
+    },
+    "optimizer_mode": {
+      "options": {
+        "off": "Aus",
+        "observe": "Beobachten",
+        "simulate": "Simulieren"
+      }
     }
   },
   "exceptions": {

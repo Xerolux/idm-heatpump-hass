@@ -16,6 +16,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.42.0] - 2026-12-25
+
+Review virtual heating decisions and compare forecasts with measurements.
+
+### ⚠️ Upgrade notes
+
+- **No new permissions.** Existing observations remain in Observe. New installations default to Off. Simulate requires explicit confirmation. Automatic operation is unavailable. Neither active mode changes schedules, grid signals or settings.
+
+### ✨ New
+
+- **Local scenarios.** Compare solar export, household loads, overnight battery needs, tariffs and comfort. Inspect 15-minute virtual decisions and check export again at the next sample. Optional local alerts highlight risks and opportunities.
+- **Reports.** Review the past day and week, heating energy, compressor cycles and grid events. Compare previous forecasts with measured values and learn bounded corrections from sufficiently complete days. Price differences show potential only.
+
 ## [0.41.1] - 2026-12-25
 
 Explain observations on mobile and share the Predictive Advisor plan.

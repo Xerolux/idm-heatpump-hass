@@ -23,14 +23,14 @@ async def test_options():
     f.config_entry.options = {"bridge_forecast": {"weather": "weather.test"}, "existing": 1}
     await f.async_step_init()
     await f.async_step_optimizer()
-    await f.async_step_optimizer({"enable": True})
-    v = {"enable": True, "ack": "PROGNOSE", "retire": True}
+    await f.async_step_optimizer({"mode": "observe"})
+    v = {"mode": "observe", "ack": "PROGNOSE", "retire": True}
     assert o.configure({}, v)
     v["weather"] = "weather.test"
     assert o.configure({}, dict(v, solar="switch.fake"))
     await f.async_step_optimizer(v)
-    assert f._options == {"optimizer_sources": {"weather": "weather.test"}, "existing": 1}
-    await f.async_step_optimizer({"enable": False})
+    assert f._options["optimizer_sources"] == {"weather": "weather.test"} and f._options["optimizer_mode"] == "observe"
+    await f.async_step_optimizer({"mode": "off"})
     assert f._options == {"existing": 1}
 
 
@@ -117,6 +117,11 @@ async def test_observe_without_app(monkeypatch):
         [t - o.AGE, "unavailable", {}],
     ]
     req.json = AsyncMock(return_value={"entry_id": "test", "records": records})
+    for field in ("mode", "action", "control"):
+        req.json.return_value = {"entry_id": "test", "records": records, field: "automatic"}
+        with pytest.raises(web.HTTPBadRequest):
+            await view.post(req)
+    req.json.return_value = {"entry_id": "test", "records": records}
     for count in (1, 0):
         assert json.loads((await view.post(req)).text)["added"] == count
     assert opt.rows[0]["imported"] and "secret" not in (await view.get(req)).text

@@ -1851,10 +1851,10 @@
         }
       },
       "optimizer": {
-        "title": "Predictive Advisor · Live observations (experimental)",
-        "description": "Early experiment, off by default. Forecasts can be wrong. Observation only. No control or automatic transition. Measurements and advice are stored locally every 15 minutes for 14 days. Type PROGNOSE to confirm and enter entity IDs. An active advisor provides its existing plan. Weather is required as a fallback without it. Incomplete readings suppress advice. Administrators can review the sidebar history.",
+        "title": "Predictive Advisor · Observation and simulation",
+        "description": "Early experiment, off by default. Forecasts can be wrong. Observe logs every 15 minutes for 14 days. Simulate adds virtual scenarios. Neither mode controls devices. No automatic transition. Type PROGNOSE to enable and enter entity IDs. Weather is required. Missing data can prevent recommendations. See the admin sidebar for local reports.",
         "data": {
-          "enable": "Observe only",
+          "mode": "Mode",
           "ack": "Confirmation",
           "weather": "Weather in °C",
           "export": "Grid export",
@@ -1867,7 +1867,22 @@
           "runtime": "Compressor run time in minutes",
           "battery": "Battery discharge",
           "solar": "PV forecast (watts attribute)",
-          "retire": "Revoke legacy bridge forecast access"
+          "retire": "Revoke legacy bridge forecast access",
+          "house": "House load incl. EV, excl. heat pump and battery (W/kW)",
+          "ev": "Wallbox (W/kW)",
+          "load": "Other load (W/kW)",
+          "wind": "Wind (m/s or km/h)",
+          "sun": "Irradiance (W/m²)",
+          "reserve": "Minimum battery reserve (%)",
+          "threshold": "Minimum solar export (W)",
+          "min_run": "Minimum runtime (min)",
+          "gap": "Hot water gap (K)",
+          "comfort": "Room tolerance below normal target (K)",
+          "capacity": "Usable battery capacity (kWh, 0 unknown)",
+          "draw": "Additional simulated load (W, 0 estimate)",
+          "feed": "Feed-in tariff (€/kWh)",
+          "feed_known": "Use confirmed feed-in tariff",
+          "alerts": "Local HA notifications only"
         }
       }
     },
@@ -1894,7 +1909,9 @@
       "ai_task_entity_required": "Select an existing ai_task entity that supports data generation.",
       "bridge_range": "Minimum exceeds maximum",
       "optimizer_ack": "Type PROGNOSE to enable.",
-      "optimizer_source": "Check weather and entity IDs."
+      "optimizer_source": "Check weather and entity IDs.",
+      "optimizer_mode_invalid": "Choose Off, Observe or Simulate.",
+      "optimizer_range": "Check the numeric limits."
     }
   },
   "entity": {
@@ -3590,6 +3607,13 @@
     },
     "plant_model": {
       "options": {}
+    },
+    "optimizer_mode": {
+      "options": {
+        "off": "Off",
+        "observe": "Observe",
+        "simulate": "Simulate"
+      }
     }
   },
   "exceptions": {

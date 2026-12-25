@@ -1479,7 +1479,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         manager = BridgeLimit(hass, entry)
         await manager.start()
         entry.runtime_data.bridge_limit = manager
-        if entry.options.get("optimizer_sources"):
+        from .advisor_simulation import selected
+
+        if entry.options.get("optimizer_sources") and selected(entry.options) != "off":
             from .optimizer import Optimizer
 
             observer = Optimizer(hass, entry)
