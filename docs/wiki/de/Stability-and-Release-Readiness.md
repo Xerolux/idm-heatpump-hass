@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.41.1
+
+Die mobile Ansicht erklärt Vorschläge anhand der Messwerte. Die Beobachtung steuert weiterhin nichts.
+
 ## Release-Entscheidung zu 0.41.0
 
 Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig auch nach Updates aus. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter.
@@ -838,7 +842,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.41.0` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
+Integration im Quellstand `0.41.1` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

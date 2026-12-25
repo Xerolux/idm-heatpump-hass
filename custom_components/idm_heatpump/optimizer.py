@@ -80,6 +80,10 @@ async def read_inputs(hass: Any, sources: dict[str, str]) -> tuple[list[dict[str
             continue
     if len(hours) < 3:
         raise web.HTTPServiceUnavailable()
+    return hours, measurements(hass, sources, now)
+
+
+def measurements(hass: Any, sources: dict[str, str], now: datetime) -> dict[str, Any]:
     readings: dict[str, Any] = {}
     for key, source in sources.items():
         state = hass.states.get(source)
@@ -113,7 +117,7 @@ async def read_inputs(hass: Any, sources: dict[str, str]) -> tuple[list[dict[str
                     readings[key] = round(value * (1000 if unit == "kW" else 1))
         except (TypeError, ValueError, KeyError, OverflowError):
             continue
-    return hours, readings
+    return readings
 
 
 def configure(options: dict[str, Any], values: dict[str, Any]) -> dict[str, str]:
@@ -158,6 +162,50 @@ def solar_map(state: Any) -> dict[int, float]:
     return result
 
 
+def live_check(r: dict[str, Any], blocked: bool) -> dict[str, Any]:
+    missing = sorted((set(FORECAST_SOURCES) - {"weather", "dhw"} | {"dhw_gap"}) - r.keys())
+    reason = (
+        "limit"
+        if blocked
+        else "fault"
+        if r.get("fault")
+        else "missing"
+        if missing
+        else "heater"
+        if r["heater"] or r["thor"]
+        else "runtime"
+        if r["runtime"] < 10
+        else "battery"
+        if r["battery"] > 0 or r["soc"] < 30
+        else "surplus"
+        if r["export"] >= 1000 and r["pv"] >= 1000
+        else "window"
+    )
+    return {"readings": r, "missing": missing, "reason": reason, "dhw": reason == "surplus" and r["dhw_gap"] >= 2}
+
+
+def advisor_snapshot(runtime: Any) -> dict[str, Any]:
+    engine = getattr(runtime, "advisor_engine", None)
+    if engine is None:
+        return {}
+    return {"plan": engine.plan or {}, "window": engine.dhw_window, "stage": runtime.predictive_advisor.stage}
+
+
+def advisor_summary(runtime: Any) -> dict[str, Any]:
+    snapshot = advisor_snapshot(runtime)
+    if snapshot:
+        snapshot["tips"] = [
+            {
+                lang: {"title": summary["title_localized"], "why": summary["explanation"].get("observation")}
+                for lang in ("de", "en")
+                if (summary := rec.summary(lang))
+            }
+            for rec in runtime.predictive_advisor.active_recommendations
+            if not rec.id.startswith("dhw_window_")
+        ]
+    return snapshot
+
+
 def assess(
     hours: list[dict[str, Any]],
     r: dict[str, Any],
@@ -189,24 +237,6 @@ def assess(
 
     best = max(hours, key=score)
     key = epoch(best["time"]) // 3600
-    missing = sorted((set(FORECAST_SOURCES) - {"weather", "dhw"} | {"dhw_gap"}) - r.keys())
-    reason = (
-        "limit"
-        if blocked
-        else "fault"
-        if r.get("fault")
-        else "missing"
-        if missing
-        else "heater"
-        if r["heater"] or r["thor"]
-        else "runtime"
-        if r["runtime"] < 10
-        else "battery"
-        if r["battery"] > 0 or r["soc"] < 30
-        else "surplus"
-        if r["export"] >= 1000 and r["pv"] >= 1000
-        else "window"
-    )
     return {
         "window": best["time"],
         "temperature": best["temp"],
@@ -214,10 +244,7 @@ def assess(
         "samples": len(hours),
         "price": prices[key] if tariff else None,
         "solar": solar[key] if pv else None,
-        "missing": missing,
-        "readings": r,
-        "reason": reason,
-        "dhw": reason == "surplus" and r["dhw_gap"] >= 2,
+        **live_check(r, blocked),
         "learned": sum(len(v) >= 8 for v in past.values()),
     }
 
@@ -277,9 +304,9 @@ class Optimizer:
                         self.hass,
                         PANEL,
                         "idm-smart-optimizer",
-                        sidebar_title="iDM Smart Energy Optimizer",
+                        sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=0410",
+                        module_url="/api/idm_heatpump/optimizer.js?v=0411",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,
@@ -323,18 +350,13 @@ class Optimizer:
 
         options = self.entry.options
         sources = options["optimizer_sources"]
-        hours, r = await read_inputs(self.hass, sources)
-        now = datetime.now(UTC)
-        state = (
-            self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY]) if options.get(CONF_DYNAMIC_PRICE_ENTITY) else None
-        )
-        prices = (
-            {int(t.timestamp()) // 3600: v for t, v in parse_price_hourly(state, now) if finite(v)}
-            if state and state.attributes.get("unit_of_measurement") in ("EUR/kWh", "€/kWh", "c/kWh", "ct/kWh")
-            else {}
-        )
-        solar = solar_map(self.hass.states.get(sources["solar"])) if "solar" in sources else {}
         runtime = self.entry.runtime_data
+        advisor = advisor_snapshot(runtime)
+        if advisor:
+            r = measurements(self.hass, sources, datetime.now(UTC))
+        else:
+            hours, r = await read_inputs(self.hass, sources)
+        now = datetime.now(UTC)
         c = runtime.coordinator
         m = getattr(runtime, "bridge_limit", None)
         data = c.data or {}
@@ -348,15 +370,30 @@ class Optimizer:
         )
         if data.get("hp_sum_alarm") in (1, True, "on"):
             r["fault"] = True
-        item = assess(
-            hours,
-            r,
-            [row for row in self.rows if row["observed"] > time.time() - AGE],
-            ZoneInfo(self.hass.config.time_zone),
-            prices,
-            solar,
-            blocked,
-        )
+        if advisor:
+            item = live_check(r, blocked)
+            item["advisor"] = advisor
+        else:
+            state = (
+                self.hass.states.get(options[CONF_DYNAMIC_PRICE_ENTITY])
+                if options.get(CONF_DYNAMIC_PRICE_ENTITY)
+                else None
+            )
+            prices = (
+                {int(t.timestamp()) // 3600: v for t, v in parse_price_hourly(state, now) if finite(v)}
+                if state and state.attributes.get("unit_of_measurement") in ("EUR/kWh", "€/kWh", "c/kWh", "ct/kWh")
+                else {}
+            )
+            solar = solar_map(self.hass.states.get(sources["solar"])) if "solar" in sources else {}
+            item = assess(
+                hours,
+                r,
+                [row for row in self.rows if row["observed"] > time.time() - AGE],
+                ZoneInfo(self.hass.config.time_zone),
+                prices,
+                solar,
+                blocked,
+            )
         item["limit_kw"] = data["power_limit_hp"] if fresh and finite(data.get("power_limit_hp")) else None
         item["utility_free"] = fresh and data.get("evu_lock") in (1, "Not Locked")
         if fresh and finite(data.get("power_consumption_hp")):
@@ -395,6 +432,7 @@ class OptimizerView(HomeAssistantView):
             [
                 {
                     "entry_id": o.entry.entry_id,
+                    "advisor": advisor_summary(o.entry.runtime_data),
                     "title": o.entry.title,
                     "rows": [r for r in o.rows if time.time() - AGE < r["observed"]],
                 }

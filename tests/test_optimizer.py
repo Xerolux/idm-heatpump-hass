@@ -120,5 +120,16 @@ async def test_observe_without_app(monkeypatch):
     for count in (1, 0):
         assert json.loads((await view.post(req)).text)["added"] == count
     assert opt.rows[0]["imported"] and "secret" not in (await view.get(req)).text
+    entry.runtime_data.advisor_engine = NS(
+        plan={"predicted_heat_demand_kwh": 46}, dhw_window={"start": rows[1]["datetime"], "hours": 3}
+    )
+    rec = NS(id="test", summary=lambda lang: {"title_localized": lang, "explanation": {"observation": "test"}})
+    entry.runtime_data.predictive_advisor = NS(stage="established", active_recommendations=[rec])
+    h.services.async_call.reset_mock()
+    item = await opt.sample()
+    assert "window" not in item and item["advisor"]["window"]["hours"] == 3
+    assert item["reason"] == "limit"
+    assert json.loads((await view.get(req)).text)[0]["advisor"]["tips"][0]["de"]["title"] == "de"
+    h.services.async_call.assert_not_called()
     await opt.stop()
     assert opt.task.cancelled()

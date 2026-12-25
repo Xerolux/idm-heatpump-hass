@@ -1025,7 +1025,7 @@
           "configuration": "Anlage konfigurieren",
           "bridge_api": "Experimentell · EEBUS lesen",
           "bridge_control": "Experimentell · EEBUS Leistungsgrenze (4108)",
-          "optimizer": "iDM Smart Energy Optimizer · Experiment"
+          "optimizer": "Predictive Advisor · Live-Beobachtung (Experiment)"
         }
       },
       "bridge_control": {
@@ -1851,8 +1851,8 @@
         }
       },
       "optimizer": {
-        "title": "iDM Smart Energy Optimizer · Experiment",
-        "description": "Frühes Experiment, standardmäßig aus. Prognosen können falsch sein. Nur beobachten, keine Steuerung und kein automatischer Wechsel. Alle 15 Minuten werden Messwerte und Empfehlungen für 14 Tage lokal gespeichert. Gib PROGNOSE zur Bestätigung und die Entitäts-IDs ein. Wetter ist erforderlich. Ohne vollständige Daten entfällt die Empfehlung. Der Verlauf erscheint in der Seitenleiste für Administratoren.",
+        "title": "Predictive Advisor · Live-Beobachtung (Experiment)",
+        "description": "Frühes Experiment, standardmäßig aus. Prognosen können falsch sein. Nur beobachten, keine Steuerung und kein automatischer Wechsel. Alle 15 Minuten werden Messwerte und Empfehlungen für 14 Tage lokal gespeichert. Gib PROGNOSE zur Bestätigung und die Entitäts-IDs ein. Mit aktivem Advisor wird sein bestehender Plan verwendet. Wetter dient als Reserve ohne Advisor. Ohne vollständige Daten entfällt die Empfehlung. Der Verlauf erscheint in der Seitenleiste für Administratoren.",
         "data": {
           "enable": "Nur beobachten",
           "ack": "Bestätigung",
