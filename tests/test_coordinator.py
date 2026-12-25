@@ -3601,7 +3601,7 @@ class TestRegisterNamedWebWrites:
 
         from idm_heatpump import DataType, RegisterDef
 
-        reg = RegisterDef(address=4108, datatype=DataType.FLOAT, name="power_limit_hp", writable=True)
+        reg = RegisterDef(address=4112, datatype=DataType.FLOAT, name="power_limit_cascade", writable=True)
         # The Modbus path runs (its write fails in the stub client) - the
         # important part is that no web write happened.
         # The stub client accepts the Modbus write; what matters is that no

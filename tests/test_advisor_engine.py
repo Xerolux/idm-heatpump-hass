@@ -1438,11 +1438,14 @@ async def test_pv_forecast_reads_the_forecast_solar_service(monkeypatch: pytest.
 
     async def fake_call(domain, service, payload, blocking=False, return_response=False):
         calls["payload"] = payload
-        return _forecast_solar_response()
+        response = _forecast_solar_response()
+        response["wh_period"][_iso(_hour(28))] = 0.0
+        response["wh_period"][_iso(_hour(34))] = 500.0
+        return response
 
     engine._hass.services.async_call = fake_call
     await engine.async_refresh_forecasts(now=T0)
-
+    assert [v for _, v in engine.outlook_pv[-2:]] == [0.0, 0.5]
     assert calls["payload"] == {"config_entry": "fs_entry", "resolution": "hourly"}
     # wh_period 1000..6000 Wh become 1..6 kWh per calendar hour.
     assert [(at - T0) // timedelta(hours=1) for at, _kwh in engine.pv_hours] == [1, 2, 3, 4, 5, 6]

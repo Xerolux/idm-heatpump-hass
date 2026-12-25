@@ -394,7 +394,7 @@ async def test_manual_limit_during_persistence_wins(limit_lab):
 
 
 @pytest.mark.asyncio
-async def test_same_watt_manual_write_ends_bridge_ownership(limit_lab):
+async def test_manual_writes_cannot_replace_bridge_ownership(limit_lab):
     from custom_components.idm_heatpump.coordinator import IdmCoordinator
 
     lab = limit_lab
@@ -402,15 +402,27 @@ async def test_same_watt_manual_write_ends_bridge_ownership(limit_lab):
     c = lab.manager.coordinator
     c.config_entry = lab.entry
     c.async_write_locked = AsyncMock()
-    await IdmCoordinator.async_write_register(c, c.get_register("power_limit_hp"), 4.2)
-    assert lab.manager.timer is None and not await lab.manager.store.async_load()
+    from homeassistant.exceptions import HomeAssistantError
+    from idm_heatpump import DataType, RegisterDef
+
+    for address in (4108, 4109, 4107, 90, 89, 1097, 1098):
+        reg = RegisterDef(address=address, datatype=DataType.FLOAT, name=f"manual_{address}", writable=True)
+        with pytest.raises(HomeAssistantError):
+            await IdmCoordinator.async_write_register(c, reg, -1, allow_custom_register=True)
+    with pytest.raises(HomeAssistantError):
+        await IdmCoordinator.async_write_register(c, c.get_register("power_limit_hp"), 4.2)
+    c.async_write_locked.assert_not_awaited()
+    assert lab.manager.expected == 4200 and lab.device.writes == [4.2]
     await lab.manager.stop()
-    assert lab.device.writes == [4.2]
 
 
 @pytest.mark.asyncio
 async def test_scoped_automatic_lease(limit_lab):
+    from custom_components.idm_heatpump.optimizer import Optimizer
+
     lab = limit_lab
+    observer = Optimizer(lab.manager.hass, lab.entry)
+    lab.entry.runtime_data.optimizer = observer
     h = lab.req.headers
     h["X-IDM-Lease"] = "a" * 32
     with pytest.raises(web.HTTPBadRequest):
@@ -433,6 +445,10 @@ async def test_scoped_automatic_lease(limit_lab):
     h["X-IDM-Lease"] = "a" * 32
     await issue(lab, "release")
     assert lab.device.writes == [4.2, -1.0]
+    assert [(e["kind"], e["before"], e["after"]) for e in observer.events] == [
+        ("limit", None, 4200),
+        ("release", 4200, None),
+    ]
     h["X-IDM-Operation"] = "renew"
     with pytest.raises(web.HTTPConflict):
         await issue(lab, "4200")
@@ -440,7 +456,7 @@ async def test_scoped_automatic_lease(limit_lab):
 
 
 @pytest.mark.asyncio
-async def test_manual_release_overrides_automatic_lease(limit_lab):
+async def test_manual_release_cannot_override_automatic_lease(limit_lab):
     lab = limit_lab
     h = lab.req.headers
     h["X-IDM-Lease"] = "a" * 32
@@ -450,5 +466,17 @@ async def test_manual_release_overrides_automatic_lease(limit_lab):
     del h["X-IDM-Operation"]
     with pytest.raises(web.HTTPConflict):
         await issue(lab, "4200")
-    await issue(lab, "release")
-    assert lab.manager.owner is None
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "release")
+    assert lab.manager.owner == "a" * 32
+    assert await lab.manager.stop()
+    fresh = BridgeLimit(lab.manager.hass, lab.entry)
+    fresh.store = lab.manager.store
+    await fresh.start()
+    assert fresh.expected == 4200 and fresh.timer and fresh.releasing
+    assert lab.device.writes == [4.2]
+    fresh.timer.cancel()
+    fresh.timer = None
+    fresh.protected_until = 0
+    await fresh.expire()
+    assert lab.device.writes == [4.2, -1]

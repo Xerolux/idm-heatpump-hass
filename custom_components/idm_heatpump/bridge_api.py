@@ -292,6 +292,7 @@ class BridgeLimit:
         self.store = Store[dict[str, Any]](hass, 1, f"{DOMAIN}.bridge_limit.{entry.entry_id}")
         self.timer: asyncio.TimerHandle | None = None
         self.expected: int | None = None
+        self.protected_until = 0.0
         self.owner: str | None = None
         self.closed = False
         self.releasing = False
@@ -410,6 +411,17 @@ class BridgeLimit:
                 return
             self.expected = watts
             self.releasing = True
+            deadline = saved.get("protected_until")
+            if (
+                deadline is not None
+                and type(deadline) in (float, int)
+                and math.isfinite(deadline)
+                and deadline > time.time()
+            ):
+                remaining = min(LEASE_SECONDS, math.ceil(deadline - time.time()))
+                self.protected_until = time.time() + remaining
+                self.schedule(remaining)
+                return
             await self.expire()
 
     def schedule(self, seconds: int) -> None:
@@ -443,6 +455,9 @@ class BridgeLimit:
                 self.timer.cancel()
                 self.timer = None
             if self.expected is not None:
+                if self.protected_until > time.time():
+                    # Recovery resumes the remaining lease. Unloading is not a release command.
+                    return True
                 try:
                     await self.apply(None)
                 except Exception:  # noqa: BLE001 - preserve the recovery record and retry
@@ -451,11 +466,22 @@ class BridgeLimit:
                     return False
             return True
 
+    def note_limit(self, kind: str, previous: int | None, current: int | None) -> None:
+        from .optimizer import Optimizer
+
+        observer = getattr(getattr(self.entry, "runtime_data", None), "optimizer", None)
+        if isinstance(observer, Optimizer):
+            try:
+                observer.grid_event(kind, previous, current)
+            except Exception:  # noqa: BLE001 - journaling must never interrupt a release
+                _LOGGER.warning("Unable to record the grid transition")
+
     async def forget(self) -> None:
         await self.store.async_save({})
         ir.async_delete_issue(self.hass, DOMAIN, f"bridge_release_{self.entry.entry_id}")
         self.command = "release" if self.releasing else "external"
         self.expected = None
+        self.protected_until = 0.0
         self.owner = None
         self.releasing = False
         if self.timer:
@@ -476,7 +502,15 @@ class BridgeLimit:
         if self.releasing or (self.timer and self.timer.when() <= asyncio.get_running_loop().time()):
             raise web.HTTPConflict()
 
-    async def apply(self, watts: int | None) -> None:
+    async def persist_limit(self, watts: int, automatic: bool) -> None:
+        record: dict[str, Any] = {"watts": watts, "target": self.target}
+        deadline = time.time() + LEASE_SECONDS if automatic else 0.0
+        if automatic:
+            record["protected_until"] = deadline
+        await self.store.async_save(record)
+        self.protected_until = deadline
+
+    async def apply(self, watts: int | None, *, automatic: bool = False) -> None:
         """Caller holds the coordinator lock. Always read actual Modbus data."""
         c = self.coordinator
         reg = c.get_register("power_limit_hp")
@@ -495,6 +529,7 @@ class BridgeLimit:
             raise web.HTTPServiceUnavailable()
         if self.expected is not None:
             if not math.isclose(current, self.expected / 1000, abs_tol=0.00001):
+                self.note_limit("external", self.expected, round(current * 1000) if current >= 0 else None)
                 await self.forget()
                 self.command = "external"
                 _LOGGER.warning("Register 4108 changed externally. Leaving it unchanged")
@@ -504,12 +539,15 @@ class BridgeLimit:
             if watts is not None:
                 if watts != self.expected:
                     raise web.HTTPConflict()
+                if automatic:
+                    await self.persist_limit(watts, True)
+                    self.check_grant()
                 self.schedule(LEASE_SECONDS)
                 return
         elif current != -1:
             raise web.HTTPConflict()
         if watts is not None:
-            await self.store.async_save({"watts": watts, "target": self.target})
+            await self.persist_limit(watts, automatic)
             try:
                 self.check_grant()
                 # Persistence may take time. Do not overwrite an intervening local limit.
@@ -528,6 +566,7 @@ class BridgeLimit:
         actual = await c.client.read_register(reg)
         if type(actual) not in (float, int) or not math.isclose(actual, value, abs_tol=0.00001):
             raise web.HTTPServiceUnavailable()
+        self.note_limit("release" if watts is None else "limit", self.expected if watts is None else None, watts)
         if watts is None:
             await self.forget()
         else:
@@ -625,8 +664,8 @@ class IdmBridgeLimitView(_IdmBridgeView):
                     raise web.HTTPConflict()
             elif manager.owner != lease or manager.expected is None:
                 raise web.HTTPConflict()
-        elif manager.owner is not None and watts is not None:
-            # Manual release remains available, but a client cannot extend another session.
+        elif manager.owner is not None or manager.protected_until > time.time():
+            # A manual request cannot release or replace an automatic lease.
             raise web.HTTPConflict()
         lock = manager.coordinator.power_limit_lock
         if lock.locked():
@@ -636,7 +675,7 @@ class IdmBridgeLimitView(_IdmBridgeView):
                 # A failed immediate release must retry even if the original lease was renewed recently.
                 manager.schedule(15)
             try:
-                await manager.apply(watts)
+                await manager.apply(watts, automatic=operation is not None)
                 if watts is not None:
                     manager.command = operation or "manual"
                 if operation == "acquire":

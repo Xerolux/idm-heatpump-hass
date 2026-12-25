@@ -1161,7 +1161,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `switch` | `room_temp_forwarding_active` | Raumtemperatur-Weiterleitung |
 | `switch` | `room_temp_source` | Raumtemperatur-Quelle {circuit} {source} |
 | `button` | `connection_reload` | Verbindung neu laden |
-| `button` | `bridge_revoke` | Steuerzugang sperren und Begrenzung aufheben |
+| `button` | `bridge_revoke` | Steuerzugang der Bridge sperren |
 | `button` | `knx_resend_values` | KNX-Werte erneut senden |
 | `button` | `dhw_priority_charge` | Vorrangladung anfordern |
 | `button` | `ai_report_daily` | KI-Tagesbericht (experimentell) |

@@ -1025,7 +1025,7 @@
           "configuration": "Configure system",
           "bridge_api": "Experimental · EEBUS read access",
           "bridge_control": "Experimental · EEBUS power limit (4108)",
-          "optimizer": "iDM Smart Energy Optimizer · Experiment"
+          "optimizer": "Predictive Advisor · Live observations (experimental)"
         }
       },
       "bridge_control": {
@@ -1851,8 +1851,8 @@
         }
       },
       "optimizer": {
-        "title": "iDM Smart Energy Optimizer · Experiment",
-        "description": "Early experiment, off by default. Forecasts can be wrong. Observation only. No control or automatic transition. Measurements and advice are stored locally every 15 minutes for 14 days. Type PROGNOSE to confirm and enter entity IDs. Weather is required. Incomplete readings suppress advice. Administrators can review the sidebar history.",
+        "title": "Predictive Advisor · Live observations (experimental)",
+        "description": "Early experiment, off by default. Forecasts can be wrong. Observation only. No control or automatic transition. Measurements and advice are stored locally every 15 minutes for 14 days. Type PROGNOSE to confirm and enter entity IDs. An active advisor provides its existing plan. Weather is required as a fallback without it. Incomplete readings suppress advice. Administrators can review the sidebar history.",
         "data": {
           "enable": "Observe only",
           "ack": "Confirmation",
@@ -2058,7 +2058,7 @@
         "name": "AI weekly report — Read (experimental)"
       },
       "bridge_revoke": {
-        "name": "Revoke control and release limit"
+        "name": "Revoke bridge control access"
       },
       "connection_reload": {
         "name": "Reload connection"

@@ -16,6 +16,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.41.1] - 2026-12-25
+
+Explain observations on mobile and share the Predictive Advisor plan.
+
+### ⚠️ Upgrade notes
+
+- **Grid priority.** Manual writes to 4108 are blocked. Only the originating automatic session can release early. Automatic leases created on this version retain their remaining timeout on restart. External controllers remain outside these protections.
+
+- **No new permissions.** Existing observations and history stay in place. Refresh your browser to load the updated panel.
+
+### ✨ New
+
+- Reuse the existing Predictive Advisor plan and recommendations when available. Skip duplicate forecast requests and ranking.
+
+- Distinguish observed SG status changes from confirmed bridge limits and releases. Add a 1, 3 or 7 day outlook with explicit gaps.
+
+- Show the reason behind each recommendation, measured power history, learning progress and the distinction between a forecast and an actual command. Remove the migration upload from the dashboard.
+
 ## [0.41.0] - 2026-12-25
 
 Local forecast observation with no bridge dependency.
