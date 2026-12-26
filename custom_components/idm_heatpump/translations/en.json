@@ -4353,5 +4353,17 @@
         }
       }
     }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "compressor_started": "Compressor started",
+      "compressor_stopped": "Compressor stopped",
+      "defrost_started": "Defrost started",
+      "defrost_ended": "Defrost ended",
+      "operating_mode_changed": "Operating mode changed",
+      "fault_raised": "Fault raised",
+      "fault_cleared": "Fault cleared",
+      "internal_message_changed": "Controller message changed"
+    }
   }
 }

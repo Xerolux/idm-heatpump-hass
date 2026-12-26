@@ -4353,5 +4353,17 @@
         }
       }
     }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "compressor_started": "Verdichter gestartet",
+      "compressor_stopped": "Verdichter gestoppt",
+      "defrost_started": "Abtauung gestartet",
+      "defrost_ended": "Abtauung beendet",
+      "operating_mode_changed": "Betriebsart geändert",
+      "fault_raised": "Störung aufgetreten",
+      "fault_cleared": "Störung behoben",
+      "internal_message_changed": "Controller-Meldung geändert"
+    }
   }
 }

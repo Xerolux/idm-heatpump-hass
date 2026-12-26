@@ -19,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "87f7dac173b2d0a13346cc18f26282c1e69b678c8ae58d023e85ac9c03b6126b"
+      "reviewed_source_sha256": "0f18124736c58d89a96f69e239a1f77fe33e64c42ca369352bada4850295bf93"
     },
     {
       "feature": "Model and register semantics",
@@ -56,14 +56,16 @@
         "custom_components/idm_heatpump/polling_plan.py",
         "custom_components/idm_heatpump/connection_entities.py",
         "custom_components/idm_heatpump/recovery_watchdog.py",
-        "custom_components/idm_heatpump/request_metrics.py"
+        "custom_components/idm_heatpump/request_metrics.py",
+        "custom_components/idm_heatpump/plant_events.py",
+        "custom_components/idm_heatpump/device_trigger.py"
       ],
       "pages": [
         "Data-Update.md",
         "Configuration.md",
         "Troubleshooting.md"
       ],
-      "reviewed_source_sha256": "51f35b0bc846b7d8d3484148871f4dda610aba1b4ba15249ac5cc4ff5284d715"
+      "reviewed_source_sha256": "07f84a5b990bb5477c0f781202c6df3d51b08762c2da4bb06ef9c52ed15536d3"
     },
     {
       "feature": "Core entities and device placement",

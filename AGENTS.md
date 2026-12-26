@@ -95,6 +95,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── differential_circuits.py      # Opt-in differential circuit semantics and description filtering
 │   ├── operation_analysis.py         # Restart-safe cycle, defrost and operating-share analysis
 │   ├── operation_entities.py         # Sensors publishing that analysis
+│   ├── plant_events.py               # Detects compressor/defrost/mode/fault/message edges between two snapshots and fires idm_heatpump_event
+│   ├── device_trigger.py             # Device triggers offering the plant events on the entry's main device
 │   ├── predictive_advisor.py         # Read-only predictive advisor framework (recommendations, confidence, capabilities, data quality)
 │   ├── predictive_advisor_entities.py # Advisor status/recommendation sensors and optimization-available binary sensor
 │   ├── advisor_analytics.py          # Persistent advisor models: rolling baselines, COP map, building regressions
@@ -214,8 +216,10 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_pages_seo.py
 │   ├── test_platforms.py
 │   ├── test_plant_models.py
+│   ├── test_plant_events.py          # Edge detection between snapshots and the bus tracker
 │   ├── test_platforms_climate.py
 │   ├── test_platforms_navigator17.py
+│   ├── test_device_trigger.py        # Plant-event device trigger listing and attachment
 │   ├── test_polling_manager.py
 │   ├── test_polling_plan.py
 │   ├── test_quality_scale.py         # Pins quality_scale.yaml to the official HA rule set and the manifest tier

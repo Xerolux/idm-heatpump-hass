@@ -402,10 +402,34 @@ def _stub_homeassistant() -> None:
     network_mod.async_get_adapters = _async_get_adapters
     ha.components.network = network_mod
 
+    # homeassistant.components.device_automation and the event trigger the
+    # integration's device triggers delegate to
+    device_automation_mod = _make_module("homeassistant.components.device_automation")
+    ha.components.device_automation = device_automation_mod
+    device_automation_mod.DEVICE_TRIGGER_BASE_SCHEMA = vol.Schema(
+        {vol.Required("platform"): str, vol.Required("domain"): str, vol.Required("device_id"): str}
+    )
+    homeassistant_mod = _make_module("homeassistant.components.homeassistant")
+    ha.components.homeassistant = homeassistant_mod
+    triggers_mod = _make_module("homeassistant.components.homeassistant.triggers")
+    homeassistant_mod.triggers = triggers_mod
+    event_trigger_mod = _make_module("homeassistant.components.homeassistant.triggers.event")
+    triggers_mod.event = event_trigger_mod
+    event_trigger_mod.TRIGGER_SCHEMA = vol.Schema({vol.Required("platform"): str}, extra=vol.ALLOW_EXTRA)
+
+    async def _async_attach_event_trigger(hass, config, action, trigger_info, *, platform_type="event"):
+        return lambda: None
+
+    event_trigger_mod.async_attach_trigger = _async_attach_event_trigger
+
     # homeassistant.const values used in the integration
     ha.const.CONF_HOST = "host"
     ha.const.CONF_PORT = "port"
     ha.const.CONF_NAME = "name"
+    ha.const.CONF_DEVICE_ID = "device_id"
+    ha.const.CONF_DOMAIN = "domain"
+    ha.const.CONF_PLATFORM = "platform"
+    ha.const.CONF_TYPE = "type"
     ha.const.Platform = MagicMock()
     ha.const.PERCENTAGE = "%"
     ha.const.ATTR_UNIT_OF_MEASUREMENT = "unit_of_measurement"
@@ -429,6 +453,10 @@ def _stub_homeassistant() -> None:
     units.CONF_HOST = "host"
     units.CONF_PORT = "port"
     units.CONF_NAME = "name"
+    units.CONF_DEVICE_ID = "device_id"
+    units.CONF_DOMAIN = "domain"
+    units.CONF_PLATFORM = "platform"
+    units.CONF_TYPE = "type"
     units.Platform = MagicMock()
     units.PERCENTAGE = "%"
     units.ATTR_UNIT_OF_MEASUREMENT = "unit_of_measurement"
