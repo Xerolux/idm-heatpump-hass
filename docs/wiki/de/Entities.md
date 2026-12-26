@@ -378,6 +378,14 @@ fällt so sofort ins Auge:
   Weboberfläche zuletzt erfolgreich geantwortet hat — das Web-Gegenstück
   zur Modbus-*Letzter Erfolg*-Diagnose, immer vorhanden, wenn ein Web-PIN
   konfiguriert ist.
+- **Anlagenschreibschutz** (`write_protection_active`): `an`, wenn die Option
+  [Anlagenschreibschutz](Configuration#anlagenschreibschutz) eingeschaltet ist
+  und diese Integration jeden Schreibzugriff auf die Wärmepumpe ablehnt.
+  Attribute: `background_writers_running` (`false` beim Schutz — der Start
+  legt keinen automatischen Schreiber an), `restores_own_changes` (`true` —
+  eine früher gestartete Warmwasser-Aufladung oder eine verleaste
+  Bridge-Grenze lässt sich weiterhin beenden). Existiert für jeden Eintrag,
+  in jedem Verbindungsmodus.
 
 #### System-Controller (nur Navigator 10)
 
@@ -1202,6 +1210,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `button` | `ai_report_efficiency_read` | KI-Effizienzbericht lesen (experimentell) |
 | `conversation` | `assist_agent` | Assistent |
 | `binary_sensor` | `firmware_update_observed` | Neuere Firmware gesichtet (unbestätigt) |
+| `binary_sensor` | `write_protection_active` | Anlagenschreibschutz |
 | `binary_sensor` | `analysis_last_cycle_short` | Letzter Verdichtertakt zu kurz |
 | `binary_sensor` | `analysis_conspicuous_cycling` | Auffälliges Takten |
 | `binary_sensor` | `advisor_optimization_available` | Advisor-Optimierung verfügbar |

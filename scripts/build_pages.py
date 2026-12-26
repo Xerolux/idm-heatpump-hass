@@ -152,6 +152,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Smart Energy & Comfort",
         "description": "Das optionale iDM-Profil Smart Energy & Comfort für lokale Effizienz, Zyklusanalyse und sichere Warmwasser-Boost-Steuerung wählen.",
     },
+    "grid-operator-control": {
+        "title": "Steuerung durch den Netzbetreiber",
+        "description": "Die drei EVU-Mechanismen des Navigators beobachten, die Grenzen verstehen und mit dem Anlagenschreibschutz garantieren, dass Home Assistant nie schreibt.",
+    },
     "telemetry": {
         "title": "Freiwillige Anlagentelemetrie",
         "description": "Nutzen, Einwilligung, myIDM-Zuordnung, passende Firmware-Beobachtungen, Aufbewahrung und Löschanfragen verstehen.",
@@ -325,6 +329,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "automation",
         "title": "iDM Smart Energy and Comfort",
         "description": "Choose the optional iDM Smart Energy and Comfort profile for local efficiency, cycle analysis and safe domestic hot-water boost controls.",
+    },
+    {
+        "slug": "grid-operator-control",
+        "file": "Grid-Operator-Control.md",
+        "group": "automation",
+        "title": "Grid-operator control",
+        "description": "Monitor the three utility mechanisms of the Navigator without writing, understand their limits and guarantee read-only operation with the plant write protection.",
     },
     {
         "slug": "telemetry",

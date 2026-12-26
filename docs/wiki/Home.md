@@ -65,6 +65,7 @@ The current feature overview includes:
 | Local plant report (main) | [generate_plant_report](Services#generate-plant-report) summarizes observed energy and operation without submitting telemetry. See also [automation blueprints](Automation-Blueprints). |
 | Additional UI languages | Setup, options, actions, repairs and errors in Spanish, Italian, Romanian, Czech and Polish; entity names translated into German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian |
 | Installer checklist | [Printable preparation](Installer-Checklist) covering Modbus TCP, networking, GLT/PV and web access |
+| Plant write protection | One option refuses every write to the plant — entities, services, the controller clock and the automatic forwarders — while readings continue; see [grid-operator control](Grid-Operator-Control) |
 
 This integration line requires **Home Assistant 2026.11.0 or newer**.
 See the [Changelog](Changelog) for changes between individual releases.

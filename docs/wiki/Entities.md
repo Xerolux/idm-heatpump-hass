@@ -492,6 +492,13 @@ at a glance:
   web interface last answered successfully — the web counterpart of the
   Modbus *last success* diagnostic, always available when a web PIN is
   configured.
+- **Plant write protection** (`write_protection_active`): `on` when the
+  [plant write protection](Configuration#plant-write-protection) option is
+  switched on and this integration refuses every write to the heat pump.
+  Attributes: `background_writers_running` (`false` while protected — setup
+  starts no automatic writer), `restores_own_changes` (`true` — a boost or a
+  leased bridge limit the integration started earlier can always be ended).
+  Exists for every entry, in every connection mode.
 
 #### System controllers (Navigator 10)
 
@@ -1380,6 +1387,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `button` | `ai_report_efficiency_read` | AI efficiency explanation — Read (experimental) |
 | `conversation` | `assist_agent` | Assistant |
 | `binary_sensor` | `firmware_update_observed` | Newer firmware observed (unconfirmed) |
+| `binary_sensor` | `write_protection_active` | Plant write protection |
 | `binary_sensor` | `analysis_last_cycle_short` | Last compressor cycle too short |
 | `binary_sensor` | `analysis_conspicuous_cycling` | Conspicuous cycling |
 | `binary_sensor` | `advisor_optimization_available` | Advisor optimization available |

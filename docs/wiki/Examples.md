@@ -359,33 +359,38 @@ automation:
 
 ## Temporary Load Limitation
 
-Power limit registers are model-dependent and disabled by default. Only enable and automate them after confirming support for your exact model and firmware.
+The heat pump's own power limit is not a Home Assistant number to set: the
+integration reserves register 4108 (`power_limit_hp`) for its experimental
+leased bridge path, and every manual write to it — a `number.set_value` call
+included — is refused with a translated error. There is no
+`binary_sensor.grid_limit_active` either; the utility lock is read through
+`evu_lock` and the SG-Ready level through `smart_grid_status`.
+
+What you can automate without writing anything is the observation: record how
+often the utility lock engages while the plant is asked to run.
 
 ```yaml
 automation:
-  - alias: "Heat pump: temporary power limit"
+  - alias: "Grid: record utility lock while heating"
     trigger:
       - platform: state
-        entity_id: binary_sensor.grid_limit_active
+        entity_id: binary_sensor.idm_heatpump_web_ew_evu_lock_contact
         to: "on"
     action:
-      - service: number.set_value
-        target:
-          entity_id: number.idm_heatpump_power_limit_hp
+      - service: notify.persistent_notification
         data:
-          value: 3.5
-  - alias: "Heat pump: clear temporary power limit"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.grid_limit_active
-        to: "off"
-    action:
-      - service: number.set_value
-        target:
-          entity_id: number.idm_heatpump_power_limit_hp
-        data:
-          value: -1
+          title: "Utility lock engaged"
+          message: "SG-Ready level: {{ states('sensor.idm_heatpump_smart_grid_status') }}"
 ```
+
+Lowering the limit temporarily is the experimental leased bridge control —
+opt-in, key-protected, read back after every write and released automatically
+after five minutes without renewal. See
+[Configuration → Control one power limit](Configuration#control-one-power-limit)
+for the setup and the protocol, and
+[Grid-operator control](Grid-Operator-Control) for the three mechanisms the
+controller offers, their limits and how to guarantee that Home Assistant never
+writes at all ([plant write protection](Configuration#plant-write-protection)).
 
 ---
 

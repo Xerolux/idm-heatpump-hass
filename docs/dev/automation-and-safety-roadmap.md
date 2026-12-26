@@ -1,6 +1,6 @@
 # Automation and Safety Roadmap — plant events, time programs, write protection
 
-Last reviewed: 2026-12-26
+Last reviewed: 2026-12-27
 
 This roadmap lists the work packages that make the plant easier to automate
 and safer to operate from Home Assistant: automation triggers with a payload,
@@ -35,8 +35,8 @@ Recorded here so that a later session does not ask again:
 | 1 | Plant events and device triggers | Automations start on compressor, defrost, operating-mode, fault and message changes, with a payload | in progress |
 | 2 | Advisor and health-check additions | Seasonal and per-mode figures, further checks in the health report | pending |
 | 3 | Controller time programs, read-only | Calendar and active-level entities for the controller's weekly programs | done |
-| 4 | Write-protection option | One option that refuses every write to the plant | pending |
-| 5 | Grid-operator control guide | Bilingual guide page; stale wiki example replaced | pending |
+| 4 | Write-protection option | One option that refuses every write to the plant | implemented on `feat/write-protection` |
+| 5 | Grid-operator control guide | Bilingual guide page; stale wiki example replaced | implemented on `feat/write-protection` |
 
 ## 2. Plant events and device triggers
 
