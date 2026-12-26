@@ -282,8 +282,9 @@ def _stub_voluptuous() -> None:
             return self.key == other
 
     class _Schema:
-        def __init__(self, schema):
+        def __init__(self, schema, extra=None):
             self._schema = schema
+            self.extra = extra
 
         @property
         def schema(self):
@@ -293,13 +294,14 @@ def _stub_voluptuous() -> None:
         def __call__(self, data):
             return data
 
-        def extend(self, schema):
+        def extend(self, schema, extra=None):
             combined = {**self._schema, **schema}
-            return _Schema(combined)
+            return _Schema(combined, extra=extra)
 
     vol.Schema = _Schema
     vol.Required = _Required
     vol.Optional = _Optional
+    vol.ALLOW_EXTRA = "allow_extra"
     vol.All = lambda *a, **kw: a[0] if a else None
     vol.Coerce = lambda t: t
     vol.In = lambda values: values

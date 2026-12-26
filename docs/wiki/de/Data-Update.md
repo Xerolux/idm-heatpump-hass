@@ -29,6 +29,8 @@ Nach jeder erfolgreichen Abfrage – und nach jedem reinen Web-Schnappschuss im 
 
 Der Vergleich braucht einen vorherigen Schnappschuss: Die erste Abfrage nach einem Neuladen gleicht nur ab und meldet nichts. Nach fehlgeschlagenen Abfragen meldet die nächste erfolgreiche Abfrage die Änderungen seit dem letzten vollständigen Schnappschuss. Weil der Regler für jede Abtauung den Verdichter stoppt und neu startet, gehört dieser Neustart zu den Abtau-Ereignissen und wird nicht als separater Verdichterstart gemeldet. Die Funktion beobachtet nur Register; sie schreibt nie in die Wärmepumpe.
 
+In einem reinen Web-Eintrag existieren nur die Verdichter-Ereignisse, weil die Weboberfläche des Reglers nur den Verdichterzustand in den Snapshot übernimmt; die Abtau-, Betriebsart-, Stör- und Meldungs-Ereignisse benötigen die Modbus-Registerkarte.
+
 Jeder Ereignistyp wird im Automations-Editor als Geräte-Trigger des Hauptgeräts des Eintrags angeboten (mit übersetzten Namen). Optionale Sub-Geräte des Eintrags bieten bewusst keine Trigger, weil die Ereignisse immer die ID des Hauptgeräts tragen. Automatisierungen, die rohe Trigger bevorzugen, können direkt auf den Ereignistyp `idm_heatpump_event` lauschen und auf `event_data` filtern.
 
 ## Konfiguriertes Intervall

@@ -4798,3 +4798,129 @@ def test_first_snapshot_publishes_no_plant_event(mock_hass, mock_config_entry):
     coordinator._unused_registers = set()
     coordinator._publish_plant_events({"compressor_status_1": 1})
     mock_hass.bus.async_fire.assert_not_called()
+
+
+async def test_two_polls_fire_one_compressor_start_for_one_real_edge(mock_hass, mock_config_entry):
+    """The Modbus poll path publishes every edge exactly once (no double fire)."""
+    client = MagicMock()
+    client.read_batch = AsyncMock(side_effect=[{"compressor_status_1": 0}, {"compressor_status_1": 1}])
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, client=client, registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    with patch("custom_components.idm_heatpump.coordinator.ir"):
+        # The framework assigns the snapshot between the polls; the stubbed
+        # base class has no async_refresh, so the test does it here.
+        coordinator.data = await coordinator._async_update_data()
+        coordinator.data = await coordinator._async_update_data()
+    assert mock_hass.bus.async_fire.call_count == 1
+    assert mock_hass.bus.async_fire.call_args.args[0] == EVENT_IDM_HEATPUMP_EVENT
+    assert mock_hass.bus.async_fire.call_args.args[1]["type"] == COMPRESSOR_STARTED
+
+
+async def test_web_merge_without_changed_event_source_publishes_nothing(mock_hass, mock_config_entry):
+    """The Modbus+web merge must not re-publish the edge the poll already fired."""
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, web_pin="1234", registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    # The poll snapshot (its edge was already published); the web supplement
+    # reports the same compressor state and only adds metadata keys.
+    coordinator.data = {"compressor_status_1": 1}
+    supplement = IdmWebSupplement(
+        navigator_version="Navigator 10",
+        software_version="NAV10_20.24",
+        sensor_values={"compressor_1": IdmWebSensorValue("1", 1, None)},
+    )
+    with patch(
+        "custom_components.idm_heatpump.coordinator.async_read_web_supplement",
+        return_value=supplement,
+    ):
+        await coordinator.async_refresh_web_supplement()
+    mock_hass.bus.async_fire.assert_not_called()
+
+
+async def test_web_merge_publishes_compressor_edge_when_only_web_changes(mock_hass, mock_config_entry):
+    """A compressor state that only the web interface bridges must not be lost."""
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, web_pin="1234", registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    coordinator.data = {"compressor_status_1": 0}
+    # The register already reads through the web fallback, so the web value
+    # wins in the merge even though Modbus answers with a valid 0.
+    coordinator._web_fallback_registers = {"compressor_status_1"}
+    supplement = IdmWebSupplement(
+        web_variant="nav10",
+        sensor_values={"compressor_1": IdmWebSensorValue("1", 1, None)},
+    )
+    with patch(
+        "custom_components.idm_heatpump.coordinator.async_read_web_supplement",
+        return_value=supplement,
+    ):
+        await coordinator.async_refresh_web_supplement()
+    assert mock_hass.bus.async_fire.call_count == 1
+    assert mock_hass.bus.async_fire.call_args.args[1]["type"] == COMPRESSOR_STARTED
+    assert mock_hass.bus.async_fire.call_args.args[1]["compressors_on"] == [1]
+
+
+async def test_web_only_first_refresh_is_silent_and_the_next_publishes_once(mock_hass, mock_config_entry):
+    """Web-only: the first snapshot after data = {} reconciles, the next fires."""
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, web_pin="1234", registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    coordinator.update_interval = None
+    coordinator.data = {}
+    off = IdmWebSupplement(web_variant="nav10", sensor_values={"compressor_1": IdmWebSensorValue("0", 0, None)})
+    on = IdmWebSupplement(web_variant="nav10", sensor_values={"compressor_1": IdmWebSensorValue("1", 1, None)})
+    with patch(
+        "custom_components.idm_heatpump.coordinator.async_read_web_supplement",
+        side_effect=[off, on],
+    ):
+        await coordinator.async_refresh_web_supplement()
+        mock_hass.bus.async_fire.assert_not_called()
+        await coordinator.async_refresh_web_supplement()
+    assert mock_hass.bus.async_fire.call_count == 1
+    assert mock_hass.bus.async_fire.call_args.args[1]["type"] == COMPRESSOR_STARTED
+
+
+def test_publish_failure_warns_once_per_distinct_error(mock_hass, mock_config_entry, caplog):
+    """The same plant-event failure must not warn on every poll."""
+    coordinator, _client = _make_coordinator(mock_hass, mock_config_entry)
+    tracker = MagicMock()
+    tracker.process.side_effect = RuntimeError("boom")
+    coordinator.attach_plant_events(tracker)
+    coordinator.data = {}
+    coordinator._unused_registers = set()
+    with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump.coordinator"):
+        coordinator._publish_plant_events({"hp_operating_mode": 1})
+        coordinator._publish_plant_events({"hp_operating_mode": 1})
+        warnings = [record for record in caplog.records if record.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        # A changed error is a new situation and warns again.
+        tracker.process.side_effect = RuntimeError("different")
+        coordinator._publish_plant_events({"hp_operating_mode": 1})
+        warnings = [record for record in caplog.records if record.levelno == logging.WARNING]
+        assert len(warnings) == 2
+        # After a successful publish the state is reset, so the first error
+        # warns again instead of being suppressed forever.
+        tracker.process.side_effect = None
+        tracker.process.return_value = []
+        coordinator._publish_plant_events({"hp_operating_mode": 1})
+        tracker.process.side_effect = RuntimeError("boom")
+        coordinator._publish_plant_events({"hp_operating_mode": 1})
+        warnings = [record for record in caplog.records if record.levelno == logging.WARNING]
+        assert len(warnings) == 3
+
+
+def test_cancelled_error_propagates_out_of_publish(mock_hass, mock_config_entry):
+    """A cancelled poll must not be swallowed by the publish guard."""
+    coordinator, _client = _make_coordinator(mock_hass, mock_config_entry)
+    tracker = MagicMock()
+    tracker.process.side_effect = asyncio.CancelledError()
+    coordinator.attach_plant_events(tracker)
+    coordinator.data = {}
+    coordinator._unused_registers = set()
+    with pytest.raises(asyncio.CancelledError):
+        coordinator._publish_plant_events({"hp_operating_mode": 1})

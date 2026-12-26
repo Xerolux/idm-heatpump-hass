@@ -66,7 +66,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "5be71391e97fa950ef3eb482f6f0fce4a404b771b2015b1127ba291db3bfa63c"
+      "reviewed_source_sha256": "d9ad6c781d9d3ff84f7516855df2888e0ec4906f006b0341ba57d74964fc9e61"
     },
     {
       "feature": "Core entities and device placement",

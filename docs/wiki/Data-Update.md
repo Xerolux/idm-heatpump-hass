@@ -49,6 +49,10 @@ stops and restarts the compressor for every defrost, that restart belongs to the
 defrost events and is not reported as a separate compressor start. The feature
 only observes registers; it never writes to the heat pump.
 
+In a web-only entry only the compressor events exist, because the controller's
+web interface bridges only the compressor state into the snapshot; the defrost,
+operating-mode, fault and message events need the Modbus register map.
+
 Every event type is offered as a device trigger on the entry's main device in
 the automation editor (with translated names). Optional sub-devices of the entry
 intentionally offer no triggers, because the events always carry the main

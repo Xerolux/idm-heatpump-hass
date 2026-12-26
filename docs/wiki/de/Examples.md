@@ -90,7 +90,12 @@ automation:
           message: "Defrost started"
 ```
 
-Geräte-Trigger mit den Ereigniswerten als Trigger-Variablen:
+Geräte-Trigger: Eine Automatisierung daran liest die Ereigniswerte unter
+`trigger.event.data` — `trigger.event.data.type` und `trigger.event.data.device_id`
+sind immer vorhanden, dazu die Nutzlast des Ereignistyps
+(`trigger.event.data.compressors_on`, `trigger.event.data.previous_mode` und
+`trigger.event.data.mode`, `trigger.event.data.message_code` und
+`trigger.event.data.message_text`):
 
 ```yaml
 automation:

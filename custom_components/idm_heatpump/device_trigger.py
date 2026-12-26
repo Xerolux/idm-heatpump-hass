@@ -2,7 +2,8 @@
 
 Every trigger is the ``idm_heatpump_event`` bus event filtered to the entry's
 main device and one event type, so an automation starts with the event's
-values as trigger variables.
+values under ``trigger.event.data`` (``type``, ``device_id``, and the payload
+of the event type).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE
     from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 
-TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): str})
+TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol.In(PLANT_EVENT_TYPES)})
 
 
 def _is_main_device(hass: HomeAssistant, device_id: str) -> bool:

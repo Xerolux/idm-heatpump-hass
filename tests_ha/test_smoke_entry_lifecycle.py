@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import trigger as trigger_helper
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
-from homeassistant.helpers.trigger import async_initialize_triggers
+from homeassistant.helpers.trigger import async_initialize_triggers, async_validate_trigger_config
 
 from custom_components.idm_heatpump.plant_events import EVENT_IDM_HEATPUMP_EVENT, PLANT_EVENT_TYPES
 from custom_components.idm_heatpump.repairs import async_create_fix_flow
@@ -917,6 +917,42 @@ async def test_plant_events_are_device_triggers_on_real_ha(smoke_hass, patched_c
     remove()
     assert fired
     assert fired[0]["trigger"]["event"].data["type"] == "defrost_started"
+
+    # The automation editor stores the trigger with alias, id, variables and
+    # metadata around the platform keys; such a UI-shaped config must attach
+    # and fire exactly once as well. Production validates the config before
+    # initializing (the automation component does it first) — validation
+    # compiles `variables` into the ScriptVariables object the trigger
+    # wrapper renders, so the raw dict alone would break the action.
+    ui_trigger = {
+        "alias": "Compressor started",
+        "id": "1672531200000",
+        "platform": "device",
+        "domain": smoke_entry.domain,
+        "device_id": device.id,
+        "type": "compressor_started",
+        "variables": {"outdoor_sensor": "sensor.outdoor_temperature"},
+        "metadata": {},
+    }
+    validated_ui = await async_validate_trigger_config(smoke_hass, [ui_trigger])
+    fired_ui: list[dict] = []
+    remove_ui = await async_initialize_triggers(
+        smoke_hass,
+        validated_ui,
+        lambda variables, context=None: fired_ui.append(variables),
+        "test",
+        "plant event UI test",
+        lambda level, msg: None,
+    )
+    smoke_hass.bus.async_fire(
+        EVENT_IDM_HEATPUMP_EVENT,
+        {"device_id": device.id, "type": "compressor_started", "compressors_on": [1]},
+    )
+    await smoke_hass.async_block_till_done()
+    remove_ui()
+    assert len(fired_ui) == 1
+    assert fired_ui[0]["trigger"]["event"].data["type"] == "compressor_started"
+    assert fired_ui[0]["trigger"]["event"].data["compressors_on"] == [1]
 
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
     await smoke_hass.async_block_till_done()

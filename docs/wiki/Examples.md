@@ -90,7 +90,12 @@ automation:
           message: "Defrost started"
 ```
 
-Device trigger with the event values as trigger variables:
+Device trigger: an automation attached to it reads the event's values under
+`trigger.event.data` — `trigger.event.data.type` and `trigger.event.data.device_id`
+are always present, plus the payload of the event type
+(`trigger.event.data.compressors_on`, `trigger.event.data.previous_mode` and
+`trigger.event.data.mode`, `trigger.event.data.message_code` and
+`trigger.event.data.message_text`):
 
 ```yaml
 automation:

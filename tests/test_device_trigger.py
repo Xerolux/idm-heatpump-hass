@@ -9,13 +9,14 @@ import pytest
 
 from custom_components.idm_heatpump import device_trigger
 from custom_components.idm_heatpump.const import DOMAIN
+from custom_components.idm_heatpump.ha_compat import vol
 from custom_components.idm_heatpump.plant_events import EVENT_IDM_HEATPUMP_EVENT, PLANT_EVENT_TYPES
 
 MAIN_DEVICE_ID = "main-device"
 ENTRY_ID = "entry-1"
 
 
-def _hass(device_ids: dict[str, set[tuple[str, str]]]) -> tuple[MagicMock, MagicMock]:
+def _hass(device_ids: dict[str, set[tuple[str, str]]]) -> tuple[MagicMock, SimpleNamespace]:
     hass = MagicMock()
     registry = SimpleNamespace(
         devices=device_ids,
@@ -43,6 +44,30 @@ async def test_sub_devices_and_unknown_devices_get_no_triggers(monkeypatch: pyte
     monkeypatch.setattr(device_trigger.dr, "async_get", lambda _hass: registry)
     assert await device_trigger.async_get_triggers(hass, "child") == []
     assert await device_trigger.async_get_triggers(hass, "missing") == []
+
+
+async def test_sub_device_in_the_registry_shape_gets_no_triggers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Optional sub-devices carry ``<entry_id>_heating_circuit_a`` identifiers."""
+    hass, registry = _hass({"child-real": {(DOMAIN, f"{ENTRY_ID}_heating_circuit_a")}})
+    monkeypatch.setattr(device_trigger.dr, "async_get", lambda _hass: registry)
+    assert await device_trigger.async_get_triggers(hass, "child-real") == []
+
+
+async def test_device_of_another_integration_gets_no_triggers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A foreign identifier must not be answered with this integration's triggers."""
+    hass, registry = _hass({"foreign": {("hue", "light-1")}})
+    monkeypatch.setattr(device_trigger.dr, "async_get", lambda _hass: registry)
+    hass.config_entries.async_get_entry = MagicMock(return_value=SimpleNamespace(domain="hue"))
+    assert await device_trigger.async_get_triggers(hass, "foreign") == []
+    hass.config_entries.async_get_entry.assert_not_called()
+
+
+def test_trigger_schema_rejects_unknown_type_and_accepts_every_event_type() -> None:
+    base = {"platform": "device", "domain": DOMAIN, "device_id": MAIN_DEVICE_ID}
+    with pytest.raises(vol.Invalid):
+        device_trigger.TRIGGER_SCHEMA({**base, "type": "not_a_plant_event"})
+    for event_type in PLANT_EVENT_TYPES:
+        assert device_trigger.TRIGGER_SCHEMA({**base, "type": event_type})["type"] == event_type
 
 
 async def test_attach_delegates_to_the_event_trigger(monkeypatch: pytest.MonkeyPatch) -> None:
