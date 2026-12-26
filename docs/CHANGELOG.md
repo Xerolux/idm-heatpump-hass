@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling.
 
 ### ⚠️ Upgrade notes
 
