@@ -16,6 +16,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+Automations can now react to what the heat pump does, with the values of the change.
+
+### ⚠️ Upgrade notes
+
+- **Rollback is safe.** No option, entity or stored data changes. Rolling back removes the events and the device triggers again.
+
+### ✨ New
+
+- **Plant events and device triggers.** `idm_heatpump_event` fires when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The automation editor lists them as device triggers of the main device.
+
 ## [0.42.1] - 2026-12-26
 
 Give each heating curve time to take effect before suggesting another adjustment.

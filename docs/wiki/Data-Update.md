@@ -42,9 +42,9 @@ carries the registry id of the entry's main device plus the event type and its
 details (for example the compressors that switched on, the previous and new
 operating mode, or the internal message code with its decoded text).
 
-The comparison needs a previous snapshot: the first poll after a reload or a
-communication gap reconciles only and reports nothing, so an edge that happened
-while the integration was offline never fires twice. Because the controller
+The comparison needs a previous snapshot: the first poll after a reload
+reconciles only and reports nothing. After failed polls, the next successful
+poll reports the changes since the last complete snapshot. Because the controller
 stops and restarts the compressor for every defrost, that restart belongs to the
 defrost events and is not reported as a separate compressor start. The feature
 only observes registers; it never writes to the heat pump.

@@ -63,9 +63,10 @@
       "pages": [
         "Data-Update.md",
         "Configuration.md",
-        "Troubleshooting.md"
+        "Troubleshooting.md",
+        "Examples.md"
       ],
-      "reviewed_source_sha256": "07f84a5b990bb5477c0f781202c6df3d51b08762c2da4bb06ef9c52ed15536d3"
+      "reviewed_source_sha256": "5be71391e97fa950ef3eb482f6f0fce4a404b771b2015b1127ba291db3bfa63c"
     },
     {
       "feature": "Core entities and device placement",
