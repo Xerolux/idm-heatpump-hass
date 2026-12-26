@@ -126,7 +126,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "74da6e2d9c6220cd903b3853b39824a940466f318837103345c3eed9655df6a7"
+      "reviewed_source_sha256": "d404c36e4b68f662e02a5a98e7b5d0afbf433828470edf309d43873edfd38ea8"
     },
     {
       "feature": "External climate and power forwarding",
