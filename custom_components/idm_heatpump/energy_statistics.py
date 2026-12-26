@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .calculated_sensors import carnot_cop
 from .const import (
     DEFAULT_ENERGY_MIN_PERIOD_KWH,
     DEFAULT_SEASON_START_MONTH,
@@ -433,14 +434,7 @@ class EnergyStatistics:
 
     @staticmethod
     def _interval_carnot_cop(data: dict[str, Any], outdoor_temp: float | None) -> float | None:
-        """Ideal COP at the interval's temperatures from the Carnot sensor's sources.
-
-        The import is deferred because ``calculated_sensors`` reaches back
-        into this module through the coordinator (``services.py`` takes the
-        same detour); a module-level import would close an import cycle.
-        """
-        from .calculated_sensors import carnot_cop
-
+        """Ideal COP at the interval's temperatures from the Carnot sensor's sources."""
         flow = _temperature(data.get(_FLOW_TEMP_KEY))
         source = _temperature(data.get(_HEAT_SOURCE_INLET_KEY))
         if source is None:
