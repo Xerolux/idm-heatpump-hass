@@ -95,6 +95,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── differential_circuits.py      # Opt-in differential circuit semantics and description filtering
 │   ├── operation_analysis.py         # Restart-safe cycle, defrost and operating-share analysis
 │   ├── operation_entities.py         # Sensors publishing that analysis
+│   ├── plant_events.py               # Detects compressor/defrost/mode/fault/message edges between two snapshots and fires idm_heatpump_event
+│   ├── device_trigger.py             # Device triggers offering the plant events on the entry's main device
 │   ├── predictive_advisor.py         # Read-only predictive advisor framework (recommendations, confidence, capabilities, data quality)
 │   ├── predictive_advisor_entities.py # Advisor status/recommendation sensors and optimization-available binary sensor
 │   ├── advisor_analytics.py          # Persistent advisor models: rolling baselines, COP map, building regressions
@@ -214,8 +216,10 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_pages_seo.py
 │   ├── test_platforms.py
 │   ├── test_plant_models.py
+│   ├── test_plant_events.py          # Edge detection between snapshots and the bus tracker
 │   ├── test_platforms_climate.py
 │   ├── test_platforms_navigator17.py
+│   ├── test_device_trigger.py        # Plant-event device trigger listing and attachment
 │   ├── test_polling_manager.py
 │   ├── test_polling_plan.py
 │   ├── test_quality_scale.py         # Pins quality_scale.yaml to the official HA rule set and the manifest tier
@@ -626,6 +630,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Water heater entity | `water_heater.py` | DHW target setpoint; only set up when both `dhw_temp_top` and `dhw_setpoint` exist |
 | Action buttons | `button.py` | One-shot buttons writing momentary command coils exactly once: acknowledge errors (c3000) and the Navigator 1.x Vorrangladung request (`dhw_priority_charge`, c3003 via FC05). No switch is offered by design — writing 0 to a momentary command bit is forbidden |
 | Bitflag decoding | `adapter_enums.py`, `sensor.py` | Renders human-readable strings like "Heating\|Water\|Defrosting" |
+| Plant events | `plant_events.py`, `device_trigger.py` | Fires `idm_heatpump_event` on the compressor, defrost, operating-mode, collective-fault and internal-message edges between two coordinator snapshots; the first poll after a reload reconciles only, a defrost-restart of the compressor is no compressor start, and the eight event types are offered as device triggers of the entry's main device (translated names; optional sub-devices offer none) |
 | Diagnostics export | `diagnostics.py` | Redacts host/port/slave for privacy |
 | Unused register filtering | `entity.py`, `coordinator.py` | Entities become unavailable when their register indicates "unused" |
 | Repair issues | `repairs.py`, `coordinator.py` | User-fixable issues (e.g. missing web PIN) |

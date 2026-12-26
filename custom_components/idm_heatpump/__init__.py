@@ -215,6 +215,7 @@ from .model_resolution import (
     without_solar,
 )
 from .operation_analysis import OperationAnalysis
+from .plant_events import PlantEventTracker
 from .polling_plan import ensure_entity_aware_polling
 from .predictive_advisor import PredictiveAdvisor
 from .registers import (
@@ -645,6 +646,7 @@ async def _async_setup_web_only_entry(
     # while the web snapshot feeds their values through the web register
     # bridge. No register entities exist and nothing polls Modbus.
     coordinator.setup_registers(web_circuits, zone_count, web_zone_rooms, model_info=detected_model_info)
+    coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
     coordinator.data = {}
 
     optional_platforms = await _async_optional_platforms(hass)
@@ -1119,6 +1121,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             model_info=detected_model_info,
             descriptions=sensor_descs + binary_descs + number_descs + select_descs + switch_descs,
         )
+        coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
 
         operation_analysis = None
         energy_statistics = None

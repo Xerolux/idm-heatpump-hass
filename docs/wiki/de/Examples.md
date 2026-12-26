@@ -56,6 +56,63 @@ automation:
 
 ---
 
+## Anlagenereignisse und Geräte-Trigger
+
+Die Integration feuert `idm_heatpump_event`, wenn ein Verdichter startet oder stoppt, eine Abtauung startet oder endet, die Betriebsart wechselt, die Sammelstörung auftritt oder behoben wird oder der Controller eine neue interne Meldung meldet. Die erste Abfrage nach einem Neuladen feuert nie ein Ereignis. Nach fehlgeschlagenen Abfragen meldet die nächste erfolgreiche Abfrage die Änderungen seit dem letzten vollständigen Schnappschuss.
+
+`compressor_started` feuert, wenn ein vorher ausgeschalteter Verdichter jetzt läuft; bei einer Kaskade ist das Abmelden eines Verdichters kein Start. `compressors_on` listet jeden Verdichter, der jetzt läuft (nach einem Stopp leer). Ein nicht initialisierter Verdichter liest sich als nicht vorhanden und zählt nie. Ein Verdichter-Neustart innerhalb einer Abtauung gehört zum Abtau-Ereignis und ist kein Verdichterstart.
+
+Betriebsart-Ereignisse gibt es nur für die einzelnen dokumentierten Werte des Registers 1090 (`standby`, `heating`, `cooling`, `dhw`, `defrost`); undokumentierte Werte und Kombinationen feuern kein Betriebsart-Ereignis.
+
+| `type` | Nutzlast |
+|---|---|
+| `compressor_started` | `compressors_on` — die Verdichter, die jetzt laufen |
+| `compressor_stopped` | `compressors_on` — leer |
+| `defrost_started`, `defrost_ended` | keine |
+| `operating_mode_changed` | `previous_mode`, `mode` — `standby`, `heating`, `cooling`, `dhw`, `defrost` |
+| `fault_raised`, `fault_cleared` | keine |
+| `internal_message_changed` | `message_code`, `message_text`, dazu `warning` und die Herstellertexte, wo mitgeliefert |
+
+Jede Nutzlast trägt zusätzlich die `device_id` des Hauptgeräts des Eintrags.
+
+Ereignis-Trigger:
+
+```yaml
+automation:
+  - trigger:
+      - platform: event
+        event_type: idm_heatpump_event
+        event_data:
+          type: defrost_started
+    action:
+      - service: notify.notify
+        data:
+          message: "Defrost started"
+```
+
+Geräte-Trigger: Eine Automatisierung daran liest die Ereigniswerte unter
+`trigger.event.data` — `trigger.event.data.type` und `trigger.event.data.device_id`
+sind immer vorhanden, dazu die Nutzlast des Ereignistyps
+(`trigger.event.data.compressors_on`, `trigger.event.data.previous_mode` und
+`trigger.event.data.mode`, `trigger.event.data.message_code` und
+`trigger.event.data.message_text`):
+
+```yaml
+automation:
+  - trigger:
+      - platform: device
+        domain: idm_heatpump
+        device_id: REPLACE_WITH_YOUR_DEVICE_ID
+        type: operating_mode_changed
+    action:
+      - service: notify.notify
+        data:
+          message: >-
+            {{ trigger.event.data.previous_mode }} changed to {{ trigger.event.data.mode }}
+```
+
+---
+
 ## Störungsmeldung
 
 Sendet eine Push-Benachrichtigung, wenn eine Störung auftritt:

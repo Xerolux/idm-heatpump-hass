@@ -75,9 +75,11 @@ rules:
       The integration does not provide integration-specific conditions.
 
   docs-triggers:
-    status: exempt
+    status: done
     comment: >
-      The integration does not provide integration-specific triggers.
+      device_trigger.py exposes the eight plant events as device triggers of the entry's main
+      device. The trigger names are translated in strings.json, en.json and de.json, and the
+      Examples wiki page documents the events and triggers in English and German.
 
   docs-high-level-description:
     status: done

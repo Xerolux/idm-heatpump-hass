@@ -23,6 +23,16 @@ Bei Reglern mit Einmalanforderung für Warmwasser wird Register 1713 auch bei de
 
 Der Abfrageplan behält die Register, die aktivierte Entitäten und deklarierte Hintergrund-Verbraucher benötigen. Die Smart-Energiestatistiken halten beide Leistungseingänge vor, selbst wenn ihre rohen Sensoren deaktiviert sind. Ein aktiver Komfort-Zeitplan behält ebenfalls seinen Heizkreis-Sollwert und gibt diese Anforderung beim Beenden wieder frei. Eine rohe Entität zu deaktivieren deaktiviert daher weder eine aktive Automation noch den Energiezähler; schalte stattdessen die entsprechende Funktion aus.
 
+## Anlagenereignisse und Geräte-Trigger
+
+Nach jeder erfolgreichen Abfrage – und nach jedem reinen Web-Schnappschuss im Web-only-Betrieb – vergleicht der Koordinator den neuen vollständigen Schnappschuss mit dem vorherigen und feuert für jede erkannte Kante ein `idm_heatpump_event`-Ereignis auf dem Home-Assistant-Ereignisbus: Verdichter gestartet/gestoppt, Abtauung gestartet/beendet, Betriebsart geändert, Störung aufgetreten/behoben und Controller-Meldung geändert. Die Ereignis-Nutzlast trägt die Registry-ID des Hauptgeräts des Eintrags sowie den Ereignistyp und seine Details (zum Beispiel die zugeschalteten Verdichter, die bisherige und die neue Betriebsart oder den internen Meldungscode mit seinem decodierten Text).
+
+Der Vergleich braucht einen vorherigen Schnappschuss: Die erste Abfrage nach einem Neuladen gleicht nur ab und meldet nichts. Nach fehlgeschlagenen Abfragen meldet die nächste erfolgreiche Abfrage die Änderungen seit dem letzten vollständigen Schnappschuss. Weil der Regler für jede Abtauung den Verdichter stoppt und neu startet, gehört dieser Neustart zu den Abtau-Ereignissen und wird nicht als separater Verdichterstart gemeldet. Die Funktion beobachtet nur Register; sie schreibt nie in die Wärmepumpe.
+
+In einem reinen Web-Eintrag existieren nur die Verdichter-Ereignisse, weil die Weboberfläche des Reglers nur den Verdichterzustand in den Snapshot übernimmt; die Abtau-, Betriebsart-, Stör- und Meldungs-Ereignisse benötigen die Modbus-Registerkarte.
+
+Jeder Ereignistyp wird im Automations-Editor als Geräte-Trigger des Hauptgeräts des Eintrags angeboten (mit übersetzten Namen). Optionale Sub-Geräte des Eintrags bieten bewusst keine Trigger, weil die Ereignisse immer die ID des Hauptgeräts tragen. Automatisierungen, die rohe Trigger bevorzugen, können direkt auf den Ereignistyp `idm_heatpump_event` lauschen und auf `event_data` filtern.
+
 ## Konfiguriertes Intervall
 
 Das Abfrageintervall ist **frei konfigurierbar** (5–300 Sekunden, Standard: 10 Sekunden):

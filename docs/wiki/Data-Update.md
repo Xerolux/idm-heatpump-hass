@@ -31,6 +31,34 @@ also retains its circuit setpoint and releases that demand when stopped.
 Disabling a raw entity therefore does not disable an active automation or the
 energy accumulator; turn off the corresponding feature instead.
 
+## Plant events and device triggers
+
+After each successful poll — and after each web-only snapshot in web-only mode —
+the coordinator compares the new complete snapshot with the previous one and
+fires an `idm_heatpump_event` event on the Home Assistant event bus for every
+detected edge: compressor started/stopped, defrost started/ended, operating mode
+changed, fault raised/cleared and controller message changed. The event payload
+carries the registry id of the entry's main device plus the event type and its
+details (for example the compressors that switched on, the previous and new
+operating mode, or the internal message code with its decoded text).
+
+The comparison needs a previous snapshot: the first poll after a reload
+reconciles only and reports nothing. After failed polls, the next successful
+poll reports the changes since the last complete snapshot. Because the controller
+stops and restarts the compressor for every defrost, that restart belongs to the
+defrost events and is not reported as a separate compressor start. The feature
+only observes registers; it never writes to the heat pump.
+
+In a web-only entry only the compressor events exist, because the controller's
+web interface bridges only the compressor state into the snapshot; the defrost,
+operating-mode, fault and message events need the Modbus register map.
+
+Every event type is offered as a device trigger on the entry's main device in
+the automation editor (with translated names). Optional sub-devices of the entry
+intentionally offer no triggers, because the events always carry the main
+device's id. Automations that prefer raw triggers can listen for the
+`idm_heatpump_event` event type directly and filter on `event_data`.
+
 ## Configured Interval
 
 The polling interval is **freely configurable** (5–300 seconds, default: 10 seconds):

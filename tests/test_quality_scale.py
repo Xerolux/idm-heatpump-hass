@@ -96,13 +96,12 @@ ALL_RULES = BRONZE | SILVER | GOLD | PLATINUM
 
 #: Exemptions that are properties of the integration, not open work: a local
 #: Modbus TCP device has no discovery protocol, no credentials to refresh and
-#: no integration-specific conditions or triggers to document.
+#: no integration-specific conditions to document.
 EXPECTED_EXEMPT = frozenset(
     {
         "discovery",
         "discovery-update-info",
         "docs-conditions",
-        "docs-triggers",
         "reauthentication-flow",
     }
 )

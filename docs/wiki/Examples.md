@@ -56,6 +56,63 @@ automation:
 
 ---
 
+## Plant events and device triggers
+
+The integration fires `idm_heatpump_event` when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The first poll after a reload never fires an event. After failed polls, the next successful poll reports the changes since the last complete snapshot.
+
+`compressor_started` fires when a compressor that was off is running now; on a cascade plant staging a compressor out is no start. `compressors_on` lists every compressor that is running now (empty after a stop). A compressor that was not initialized reads as absent and never counts. A compressor restart inside a defrost belongs to the defrost event and is no compressor start.
+
+Operating-mode events exist only for the single documented values of register 1090 (`standby`, `heating`, `cooling`, `dhw`, `defrost`); undocumented values and combinations fire no mode event.
+
+| `type` | Payload |
+|---|---|
+| `compressor_started` | `compressors_on` — the compressors that run now |
+| `compressor_stopped` | `compressors_on` — empty |
+| `defrost_started`, `defrost_ended` | none |
+| `operating_mode_changed` | `previous_mode`, `mode` — `standby`, `heating`, `cooling`, `dhw`, `defrost` |
+| `fault_raised`, `fault_cleared` | none |
+| `internal_message_changed` | `message_code`, `message_text`, plus `warning` and the vendor texts where shipped |
+
+Every payload also carries the `device_id` of the entry's main device.
+
+Event trigger:
+
+```yaml
+automation:
+  - trigger:
+      - platform: event
+        event_type: idm_heatpump_event
+        event_data:
+          type: defrost_started
+    action:
+      - service: notify.notify
+        data:
+          message: "Defrost started"
+```
+
+Device trigger: an automation attached to it reads the event's values under
+`trigger.event.data` — `trigger.event.data.type` and `trigger.event.data.device_id`
+are always present, plus the payload of the event type
+(`trigger.event.data.compressors_on`, `trigger.event.data.previous_mode` and
+`trigger.event.data.mode`, `trigger.event.data.message_code` and
+`trigger.event.data.message_text`):
+
+```yaml
+automation:
+  - trigger:
+      - platform: device
+        domain: idm_heatpump
+        device_id: REPLACE_WITH_YOUR_DEVICE_ID
+        type: operating_mode_changed
+    action:
+      - service: notify.notify
+        data:
+          message: >-
+            {{ trigger.event.data.previous_mode }} changed to {{ trigger.event.data.mode }}
+```
+
+---
+
 ## Fault notification
 
 Sends a push notification when a fault occurs:

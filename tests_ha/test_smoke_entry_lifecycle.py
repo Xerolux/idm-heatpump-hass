@@ -11,13 +11,18 @@ from __future__ import annotations
 import asyncio
 
 from homeassistant.components import repairs
+from homeassistant.components.device_automation import DeviceAutomationType, async_get_device_automations
 from homeassistant.components.repairs import issue_handler, repairs_flow_manager
 from homeassistant.config_entries import SOURCE_DHCP, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import trigger as trigger_helper
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.helpers.trigger import async_initialize_triggers, async_validate_trigger_config
 
+from custom_components.idm_heatpump.plant_events import EVENT_IDM_HEATPUMP_EVENT, PLANT_EVENT_TYPES
 from custom_components.idm_heatpump.repairs import async_create_fix_flow
 
 
@@ -867,6 +872,87 @@ async def test_resend_knx_values_service_registered_and_dhcp_flow_starts(
     )
     assert result["type"] == "form"
     assert result["step_id"] == "manual"
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+
+
+async def test_plant_events_are_device_triggers_on_real_ha(smoke_hass, patched_client, smoke_entry) -> None:
+    """The automation editor lists the plant events, and one fires an automation action."""
+    # async_add sets the entry up right away in current Home Assistant.
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.state is ConfigEntryState.LOADED
+    device_registry = dr.async_get(smoke_hass)
+    # async_get_device is deprecated in 2026.11 (and errors without the frame
+    # helper); the identifier lookup is the replacement for main devices.
+    device = device_registry.async_get_device_by_identifier(
+        (smoke_entry.domain, smoke_entry.entry_id), smoke_entry.entry_id
+    )
+    assert device is not None
+    # 2026.11 takes an iterable of device ids and answers per device id.
+    triggers = await async_get_device_automations(smoke_hass, DeviceAutomationType.TRIGGER, [device.id])
+    listed = sorted(
+        trigger["type"]
+        for trigger in triggers[device.id]
+        if isinstance(trigger.get("type"), str) and trigger["type"] in PLANT_EVENT_TYPES
+    )
+    assert listed == sorted(PLANT_EVENT_TYPES)
+
+    fired: list[dict] = []
+    # The bare smoke instance skips core's bootstrap, which is what normally
+    # initializes the trigger helper before any automation can attach one.
+    await trigger_helper.async_setup(smoke_hass)
+    remove = await async_initialize_triggers(
+        smoke_hass,
+        [{"platform": "device", "domain": smoke_entry.domain, "device_id": device.id, "type": "defrost_started"}],
+        # Home Assistant runs the action with (variables, context).
+        lambda variables, context=None: fired.append(variables),
+        "test",
+        "plant event test",
+        lambda level, msg: None,
+    )
+    smoke_hass.bus.async_fire(EVENT_IDM_HEATPUMP_EVENT, {"device_id": device.id, "type": "defrost_started"})
+    await smoke_hass.async_block_till_done()
+    remove()
+    assert fired
+    assert fired[0]["trigger"]["event"].data["type"] == "defrost_started"
+
+    # The automation editor stores the trigger with alias, id, variables and
+    # metadata around the platform keys; such a UI-shaped config must attach
+    # and fire exactly once as well. Production validates the config before
+    # initializing (the automation component does it first) — validation
+    # compiles `variables` into the ScriptVariables object the trigger
+    # wrapper renders, so the raw dict alone would break the action.
+    ui_trigger = {
+        "alias": "Compressor started",
+        "id": "1672531200000",
+        "platform": "device",
+        "domain": smoke_entry.domain,
+        "device_id": device.id,
+        "type": "compressor_started",
+        "variables": {"outdoor_sensor": "sensor.outdoor_temperature"},
+        "metadata": {},
+    }
+    validated_ui = await async_validate_trigger_config(smoke_hass, [ui_trigger])
+    fired_ui: list[dict] = []
+    remove_ui = await async_initialize_triggers(
+        smoke_hass,
+        validated_ui,
+        lambda variables, context=None: fired_ui.append(variables),
+        "test",
+        "plant event UI test",
+        lambda level, msg: None,
+    )
+    smoke_hass.bus.async_fire(
+        EVENT_IDM_HEATPUMP_EVENT,
+        {"device_id": device.id, "type": "compressor_started", "compressors_on": [1]},
+    )
+    await smoke_hass.async_block_till_done()
+    remove_ui()
+    assert len(fired_ui) == 1
+    assert fired_ui[0]["trigger"]["event"].data["type"] == "compressor_started"
+    assert fired_ui[0]["trigger"]["event"].data["compressors_on"] == [1]
 
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
     await smoke_hass.async_block_till_done()

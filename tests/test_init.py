@@ -461,6 +461,39 @@ class TestAsyncSetupEntry:
 
         mock_hass.config_entries.async_forward_entry_setups.assert_called_once()
 
+    async def test_attaches_plant_events_once_before_the_first_refresh(self, mock_hass):
+        """The tracker must exist before the first poll so no edge is lost."""
+        entry = self._make_entry()
+
+        mock_client = AsyncMock()
+        mock_client.connect = AsyncMock()
+        mock_client.host = "192.168.1.100"
+        mock_client.port = 502
+
+        mock_coordinator = MagicMock()
+        mock_coordinator.setup_registers = MagicMock()
+        calls: list[str] = []
+        mock_coordinator.attach_plant_events = MagicMock(side_effect=lambda _tracker: calls.append("attach"))
+        mock_coordinator.async_config_entry_first_refresh = AsyncMock(side_effect=lambda: calls.append("refresh"))
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=mock_client),
+            patch("custom_components.idm_heatpump.IdmCoordinator", return_value=mock_coordinator),
+            patch(
+                "custom_components.idm_heatpump.async_get_integration",
+                return_value=MagicMock(manifest={"version": "0.5.0"}),
+            ),
+            patch("custom_components.idm_heatpump.get_all_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_binary_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_number_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_select_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_switch_descriptions", return_value=[]),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        mock_coordinator.attach_plant_events.assert_called_once()
+        assert calls == ["attach", "refresh"]
+
 
 class TestAsyncSetupWebOnlyEntry:
     """Cover the web-only fallback setup path (T1)."""
@@ -600,6 +633,39 @@ class TestAsyncSetupWebOnlyEntry:
         assert result is None
         assert isinstance(entry.runtime_data.coordinator, IdmCoordinator)
         assert entry.runtime_data.coordinator.model_name == MODEL
+
+    async def test_web_only_attaches_plant_events_once_before_the_web_poll_loop(self, mock_hass):
+        """The tracker must exist before the first web snapshot can publish."""
+        from custom_components.idm_heatpump import IdmCoordinator
+
+        entry = self._make_web_only_entry()
+        calls: list[str] = []
+        real_attach = IdmCoordinator.attach_plant_events
+
+        def recording_attach(coordinator, tracker):
+            calls.append("attach")
+            real_attach(coordinator, tracker)
+
+        def recording_poll_loop(_coordinator, _interval):
+            # Recorded when the poll-loop coroutine is created: setup hands it
+            # to the entry's background-task bookkeeping, which the MagicMock
+            # hass never schedules.
+            calls.append("web_poll_loop")
+            return AsyncMock(name="web_poll_loop_coroutine")()
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch(
+                "custom_components.idm_heatpump.async_read_web_supplement",
+                AsyncMock(return_value=None),
+            ),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", recording_poll_loop),
+            patch.object(IdmCoordinator, "attach_plant_events", recording_attach),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        assert calls == ["attach", "web_poll_loop"]
 
 
 class TestWebOnlyRegisterBridge:
