@@ -201,6 +201,10 @@ class TestTranslationFilesStayInSync:
             "health_long_defrost",
             "health_shortening_cycles",
             "health_recurrent_alarms",
+            "health_standby_power_rise",
+            "health_heater_on_mild_days",
+            "health_efficiency_drop",
+            "health_dhw_efficiency_drop",
             "health_report",
             "heating_curve_advice",
             "weather_preheat_advice",
@@ -240,6 +244,11 @@ class TestTranslationFilesStayInSync:
             "energy_cost_season",
             "energy_heat_cost_month",
             "energy_heat_cost_season",
+            "energy_carnot_factor_season",
+            "energy_degree_days_season",
+            "energy_heat_per_degree_day_season",
+            "energy_reference_heater_cost_season",
+            "energy_reference_heater_savings_season",
         }
         for platform, keys in strings.items():
             for key, payload in keys.items():

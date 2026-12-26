@@ -29,6 +29,18 @@ def _rounded(value: Any, digits: int = 2) -> float | None:
     return round(number, digits)
 
 
+def _degree_days_value(degree_days: Any) -> float | None:
+    """The degree-day figure of a ledger DegreeDays result."""
+    value = getattr(degree_days, "degree_days", None)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _heat_per_degree_day_value(degree_days: Any) -> float | None:
+    """The specific heat of a ledger DegreeDays result."""
+    value = getattr(degree_days, "heat_per_degree_day", None)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
 def _render_markdown(energy: dict[str, Any], operation: dict[str, Any]) -> str:
     """Render a short, human-readable Markdown summary."""
     lines = ["# IDM heat pump summary", ""]
@@ -48,6 +60,18 @@ def _render_markdown(energy: dict[str, Any], operation: dict[str, Any]) -> str:
             lines.append(f"- Heating COP: {value}")
         if (value := energy.get("cop_dhw_total")) is not None:
             lines.append(f"- Hot-water COP: {value}")
+        if (value := energy.get("carnot_factor_season")) is not None:
+            lines.append(f"- Carnot efficiency factor (season): {value} %")
+        if (value := energy.get("degree_days_season")) is not None:
+            lines.append(f"- Heating degree days (season): {value}")
+        if (value := energy.get("heat_per_degree_day_season")) is not None:
+            lines.append(f"- Heat per heating degree day (season): {value} kWh/K")
+        if (reference := energy.get("reference_heater")) is not None:
+            lines.append(f"- Estimated gas or oil heater cost (season): {reference['cost_eur']} EUR")
+            if reference.get("savings_eur") is not None:
+                lines.append(f"- Estimated saving against that heater (season): {reference['savings_eur']} EUR")
+            if reference.get("co2_savings_kg") is not None:
+                lines.append(f"- Estimated CO₂ saved against that heater (season): {reference['co2_savings_kg']} kg")
         if (value := energy.get("cost_eur_total")) is not None:
             lines.append(f"- Estimated cost: {value} EUR")
         if (value := energy.get("co2_kg_total")) is not None:
@@ -100,10 +124,22 @@ def build_plant_report(coordinator: Any) -> dict[str, Any]:
             "cop_total": statistics.total_cop,
             "cop_heating_total": statistics.heating_cop_total,
             "cop_dhw_total": statistics.dhw_cop_total,
+            "carnot_factor_season": statistics.carnot_factor_season,
+            "degree_days_season": _rounded(_degree_days_value(statistics.degree_days_season)),
+            "heat_per_degree_day_season": _rounded(_heat_per_degree_day_value(statistics.degree_days_season)),
             "cost_eur_total": statistics.total_cost,
             "co2_kg_total": statistics.total_co2_kg,
             "pv_self_consumed_kwh_total": _rounded(statistics.total_pv_self_consumed_kwh),
         }
+        # The reference heater joins only when its estimate exists, i.e. a
+        # valid heater is configured and the season produced heat.
+        if statistics.reference_heater_cost_season is not None:
+            energy["reference_heater"] = {
+                "cost_eur": statistics.reference_heater_cost_season,
+                "savings_eur": statistics.reference_heater_savings_season,
+                "co2_savings_kg": statistics.reference_heater_co2_savings_kg,
+                "estimate": True,
+            }
 
     operation: dict[str, Any] = {}
     if analysis is not None:

@@ -132,6 +132,23 @@ Monats-, Gestern- und Saison-Arbeitszahlen, bis der Zeitraum mindestens so
 viel Strom integriert hat. Was die Werte umfassen, steht unter
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#zeitraume-standby-und-heizstab).
 
+Drei weitere Optionen konfigurieren die **Referenz-Heizungsschätzung** — was
+eine Gas- oder Ölheizung über dieselbe Saison gekostet hätte.
+**Referenz-Heizung Brennstoff** (`reference_heater_fuel`, leer / Gas / Öl;
+leer hält den Vergleich aus), **Brennstoffpreis** (`reference_heater_price`,
+0–5, EUR je kWh bei Gas bzw. je Liter bei Öl, Standard 0) und
+**Kesselwirkungsgrad** (`reference_heater_efficiency`, 50–110 %, Standard 90).
+Das Ergebnis ist eine Schätzung aus der Saisonwärme, dem Preis und dem
+Wirkungsgrad — nie eine Messung; siehe
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#referenz-heizungsschatzung).
+
+Zwei erweiterte Advisor-Optionen speisen die rein lesenden Auswertungen des
+[Predictive Advisor](Predictive-Advisor#heizgrenze-norm-heizlast-uberdimensionierung-und-die-cop-kurve):
+**Norm-Außentemperatur** (`advisor_design_outdoor_temp`, −30..10 °C, Standard
+−12 °C, der Auslegungspunkt der örtlichen Heizlast-Norm) und
+**Nenn-Heizleistung** (`advisor_rated_power_kw`, 0–50 kW, Standard 0 — der
+Überdimensionierungsfaktor bleibt aus).
+
 Wenn die **Gerätehierarchie** aktiviert ist, werden optionale Entitäten in
 eigenen logischen Gruppen geführt: **iDM Analytics**, **iDM Health Monitor**
 und **iDM Comfort**. Bestehende Regler-, Heizkreis-, Warmwasser- und

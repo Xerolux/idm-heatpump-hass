@@ -94,6 +94,9 @@ from .const import (
     CONF_MODBUS_TIMEOUT,
     CONF_POLLING_JITTER,
     CONF_PREDICTIVE_ADVISOR,
+    CONF_REFERENCE_HEATER_EFFICIENCY,
+    CONF_REFERENCE_HEATER_FUEL,
+    CONF_REFERENCE_HEATER_PRICE,
     CONF_ROOM_TEMP_FORWARDING,
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
     CONF_ROOM_TEMP_FORWARDING_INTERVAL,
@@ -164,6 +167,9 @@ from .const import (
     DEFAULT_MODBUS_TIMEOUT,
     DEFAULT_POLLING_JITTER,
     DEFAULT_PREDICTIVE_ADVISOR,
+    DEFAULT_REFERENCE_HEATER_EFFICIENCY,
+    DEFAULT_REFERENCE_HEATER_FUEL,
+    DEFAULT_REFERENCE_HEATER_PRICE,
     DEFAULT_ROOM_TEMP_FORWARDING,
     DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
     DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
@@ -186,6 +192,7 @@ from .const import (
     MAX_WEB_BACKOFF_FACTOR,
     MODEL,
     NAME,
+    REFERENCE_HEATER_FUELS,
     WEB_SETUP_READ_TIMEOUT,
     resolve_connection_mode,
 )
@@ -232,6 +239,7 @@ from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
 from .polling_plan import ensure_entity_aware_polling
 from .predictive_advisor import PredictiveAdvisor
+from .reference_heater import ReferenceHeaterConfig
 from .registers import (
     get_all_binary_sensor_descriptions,
     get_all_number_descriptions,
@@ -391,6 +399,22 @@ def _web_detected_differential_circuits(web_supplement: Any) -> frozenset[str]:
     from .differential_circuits import web_detected_differential_circuits
 
     return web_detected_differential_circuits(getattr(web_supplement, "system_overview", None))
+
+
+def _reference_heater_from_options(options: Any) -> ReferenceHeaterConfig | None:
+    """The configured reference heater, None while no fuel is chosen.
+
+    An unsupported fuel or unusable numbers stay None: the estimate and its
+    entities simply remain off instead of inventing a comparison.
+    """
+    fuel = str(options.get(CONF_REFERENCE_HEATER_FUEL, DEFAULT_REFERENCE_HEATER_FUEL)).strip().lower()
+    if fuel not in REFERENCE_HEATER_FUELS:
+        return None
+    return ReferenceHeaterConfig(
+        fuel=fuel,
+        price=float(options.get(CONF_REFERENCE_HEATER_PRICE, DEFAULT_REFERENCE_HEATER_PRICE)),
+        efficiency_percent=float(options.get(CONF_REFERENCE_HEATER_EFFICIENCY, DEFAULT_REFERENCE_HEATER_EFFICIENCY)),
+    )
 
 
 async def _detect_model_info(client: IdmModbusClient) -> tuple[str, str | None, IdmModelInfo | None]:
@@ -1202,6 +1226,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 min_period_energy_kwh=float(
                     entry.options.get(CONF_ENERGY_MIN_PERIOD_KWH, DEFAULT_ENERGY_MIN_PERIOD_KWH)
                 ),
+                reference_heater=_reference_heater_from_options(entry.options),
                 pv_source=(
                     external_power_forwarding_entities.get("pv_production")
                     if isinstance(external_power_forwarding_entities, dict)

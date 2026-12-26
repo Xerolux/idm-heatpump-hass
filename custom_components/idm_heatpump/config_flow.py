@@ -63,7 +63,9 @@ from .ai_cloud import (
 )
 from .comfort_scheduler import parse_schedule_rows
 from .const import (
+    CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
     CONF_ADVISOR_PV_FORECAST_ENTITY,
+    CONF_ADVISOR_RATED_POWER_KW,
     CONF_ADVISOR_ROOM_TEMP_ENTITIES,
     CONF_AI_ADVISOR,
     CONF_COMFORT_SCHEDULE,
@@ -128,6 +130,9 @@ from .const import (
     CONF_PLANT_MODEL,
     CONF_POLLING_JITTER,
     CONF_PREDICTIVE_ADVISOR,
+    CONF_REFERENCE_HEATER_EFFICIENCY,
+    CONF_REFERENCE_HEATER_FUEL,
+    CONF_REFERENCE_HEATER_PRICE,
     CONF_ROOM_TEMP_FORWARDING,
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
     CONF_ROOM_TEMP_FORWARDING_INTERVAL,
@@ -162,6 +167,8 @@ from .const import (
     CONF_ZONE_ROOMS,
     CONFIG_FLOW_TCP_TIMEOUT,
     CONNECTION_MODE_OPTIONS,
+    DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    DEFAULT_ADVISOR_RATED_POWER_KW,
     DEFAULT_COMFORT_SCHEDULE,
     DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
     DEFAULT_COMFORT_SCHEDULE_END,
@@ -212,6 +219,9 @@ from .const import (
     DEFAULT_POLLING_JITTER,
     DEFAULT_PORT,
     DEFAULT_PREDICTIVE_ADVISOR,
+    DEFAULT_REFERENCE_HEATER_EFFICIENCY,
+    DEFAULT_REFERENCE_HEATER_FUEL,
+    DEFAULT_REFERENCE_HEATER_PRICE,
     DEFAULT_ROOM_TEMP_FORWARDING,
     DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
     DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
@@ -259,6 +269,7 @@ from .const import (
     MIN_ROOM_TEMP_FORWARDING_OFFSET,
     MIN_WRITE_COOLDOWN,
     MODEL_OVERRIDE_OPTIONS,
+    REFERENCE_HEATER_FUELS,
     REGISTER_ADDRESS_CONNECTION_PROBE,
     REGISTER_COUNT_CONNECTION_PROBE,
     SCAN_INTERVAL_MAX,
@@ -570,12 +581,21 @@ _GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], 
         (CONF_SHORT_CYCLE_MINUTES, CONF_CYCLING_STARTS_PER_HOUR, CONF_CYCLING_CRITICAL_RUN_MINUTES),
         (CONF_CYCLING_STARTS_PER_DAY,),
     ),
-    "predictive_advisor": (CONF_PREDICTIVE_ADVISOR, (CONF_ADVISOR_PV_FORECAST_ENTITY,), (), ()),
+    "predictive_advisor": (
+        CONF_PREDICTIVE_ADVISOR,
+        (CONF_ADVISOR_PV_FORECAST_ENTITY,),
+        (CONF_ADVISOR_DESIGN_OUTDOOR_TEMP, CONF_ADVISOR_RATED_POWER_KW),
+        (),
+    ),
     "energy": (
         None,
         (CONF_DYNAMIC_PRICE_ENTITY, CONF_ADVISOR_PV_FORECAST_ENTITY),
-        (CONF_ENERGY_PRICE, CONF_ENERGY_CO2_FACTOR, CONF_SEASON_START_MONTH),
-        (CONF_ENERGY_MIN_PERIOD_KWH,),
+        (CONF_ENERGY_PRICE, CONF_ENERGY_CO2_FACTOR, CONF_SEASON_START_MONTH, CONF_REFERENCE_HEATER_FUEL),
+        (
+            CONF_ENERGY_MIN_PERIOD_KWH,
+            CONF_REFERENCE_HEATER_PRICE,
+            CONF_REFERENCE_HEATER_EFFICIENCY,
+        ),
     ),
     "energy_manager": (
         CONF_ENERGY_MANAGER,
@@ -704,6 +724,11 @@ def _default_options() -> dict[str, Any]:
         CONF_ENERGY_CO2_FACTOR: DEFAULT_ENERGY_CO2_FACTOR,
         CONF_SEASON_START_MONTH: DEFAULT_SEASON_START_MONTH,
         CONF_ENERGY_MIN_PERIOD_KWH: DEFAULT_ENERGY_MIN_PERIOD_KWH,
+        CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
+        CONF_ADVISOR_RATED_POWER_KW: DEFAULT_ADVISOR_RATED_POWER_KW,
+        CONF_REFERENCE_HEATER_FUEL: DEFAULT_REFERENCE_HEATER_FUEL,
+        CONF_REFERENCE_HEATER_PRICE: DEFAULT_REFERENCE_HEATER_PRICE,
+        CONF_REFERENCE_HEATER_EFFICIENCY: DEFAULT_REFERENCE_HEATER_EFFICIENCY,
         CONF_COMFORT_SCHEDULE: DEFAULT_COMFORT_SCHEDULE,
         CONF_COMFORT_SCHEDULE_EXCLUSIVE: DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE,
         CONF_COMFORT_SCHEDULE_CIRCUIT: DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
@@ -992,6 +1017,40 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                             **_entity_field_default(str(options.get(CONF_ADVISOR_PV_FORECAST_ENTITY, ""))),
                         ): EntitySelector(EntitySelectorConfig(domain="sensor")),
                         vol.Required(
+                            CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
+                            default=float(
+                                options.get(CONF_ADVISOR_DESIGN_OUTDOOR_TEMP, DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP)
+                            ),
+                        ): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    min=-30.0,
+                                    max=10.0,
+                                    step=1.0,
+                                    mode=NumberSelectorMode.BOX,
+                                    unit_of_measurement="°C",
+                                )
+                            ),
+                            vol.Coerce(float),
+                            vol.Range(min=-30.0, max=10.0),
+                        ),
+                        vol.Required(
+                            CONF_ADVISOR_RATED_POWER_KW,
+                            default=float(options.get(CONF_ADVISOR_RATED_POWER_KW, DEFAULT_ADVISOR_RATED_POWER_KW)),
+                        ): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    min=0.0,
+                                    max=50.0,
+                                    step=0.1,
+                                    mode=NumberSelectorMode.BOX,
+                                    unit_of_measurement="kW",
+                                )
+                            ),
+                            vol.Coerce(float),
+                            vol.Range(min=0.0, max=50.0),
+                        ),
+                        vol.Required(
                             CONF_ENERGY_CO2_FACTOR,
                             default=float(options.get(CONF_ENERGY_CO2_FACTOR, DEFAULT_ENERGY_CO2_FACTOR)),
                         ): NumberSelector(
@@ -1021,6 +1080,40 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                                     min=0, max=10, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"
                                 )
                             ),
+                        ),
+                        vol.Required(
+                            CONF_REFERENCE_HEATER_FUEL,
+                            default=str(options.get(CONF_REFERENCE_HEATER_FUEL, DEFAULT_REFERENCE_HEATER_FUEL)),
+                        ): SelectSelector(
+                            SelectSelectorConfig(
+                                options=["", *REFERENCE_HEATER_FUELS],
+                                mode=SelectSelectorMode.DROPDOWN,
+                                translation_key="reference_heater_fuel",
+                            )
+                        ),
+                        vol.Required(
+                            CONF_REFERENCE_HEATER_PRICE,
+                            default=float(options.get(CONF_REFERENCE_HEATER_PRICE, DEFAULT_REFERENCE_HEATER_PRICE)),
+                        ): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(min=0.0, max=5.0, step=0.001, mode=NumberSelectorMode.BOX)
+                            ),
+                            vol.Coerce(float),
+                            vol.Range(min=0.0, max=5.0),
+                        ),
+                        vol.Required(
+                            CONF_REFERENCE_HEATER_EFFICIENCY,
+                            default=float(
+                                options.get(CONF_REFERENCE_HEATER_EFFICIENCY, DEFAULT_REFERENCE_HEATER_EFFICIENCY)
+                            ),
+                        ): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    min=50.0, max=110.0, step=1.0, mode=NumberSelectorMode.BOX, unit_of_measurement="%"
+                                )
+                            ),
+                            vol.Coerce(float),
+                            vol.Range(min=50.0, max=110.0),
                         ),
                         vol.Required(
                             CONF_COMFORT_SCHEDULE,

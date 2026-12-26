@@ -32,6 +32,8 @@ from .calculated_sensors import IdmCalculatedSensor, calculated_sensor_entities,
 from .comfort_advisory import ComfortAdvisorySensor, heating_curve_advisory, weather_preheat_advisory
 from .connection_entities import ConnectionSensorEntity, connection_sensor_entities
 from .const import (
+    CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    CONF_ADVISOR_RATED_POWER_KW,
     CONF_AI_ADVISOR,
     CONF_COMFORT_SCHEDULE_CIRCUIT,
     CONF_COMMUNICATION_DIAGNOSTICS,
@@ -42,6 +44,8 @@ from .const import (
     CONF_WEATHER_PREHEAT,
     CONF_WEATHER_PREHEAT_THRESHOLD,
     CONF_WEB_TIME_PROGRAMS,
+    DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    DEFAULT_ADVISOR_RATED_POWER_KW,
     DEFAULT_FEATURE_PROFILE,
     DEFAULT_HEALTH_MONITOR,
     DEFAULT_HEATING_CURVE_ASSISTANT,
@@ -646,6 +650,10 @@ async def async_setup_entry(
             coordinator,
             runtime_predictive_advisor(entry.runtime_data),
             runtime_advisor_engine(entry.runtime_data),
+            design_outdoor_temp_c=float(
+                entry.options.get(CONF_ADVISOR_DESIGN_OUTDOOR_TEMP, DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP)
+            ),
+            rated_power_kw=float(entry.options.get(CONF_ADVISOR_RATED_POWER_KW, DEFAULT_ADVISOR_RATED_POWER_KW)),
         )
         circuit = str(entry.options.get(CONF_COMFORT_SCHEDULE_CIRCUIT, "a")).lower()
         if entry.options.get(CONF_HEATING_CURVE_ASSISTANT, DEFAULT_HEATING_CURVE_ASSISTANT):

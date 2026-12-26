@@ -1877,8 +1877,17 @@
       "health_communication": {
         "name": "Communicatieprobleem"
       },
+      "health_dhw_efficiency_drop": {
+        "name": "Warmwaterefficiëntie onder vorig jaar"
+      },
       "health_dhw_not_reaching_target": {
         "name": "Warm water bereikt setpoint niet"
+      },
+      "health_efficiency_drop": {
+        "name": "Efficiëntie onder het vorige seizoen"
+      },
+      "health_heater_on_mild_days": {
+        "name": "Verwarmingselement op milde dagen"
       },
       "health_implausible_sensor": {
         "name": "Onplausibele sensorwaarde"
@@ -1897,6 +1906,9 @@
       },
       "health_shortening_cycles": {
         "name": "Compressorcycli die korter worden"
+      },
+      "health_standby_power_rise": {
+        "name": "Standby-vermogen gestegen"
       },
       "heating_demand": {
         "name": "Verwarmingsvraag"
@@ -2323,6 +2335,9 @@
       "advisor_curve_recommendation": {
         "name": "Advies verwarmingscurve circuit {circuit} (Advisor)"
       },
+      "advisor_design_heat_load": {
+        "name": "Ontwerpwarmtebelasting (Advisor)"
+      },
       "advisor_dhw_recommendation": {
         "name": "Advies warm water (Advisor)"
       },
@@ -2334,6 +2349,9 @@
       },
       "advisor_health_score": {
         "name": "Gezondheidsscore (Advisor)"
+      },
+      "advisor_heating_limit": {
+        "name": "Verwarmingsgrens (Advisor)"
       },
       "advisor_next_24h": {
         "name": "Plan 24 u (Advisor)",
@@ -2360,6 +2378,9 @@
           "mixed_outcome": "Mixed outcome",
           "no_clear_change": "No clear change"
         }
+      },
+      "advisor_oversize_factor": {
+        "name": "Overdimensioneringsfactor (Advisor)"
       },
       "advisor_predicted_heat_demand": {
         "name": "Voorspelde warmtevraag 24 u (Advisor)"
@@ -2688,6 +2709,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_carnot_factor_season": {
+        "name": "Carnot-factor WP dit seizoen"
+      },
       "energy_co2_month": {
         "name": "CO₂-uitstoot WP deze maand"
       },
@@ -2757,6 +2781,9 @@
       "energy_defrost": {
         "name": "Ontdooi-energie"
       },
+      "energy_degree_days_season": {
+        "name": "Verwarmingsgraaddagen dit seizoen"
+      },
       "energy_dhw": {
         "name": "Warmwaterenergie"
       },
@@ -2781,6 +2808,9 @@
       "energy_heat_cost_season": {
         "name": "Warmtekosten dit seizoen"
       },
+      "energy_heat_per_degree_day_season": {
+        "name": "Warmte per verwarmingsgraaddag dit seizoen"
+      },
       "energy_heater_share_month": {
         "name": "Aandeel verwarmingselement WP deze maand"
       },
@@ -2804,6 +2834,12 @@
       },
       "energy_pv_self_consumed_total": {
         "name": "Eigen verbruik PV WP totaal"
+      },
+      "energy_reference_heater_cost_season": {
+        "name": "Kosten referentieverwarming dit seizoen"
+      },
+      "energy_reference_heater_savings_season": {
+        "name": "Besparing referentieverwarming dit seizoen"
       },
       "energy_solar": {
         "name": "Zonne-energie"

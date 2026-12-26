@@ -182,7 +182,7 @@ def test_energy_entities_require_sources_and_publish_all_metrics() -> None:
     assert energy_statistics_entities(coordinator) == []
     coordinator.data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 34
+    assert len(entities) == 37
     assert entities[0].native_value == 0
     assert entities[0].available is True
     assert entities[6].native_value is None
@@ -389,7 +389,7 @@ def test_snapshot_integration_falls_back_to_current_power() -> None:
     coordinator.energy_statistics = stats
     coordinator.data = {"power_consumption_hp": 1.0, "current_power": 4.0}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 34
+    assert len(entities) == 37
 
 
 def test_external_electric_power_source_overrides_idm_register() -> None:
@@ -949,9 +949,10 @@ def _entity_map(stats: EnergyStatistics, *, heater_in_data: bool = True) -> dict
 
 def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
-    # A plant whose snapshot does not carry the heater counter gets 34
-    # sensors; the share pair is not offered at all.
-    assert len(energy_statistics_entities(_entity_coordinator(stats, heater_in_data=False))) == 34
+    # A plant whose snapshot does not carry the heater counter gets 37
+    # sensors (34 plus the three ungated seasonal figures); the share pair is
+    # not offered at all.
+    assert len(energy_statistics_entities(_entity_coordinator(stats, heater_in_data=False))) == 37
     keys = set(_entity_map(stats, heater_in_data=False))
     assert "energy_heater_share_month" not in keys
     assert "energy_heater_share_season" not in keys
@@ -960,7 +961,7 @@ def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
     # long before any integrated interval could carry a heater difference.
     # The time before the first difference is covered by `available`, not by
     # a missing entity.
-    assert len(_entity_map(stats)) == 36
+    assert len(_entity_map(stats)) == 39
     month = _entity_map(stats)["energy_heater_share_month"]
     assert month.native_value is None
     assert month.available is False
@@ -1092,3 +1093,112 @@ def test_cost_season_sensor_publishes_the_unpriced_share(monkeypatch: pytest.Mon
     # Without a season there is no attribute at all (None → no attributes).
     empty = EnergyStatistics(SimpleNamespace(), "entry", 30)
     assert not _entity_map(empty)["energy_cost_season"].extra_state_attributes
+
+
+# ---------------------------------------------------------------------------
+# Entities for the seasonal figures and the reference heater
+# ---------------------------------------------------------------------------
+
+
+def test_seasonal_entities_publish_carnot_and_degree_day_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    _pin_ledger_clock(monkeypatch, dt_util.now())
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(
+            electrical_kwh=10.0,
+            thermal_kwh=40.0,
+            heating_thermal_kwh=15.0,
+            hours=24.0,
+            carnot_ideal_kwh=3.0,
+            carnot_electrical_kwh=10.0,
+            carnot_thermal_kwh=40.0,
+            outdoor_hours=18.0,
+            outdoor_temp_hours=0.0,
+        ),
+    }
+    entities = _entity_map(stats)
+
+    carnot = entities["energy_carnot_factor_season"]
+    assert carnot.native_value == 30.0
+    assert carnot.available is True
+    assert carnot.entity_description.native_unit_of_measurement == "%"
+    assert carnot.entity_description.device_class is None
+    assert carnot.entity_description.state_class == "measurement"
+    assert carnot.extra_state_attributes == {
+        "previous_season_percent": None,
+        "thermal_kwh": pytest.approx(40.0),
+        "electrical_kwh": pytest.approx(10.0),
+        "days_recorded": 1,
+        "season_start": stats.season_start.isoformat(),
+    }
+
+    degree_days = entities["energy_degree_days_season"]
+    assert degree_days.native_value == pytest.approx(20.0)
+    assert degree_days.entity_description.native_unit_of_measurement == "K·d"
+    assert degree_days.entity_description.device_class is None
+    assert degree_days.entity_description.state_class is None
+    assert degree_days.extra_state_attributes == {
+        "previous_season": None,
+        "counted_days": 1,
+        "excluded_days": 0,
+        "season_start": stats.season_start.isoformat(),
+    }
+
+    heat_per_degree_day = entities["energy_heat_per_degree_day_season"]
+    assert heat_per_degree_day.native_value == pytest.approx(0.75)
+    assert heat_per_degree_day.entity_description.native_unit_of_measurement == "kWh/K·d"
+    assert heat_per_degree_day.entity_description.state_class is None
+    assert heat_per_degree_day.extra_state_attributes == {
+        "previous_season": None,
+        "heat_kwh": pytest.approx(15.0),
+        "season_start": stats.season_start.isoformat(),
+    }
+
+    # Without any history the values are unpublished and the sensors unavailable.
+    empty = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    for key in ("energy_degree_days_season", "energy_heat_per_degree_day_season", "energy_carnot_factor_season"):
+        sensor = _entity_map(empty)[key]
+        assert sensor.native_value is None
+        assert sensor.available is False
+
+
+def test_reference_heater_entities_gate_on_a_valid_config_and_pin_their_count() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    stats.ledger._days = {today: DayRecord(electrical_kwh=40.0, thermal_kwh=100.0, cost_eur=8.0, hours=24.0)}
+    # No configuration or an invalid fuel: both entities are not offered (36
+    # sensors of the metered-plant set plus the three ungated seasonal figures).
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 39
+    assert "energy_reference_heater_cost_season" not in _entity_map(stats)
+    assert "energy_reference_heater_savings_season" not in _entity_map(stats)
+
+    # An invalid fuel is still not offered.
+    stats.reference_heater = ReferenceHeaterConfig(fuel="wood", price=0.1, efficiency_percent=90)
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 39
+
+    stats.reference_heater = ReferenceHeaterConfig(fuel="gas", price=0.08, efficiency_percent=80)
+    entities = _entity_map(stats)
+    assert len(entities) == 41
+
+    cost = entities["energy_reference_heater_cost_season"]
+    assert cost.native_value == pytest.approx(10.0)
+    assert cost.available is True
+    assert cost.entity_description.native_unit_of_measurement == "€"
+    assert cost.entity_description.device_class is None
+    assert cost.extra_state_attributes["reference_heater_details"]["fuel"] == "gas"
+    assert cost.extra_state_attributes["reference_heater_details"]["estimate"] is True
+
+    savings = entities["energy_reference_heater_savings_season"]
+    assert savings.native_value == pytest.approx(2.0)
+    assert savings.entity_description.native_unit_of_measurement == "€"
+    attributes = savings.extra_state_attributes
+    assert attributes["co2_savings_kg"] == pytest.approx(11.25)
+    assert attributes["reference_heater_details"]["estimate"] is True
+
+    # No season heat: the entities exist but stay unpublished.
+    stats.ledger._days = {}
+    for key in ("energy_reference_heater_cost_season", "energy_reference_heater_savings_season"):
+        sensor = _entity_map(stats)[key]
+        assert sensor.native_value is None
+        assert sensor.available is False

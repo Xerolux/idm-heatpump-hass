@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 from .advisor_engine import AdvisorEngine
 from .advisor_evidence import REVIEW_STATES, AnalysisHistory, render_analysis
 from .advisor_operation_reason import OperationReason, compose_operation_reason
+from .const import DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP, DEFAULT_ADVISOR_RATED_POWER_KW
 from .coordinator import IdmCoordinator
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .ha_compat import BinarySensorDeviceClass
@@ -69,8 +70,16 @@ def predictive_advisor_producer_entities(
     coordinator: IdmCoordinator,
     advisor: PredictiveAdvisor | None,
     engine: AdvisorEngine | None,
+    *,
+    design_outdoor_temp_c: float = DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    rated_power_kw: float = DEFAULT_ADVISOR_RATED_POWER_KW,
 ) -> list[AdvisorProducerEntity]:
-    """Create the producer-backed advisor sensors (roadmap phases 2-9)."""
+    """Create the producer-backed advisor sensors (roadmap phases 2-9).
+
+    ``design_outdoor_temp_c`` is the local standard's outdoor design point
+    behind the design heat load and the oversize factor; a ``rated_power_kw``
+    of 0 keeps the oversize factor off.
+    """
     if advisor is None or engine is None:
         return []
     ensure_entity_aware_polling(coordinator)
@@ -83,12 +92,23 @@ def predictive_advisor_producer_entities(
         IdmAdvisorBuildingHeatLossSensor(coordinator, engine),
         IdmAdvisorBuildingInertiaSensor(coordinator, engine),
         IdmAdvisorOptimalFlowSensor(coordinator, engine),
+        IdmAdvisorHeatingLimitSensor(coordinator, engine),
+        IdmAdvisorDesignHeatLoadSensor(coordinator, engine, design_outdoor_temp_c=design_outdoor_temp_c),
         IdmAdvisorDhwWindowSensor(coordinator, engine),
         IdmAdvisorHeatDemandSensor(coordinator, engine),
         IdmAdvisorPlanSensor(coordinator, engine),
         IdmAdvisorEvidenceSensor(coordinator, "advisor_changes"),
         IdmAdvisorEvidenceSensor(coordinator, "advisor_optimization_review"),
     ]
+    if rated_power_kw > 0:
+        entities.append(
+            IdmAdvisorOversizeFactorSensor(
+                coordinator,
+                engine,
+                rated_power_kw=rated_power_kw,
+                design_outdoor_temp_c=design_outdoor_temp_c,
+            )
+        )
     entities.extend(IdmAdvisorCurveSensor(coordinator, engine, circuit) for circuit in engine.circuits)
     return entities
 
@@ -412,6 +432,8 @@ class IdmAdvisorEfficiencySensor(IdmCoordinatorEntityBase, SensorEntity):
 class IdmAdvisorExpectedCopSensor(IdmCoordinatorEntityBase, SensorEntity):
     """COP the learned map expects at the current operating point."""
 
+    _unrecorded_attributes = frozenset({"cop_curve"})
+
     def __init__(self, coordinator: IdmCoordinator, engine: AdvisorEngine) -> None:
         super().__init__(coordinator)
         self._engine = engine
@@ -440,6 +462,9 @@ class IdmAdvisorExpectedCopSensor(IdmCoordinatorEntityBase, SensorEntity):
         return {
             "learned_hours": efficiency["expected_cop_hours"],
             "deviation_percent": efficiency["deviation_percent"],
+            # The full learned curve per outdoor bin; excluded from the
+            # recorder so the attribute churn does not build state history.
+            "cop_curve": self._engine.analytics.cop_curve(),
             "write_actions": False,
         }
 
@@ -532,6 +557,128 @@ class IdmAdvisorOptimalFlowSensor(IdmCoordinatorEntityBase, SensorEntity):
     @property
     def available(self) -> bool:
         return super().available and self.native_value is not None
+
+
+class IdmAdvisorHeatingLimitSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Outdoor temperature where the fitted building demand reaches zero."""
+
+    def __init__(self, coordinator: IdmCoordinator, engine: AdvisorEngine) -> None:
+        super().__init__(coordinator)
+        self._engine = engine
+        entry_id = coordinator.config_entry.entry_id  # type: ignore[union-attr]
+        self._attr_unique_id = build_entity_unique_id(entry_id, "advisor_heating_limit")
+        self.entity_description = SensorEntityDescription(
+            key="advisor_heating_limit",
+            translation_key="advisor_heating_limit",
+            icon="mdi:thermometer-low",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            device_class=SensorDeviceClass.TEMPERATURE,
+            native_unit_of_measurement="°C",
+            state_class=None,
+            suggested_display_precision=1,
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        return self._engine.analytics.heating_limit_c()
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"write_actions": False}
+
+
+class IdmAdvisorDesignHeatLoadSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Heat demand of the fitted building at the configured design point."""
+
+    def __init__(self, coordinator: IdmCoordinator, engine: AdvisorEngine, *, design_outdoor_temp_c: float) -> None:
+        super().__init__(coordinator)
+        self._engine = engine
+        self._design_outdoor_temp_c = design_outdoor_temp_c
+        entry_id = coordinator.config_entry.entry_id  # type: ignore[union-attr]
+        self._attr_unique_id = build_entity_unique_id(entry_id, "advisor_design_heat_load")
+        self.entity_description = SensorEntityDescription(
+            key="advisor_design_heat_load",
+            translation_key="advisor_design_heat_load",
+            icon="mdi:radiator",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            device_class=SensorDeviceClass.POWER,
+            native_unit_of_measurement="kW",
+            state_class=None,
+            suggested_display_precision=2,
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        return self._engine.analytics.design_heat_load_kw(self._design_outdoor_temp_c)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "design_outdoor_temp": self._design_outdoor_temp_c,
+            "design_indoor_temp": 20.0,
+            "heat_loss_w_per_k": self._engine.analytics.heat_loss_w_per_k,
+            "write_actions": False,
+        }
+
+
+class IdmAdvisorOversizeFactorSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Rated heating capacity against the fitted design heat load.
+
+    Offered only when a rated power is configured (the factory gate); a
+    factor above 1 means the heat pump could not cover the design point
+    alone, far below 1 hints at a clearly oversized plant.
+    """
+
+    def __init__(
+        self,
+        coordinator: IdmCoordinator,
+        engine: AdvisorEngine,
+        *,
+        rated_power_kw: float,
+        design_outdoor_temp_c: float,
+    ) -> None:
+        super().__init__(coordinator)
+        self._engine = engine
+        self._rated_power_kw = rated_power_kw
+        self._design_outdoor_temp_c = design_outdoor_temp_c
+        entry_id = coordinator.config_entry.entry_id  # type: ignore[union-attr]
+        self._attr_unique_id = build_entity_unique_id(entry_id, "advisor_oversize_factor")
+        self.entity_description = SensorEntityDescription(
+            key="advisor_oversize_factor",
+            translation_key="advisor_oversize_factor",
+            icon="mdi:scale",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            state_class=None,
+            suggested_display_precision=2,
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        design_load = self._engine.analytics.design_heat_load_kw(self._design_outdoor_temp_c)
+        if design_load is None or design_load <= 0:
+            return None
+        return self._rated_power_kw / design_load
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "rated_power_kw": self._rated_power_kw,
+            "design_heat_load_kw": self._engine.analytics.design_heat_load_kw(self._design_outdoor_temp_c),
+            "design_outdoor_temp": self._design_outdoor_temp_c,
+            "write_actions": False,
+        }
 
 
 class IdmAdvisorCurveSensor(IdmCoordinatorEntityBase, SensorEntity):
@@ -731,6 +878,9 @@ AdvisorProducerEntity = (
     | IdmAdvisorBuildingHeatLossSensor
     | IdmAdvisorBuildingInertiaSensor
     | IdmAdvisorOptimalFlowSensor
+    | IdmAdvisorHeatingLimitSensor
+    | IdmAdvisorDesignHeatLoadSensor
+    | IdmAdvisorOversizeFactorSensor
     | IdmAdvisorCurveSensor
     | IdmAdvisorDhwWindowSensor
     | IdmAdvisorHeatDemandSensor

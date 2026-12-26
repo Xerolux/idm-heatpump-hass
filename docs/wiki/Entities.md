@@ -900,6 +900,11 @@ and emission factors configured in the Smart profile.
 | Backup heater share month / season (`energy_heater_share_month`, `energy_heater_share_season`) | Backup-heater kilowatt hours as a share of the period's electricity; created as soon as the plant's data carries the heater counter, available from the first usable counter difference, with both energies as attributes |
 | Heat pump electricity cost season (`energy_cost_season`) | Electricity cost of the season; unavailable while more than a tenth of the season's electricity was unpriced (the unpriced share is an attribute) |
 | Heat cost month / season (`energy_heat_cost_month`, `energy_heat_cost_season`) | Period electricity cost per delivered heat kilowatt hour; withheld while the period's costs are unreliable or its heat is below the minimum energy |
+| Heat pump Carnot efficiency factor season (`energy_carnot_factor_season`) | Real electricity of the season as a share of its ideal Carnot demand (heat-weighted, operating intervals only); the previous season's factor, the season energies and its start are attributes |
+| Heating degree days season (`energy_degree_days_season`) | Degree days of the season after VDI 3807 (20 °C indoor, 15 °C limit, 18 h outdoor coverage per counted day); the previous season, counted and excluded days and the season start are attributes |
+| Heat per heating degree day season (`energy_heat_per_degree_day_season`) | The season's heating heat per counted degree day — the building's specific heat demand; the previous season and the season's heating heat are attributes |
+| Reference heater cost season (`energy_reference_heater_cost_season`) | What a configured gas or oil reference heater would have cost over the season's heat — an estimate, never a measurement; only created with a valid reference heater, its configuration and fuel input as attributes |
+| Reference heater savings season (`energy_reference_heater_savings_season`) | Estimated saving against the season's real electricity cost (only shown while that cost is reliable), with the estimated CO₂ saving as an attribute; only created with a valid reference heater |
 | Heat pump electricity cost today / this month / total (`energy_cost_today` …) | Electricity cost of the period |
 | Heat pump CO₂ emissions this month / total (`energy_co2_month`, `energy_co2_total`) | CO₂ emissions of the period |
 | Heat pump PV self-consumption today / this month / total (`energy_pv_self_consumed_today` …) | Electrical energy attributed to PV surplus in the period |
@@ -922,6 +927,15 @@ findings as attributes.
 | Compressor cycles getting shorter (`health_shortening_cycles`) | Cycle runtimes shrink over time — a classic wear indicator |
 | Defrost cycle unusually long (`health_long_defrost`) | A defrost cycle runs far longer than usual |
 | Implausible sensor value (`health_implausible_sensor`) | A sensor reports a physically implausible value |
+| Standby power risen (`health_standby_power_rise`) | The last week's standby power sits clearly above the previous month's (1.5× and +10 W); needs five qualifying standby days per window |
+| Backup heater running on mild days (`health_heater_on_mild_days`) | The backup heater covered mild days (outdoor mean ≥ 5 °C) of the last week with 2 kWh or more; needs the heater counter and three mild days |
+| Efficiency below the previous season (`health_efficiency_drop`) | This season uses 15 % or more electricity than the previous season did at the same outdoor temperatures; needs 14 compared days and enough energy on both sides |
+| Hot-water efficiency below last year (`health_dhw_efficiency_drop`) | The hot-water COP of the last 30 days is 15 % or more below the same window one year earlier; both windows need 10 kWh |
+
+The four seasonal checks read the energy ledger, stay `unknown` without
+enough recorded data and publish the numbers behind their verdict as
+attributes (see
+[Troubleshooting](Troubleshooting#seasonal-health-checks-over-the-energy-ledger)).
 
 ### Comfort advisory (Smart profile options)
 
@@ -949,10 +963,13 @@ observation levels and the `idm_advisor_recommendation` event.
 | Advisor operation reason (`advisor_operation_reason`) | Why the heat pump is running right now |
 | Advisor health score (`advisor_health_score`) | Plant condition score |
 | Advisor efficiency score (`advisor_efficiency_score`) | Efficiency score |
-| Advisor expected COP (`advisor_expected_cop`) | COP expected from the learned building model |
+| Advisor expected COP (`advisor_expected_cop`) | COP expected from the learned building model; the learned `cop_curve` (one heat-weighted COP per 2 K outdoor bin) rides along as an attribute |
 | Advisor building heat loss (`advisor_building_heat_loss`) | Learned heat loss in kW |
 | Advisor building thermal inertia (`advisor_building_thermal_inertia`) | Learned thermal inertia |
 | Advisor optimal flow temperature (`advisor_optimal_flow_temp`) | Model-optimal flow temperature |
+| Advisor heating limit (`advisor_heating_limit`) | Outdoor temperature where the fitted heat demand reaches zero (20 °C indoor reference); unpublished until the fit crosses zero plausibly |
+| Advisor design heat load (`advisor_design_heat_load`) | Fitted heat demand at the configured design outdoor temperature; design point, indoor reference and learned heat loss are attributes |
+| Advisor oversize factor (`advisor_oversize_factor`) | Rated heating capacity divided by the design heat load; only created when `advisor_rated_power_kw` is above 0 |
 | Advisor heating curve {circuit} recommendation (`advisor_curve_recommendation`) | Heating-curve recommendation per circuit |
 | Advisor hot water recommendation (`advisor_dhw_recommendation`) | PV/price-optimized hot-water window recommendation |
 | Advisor predicted heat demand 24h (`advisor_predicted_heat_demand`) | Predicted heat demand for the next 24 hours |
@@ -1212,6 +1229,9 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `advisor_building_heat_loss` | Advisor building heat loss |
 | `sensor` | `advisor_building_thermal_inertia` | Advisor building thermal inertia |
 | `sensor` | `advisor_optimal_flow_temp` | Advisor optimal flow temperature |
+| `sensor` | `advisor_heating_limit` | Advisor heating limit |
+| `sensor` | `advisor_design_heat_load` | Advisor design heat load |
+| `sensor` | `advisor_oversize_factor` | Advisor oversize factor |
 | `sensor` | `advisor_curve_recommendation` | Advisor heating curve {circuit} recommendation |
 | `sensor` | `advisor_dhw_recommendation` | Advisor hot water recommendation |
 | `sensor` | `advisor_predicted_heat_demand` | Advisor predicted heat demand 24h |

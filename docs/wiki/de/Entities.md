@@ -740,6 +740,11 @@ Persistente Summen, berechnet aus den Leistungsregistern und pro Konfigurationse
 | Heizstab-Anteil Monat / Saison (`energy_heater_share_month`, `energy_heater_share_season`) | Kilowattstunden des Heizstabs als Anteil an der Elektrizität des Zeitraums; angelegt, sobald die Daten der Anlage den Heizstab-Zähler führen, verfügbar ab der ersten verwertbaren Zählerdifferenz, mit beiden Energien als Attributen |
 | Stromkosten Wärmepumpe Saison (`energy_cost_season`) | Stromkosten der Saison; nicht verfügbar, solange mehr als ein Zehntel der Saison-Elektrizität unbepreist blieb (der unbepreiste Anteil ist ein Attribut) |
 | Wärmekosten Monat / Saison (`energy_heat_cost_month`, `energy_heat_cost_season`) | Stromkosten des Zeitraums je gelieferter Wärme-Kilowattstunde; verborgen, solange die Kosten des Zeitraums unzuverlässig sind oder seine Wärme unter der Mindestenergie liegt |
+| Wärmepumpen-Carnot-Wirkungsgrad Saison (`energy_carnot_factor_season`) | Reale Elektrizität der Saison als Anteil am idealen Carnot-Bedarf (wärmegewichtet, nur Betriebsintervalle); Vorjahresfaktor, Saisonenergien und Saisonbeginn sind Attribute |
+| Heizgradtage Saison (`energy_degree_days_season`) | Heizgradtage der Saison nach VDI 3807 (20 °C innen, 15 °C Grenze, 18 h Außentemperatur-Abdeckung je gezähltem Tag); Vorjahr, gezählte und ausgeschlossene Tage sowie der Saisonbeginn sind Attribute |
+| Wärme pro Heizgradtag Saison (`energy_heat_per_degree_day_season`) | Heizwärme der Saison je gezähltem Heizgradtag — der spezifische Wärmebedarf des Gebäudes; Vorjahr und Heizwärme der Saison sind Attribute |
+| Referenz-Heizungskosten Saison (`energy_reference_heater_cost_season`) | Was eine konfigurierte Gas- oder Öl-Referenz-Heizung über die Saisonwärme gekostet hätte — eine Schätzung, nie eine Messung; nur mit gültiger Referenz-Heizung, Konfiguration und Brennstoffeinsatz als Attribute |
+| Referenz-Heizung Ersparnis Saison (`energy_reference_heater_savings_season`) | Geschätzte Ersparnis gegen die realen Stromkosten der Saison (erst bei verlässlichen Kosten), mit der geschätzten CO₂-Ersparnis als Attribut; nur mit gültiger Referenz-Heizung |
 | Stromkosten Wärmepumpe heute / diesen Monat / gesamt (`energy_cost_today` …) | Stromkosten des Zeitraums |
 | CO₂-Emissionen Wärmepumpe diesen Monat / gesamt (`energy_co2_month`, `energy_co2_total`) | CO₂-Emissionen des Zeitraums |
 | PV-Eigenverbrauch Wärmepumpe heute / diesen Monat / gesamt (`energy_pv_self_consumed_today` …) | Elektrische Energie, die im Zeitraum dem PV-Überschuss zugeordnet wird |
@@ -760,6 +765,15 @@ Schreibgeschützte Problemprüfungen plus ein kombinierter Bericht. Jede Prüfun
 | Verdichtertakte werden kürzer (`health_shortening_cycles`) | Taktlaufzeiten schrumpfen über die Zeit — klassischer Verschleißindikator |
 | Abtauvorgang ungewöhnlich lang (`health_long_defrost`) | Ein Abtauvorgang läuft deutlich länger als üblich |
 | Unplausibler Sensorwert (`health_implausible_sensor`) | Ein Sensor meldet einen physikalisch unplausiblen Wert |
+| Standby-Leistung gestiegen (`health_standby_power_rise`) | Die Standby-Leistung der letzten Woche liegt klar über der des Vormonats (1,5× und +10 W); je Fenster brauchen fünf qualifizierte Standby-Tage |
+| Heizstab an milden Tagen (`health_heater_on_mild_days`) | Der Heizstab hat milde Tage (Außentemperaturmittel ≥ 5 °C) der letzten Woche mit 2 kWh oder mehr abgedeckt; braucht den Heizstabzähler und drei milde Tage |
+| Effizienz unter der Vorsaison (`health_efficiency_drop`) | Diese Saison verbraucht 15 % oder mehr Strom als die Vorsaison bei denselben Außentemperaturen; braucht 14 verglichene Tage und genug Energie auf beiden Seiten |
+| Warmwasser-Effizienz unter dem Vorjahr (`health_dhw_efficiency_drop`) | Die Warmwasser-COP der letzten 30 Tage liegt 15 % oder mehr unter demselben Fenster im Vorjahr; beide Fenster brauchen 10 kWh |
+
+Die vier saisonalen Prüfungen lesen das Energie-Buch, bleiben ohne genug
+Aufzeichnungen `unbekannt` und veröffentlichen die Zahlen hinter ihrem Urteil
+als Attribute (siehe
+[Fehlerbehebung](Troubleshooting#saisonale-health-prufungen-uber-das-energie-buch)).
 
 ### Komfortberatung (Smart-Profil-Optionen)
 
@@ -784,10 +798,13 @@ Strikt schreibgeschütztes Empfehlungs-Framework — der Advisor schreibt niemal
 | Advisor-Anforderungsgrund (`advisor_operation_reason`) | Warum die Wärmepumpe gerade läuft |
 | Advisor-Anlagenzustand (`advisor_health_score`) | Zustandswert der Anlage |
 | Advisor-Effizienzwert (`advisor_efficiency_score`) | Effizienzwert |
-| Advisor-Erwartungs-COP (`advisor_expected_cop`) | Vom gelernten Gebäudemodell erwarteter COP |
+| Advisor-Erwartungs-COP (`advisor_expected_cop`) | Vom gelernten Gebäudemodell erwarteter COP; die gelernte `cop_curve` (ein wärmegewichtetes COP je 2-K-Außenbin) liegt als Attribut bei |
 | Advisor-Gebäudewärmeverlust (`advisor_building_heat_loss`) | Gelernter Wärmeverlust in kW |
 | Advisor-Thermische Trägheit (`advisor_building_thermal_inertia`) | Gelernte thermische Trägheit |
 | Advisor-Optimale Vorlauftemperatur (`advisor_optimal_flow_temp`) | Modell-optimale Vorlauftemperatur |
+| Advisor-Heizgrenze (`advisor_heating_limit`) | Außentemperatur, bei der der gefittete Wärmebedarf null erreicht (20 °C Innenreferenz); bleibt verborgen, bis der Fit plausibel durch null geht |
+| Advisor-Norm-Heizlast (`advisor_design_heat_load`) | Gefitteter Wärmebedarf an der konfigurierten Norm-Außentemperatur; Auslegungspunkt, Innenreferenz und gelernter Wärmeverlust sind Attribute |
+| Advisor-Überdimensionierung (`advisor_oversize_factor`) | Nenn-Heizleistung geteilt durch die Norm-Heizlast; nur erzeugt, wenn `advisor_rated_power_kw` über 0 liegt |
 | Advisor-Heizkurve {circuit} Empfehlung (`advisor_curve_recommendation`) | Heizkurven-Empfehlung pro Heizkreis |
 | Advisor-Warmwasser-Empfehlung (`advisor_dhw_recommendation`) | Empfehlung eines PV-/preis-optimierten Warmwasserfensters |
 | Advisor-Wärmebedarf 24 h (`advisor_predicted_heat_demand`) | Prognostizierter Wärmebedarf für die nächsten 24 Stunden |
@@ -1035,6 +1052,9 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `advisor_building_heat_loss` | Advisor-Gebäudewärmeverlust |
 | `sensor` | `advisor_building_thermal_inertia` | Advisor-Thermische Trägheit |
 | `sensor` | `advisor_optimal_flow_temp` | Advisor-Optimale Vorlauftemperatur |
+| `sensor` | `advisor_heating_limit` | Advisor-Heizgrenze |
+| `sensor` | `advisor_design_heat_load` | Advisor-Norm-Heizlast |
+| `sensor` | `advisor_oversize_factor` | Advisor-Überdimensionierung |
 | `sensor` | `advisor_curve_recommendation` | Advisor-Heizkurve {circuit} Empfehlung |
 | `sensor` | `advisor_dhw_recommendation` | Advisor-Warmwasser-Empfehlung |
 | `sensor` | `advisor_predicted_heat_demand` | Advisor-Wärmebedarf 24 h |

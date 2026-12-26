@@ -150,7 +150,7 @@ CONF_ADVISOR_PV_FORECAST_ENTITY: str = "advisor_pv_forecast_entity"
 # Outdoor design temperature of the local heating-load standard; the advisor
 # reads the design heat load and the oversize factor at this point.
 CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: str = "advisor_design_outdoor_temp"
-# Rated electrical power of the installed heat pump in kW; 0 keeps the
+# Rated heating capacity of the installed heat pump in kW; 0 keeps the
 # oversize factor off.
 CONF_ADVISOR_RATED_POWER_KW: str = "advisor_rated_power_kw"
 #: Read-only HA temperature sensors standing in for circuits without a wired

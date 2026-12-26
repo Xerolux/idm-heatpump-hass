@@ -38,19 +38,23 @@ from custom_components.idm_heatpump.predictive_advisor_entities import (
     IdmAdvisorBuildingInertiaSensor,
     IdmAdvisorConfidenceSensor,
     IdmAdvisorCurveSensor,
+    IdmAdvisorDesignHeatLoadSensor,
     IdmAdvisorDhwWindowSensor,
     IdmAdvisorEfficiencySensor,
     IdmAdvisorExpectedCopSensor,
     IdmAdvisorHealthScoreSensor,
     IdmAdvisorHeatDemandSensor,
+    IdmAdvisorHeatingLimitSensor,
     IdmAdvisorOperationReasonSensor,
     IdmAdvisorOptimalFlowSensor,
     IdmAdvisorOptimizationBinarySensor,
+    IdmAdvisorOversizeFactorSensor,
     IdmAdvisorPlanSensor,
     IdmAdvisorRecommendationSensor,
     IdmAdvisorStatusSensor,
     _coordinator_number,
     predictive_advisor_binary_entities,
+    predictive_advisor_producer_entities,
     predictive_advisor_sensor_entities,
     runtime_predictive_advisor,
 )
@@ -928,7 +932,12 @@ def test_expected_cop_sensor_uses_learned_map() -> None:
     # Without learned bins there is no expected COP and no availability.
     assert sensor.native_value is None
     assert sensor.available is False
-    assert sensor.extra_state_attributes == {"learned_hours": None, "deviation_percent": None, "write_actions": False}
+    assert sensor.extra_state_attributes == {
+        "learned_hours": None,
+        "deviation_percent": None,
+        "cop_curve": [],
+        "write_actions": False,
+    }
 
     _learn_cop_map(analytics)
     assert sensor.native_value == 4.0
@@ -936,6 +945,9 @@ def test_expected_cop_sensor_uses_learned_map() -> None:
     attributes = sensor.extra_state_attributes
     assert attributes["learned_hours"] == 1.0
     assert attributes["deviation_percent"] == 0.0
+    # The learned curve is readable per outdoor bin; it never enters the recorder.
+    assert attributes["cop_curve"] == [{"outdoor_c": 5.0, "cop": 4.0, "hours": 1.0}]
+    assert "cop_curve" in IdmAdvisorExpectedCopSensor._unrecorded_attributes
 
 
 def test_building_model_sensors_publish_learned_model() -> None:
@@ -966,6 +978,96 @@ def test_building_model_sensors_publish_learned_model() -> None:
     assert inertia.available is True
     assert heat_loss.extra_state_attributes["heat_fit_samples"] == 60
     assert inertia.extra_state_attributes["cooldown_episodes"] == 3
+
+
+def test_heating_limit_and_design_load_sensors_publish_the_building_fit() -> None:
+    engine, _advisor, analytics, coordinator = _producer_setup(data={"outdoor_temp": 5.0})
+    limit = IdmAdvisorHeatingLimitSensor(coordinator, engine)
+    load = IdmAdvisorDesignHeatLoadSensor(coordinator, engine, design_outdoor_temp_c=-12.0)
+
+    # Without a learned heat fit both sensors stay unpublished.
+    assert limit.native_value is None
+    assert limit.available is False
+    assert load.native_value is None
+    assert load.available is False
+
+    # Slope 0.02 kW/K with a negative intercept reaches zero demand at 0 °C.
+    for index in range(60):
+        delta_t = float(index + 25)
+        analytics.observe_heating(delta_t, 0.02 * delta_t - 0.4, T0 + timedelta(minutes=12 * index))
+
+    assert limit.native_value == pytest.approx(0.0, abs=0.2)
+    assert limit.available is True
+    assert limit.entity_description.native_unit_of_measurement == "°C"
+    assert limit.entity_description.device_class == "temperature"
+    assert limit.entity_description.state_class is None
+    assert limit.extra_state_attributes["write_actions"] is False
+
+    assert load.native_value == pytest.approx(0.64, abs=0.01)
+    assert load.available is True
+    assert load.entity_description.native_unit_of_measurement == "kW"
+    assert load.entity_description.device_class == "power"
+    assert load.entity_description.state_class is None
+    attributes = load.extra_state_attributes
+    assert attributes["design_outdoor_temp"] == -12.0
+    assert attributes["design_indoor_temp"] == 20.0
+    assert attributes["write_actions"] is False
+
+
+def test_oversize_factor_sensor_gates_on_rated_power() -> None:
+    engine, _advisor, analytics, coordinator = _producer_setup(data={"outdoor_temp": 5.0})
+    for index in range(60):
+        delta_t = float(index + 25)
+        analytics.observe_heating(delta_t, 0.02 * delta_t - 0.4, T0 + timedelta(minutes=12 * index))
+    design_load = analytics.design_heat_load_kw(-12.0)
+    assert design_load is not None
+
+    sensor = IdmAdvisorOversizeFactorSensor(coordinator, engine, rated_power_kw=2.0, design_outdoor_temp_c=-12.0)
+    assert sensor.native_value == pytest.approx(2.0 / design_load)
+    assert sensor.available is True
+    attributes = sensor.extra_state_attributes
+    assert attributes["rated_power_kw"] == 2.0
+    assert attributes["design_heat_load_kw"] == pytest.approx(design_load)
+    assert attributes["design_outdoor_temp"] == -12.0
+    assert attributes["write_actions"] is False
+
+    # Without a design load the factor is unpublished.
+    empty_engine, _advisor, _empty_analytics, empty_coordinator = _producer_setup(data={})
+    unlearned = IdmAdvisorOversizeFactorSensor(
+        empty_coordinator, empty_engine, rated_power_kw=2.0, design_outdoor_temp_c=-12.0
+    )
+    assert unlearned.native_value is None
+    assert unlearned.available is False
+
+
+def test_producer_factory_gates_the_oversize_sensor_and_passes_the_design_point() -> None:
+    engine, advisor, analytics, coordinator = _producer_setup(data={"outdoor_temp": 5.0})
+    for index in range(60):
+        delta_t = float(index + 25)
+        analytics.observe_heating(delta_t, 0.02 * delta_t - 0.4, T0 + timedelta(minutes=12 * index))
+
+    # 0 kW rated power keeps the oversize factor off.
+    without_rated = predictive_advisor_producer_entities(coordinator, advisor, engine, rated_power_kw=0.0)
+    assert not any(isinstance(entity, IdmAdvisorOversizeFactorSensor) for entity in without_rated)
+    load = next(entity for entity in without_rated if isinstance(entity, IdmAdvisorDesignHeatLoadSensor))
+    assert load.extra_state_attributes["design_outdoor_temp"] == -12.0
+
+    with_rated = predictive_advisor_producer_entities(
+        coordinator, advisor, engine, design_outdoor_temp_c=-10.0, rated_power_kw=3.0
+    )
+    oversize = next(entity for entity in with_rated if isinstance(entity, IdmAdvisorOversizeFactorSensor))
+    assert oversize.extra_state_attributes["design_outdoor_temp"] == -10.0
+    assert oversize.extra_state_attributes["rated_power_kw"] == 3.0
+    # The three read-outs publish write_actions: False like every producer sensor.
+    new_sensors = [
+        entity
+        for entity in with_rated
+        if isinstance(
+            entity, (IdmAdvisorHeatingLimitSensor, IdmAdvisorDesignHeatLoadSensor, IdmAdvisorOversizeFactorSensor)
+        )
+    ]
+    assert len(new_sensors) == 3
+    assert all(entity.extra_state_attributes["write_actions"] is False for entity in new_sensors)
 
 
 def test_optimal_flow_sensor_requires_outdoor_and_learned_curve() -> None:

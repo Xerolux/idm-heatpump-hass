@@ -26,7 +26,7 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Period COPs wait for real energy.** The six existing period COP sensors (`energy_cop_today`, `energy_cop_month` and the heating/hot-water today and month figures) show no value until their period has integrated the configured minimum electricity (0.5 kWh by default). The lifetime total COPs keep their values from the first kilowatt hour; 0 disables the check.
 
-- **Three new options, ten new entities.** The Smart profile now records cycling figures and a conspicuous-cycling marker. Recording starts when the feature is enabled and begins empty; the three new options (starts per hour, critical run minutes, starts per day) take their defaults until configured. Rollback is safe: no existing value changes and nothing is written to the plant.
+- **Eight new options, eighteen new entities, four new health checks.** The Smart profile records cycling figures and seasonal figures; recording begins empty and the options take their defaults until configured. The reference-heater sensors need a configured fuel, the oversize factor a rated heating capacity, the seasonal health checks weeks of ledger history. Rollback is safe: nothing is written.
 
 - **Off by default and rollback safe.** The time-program option needs a Navigator 10 family controller with web access and the stored local web PIN. Disabling it removes the time-program calendars and level sensors again; nothing else changes and nothing is ever written to the controller.
 
@@ -54,6 +54,14 @@ Automations can now react to what the heat pump does, with the values of the cha
 - **Controller time programs.** One calendar and one level sensor per program (heating circuits, hot water, circulation, utility lock), read over the local Navigator 10 WebSocket from the settings tree. Levels follow the controller dictionary; level 3 stays "other". Tree hourly, programs every ten minutes, stale marked after two hours.
 
 - **Read-only observer.** The feature sends only the two read frames of the local web interface and never a `setting/save` or any other write frame; programs the controller refuses are latched and not asked again, and failed reads keep the previous programs.
+
+- **Seasonal figures.** The season now reports a heat-weighted Carnot efficiency factor, heating degree days after VDI 3807 (20 °C indoor, 15 °C limit, 18 hours of outdoor coverage per counted day) and the heat per heating degree day — the building's specific heat demand — each with the completed previous season as its attribute comparison.
+
+- **Advisor read-outs.** The learned models become readable: the heating limit where fitted demand reaches zero, the design heat load at the configured design outdoor temperature (default −12 °C), an oversize factor against an optionally entered rated heating capacity, and the learned COP curve as an attribute of the expected COP sensor.
+
+- **Four seasonal health checks.** The optional health monitor now flags a risen standby power, backup-heater work on mild days, season electricity clearly above the previous season's at the same outdoor temperatures, and a hot-water COP clearly below last year — each conservative, with the numbers behind every verdict as attributes.
+
+- **Reference heater estimate.** With gas or oil configured (fuel, price, boiler efficiency), two sensors estimate what that heater would have cost over the season's heat and the saving plus CO₂ against the real electricity. Marked as an estimate everywhere; factors are approximate, never a measurement.
 
 ### 🐛 Bugfixes
 

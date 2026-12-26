@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from custom_components.idm_heatpump import health_monitor as module
+from custom_components.idm_heatpump.energy_ledger import DayRecord
+from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
 
 
 def _coordinator(data, failures=0):
@@ -224,3 +229,229 @@ def test_health_score_sensor_publishes_score_and_top_issues() -> None:
     assert attrs["top_issues"] == []
     assert attrs["write_actions"] is False
     coordinator.async_write_register.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Seasonal checks over the energy ledger
+# ---------------------------------------------------------------------------
+
+
+def _standby_day(power_w: float, hours: float = 24.0) -> DayRecord:
+    return DayRecord(hours=hours, standby_hours=hours, standby_electrical_kwh=power_w * hours / 1000.0)
+
+
+def _season_day(mean_c: float, electrical: float, thermal: float) -> DayRecord:
+    return DayRecord(
+        hours=24.0,
+        electrical_kwh=electrical,
+        thermal_kwh=thermal,
+        outdoor_hours=18.0,
+        outdoor_temp_hours=mean_c * 18.0,
+    )
+
+
+def _stats_coordinator(stats: EnergyStatistics) -> SimpleNamespace:
+    return SimpleNamespace(
+        data={"power_consumption_hp": 2.0},
+        poll_statistics=SimpleNamespace(consecutive_failures=0),
+        last_update_success=True,
+        unused_registers=frozenset(),
+        energy_statistics=stats,
+    )
+
+
+def _season_ledger_records() -> tuple[list, list]:
+    """Current season clearly worse than the previous one, bin 2 (4 °C)."""
+    today = module.date(2026, 12, 26)
+    current = [(today - timedelta(days=offset), _season_day(4.0, 0.9, 3.0)) for offset in range(1, 15)]
+    previous = [(module.date(2026, 1, 10 + offset), _season_day(4.0, 0.75, 3.0)) for offset in range(14)]
+    return current, previous
+
+
+def _fake_stats_ledger(current: list, previous: list, *, heater_supported: bool = True) -> SimpleNamespace:
+    """A ledger whose season records are fixed dates, immune to the wall clock."""
+    ledger = SimpleNamespace(
+        today=lambda now=None: module.date(2026, 12, 26),
+        day_records=lambda start, end: [],
+        season_records=lambda now=None: current,
+        previous_season_records=lambda now=None: previous,
+    )
+    return SimpleNamespace(ledger=ledger, heater_energy_supported=heater_supported)
+
+
+def test_standby_power_rise_check_verdicts() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    days = {today - timedelta(days=offset): _standby_day(20.0) for offset in range(8, 38)}
+    days.update({today - timedelta(days=offset): _standby_day(30.0) for offset in range(1, 6)})
+    stats.ledger._days = days
+    coordinator = _stats_coordinator(stats)
+
+    assert module._standby_power_risen(coordinator, None) is True
+
+    # A flat standby power is no rise.
+    flat = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    flat.ledger._days = {today - timedelta(days=offset): _standby_day(20.0) for offset in range(8, 38)}
+    flat.ledger._days.update({today - timedelta(days=offset): _standby_day(20.0) for offset in range(1, 6)})
+    assert module._standby_power_risen(_stats_coordinator(flat), None) is False
+
+    # Too few standby days in one window: no verdict.
+    young = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    young.ledger._days = {today - timedelta(days=offset): _standby_day(30.0) for offset in range(1, 6)}
+    assert module._standby_power_risen(_stats_coordinator(young), None) is None
+
+
+def test_heater_on_mild_days_check_verdicts() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    mild = DayRecord(
+        hours=24.0,
+        outdoor_hours=18.0,
+        outdoor_temp_hours=6.0 * 18.0,
+        heater_kwh=1.5,
+        heater_hours=5.0,
+    )
+    stats.ledger._days = {today - timedelta(days=offset): DayRecord(**mild.to_dict()) for offset in range(1, 4)}
+    stats._heater_supported = True
+    coordinator = _stats_coordinator(stats)
+    assert module._heater_runs_on_mild_days(coordinator, None) is True
+
+    # Without heater support the check stays silent.
+    stats._heater_supported = False
+    assert module._heater_runs_on_mild_days(coordinator, None) is None
+    stats._heater_supported = True
+
+    # Below three mild days there is no verdict.
+    stats.ledger._days = {today - timedelta(days=offset): DayRecord(**mild.to_dict()) for offset in range(1, 3)}
+    assert module._heater_runs_on_mild_days(coordinator, None) is None
+
+    # A healthy plant (no heater work on mild days) is fine.
+    quiet = DayRecord(hours=24.0, outdoor_hours=18.0, outdoor_temp_hours=6.0 * 18.0, heater_hours=2.0)
+    stats.ledger._days = {today - timedelta(days=offset): DayRecord(**quiet.to_dict()) for offset in range(1, 4)}
+    assert module._heater_runs_on_mild_days(coordinator, None) is False
+
+
+def test_season_efficiency_drop_check_verdicts() -> None:
+    current, previous = _season_ledger_records()
+    stats = _fake_stats_ledger(current, previous)
+    coordinator = SimpleNamespace(energy_statistics=stats)
+    assert module._efficiency_below_previous_season(coordinator, None) is True
+
+    # Previous season no worse: no problem.
+    better = _fake_stats_ledger(previous, previous)
+    assert module._efficiency_below_previous_season(SimpleNamespace(energy_statistics=better), None) is False
+
+    # Too little overlapping data: no verdict.
+    short = _fake_stats_ledger(current[:5], previous)
+    assert module._efficiency_below_previous_season(SimpleNamespace(energy_statistics=short), None) is None
+
+
+def test_dhw_efficiency_drop_check_verdicts() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    dhw_today = DayRecord(hours=24.0, dhw_electrical_kwh=15.0, dhw_thermal_kwh=30.0)  # COP 2.0
+    dhw_year_ago = DayRecord(hours=24.0, dhw_electrical_kwh=12.0, dhw_thermal_kwh=48.0)  # COP 4.0
+    stats.ledger._days = {
+        today - timedelta(days=1): dhw_today,
+        today - timedelta(days=380): dhw_year_ago,
+    }
+    coordinator = _stats_coordinator(stats)
+    # 50 % below last year: a real drop.
+    assert module._dhw_efficiency_below_last_year(coordinator, None) is True
+
+    # Same COP both years: fine.
+    stats.ledger._days = {
+        today - timedelta(days=1): dhw_today,
+        today - timedelta(days=380): DayRecord(hours=24.0, dhw_electrical_kwh=15.0, dhw_thermal_kwh=30.0),
+    }
+    assert module._dhw_efficiency_below_last_year(coordinator, None) is False
+
+    # No data from last year: no verdict.
+    stats.ledger._days = {today - timedelta(days=1): dhw_today}
+    assert module._dhw_efficiency_below_last_year(coordinator, None) is None
+
+
+def test_seasonal_checks_stay_conservative_without_a_ledger() -> None:
+    coordinator = SimpleNamespace(data={}, poll_statistics=SimpleNamespace(consecutive_failures=0))
+    assert module._standby_power_risen(coordinator, None) is None
+    assert module._heater_runs_on_mild_days(coordinator, None) is None
+    assert module._efficiency_below_previous_season(coordinator, None) is None
+    assert module._dhw_efficiency_below_last_year(coordinator, None) is None
+    # A statistics object without a ledger keeps every check conservative.
+    naked = SimpleNamespace(energy_statistics=SimpleNamespace())
+    assert module._standby_power_risen(naked, None) is None
+    assert module._dhw_efficiency_below_last_year(naked, None) is None
+
+
+def test_seasonal_checks_publish_evidence_attributes() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    days: dict = {today - timedelta(days=offset): _standby_day(20.0) for offset in range(8, 38)}
+    # The five recent days carry the risen standby power AND the mild-day
+    # heater work in one record each — the ledger keeps one record per day.
+    recent = DayRecord(
+        hours=24.0,
+        standby_hours=24.0,
+        standby_electrical_kwh=30.0 * 24.0 / 1000.0,
+        outdoor_hours=18.0,
+        outdoor_temp_hours=6.0 * 18.0,
+        heater_kwh=1.5,
+        heater_hours=5.0,
+    )
+    days.update({today - timedelta(days=offset): DayRecord(**recent.to_dict()) for offset in range(1, 6)})
+    stats.ledger._days = days
+    stats._heater_supported = True
+    current, previous = _season_ledger_records()
+    stats.ledger.season_records = lambda now=None: current
+    stats.ledger.previous_season_records = lambda now=None: previous
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {"power_consumption_hp": 2.0}
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    coordinator.energy_statistics = stats
+
+    checks = {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
+
+    standby = checks["health_standby_power_rise"].extra_state_attributes
+    assert standby["recent_power_w"] == 30.0
+    assert standby["reference_power_w"] == 20.0
+    assert standby["recent_days"] == 5
+    assert standby["reference_days"] == 30
+    assert standby["recent_window_days"] == 7
+    assert standby["reference_window_days"] == 30
+
+    heater = checks["health_heater_on_mild_days"].extra_state_attributes
+    assert heater["heater_kwh"] == pytest.approx(7.5)
+    assert heater["mild_days"] == 5
+    assert heater["mild_from_c"] == 5.0
+    assert heater["limit_kwh"] == 2.0
+
+    efficiency = checks["health_efficiency_drop"].extra_state_attributes
+    assert efficiency["compared_days"] == 14
+    assert efficiency["compared_electrical_kwh"] == pytest.approx(12.6)
+    assert efficiency["drop_percent"] == pytest.approx((1.0 - 10.5 / 12.6) * 100.0, rel=1e-6)
+
+    dhw = checks["health_dhw_efficiency_drop"].extra_state_attributes
+    assert dhw["window_days"] == 30
+
+    # Established checks without evidence keep their empty attribute dict.
+    assert checks["health_low_cop"].extra_state_attributes == {}
+
+
+def test_seasonal_check_weights_deduct_from_the_score() -> None:
+    current, previous = _season_ledger_records()
+    stats = _fake_stats_ledger(current, previous)
+    coordinator = MagicMock()
+    coordinator.data = {"power_consumption_hp": 2.0}
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    coordinator.energy_statistics = stats
+    score, active, _unknown = module.health_score(coordinator)
+    assert active == ["health_efficiency_drop"]
+    assert score == 85
+
+    score_sensor = module.health_score_entities(coordinator)[0]
+    assert score_sensor.extra_state_attributes["top_issues"] == ["Efficiency below the previous season"]
