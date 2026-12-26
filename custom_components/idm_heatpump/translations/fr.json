@@ -1841,6 +1841,9 @@
       "advisor_optimization_available": {
         "name": "Optimisation disponible (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Cyclage suspect"
+      },
       "analysis_last_cycle_short": {
         "name": "Dernier cycle de compresseur trop court"
       },
@@ -2383,14 +2386,29 @@
       "analysis_average_cycle_duration": {
         "name": "Durée moyenne de cycle"
       },
+      "analysis_critical_runs_today": {
+        "name": "Cycles de compresseur critiques aujourd'hui"
+      },
       "analysis_current_cycle_duration": {
         "name": "Durée de cycle actuelle"
+      },
+      "analysis_cycles_season": {
+        "name": "Cycles de la PAC cette saison"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Cycles de la PAC hier"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minutes de dégivrage aujourd'hui"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Dégivrages enregistrés"
       },
       "analysis_defrost_starts_today": {
         "name": "Dégivrages aujourd'hui"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Dégivrages hier"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Cycles de la PAC sur 2 heures"
@@ -2413,6 +2431,12 @@
       "analysis_last_defrost_start": {
         "name": "Dernier dégivrage"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minutes compresseur par démarrage mois"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minutes compresseur par démarrage semaine"
+      },
       "analysis_operating_share_cooling": {
         "name": "Part de fonctionnement refroidissement"
       },
@@ -2424,6 +2448,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Part de fonctionnement chauffage"
+      },
+      "analysis_short_runs_today": {
+        "name": "Cycles de compresseur courts aujourd'hui"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Plus courte pause compresseur aujourd'hui"
       },
       "analysis_time_since_last_defrost": {
         "name": "Temps depuis le dernier dégivrage"

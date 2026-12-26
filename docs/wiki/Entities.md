@@ -1228,6 +1228,15 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `analysis_operating_share_dhw` | Operating share hot water |
 | `sensor` | `analysis_operating_share_cooling` | Operating share cooling |
 | `sensor` | `analysis_operating_share_defrost` | Operating share defrost |
+| `sensor` | `analysis_cycles_yesterday` | Heat pump cycles yesterday |
+| `sensor` | `analysis_cycles_season` | Heat pump cycles season |
+| `sensor` | `analysis_critical_runs_today` | Critical compressor runs today |
+| `sensor` | `analysis_defrost_minutes_today` | Defrost minutes today |
+| `sensor` | `analysis_defrosts_yesterday` | Defrosts yesterday |
+| `sensor` | `analysis_minutes_per_start_week` | Compressor minutes per start week |
+| `sensor` | `analysis_minutes_per_start_month` | Compressor minutes per start month |
+| `sensor` | `analysis_short_runs_today` | Short compressor runs today |
+| `sensor` | `analysis_shortest_pause_today` | Shortest compressor pause today |
 | `sensor` | `health_score` | Plant health score |
 | `sensor` | `web_4way_valve_circuit1` | 4-way valve circuit 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Air source temperature (Web) |
@@ -1361,6 +1370,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `conversation` | `assist_agent` | Assistant |
 | `binary_sensor` | `firmware_update_observed` | Newer firmware observed (unconfirmed) |
 | `binary_sensor` | `analysis_last_cycle_short` | Last compressor cycle too short |
+| `binary_sensor` | `analysis_conspicuous_cycling` | Conspicuous cycling |
 | `binary_sensor` | `advisor_optimization_available` | Advisor optimization available |
 | `binary_sensor` | `advisor_anomaly_detected` | Advisor anomaly detected |
 | `binary_sensor` | `calculated_pv_surplus_operation` | PV surplus operation |

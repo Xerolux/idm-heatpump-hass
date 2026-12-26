@@ -41,6 +41,8 @@ class OperationSensorDefinition:
     state_class: SensorStateClass | None = None
     enabled_by_default: bool = True
     precision: int | None = None
+    # Extra per-sensor attributes rendered next to the shared recording keys.
+    attributes: Callable[[OperationAnalysis], dict[str, Any]] | None = None
 
 
 def _operating_share(mode: str) -> Callable[[OperationAnalysis], AnalysisValue]:
@@ -173,6 +175,95 @@ _OPERATION_SENSOR_DEFINITIONS: tuple[OperationSensorDefinition, ...] = (
             ("defrost", "mdi:snowflake-melt"),
         )
     ),
+    # === Cycling figures (package 2B): everything derives from the recorded
+    # starts and runs; nothing is written to the plant. ===
+    OperationSensorDefinition(
+        key="analysis_shortest_pause_today",
+        value=lambda analysis: analysis.shortest_pause_today(),
+        icon="mdi:timer-pause-outline",
+        source="compressor",
+        unit=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+        enabled_by_default=False,
+    ),
+    OperationSensorDefinition(
+        key="analysis_short_runs_today",
+        value=lambda analysis: analysis.short_runs_today(),
+        icon="mdi:run-fast",
+        source="compressor",
+        state_class=SensorStateClass.MEASUREMENT,
+        enabled_by_default=False,
+    ),
+    OperationSensorDefinition(
+        key="analysis_critical_runs_today",
+        value=lambda analysis: analysis.critical_runs_last_day(),
+        icon="mdi:timer-alert-outline",
+        source="compressor",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    OperationSensorDefinition(
+        key="analysis_minutes_per_start_week",
+        value=lambda analysis: analysis.minutes_per_start_week(),
+        icon="mdi:timer-outline",
+        source="compressor",
+        unit=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+    ),
+    OperationSensorDefinition(
+        key="analysis_minutes_per_start_month",
+        value=lambda analysis: analysis.minutes_per_start_month(),
+        icon="mdi:calendar-clock",
+        source="compressor",
+        unit=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+        enabled_by_default=False,
+    ),
+    OperationSensorDefinition(
+        key="analysis_defrost_minutes_today",
+        value=lambda analysis: round(analysis.defrost_seconds_today() / 60.0, 1),
+        icon="mdi:snowflake-melt",
+        source="mode",
+        unit=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        precision=1,
+        enabled_by_default=False,
+    ),
+    OperationSensorDefinition(
+        key="analysis_defrosts_yesterday",
+        value=lambda analysis: analysis.defrost_starts_yesterday(),
+        icon="mdi:snowflake-melt",
+        source="mode",
+        state_class=SensorStateClass.MEASUREMENT,
+        enabled_by_default=False,
+        attributes=lambda analysis: {
+            "defrost_minutes_yesterday": round(analysis.defrost_seconds_yesterday() / 60.0, 1),
+        },
+    ),
+    OperationSensorDefinition(
+        key="analysis_cycles_yesterday",
+        value=lambda analysis: analysis.compressor_starts_yesterday(),
+        icon="mdi:history",
+        source="compressor",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    OperationSensorDefinition(
+        key="analysis_cycles_season",
+        value=lambda analysis: analysis.compressor_starts_season(),
+        icon="mdi:calendar-range",
+        source="compressor",
+        state_class=SensorStateClass.MEASUREMENT,
+        attributes=lambda analysis: {
+            "season_start": analysis.season_start(),
+            "season_start_month": analysis.season_start_month,
+        },
+    ),
 )
 
 
@@ -241,6 +332,8 @@ class IdmOperationSensor(IdmCoordinatorEntityBase, SensorEntity):
             "analysis_average_cycle"
         ):
             attributes["completed_cycles_used_for_average"] = len(self._analysis.completed_cycle_durations)
+        if self._definition.attributes is not None:
+            attributes.update(self._definition.attributes(self._analysis))
         return attributes
 
 
@@ -289,4 +382,68 @@ class IdmShortCycleBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
             "threshold_minutes": self._analysis.short_cycle_minutes,
             "last_cycle_minutes": round(duration / 60.0, 1) if duration is not None else None,
             "last_cycle_ended": self._analysis.last_cycle_ended,
+        }
+
+
+def conspicuous_cycling_binary_entities(
+    coordinator: IdmCoordinator,
+    analysis: OperationAnalysis | None,
+) -> list[IdmConspicuousCyclingBinarySensor]:
+    """Create the cycling marker only for verified compressor sources."""
+    if analysis is None or not analysis.supports_compressor:
+        return []
+    ensure_entity_aware_polling(coordinator)
+    return [IdmConspicuousCyclingBinarySensor(coordinator, analysis)]
+
+
+class IdmConspicuousCyclingBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
+    """Problem sensor marking conspicuous cycling against configurable limits.
+
+    The assessment derives purely from observed starts and runs; an automation
+    can react to it without any write reaching the heat pump.
+    """
+
+    def __init__(self, coordinator: IdmCoordinator, analysis: OperationAnalysis) -> None:
+        super().__init__(coordinator)
+        self._analysis = analysis
+        entry_id = coordinator.config_entry.entry_id  # type: ignore[union-attr]
+        self._attr_unique_id = build_entity_unique_id(
+            entry_id,
+            "analysis_conspicuous_cycling",
+        )
+        self.entity_description = BinarySensorEntityDescription(
+            key="analysis_conspicuous_cycling",
+            translation_key="analysis_conspicuous_cycling",
+            icon="mdi:flash-alert",
+            device_class=BinarySensorDeviceClass.PROBLEM,
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        # Before the first valid compressor observation the recorder cannot
+        # judge anything; stay unavailable instead of reporting a verdict.
+        if not self._analysis.compressor_reconciled:
+            return None
+        return self._analysis.conspicuous_cycling().conspicuous
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.is_on is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        assessment = self._analysis.conspicuous_cycling()
+        return {
+            "triggers": list(assessment.triggers),
+            "starts_last_hour": assessment.starts_last_hour,
+            "max_starts_any_hour_24h": assessment.max_starts_any_hour_24h,
+            "starts_last_day": assessment.starts_last_day,
+            "critical_runs_last_day": assessment.critical_runs_last_day,
+            "limits": {
+                "starts_per_hour": self._analysis.cycling_starts_per_hour,
+                "critical_run_minutes": self._analysis.cycling_critical_run_minutes,
+                "starts_per_day": self._analysis.cycling_starts_per_day,
+            },
+            "recording_scope": "observed_since_feature_activation",
+            "compressor_counting_method": "aggregate_any_compressor_off_to_on_except_defrost_runs",
         }

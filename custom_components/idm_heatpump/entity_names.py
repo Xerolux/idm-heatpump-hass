@@ -411,6 +411,16 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "analysis_operating_share_dhw": ("Operating share hot water", "Betriebsanteil Warmwasser"),
         "analysis_operating_share_cooling": ("Operating share cooling", "Betriebsanteil Kühlen"),
         "analysis_operating_share_defrost": ("Operating share defrost", "Betriebsanteil Abtauen"),
+        # === Cycling figures (package 2B) ===
+        "analysis_cycles_yesterday": ("Heat pump cycles yesterday", "Wärmepumpentakte gestern"),
+        "analysis_cycles_season": ("Heat pump cycles season", "Wärmepumpentakte Saison"),
+        "analysis_critical_runs_today": ("Critical compressor runs today", "Kritische Verdichtertakte heute"),
+        "analysis_defrost_minutes_today": ("Defrost minutes today", "Abtau-Minuten heute"),
+        "analysis_defrosts_yesterday": ("Defrosts yesterday", "Abtauungen gestern"),
+        "analysis_minutes_per_start_week": ("Compressor minutes per start week", "Verdichterminuten pro Takt Woche"),
+        "analysis_minutes_per_start_month": ("Compressor minutes per start month", "Verdichterminuten pro Takt Monat"),
+        "analysis_short_runs_today": ("Short compressor runs today", "Kurze Verdichtertakte heute"),
+        "analysis_shortest_pause_today": ("Shortest compressor pause today", "Kürzeste Verdichterpause heute"),
         # === Health monitor ===
         "health_score": ("Plant health score", "Anlagen-Gesundheitswert"),
         # === Local Navigator web supplement ===
@@ -716,6 +726,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
             "Neuere Firmware gesichtet (unbestätigt)",
         ),
         "analysis_last_cycle_short": ("Last compressor cycle too short", "Letzter Verdichtertakt zu kurz"),
+        "analysis_conspicuous_cycling": ("Conspicuous cycling", "Auffälliges Takten"),
         "advisor_optimization_available": ("Advisor optimization available", "Advisor-Optimierung verfügbar"),
         "advisor_anomaly_detected": ("Advisor anomaly detected", "Advisor-Anomalie erkannt"),
         "calculated_pv_surplus_operation": ("PV surplus operation", "PV-Überschussbetrieb"),

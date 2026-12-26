@@ -26,6 +26,8 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Period COPs wait for real energy.** The six existing period COP sensors (`energy_cop_today`, `energy_cop_month` and the heating/hot-water today and month figures) show no value until their period has integrated the configured minimum electricity (0.5 kWh by default). The lifetime total COPs keep their values from the first kilowatt hour; 0 disables the check.
 
+- **Three new options, ten new entities.** The Smart profile now records cycling figures and a conspicuous-cycling marker. Recording starts when the feature is enabled and begins empty; the three new options (starts per hour, critical run minutes, starts per day) take their defaults until configured. Rollback is safe: no existing value changes and nothing is written to the plant.
+
 ### ✨ New
 
 - **Plant events and device triggers.** `idm_heatpump_event` fires when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The automation editor lists them as device triggers of the main device.
@@ -35,6 +37,10 @@ Automations can now react to what the heat pump does, with the values of the cha
 - **Standby and backup heater.** Intervals with the operating mode Off at both ends feed a lifetime standby counter plus rolling week figures for standby energy, hours and mean power. Plants whose data carries the heater counter get backup-heater share sensors for the month and the season; they are available from the first usable counter difference.
 
 - **Tariff units and heat cost.** Tariff sensors priced per MWh (EUR/MWh or €/MWh) are now accepted alongside €/kWh, EUR/kWh and ct/kWh. With a tariff configured, new sensors show the electricity cost of the season and the heat cost per produced kilowatt hour for the month and the season, withheld while costs are unreliable.
+
+- **Conspicuous cycling marker.** A problem binary sensor turns on while more compressor starts than `cycling_starts_per_hour` (default 3) fall within any rolling hour, a run stays shorter than `cycling_critical_run_minutes` (default 6), or more than `cycling_starts_per_day` (default 0, off) starts occur within 24 hours. Attributes name the triggered limits and counts, so automations can react without any write.
+
+- **Cycling figures.** The cycle analysis records every completed compressor run with its end time and duration (35 days), a start count per local month and daily defrost seconds. New sensors show the shortest pause today, short and critical runs, minutes per start for week and month, defrost minutes today, defrosts yesterday and the cycles of yesterday and the season.
 
 ### 🐛 Bugfixes
 

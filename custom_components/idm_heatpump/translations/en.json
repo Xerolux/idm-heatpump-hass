@@ -176,6 +176,9 @@
               "web_scan_interval": "Web data polling interval",
               "device_hierarchy": "Group entities by system area",
               "short_cycle_minutes": "Short compressor-cycle threshold",
+              "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+              "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -228,6 +231,9 @@
               "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
               "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
+              "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+              "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -631,7 +637,10 @@
           "room_temp_forwarding_offset_d": "Heating circuit D offset",
           "room_temp_forwarding_offset_e": "Heating circuit E offset",
           "room_temp_forwarding_offset_f": "Heating circuit F offset",
-          "room_temp_forwarding_offset_g": "Heating circuit G offset"
+          "room_temp_forwarding_offset_g": "Heating circuit G offset",
+          "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+          "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -722,7 +731,10 @@
           "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
-          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written."
+          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+          "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+          "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
         }
       },
       "guided_detail": {
@@ -819,7 +831,10 @@
           "room_temp_forwarding_offset_d": "Heating circuit D offset",
           "room_temp_forwarding_offset_e": "Heating circuit E offset",
           "room_temp_forwarding_offset_f": "Heating circuit F offset",
-          "room_temp_forwarding_offset_g": "Heating circuit G offset"
+          "room_temp_forwarding_offset_g": "Heating circuit G offset",
+          "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+          "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -910,7 +925,10 @@
           "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
-          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written."
+          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+          "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+          "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
         }
       },
       "guided_review": {
@@ -1146,6 +1164,9 @@
               "web_scan_interval": "Web data polling interval",
               "device_hierarchy": "Group entities by system area",
               "short_cycle_minutes": "Short compressor-cycle threshold",
+              "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+              "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -1198,6 +1219,9 @@
               "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
               "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
+              "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+              "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -1564,7 +1588,10 @@
           "room_temp_forwarding_offset_d": "Heating circuit D offset",
           "room_temp_forwarding_offset_e": "Heating circuit E offset",
           "room_temp_forwarding_offset_f": "Heating circuit F offset",
-          "room_temp_forwarding_offset_g": "Heating circuit G offset"
+          "room_temp_forwarding_offset_g": "Heating circuit G offset",
+          "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+          "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -1655,7 +1682,10 @@
           "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
-          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written."
+          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+          "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+          "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
         }
       },
       "guided_detail": {
@@ -1752,7 +1782,10 @@
           "room_temp_forwarding_offset_d": "Heating circuit D offset",
           "room_temp_forwarding_offset_e": "Heating circuit E offset",
           "room_temp_forwarding_offset_f": "Heating circuit F offset",
-          "room_temp_forwarding_offset_g": "Heating circuit G offset"
+          "room_temp_forwarding_offset_g": "Heating circuit G offset",
+          "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+          "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -1843,7 +1876,10 @@
           "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
-          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written."
+          "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+          "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+          "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
         }
       },
       "guided_review": {
@@ -1947,6 +1983,9 @@
       },
       "advisor_optimization_available": {
         "name": "Advisor optimization available"
+      },
+      "analysis_conspicuous_cycling": {
+        "name": "Conspicuous cycling"
       },
       "analysis_last_cycle_short": {
         "name": "Last compressor cycle too short"
@@ -2490,14 +2529,29 @@
       "analysis_average_cycle_duration": {
         "name": "Average cycle runtime"
       },
+      "analysis_critical_runs_today": {
+        "name": "Critical compressor runs today"
+      },
       "analysis_current_cycle_duration": {
         "name": "Current cycle runtime"
+      },
+      "analysis_cycles_season": {
+        "name": "Heat pump cycles season"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Heat pump cycles yesterday"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Defrost minutes today"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Defrost cycles recorded"
       },
       "analysis_defrost_starts_today": {
         "name": "Defrost cycles today"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Defrosts yesterday"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Heat pump cycles last 2 hours"
@@ -2520,6 +2574,12 @@
       "analysis_last_defrost_start": {
         "name": "Last defrost start"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Compressor minutes per start month"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Compressor minutes per start week"
+      },
       "analysis_operating_share_cooling": {
         "name": "Operating share cooling"
       },
@@ -2531,6 +2591,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Operating share heating"
+      },
+      "analysis_short_runs_today": {
+        "name": "Short compressor runs today"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Shortest compressor pause today"
       },
       "analysis_time_since_last_defrost": {
         "name": "Time since last defrost start"

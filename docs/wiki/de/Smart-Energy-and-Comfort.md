@@ -141,6 +141,54 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
 Alles auf dieser Seite bleibt lokal: Das Buch liegt in Home Assistants
 eigenem Speicher, und kein Wert wird in die Wärmepumpe geschrieben.
 
+## Taktfiguren und auffälliges Takten
+
+Die Taktanalyse zählt einen Verdichterstart, sobald der zusammengefasste
+Verdichterzustand **außerhalb** eines Abtaulaufs von aus auf ein beobachtet
+wird; ein im Abtauen geborener Lauf gehört zum Abtauereignis (#757). Neben
+den bisherigen Figuren für heute, 2 und 4 Stunden hält der Rekorder jetzt
+abgeschlossene Laufzeiten (Endzeit und Dauer, bis zu 2 000 Läufe über 35
+Tage), je einen Startzähler pro lokalem Monat (25 Monate) und die
+Abtausekunden jedes lokalen Tags (35 Tage). Die Aufzeichnung beginnt, wenn
+das Smart-Profil die Analyse aktiviert, und setzt nach einem Neustart aus
+Home Assistants Speicher fort; ein Neustart selbst erfindet nie einen Start.
+
+Aus diesen Aufzeichnungen entstehen weitere nur lesende Figuren (alle auf
+dem **iDM Analytics**-Gerät):
+
+- **Kürzeste Verdichterpause heute** — die kürzeste Pause zwischen einem
+  heute beendeten Lauf und seinem nächsten beobachteten Start, in Minuten.
+  Standardmäßig deaktiviert.
+- **Kurze Verdichtertakte heute** — heute beendete Läufe unterhalb der Grenze
+  `short_cycle_minutes`. Standardmäßig deaktiviert.
+- **Kritische Verdichtertakte heute** — Läufe der letzten 24 Stunden, kürzer
+  als `cycling_critical_run_minutes`.
+- **Verdichterminuten pro Takt, Woche und Monat** — die mittlere Laufdauer
+  der in den letzten sieben Tagen bzw. im laufenden lokalen Monat beendeten
+  Läufe; unter drei Läufen ohne Wert. Die Monatsfigur ist standardmäßig
+  deaktiviert.
+- **Abtau-Minuten heute** und **Abtauungen gestern** (die Abtau-Minuten des
+  Vortags liegen dem Sensor als Attribut bei). Standardmäßig deaktiviert.
+- **Wärmepumpentakte gestern** und **Wärmepumpentakte Saison** — Starts des
+  vorherigen lokalen Tags und seit dem Saisonbeginn; der Saisonsensor nennt
+  seinen ersten Tag und den konfigurierten Startmonat in den Attributen.
+
+Der **Auffälliges Takten**-Problembinärsensor springt an, sobald eine von
+drei konfigurierbaren Grenzen überschritten wird:
+
+| Grenze | Option | Standard | Auslösung |
+|--------|--------|----------|-----------|
+| Starts pro Stunde | `cycling_starts_per_hour` | 3 | mehr Starts innerhalb einer beliebigen laufenden Stunde der letzten 24 Stunden |
+| Kritische Taktminuten | `cycling_critical_run_minutes` | 6 | mindestens ein Lauf der letzten 24 Stunden, kürzer als dieser Wert |
+| Starts pro Tag | `cycling_starts_per_day` | 0 (aus) | mehr Starts innerhalb von 24 Stunden als dieser Wert |
+
+Seine Attribute zeigen, welche Grenzen ausgelöst haben (`triggers`), die
+Starts der letzten Stunde, die Startzahl der vollsten rollierenden Stunde und
+der letzten 24 Stunden, die Zahl kritischer Läufe und die konfigurierten
+Grenzen. Der Sensor bleibt unverfügbar, bis der Verdichterzustand mindestens
+einmal beobachtet wurde. Er ist für Automatisierungen gedacht; geschrieben
+wird nie etwas an die Wärmepumpe.
+
 ## Carnot-Wirkungsgrad, Kurvenvorschau und externe Stromquelle
 
 Seit 0.33.0 ergänzt Smart drei nur lesende Analyse-Erweiterungen:

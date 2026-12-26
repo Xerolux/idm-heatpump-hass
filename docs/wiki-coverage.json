@@ -44,7 +44,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "0678dccbc839d5b1e17ec6b5a2b19e49f5786b4be44f430133f433a11e9fde9e"
+      "reviewed_source_sha256": "f875a0c080d596c14c0c6a0b4ac22663d8bb54ae138ef2d4bde910d72dba4453"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -87,7 +87,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1f3973870c9dcf33dcd80c7f54b4bcd2384e60c929a1c1af464756ace0b9f528"
+      "reviewed_source_sha256": "d8d6c47ad7eb7a59ec6351c94f4e5e1c64b1f9ba5a7969451f9aed60e9456aa4"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -115,6 +115,7 @@
       "sources": [
         "custom_components/idm_heatpump/annual_report.py",
         "custom_components/idm_heatpump/calculated_sensors.py",
+        "custom_components/idm_heatpump/cycling_analysis.py",
         "custom_components/idm_heatpump/energy_ledger.py",
         "custom_components/idm_heatpump/energy_statistics.py",
         "custom_components/idm_heatpump/energy_statistics_entities.py",

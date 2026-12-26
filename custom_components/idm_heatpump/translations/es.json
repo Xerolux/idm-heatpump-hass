@@ -930,6 +930,9 @@
       "advisor_optimization_available": {
         "name": "Optimización disponible (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Ciclado sospechoso"
+      },
       "analysis_last_cycle_short": {
         "name": "Último ciclo del compresor demasiado corto"
       },
@@ -1392,14 +1395,29 @@
       "analysis_average_cycle_duration": {
         "name": "Duración media de ciclo"
       },
+      "analysis_critical_runs_today": {
+        "name": "Ciclos críticos del compresor hoy"
+      },
       "analysis_current_cycle_duration": {
         "name": "Duración del ciclo actual"
+      },
+      "analysis_cycles_season": {
+        "name": "Ciclos de la BC esta temporada"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Ciclos de la BC ayer"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minutos de desescarche hoy"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Desescarches registrados"
       },
       "analysis_defrost_starts_today": {
         "name": "Desescarches hoy"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Desescarches ayer"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Ciclos de la BC en 2 horas"
@@ -1422,6 +1440,12 @@
       "analysis_last_defrost_start": {
         "name": "Último desescarche"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minutos de compresor por arranque mes"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minutos de compresor por arranque semana"
+      },
       "analysis_operating_share_cooling": {
         "name": "Porcentaje de funcionamiento refrigeración"
       },
@@ -1433,6 +1457,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Porcentaje de funcionamiento calefacción"
+      },
+      "analysis_short_runs_today": {
+        "name": "Ciclos cortos del compresor hoy"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Pausa más corta del compresor hoy"
       },
       "analysis_time_since_last_defrost": {
         "name": "Tiempo desde el último desescarche"

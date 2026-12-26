@@ -1050,6 +1050,15 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `analysis_operating_share_dhw` | Betriebsanteil Warmwasser |
 | `sensor` | `analysis_operating_share_cooling` | Betriebsanteil Kühlen |
 | `sensor` | `analysis_operating_share_defrost` | Betriebsanteil Abtauen |
+| `sensor` | `analysis_cycles_yesterday` | Wärmepumpentakte gestern |
+| `sensor` | `analysis_cycles_season` | Wärmepumpentakte Saison |
+| `sensor` | `analysis_critical_runs_today` | Kritische Verdichtertakte heute |
+| `sensor` | `analysis_defrost_minutes_today` | Abtau-Minuten heute |
+| `sensor` | `analysis_defrosts_yesterday` | Abtauungen gestern |
+| `sensor` | `analysis_minutes_per_start_week` | Verdichterminuten pro Takt Woche |
+| `sensor` | `analysis_minutes_per_start_month` | Verdichterminuten pro Takt Monat |
+| `sensor` | `analysis_short_runs_today` | Kurze Verdichtertakte heute |
+| `sensor` | `analysis_shortest_pause_today` | Kürzeste Verdichterpause heute |
 | `sensor` | `health_score` | Anlagen-Gesundheitswert |
 | `sensor` | `web_4way_valve_circuit1` | 4-Wege-Ventil Kreis 1 (Web) |
 | `sensor` | `web_airsource_temperature` | Luftquellen Temperatur (Web) |
@@ -1183,6 +1192,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `conversation` | `assist_agent` | Assistent |
 | `binary_sensor` | `firmware_update_observed` | Neuere Firmware gesichtet (unbestätigt) |
 | `binary_sensor` | `analysis_last_cycle_short` | Letzter Verdichtertakt zu kurz |
+| `binary_sensor` | `analysis_conspicuous_cycling` | Auffälliges Takten |
 | `binary_sensor` | `advisor_optimization_available` | Advisor-Optimierung verfügbar |
 | `binary_sensor` | `advisor_anomaly_detected` | Advisor-Anomalie erkannt |
 | `binary_sensor` | `calculated_pv_surplus_operation` | PV-Überschussbetrieb |

@@ -126,6 +126,51 @@ locally). From it, further read-only figures are derived:
 Everything on this page stays local: the ledger is stored in Home Assistant's
 own storage, and no value is written to the heat pump.
 
+## Cycling figures and conspicuous cycling
+
+The cycle analysis counts a compressor start whenever the aggregate compressor
+state is observed switching from off to on **outside** a defrost run; a run
+born inside a defrost belongs to the defrost event (#757). Besides the
+existing today, 2-hour and 4-hour figures, the recorder now keeps completed
+run records (end time and duration, up to 2,000 runs over 35 days), one start
+count per local month (25 months) and the defrost seconds of every local day
+(35 days). Recording starts when the Smart profile activates the analysis and
+resumes from Home Assistant storage after a restart; a restart itself never
+invents a start.
+
+From these records further read-only figures are derived (all on the
+**iDM Analytics** device):
+
+- **Shortest compressor pause today** — the shortest pause between a run that
+  ended today and its next observed start, in minutes. Disabled by default.
+- **Short compressor runs today** — runs that ended today below the
+  `short_cycle_minutes` threshold. Disabled by default.
+- **Critical compressor runs today** — runs of the last 24 hours shorter than
+  `cycling_critical_run_minutes`.
+- **Compressor minutes per start, week and month** — the mean run duration of
+  the runs ended in the last seven days or in the current local month;
+  withheld below three runs. The month figure is disabled by default.
+- **Defrost minutes today** and **Defrosts yesterday** (the previous day's
+  defrost minutes ride along as an attribute). Disabled by default.
+- **Heat pump cycles yesterday** and **Heat pump cycles season** — starts of
+  the previous local day and since the season start; the season sensor names
+  its first day and the configured start month in its attributes.
+
+The **Conspicuous cycling** problem binary sensor turns on while any of three
+configurable limits is exceeded:
+
+| Limit | Option | Default | Trigger |
+|-------|--------|---------|---------|
+| Starts per hour | `cycling_starts_per_hour` | 3 | more starts within any rolling hour of the last 24 hours |
+| Critical run minutes | `cycling_critical_run_minutes` | 6 | at least one run of the last 24 hours shorter than this |
+| Starts per day | `cycling_starts_per_day` | 0 (off) | more starts within 24 hours than this |
+
+Its attributes show which limits triggered (`triggers`), the starts of the
+last hour, the busiest rolling hour and the 24-hour count, the critical-run
+count and the configured limits. The sensor stays unavailable until the
+compressor state was observed at least once. It exists for automations;
+nothing is ever written to the heat pump.
+
 ## Carnot efficiency, curve previews and an external power source
 
 Since 0.33.0 Smart adds three read-only analysis extensions:

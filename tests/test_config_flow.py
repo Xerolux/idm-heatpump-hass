@@ -41,6 +41,9 @@ from custom_components.idm_heatpump.const import (
     CONF_COMFORT_WINDOWS,
     CONF_COMMUNICATION_DIAGNOSTICS,
     CONF_CONNECTION_MODE,
+    CONF_CYCLING_CRITICAL_RUN_MINUTES,
+    CONF_CYCLING_STARTS_PER_DAY,
+    CONF_CYCLING_STARTS_PER_HOUR,
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_DETECTED_WEB_VARIANT,
@@ -101,6 +104,9 @@ from custom_components.idm_heatpump.const import (
     CONNECTION_MODE_WEB_ONLY,
     DEFAULT_COMMUNICATION_DIAGNOSTICS,
     DEFAULT_CONNECTION_MODE,
+    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
+    DEFAULT_CYCLING_STARTS_PER_DAY,
+    DEFAULT_CYCLING_STARTS_PER_HOUR,
     DEFAULT_MODBUS_CONNECT_DELAY,
     DEFAULT_MODBUS_MAX_RETRIES,
     DEFAULT_MODBUS_MESSAGE_SPACING,
@@ -251,6 +257,51 @@ class TestBuildOptionsSchema:
             CONF_WEB_ENABLED: True,
             CONF_MODBUS_TIMEOUT: 8.0,
         }
+
+    def test_cycling_options_exposed_with_defaults(self):
+        schema = _build_options_schema({})
+        defaults = _marker_defaults(schema.schema["features"])
+
+        assert CONF_CYCLING_STARTS_PER_HOUR in defaults
+        assert defaults[CONF_CYCLING_STARTS_PER_HOUR] == DEFAULT_CYCLING_STARTS_PER_HOUR == 3
+        assert defaults[CONF_CYCLING_CRITICAL_RUN_MINUTES] == DEFAULT_CYCLING_CRITICAL_RUN_MINUTES == 6
+        assert defaults[CONF_CYCLING_STARTS_PER_DAY] == DEFAULT_CYCLING_STARTS_PER_DAY == 0
+        # A stored non-default value survives the rebuild.
+        stored = _marker_defaults(_build_options_schema({CONF_CYCLING_STARTS_PER_DAY: 20}).schema["features"])
+        assert stored[CONF_CYCLING_STARTS_PER_DAY] == 20
+
+    def test_cycling_selectors_carry_the_bounds_that_reject_out_of_range_input(self):
+        """A real HA rejects 0 and 13 starts per hour and 0 critical minutes.
+
+        The unit-test stubs replace the selectors with mocks, so the test
+        records the NumberSelectorConfig arguments instead: the BOX bounds
+        below are what makes Home Assistant reject those submissions. The
+        cycling fields follow the short-cycle slider (min 5, max 60) in the
+        features section, which anchors their recorded configurations.
+        """
+        recorded: list[dict[str, Any]] = []
+        original_config = flow_module.NumberSelectorConfig
+
+        def _recording_config(**kwargs):
+            recorded.append(kwargs)
+            return original_config(**kwargs)
+
+        with patch.object(flow_module, "NumberSelectorConfig", _recording_config):
+            _build_options_schema({})
+
+        bounds = [kwargs for kwargs in recorded if "min" in kwargs and "max" in kwargs]
+        anchor = next(i for i, kwargs in enumerate(bounds) if kwargs["min"] == 5 and kwargs["max"] == 60)
+        starts_per_hour, critical_run, starts_per_day = bounds[anchor + 1 : anchor + 4]
+
+        assert starts_per_hour["min"] == 1
+        assert starts_per_hour["max"] == 12
+        assert starts_per_hour["step"] == 1
+        assert critical_run["min"] == 1
+        assert critical_run["max"] == 30
+        assert critical_run["step"] == 1
+        assert starts_per_day["min"] == 0
+        assert starts_per_day["max"] == 100
+        assert starts_per_day["step"] == 5
 
 
 class TestForwardingEntityFieldDefaults:

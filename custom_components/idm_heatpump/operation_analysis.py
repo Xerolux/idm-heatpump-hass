@@ -21,7 +21,14 @@ from .const import (
     DEFAULT_SEASON_START_MONTH,
     DOMAIN,
 )
-from .cycling_analysis import CycleRecord
+from .cycling_analysis import (
+    CycleRecord,
+    CyclingAssessment,
+    assess_cycling,
+    minutes_per_start,
+    short_runs,
+    shortest_pause_minutes,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -712,12 +719,22 @@ class OperationAnalysis:
 
     @staticmethod
     def _count_today(events: list[datetime], now: datetime) -> int:
-        local_date = dt_util.as_local(now).date()
-        return sum(dt_util.as_local(event).date() == local_date for event in events)
+        return OperationAnalysis._count_on(events, dt_util.as_local(now).date())
+
+    @staticmethod
+    def _count_on(events: list[datetime], day: date) -> int:
+        """Count the events observed on one local calendar date."""
+        return sum(dt_util.as_local(event).date() == day for event in events)
 
     def compressor_starts_today(self, now: datetime | None = None) -> int:
         current = (now or _utcnow()).astimezone(UTC)
         return self._count_today(self.compressor_start_events, current)
+
+    def compressor_starts_yesterday(self, now: datetime | None = None) -> int:
+        """Compressor starts observed on the local calendar day before today."""
+        current = (now or _utcnow()).astimezone(UTC)
+        yesterday = dt_util.as_local(current).date() - timedelta(days=1)
+        return self._count_on(self.compressor_start_events, yesterday)
 
     def compressor_starts_last_hours(self, hours: int, now: datetime | None = None) -> int:
         current = (now or _utcnow()).astimezone(UTC)
@@ -726,6 +743,12 @@ class OperationAnalysis:
     def defrost_starts_today(self, now: datetime | None = None) -> int:
         current = (now or _utcnow()).astimezone(UTC)
         return self._count_today(self.defrost_start_events, current)
+
+    def defrost_starts_yesterday(self, now: datetime | None = None) -> int:
+        """Defrost starts observed on the local calendar day before today."""
+        current = (now or _utcnow()).astimezone(UTC)
+        yesterday = dt_util.as_local(current).date() - timedelta(days=1)
+        return self._count_on(self.defrost_start_events, yesterday)
 
     def cycle_records(self) -> list[CycleRecord]:
         """Typed view over the stored completed-cycle records."""
@@ -770,6 +793,48 @@ class OperationAnalysis:
         current = (now or _utcnow()).astimezone(UTC)
         local_day = (dt_util.as_local(current).date() - timedelta(days=1)).isoformat()
         return self._daily_defrost.get(local_day, 0.0)
+
+    def shortest_pause_today(self, now: datetime | None = None) -> float | None:
+        """Shortest pause between a run ended today and its next start, in minutes."""
+        current = (now or _utcnow()).astimezone(UTC)
+        return shortest_pause_minutes(self.compressor_start_events, self.cycle_records(), current)
+
+    def short_runs_today(self, now: datetime | None = None) -> int:
+        """Runs shorter than the short-cycle threshold that ended today."""
+        current = (now or _utcnow()).astimezone(UTC)
+        local_midnight = dt_util.as_local(current).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+        return short_runs(self.cycle_records(), local_midnight, shorter_than_minutes=self.short_cycle_minutes)
+
+    def critical_runs_last_day(self, now: datetime | None = None) -> int:
+        """Runs of the last 24 h shorter than the critical run minutes."""
+        current = (now or _utcnow()).astimezone(UTC)
+        return short_runs(
+            self.cycle_records(), current - timedelta(days=1), shorter_than_minutes=self.cycling_critical_run_minutes
+        )
+
+    def minutes_per_start_week(self, now: datetime | None = None) -> float | None:
+        """Mean run minutes of the records that ended within the last seven days."""
+        current = (now or _utcnow()).astimezone(UTC)
+        return minutes_per_start(self.cycle_records(), current, window=timedelta(days=7))
+
+    def minutes_per_start_month(self, now: datetime | None = None) -> float | None:
+        """Mean run minutes of the records that ended in the current local month."""
+        current = (now or _utcnow()).astimezone(UTC)
+        month_start = dt_util.as_local(current).date().replace(day=1)
+        selected = [record for record in self.cycle_records() if dt_util.as_local(record.ended).date() >= month_start]
+        return minutes_per_start(selected, current)
+
+    def conspicuous_cycling(self, now: datetime | None = None) -> CyclingAssessment:
+        """Judge the recorded starts and runs against the cycling limits."""
+        current = (now or _utcnow()).astimezone(UTC)
+        return assess_cycling(
+            self.compressor_start_events,
+            self.cycle_records(),
+            current,
+            starts_per_hour=self.cycling_starts_per_hour,
+            critical_run_minutes=self.cycling_critical_run_minutes,
+            starts_per_day=self.cycling_starts_per_day,
+        )
 
     def dhw_minutes_today(self, now: datetime | None = None) -> float:
         current = (now or _utcnow()).astimezone(UTC)

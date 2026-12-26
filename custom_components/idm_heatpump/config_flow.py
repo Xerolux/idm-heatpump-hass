@@ -75,6 +75,9 @@ from .const import (
     CONF_COMFORT_WINDOWS,
     CONF_COMMUNICATION_DIAGNOSTICS,
     CONF_CONNECTION_MODE,
+    CONF_CYCLING_CRITICAL_RUN_MINUTES,
+    CONF_CYCLING_STARTS_PER_DAY,
+    CONF_CYCLING_STARTS_PER_HOUR,
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_DETECTED_WEB_VARIANT,
@@ -165,6 +168,9 @@ from .const import (
     DEFAULT_COMFORT_SCHEDULE_TARGET,
     DEFAULT_COMMUNICATION_DIAGNOSTICS,
     DEFAULT_CONNECTION_MODE,
+    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
+    DEFAULT_CYCLING_STARTS_PER_DAY,
+    DEFAULT_CYCLING_STARTS_PER_HOUR,
     DEFAULT_DEVICE_HIERARCHY,
     DEFAULT_EEPROM_WRITE_INTERVAL,
     DEFAULT_ENABLE_CASCADE,
@@ -554,7 +560,12 @@ _GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], 
     ),
     "profile": (None, (CONF_FEATURE_PROFILE,), (), ()),
     "ai_advisor": (CONF_AI_ADVISOR, (CONF_AI_URL, CONF_AI_MODEL, CONF_AI_LANGUAGE, *AI_EXTRA_DEFAULTS), (), ()),
-    "health": (CONF_HEALTH_MONITOR, (), (CONF_SHORT_CYCLE_MINUTES,), ()),
+    "health": (
+        CONF_HEALTH_MONITOR,
+        (),
+        (CONF_SHORT_CYCLE_MINUTES, CONF_CYCLING_STARTS_PER_HOUR, CONF_CYCLING_CRITICAL_RUN_MINUTES),
+        (CONF_CYCLING_STARTS_PER_DAY,),
+    ),
     "predictive_advisor": (CONF_PREDICTIVE_ADVISOR, (CONF_ADVISOR_PV_FORECAST_ENTITY,), (), ()),
     "energy": (
         None,
@@ -641,6 +652,9 @@ def _default_options() -> dict[str, Any]:
         CONF_ZONE_ROOMS: {},
         CONF_DEVICE_HIERARCHY: DEFAULT_DEVICE_HIERARCHY,
         CONF_SHORT_CYCLE_MINUTES: DEFAULT_SHORT_CYCLE_MINUTES,
+        CONF_CYCLING_STARTS_PER_HOUR: DEFAULT_CYCLING_STARTS_PER_HOUR,
+        CONF_CYCLING_CRITICAL_RUN_MINUTES: DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
+        CONF_CYCLING_STARTS_PER_DAY: DEFAULT_CYCLING_STARTS_PER_DAY,
         CONF_ENABLE_CASCADE: DEFAULT_ENABLE_CASCADE,
         CONF_SOLAR_THERMAL: DEFAULT_SOLAR_THERMAL,
         CONF_WEB_ENABLED: DEFAULT_WEB_ENABLED,
@@ -1128,6 +1142,33 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                                 unit_of_measurement="min",
                             )
                         ),
+                        vol.Required(
+                            CONF_CYCLING_STARTS_PER_HOUR,
+                            default=int(
+                                options.get(
+                                    CONF_CYCLING_STARTS_PER_HOUR,
+                                    DEFAULT_CYCLING_STARTS_PER_HOUR,
+                                )
+                            ),
+                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
+                        vol.Required(
+                            CONF_CYCLING_CRITICAL_RUN_MINUTES,
+                            default=int(
+                                options.get(
+                                    CONF_CYCLING_CRITICAL_RUN_MINUTES,
+                                    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
+                                )
+                            ),
+                        ): NumberSelector(NumberSelectorConfig(min=1, max=30, step=1, mode=NumberSelectorMode.BOX)),
+                        vol.Required(
+                            CONF_CYCLING_STARTS_PER_DAY,
+                            default=int(
+                                options.get(
+                                    CONF_CYCLING_STARTS_PER_DAY,
+                                    DEFAULT_CYCLING_STARTS_PER_DAY,
+                                )
+                            ),
+                        ): NumberSelector(NumberSelectorConfig(min=0, max=100, step=5, mode=NumberSelectorMode.BOX)),
                         vol.Required(
                             CONF_ENABLE_CASCADE,
                             default=options.get(CONF_ENABLE_CASCADE, DEFAULT_ENABLE_CASCADE),

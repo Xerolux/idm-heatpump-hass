@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from unittest.mock import MagicMock
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.const import UnitOfTime
 from idm_heatpump import DataType, RegisterDef
 
 from custom_components.idm_heatpump.coordinator import IdmCoordinator
+from custom_components.idm_heatpump.cycling_analysis import CyclingAssessment
 from custom_components.idm_heatpump.operation_analysis import OperationAnalysis
 from custom_components.idm_heatpump.operation_entities import (
     IdmOperationSensor,
     OperationSensorDefinition,
+    conspicuous_cycling_binary_entities,
     operation_sensor_entities,
     runtime_operation_analysis,
     short_cycle_binary_entities,
@@ -31,6 +34,17 @@ def _coordinator() -> MagicMock:
     coordinator.last_update_success = True
     coordinator._device_info_cache = None
     return coordinator
+
+
+def _assessment() -> CyclingAssessment:
+    return CyclingAssessment(
+        conspicuous=True,
+        triggers=("starts_per_hour",),
+        starts_last_hour=4,
+        max_starts_any_hour_24h=5,
+        starts_last_day=9,
+        critical_runs_last_day=2,
+    )
 
 
 def _analysis() -> MagicMock:
@@ -58,6 +72,24 @@ def _analysis() -> MagicMock:
         "cooling": 15.0,
         "defrost": 10.0,
     }.get
+    # Cycling figures (package 2B)
+    analysis.compressor_reconciled = True
+    analysis.cycling_starts_per_hour = 3
+    analysis.cycling_critical_run_minutes = 6
+    analysis.cycling_starts_per_day = 0
+    analysis.season_start_month = 10
+    analysis.conspicuous_cycling.return_value = _assessment()
+    analysis.shortest_pause_today.return_value = 12.5
+    analysis.short_runs_today.return_value = 2
+    analysis.critical_runs_last_day.return_value = 2
+    analysis.minutes_per_start_week.return_value = 18.0
+    analysis.minutes_per_start_month.return_value = 21.5
+    analysis.defrost_seconds_today.return_value = 300.0
+    analysis.defrost_seconds_yesterday.return_value = 240.0
+    analysis.defrost_starts_yesterday.return_value = 2
+    analysis.compressor_starts_yesterday.return_value = 5
+    analysis.compressor_starts_season.return_value = 42
+    analysis.season_start.return_value = date(2026, 10, 1)
     return analysis
 
 
@@ -208,3 +240,151 @@ def test_short_cycle_availability_requires_a_decidable_state() -> None:
     sensor = short_cycle_binary_entities(_coordinator(), analysis)[0]
     assert sensor.is_on is None
     assert sensor.available is False
+
+
+def test_cycling_figures_publish_values_and_units() -> None:
+    entities = _by_key(operation_sensor_entities(_coordinator(), _analysis()))
+
+    assert entities["analysis_shortest_pause_today"].native_value == 12.5
+    assert entities["analysis_short_runs_today"].native_value == 2
+    assert entities["analysis_critical_runs_today"].native_value == 2
+    assert entities["analysis_minutes_per_start_week"].native_value == 18.0
+    assert entities["analysis_minutes_per_start_month"].native_value == 21.5
+    assert entities["analysis_defrost_minutes_today"].native_value == 5.0
+    assert entities["analysis_defrosts_yesterday"].native_value == 2
+    assert entities["analysis_cycles_yesterday"].native_value == 5
+    assert entities["analysis_cycles_season"].native_value == 42
+
+    for key in (
+        "analysis_shortest_pause_today",
+        "analysis_minutes_per_start_week",
+        "analysis_minutes_per_start_month",
+        "analysis_defrost_minutes_today",
+    ):
+        assert entities[key].entity_description.native_unit_of_measurement == UnitOfTime.MINUTES
+        assert entities[key].entity_description.device_class == SensorDeviceClass.DURATION
+
+
+def test_cycling_sensor_attributes() -> None:
+    entities = _by_key(operation_sensor_entities(_coordinator(), _analysis()))
+
+    yesterday = entities["analysis_defrosts_yesterday"].extra_state_attributes
+    assert yesterday["defrost_minutes_yesterday"] == 4.0
+    assert yesterday["recording_scope"] == "observed_since_feature_activation"
+
+    season = entities["analysis_cycles_season"].extra_state_attributes
+    assert season["season_start"] == date(2026, 10, 1)
+    assert season["season_start_month"] == 10
+
+    # Sensors without their own attributes keep only the shared keys.
+    today = entities["analysis_cycles_yesterday"].extra_state_attributes
+    assert "season_start" not in today
+    assert today["compressor_counting_method"] == "aggregate_any_compressor_off_to_on_except_defrost_runs"
+
+
+def test_cycling_figures_default_enabled_flags() -> None:
+    entities = _by_key(operation_sensor_entities(_coordinator(), _analysis()))
+
+    for key in (
+        "analysis_critical_runs_today",
+        "analysis_minutes_per_start_week",
+        "analysis_cycles_yesterday",
+        "analysis_cycles_season",
+    ):
+        assert entities[key].entity_description.entity_registry_enabled_default is True, key
+    for key in (
+        "analysis_shortest_pause_today",
+        "analysis_short_runs_today",
+        "analysis_minutes_per_start_month",
+        "analysis_defrost_minutes_today",
+        "analysis_defrosts_yesterday",
+    ):
+        assert entities[key].entity_description.entity_registry_enabled_default is False, key
+
+
+def test_cycling_figures_become_unavailable_without_a_value() -> None:
+    entities = _by_key(operation_sensor_entities(_coordinator(), _analysis()))
+    assert entities["analysis_shortest_pause_today"].available is True
+
+    analysis = _analysis()
+    analysis.shortest_pause_today.return_value = None
+    analysis.minutes_per_start_week.return_value = None
+    entities = _by_key(operation_sensor_entities(_coordinator(), analysis))
+
+    assert entities["analysis_shortest_pause_today"].native_value is None
+    assert entities["analysis_shortest_pause_today"].available is False
+    assert entities["analysis_minutes_per_start_week"].available is False
+    # Counts stay available with a zero value.
+    assert entities["analysis_cycles_yesterday"].available is True
+
+
+def test_definition_attributes_render_next_to_the_shared_keys() -> None:
+    definition = OperationSensorDefinition(
+        key="analysis_probe",
+        value=lambda _analysis: 0,
+        icon="mdi:counter",
+        source="compressor",
+        attributes=lambda _analysis: {"probe_extra": "x"},
+    )
+
+    sensor = IdmOperationSensor(_coordinator(), _analysis(), definition)
+
+    attributes = sensor.extra_state_attributes
+    assert attributes["probe_extra"] == "x"
+    assert attributes["recording_scope"] == "observed_since_feature_activation"
+
+
+def test_conspicuous_cycling_binary_metadata_and_attributes() -> None:
+    sensor = conspicuous_cycling_binary_entities(_coordinator(), _analysis())[0]
+
+    assert sensor.is_on is True
+    assert sensor.entity_description.device_class == BinarySensorDeviceClass.PROBLEM
+    assert sensor.entity_description.key == "analysis_conspicuous_cycling"
+    assert sensor._attr_unique_id == "entry_analysis_conspicuous_cycling"
+
+    attributes = sensor.extra_state_attributes
+    assert attributes["triggers"] == ["starts_per_hour"]
+    assert attributes["starts_last_hour"] == 4
+    assert attributes["max_starts_any_hour_24h"] == 5
+    assert attributes["starts_last_day"] == 9
+    assert attributes["critical_runs_last_day"] == 2
+    assert attributes["limits"] == {"starts_per_hour": 3, "critical_run_minutes": 6, "starts_per_day": 0}
+    assert attributes["recording_scope"] == "observed_since_feature_activation"
+    assert attributes["compressor_counting_method"] == "aggregate_any_compressor_off_to_on_except_defrost_runs"
+
+
+def test_conspicuous_cycling_binary_availability_requires_a_reconciled_compressor() -> None:
+    sensor = conspicuous_cycling_binary_entities(_coordinator(), _analysis())[0]
+    assert sensor.available is True
+
+    analysis = _analysis()
+    analysis.compressor_reconciled = False
+    sensor = conspicuous_cycling_binary_entities(_coordinator(), analysis)[0]
+    assert sensor.is_on is None
+    assert sensor.available is False
+
+
+def test_conspicuous_cycling_binary_off_when_not_conspicuous() -> None:
+    analysis = _analysis()
+    analysis.conspicuous_cycling.return_value = CyclingAssessment(
+        conspicuous=False,
+        triggers=(),
+        starts_last_hour=1,
+        max_starts_any_hour_24h=2,
+        starts_last_day=3,
+        critical_runs_last_day=0,
+    )
+
+    sensor = conspicuous_cycling_binary_entities(_coordinator(), analysis)[0]
+
+    assert sensor.is_on is False
+    assert sensor.available is True
+    assert sensor.extra_state_attributes["triggers"] == []
+
+
+def test_no_cycling_marker_without_verified_compressor_source() -> None:
+    analysis = _analysis()
+    analysis.supports_compressor = False
+
+    assert conspicuous_cycling_binary_entities(_coordinator(), analysis) == []
+    assert conspicuous_cycling_binary_entities(_coordinator(), None) == []

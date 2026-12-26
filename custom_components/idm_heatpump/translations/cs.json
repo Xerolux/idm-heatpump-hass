@@ -1841,6 +1841,9 @@
       "advisor_optimization_available": {
         "name": "Dostupná optimalizace (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Podezřelé taktování"
+      },
       "analysis_last_cycle_short": {
         "name": "Poslední cyklus kompresoru příliš krátký"
       },
@@ -2383,14 +2386,29 @@
       "analysis_average_cycle_duration": {
         "name": "Průměrná délka cyklu"
       },
+      "analysis_critical_runs_today": {
+        "name": "Kritické cykly kompresoru dnes"
+      },
       "analysis_current_cycle_duration": {
         "name": "Délka aktuálního cyklu"
+      },
+      "analysis_cycles_season": {
+        "name": "Cykly TČ tato sezóna"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Cykly TČ včera"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minuty odmrazování dnes"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Zaznamenaná odmrazování"
       },
       "analysis_defrost_starts_today": {
         "name": "Odmrazování dnes"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Odmrazování včera"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Cykly TČ za 2 hodiny"
@@ -2413,6 +2431,12 @@
       "analysis_last_defrost_start": {
         "name": "Poslední odmrazení"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minuty kompresoru na cyklus měsíc"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minuty kompresoru na cyklus týden"
+      },
       "analysis_operating_share_cooling": {
         "name": "Podíl provozu chlazení"
       },
@@ -2424,6 +2448,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Podíl provozu topení"
+      },
+      "analysis_short_runs_today": {
+        "name": "Krátké cykly kompresoru dnes"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Nejkratší pauza kompresoru dnes"
       },
       "analysis_time_since_last_defrost": {
         "name": "Čas od posledního odmrazení"

@@ -176,6 +176,9 @@
               "web_scan_interval": "Abfrageintervall der Webdaten",
               "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
               "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
+              "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+              "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+              "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "dynamic_price_entity": "Sensor für dynamischen Strompreis",
               "comfort_schedule_windows": "Weitere Komfort-Zeitfenster",
               "advisor_pv_forecast_entity": "PV-Prognose-Sensor für den Predictive Advisor (optional)",
@@ -228,6 +231,9 @@
               "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
               "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
               "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
+              "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+              "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+              "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "dynamic_price_entity": "Optionaler lokaler Home-Assistant-Sensor in EUR/kWh, €/kWh oder ct/kWh. Verbrauch wird zum jeweils aktuellen Tarif bewertet. Fehlende oder ungültige Preise bleiben unbewertet statt mit dem festen Schätzwert berechnet zu werden.",
               "comfort_schedule_windows": "Optional: ein Fenster pro Zeile als Heizkreis,HH:MM,HH:MM,Zielwert (Beispiel: a,06:00,09:00,21.0). Bis zu 16 Zeitfenster ohne Überschneidung für konfigurierte Heizkreise. Diese ersetzen das bisherige einzelne Fenster. Exklusive Heizkreissteuerung ist erforderlich.",
               "advisor_pv_forecast_entity": "Optional — kann leer gelassen werden, der Advisor funktioniert auch ohne. Ein Home-Assistant-Sensor mit stündlicher PV-Erzeugungsprognose (z. B. PVForecast- oder Solcast-Attribute) ist nur die Grundlage für PV-basierte Warmwasser-Zeitfenster-Empfehlungen.",
@@ -631,7 +637,10 @@
           "room_temp_forwarding_offset_d": "Offset Heizkreis D",
           "room_temp_forwarding_offset_e": "Offset Heizkreis E",
           "room_temp_forwarding_offset_f": "Offset Heizkreis F",
-          "room_temp_forwarding_offset_g": "Offset Heizkreis G"
+          "room_temp_forwarding_offset_g": "Offset Heizkreis G",
+          "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+          "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+          "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag"
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -722,7 +731,10 @@
           "room_temp_forwarding_offset_d": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_e": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_f": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
-          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben."
+          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
+          "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+          "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+          "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab."
         }
       },
       "guided_detail": {
@@ -819,7 +831,10 @@
           "room_temp_forwarding_offset_d": "Offset Heizkreis D",
           "room_temp_forwarding_offset_e": "Offset Heizkreis E",
           "room_temp_forwarding_offset_f": "Offset Heizkreis F",
-          "room_temp_forwarding_offset_g": "Offset Heizkreis G"
+          "room_temp_forwarding_offset_g": "Offset Heizkreis G",
+          "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+          "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+          "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag"
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -910,7 +925,10 @@
           "room_temp_forwarding_offset_d": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_e": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_f": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
-          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben."
+          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
+          "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+          "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+          "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab."
         }
       },
       "guided_review": {
@@ -1146,6 +1164,9 @@
               "web_scan_interval": "Abfrageintervall der Webdaten",
               "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
               "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
+              "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+              "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+              "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "dynamic_price_entity": "Sensor für dynamischen Strompreis",
               "comfort_schedule_windows": "Weitere Komfort-Zeitfenster",
               "advisor_pv_forecast_entity": "PV-Prognose-Sensor für den Predictive Advisor (optional)",
@@ -1198,6 +1219,9 @@
               "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
               "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
               "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
+              "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+              "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+              "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "dynamic_price_entity": "Optionaler lokaler Home-Assistant-Sensor in EUR/kWh, €/kWh oder ct/kWh. Verbrauch wird zum jeweils aktuellen Tarif bewertet. Fehlende oder ungültige Preise bleiben unbewertet statt mit dem festen Schätzwert berechnet zu werden.",
               "comfort_schedule_windows": "Optional: ein Fenster pro Zeile als Heizkreis,HH:MM,HH:MM,Zielwert (Beispiel: a,06:00,09:00,21.0). Bis zu 16 Zeitfenster ohne Überschneidung für konfigurierte Heizkreise. Diese ersetzen das bisherige einzelne Fenster. Exklusive Heizkreissteuerung ist erforderlich.",
               "advisor_pv_forecast_entity": "Optional — kann leer gelassen werden, der Advisor funktioniert auch ohne. Ein Home-Assistant-Sensor mit stündlicher PV-Erzeugungsprognose (z. B. PVForecast- oder Solcast-Attribute) ist nur die Grundlage für PV-basierte Warmwasser-Zeitfenster-Empfehlungen.",
@@ -1564,7 +1588,10 @@
           "room_temp_forwarding_offset_d": "Offset Heizkreis D",
           "room_temp_forwarding_offset_e": "Offset Heizkreis E",
           "room_temp_forwarding_offset_f": "Offset Heizkreis F",
-          "room_temp_forwarding_offset_g": "Offset Heizkreis G"
+          "room_temp_forwarding_offset_g": "Offset Heizkreis G",
+          "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+          "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+          "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag"
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -1655,7 +1682,10 @@
           "room_temp_forwarding_offset_d": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_e": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_f": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
-          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben."
+          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
+          "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+          "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+          "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab."
         }
       },
       "guided_detail": {
@@ -1752,7 +1782,10 @@
           "room_temp_forwarding_offset_d": "Offset Heizkreis D",
           "room_temp_forwarding_offset_e": "Offset Heizkreis E",
           "room_temp_forwarding_offset_f": "Offset Heizkreis F",
-          "room_temp_forwarding_offset_g": "Offset Heizkreis G"
+          "room_temp_forwarding_offset_g": "Offset Heizkreis G",
+          "cycling_starts_per_hour": "Auffälliges Takten: Starts pro Stunde",
+          "cycling_critical_run_minutes": "Auffälliges Takten: kritische Taktminuten",
+          "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag"
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -1843,7 +1876,10 @@
           "room_temp_forwarding_offset_d": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_e": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
           "room_temp_forwarding_offset_f": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
-          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben."
+          "room_temp_forwarding_offset_g": "Wird zur gemittelten Raumtemperatur addiert, bevor geschrieben wird; ein Ergebnis außerhalb des Registerbereichs wird nie geschrieben.",
+          "cycling_starts_per_hour": "Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten.",
+          "cycling_critical_run_minutes": "Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten.",
+          "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab."
         }
       },
       "guided_review": {
@@ -1947,6 +1983,9 @@
       },
       "advisor_optimization_available": {
         "name": "Advisor-Optimierung verfügbar"
+      },
+      "analysis_conspicuous_cycling": {
+        "name": "Auffälliges Takten"
       },
       "analysis_last_cycle_short": {
         "name": "Letzter Verdichtertakt zu kurz"
@@ -2490,14 +2529,29 @@
       "analysis_average_cycle_duration": {
         "name": "Durchschnittliche Taktlaufzeit"
       },
+      "analysis_critical_runs_today": {
+        "name": "Kritische Verdichtertakte heute"
+      },
       "analysis_current_cycle_duration": {
         "name": "Aktuelle Taktlaufzeit"
+      },
+      "analysis_cycles_season": {
+        "name": "Wärmepumpentakte Saison"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Wärmepumpentakte gestern"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Abtau-Minuten heute"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Abtauvorgänge erfasst"
       },
       "analysis_defrost_starts_today": {
         "name": "Abtauvorgänge heute"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Abtauungen gestern"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Wärmepumpentakte letzte 2 Stunden"
@@ -2520,6 +2574,12 @@
       "analysis_last_defrost_start": {
         "name": "Letzter Abtaustart"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Verdichterminuten pro Takt Monat"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Verdichterminuten pro Takt Woche"
+      },
       "analysis_operating_share_cooling": {
         "name": "Betriebsanteil Kühlen"
       },
@@ -2531,6 +2591,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Betriebsanteil Heizen"
+      },
+      "analysis_short_runs_today": {
+        "name": "Kurze Verdichtertakte heute"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Kürzeste Verdichterpause heute"
       },
       "analysis_time_since_last_defrost": {
         "name": "Zeit seit letztem Abtaustart"
