@@ -22,7 +22,9 @@ class _Definition:
         value: Callable[[EnergyStatistics], Any],
         icon: str,
         state_class: SensorStateClass,
-        attributes: Callable[[EnergyStatistics], dict[str, Any]] | None = None,
+        # An attributes callable may return None: no attributes at all (the
+        # season cost sensor before its first season).
+        attributes: Callable[[EnergyStatistics], dict[str, Any] | None] | None = None,
         *,
         unit: str | None = None,
         device_class: SensorDeviceClass | None = None,
@@ -260,7 +262,15 @@ _ENERGY_DEFINITIONS = (
         lambda s: _heater_share_attributes(s.ledger.season()),
         unit="%",
     ),
-    _Definition("energy_cost_season", lambda s: s.season_cost_eur, "mdi:currency-eur", SensorStateClass.MEASUREMENT),
+    _Definition(
+        "energy_cost_season",
+        lambda s: s.season_cost_eur,
+        "mdi:currency-eur",
+        SensorStateClass.MEASUREMENT,
+        # The unpriced share behind the figure; no attributes before a season
+        # exists.
+        lambda s: {"unpriced_kwh": round(s.season_unpriced_kwh, 2)} if s.season_totals.days else None,
+    ),
     _Definition(
         "energy_heat_cost_month",
         lambda s: s.heat_cost_month_per_kwh,
@@ -361,7 +371,7 @@ class IdmEnergyStatisticsSensor(IdmCoordinatorEntityBase, SensorEntity):
         return self._definition.value(self._statistics)
 
     @property
-    def extra_state_attributes(self) -> dict[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         attributes = self._definition.attributes
         return attributes(self._statistics) if attributes is not None else {}
 

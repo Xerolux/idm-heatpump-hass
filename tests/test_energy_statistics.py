@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.idm_heatpump import energy_statistics as module
 from custom_components.idm_heatpump.energy_ledger import DayRecord
@@ -568,20 +569,22 @@ def test_interval_carnot_prefers_the_heat_source_and_skips_standby() -> None:
 
 
 def test_ledger_files_intervals_after_a_day_rollover() -> None:
+    """The interval straddles local midnight in every time zone."""
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
-    start = datetime(2026, 1, 1, 23, 59, tzinfo=UTC)
+    midnight = dt_util.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    start = midnight - timedelta(minutes=1)
+    end = midnight + timedelta(minutes=1)
     sample = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0}
     stats.process_snapshot(sample, now=start)
-    end = start + timedelta(minutes=2)
     stats.process_snapshot(sample, now=end)
     start_day = _day_of(stats, start)
     end_day = _day_of(stats, end)
-    everything = stats.ledger.totals(min(start_day, end_day), max(start_day, end_day) + timedelta(days=1))
+    assert start_day != end_day
+    everything = stats.ledger.totals(start_day, end_day + timedelta(days=1))
     assert everything.electrical_kwh == pytest.approx(4.0 / 60.0)
     # The interval is assigned whole to the local day of its end.
     assert stats.ledger.totals(end_day, end_day + timedelta(days=1)).electrical_kwh == pytest.approx(4.0 / 60.0)
-    if start_day != end_day:
-        assert stats.ledger.totals(start_day, start_day + timedelta(days=1)).electrical_kwh == 0.0
+    assert stats.ledger.totals(start_day, start_day + timedelta(days=1)).electrical_kwh == 0.0
 
 
 async def test_standby_total_persists_and_restores() -> None:
@@ -632,8 +635,9 @@ def test_mwh_tariff_units_are_priced_and_unusable_sensors_stay_unpriced() -> Non
 
 
 def test_min_period_energy_guard_applies_to_period_cops_not_totals() -> None:
+    """Recorded under today, so the day sits inside today's month and season."""
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30)  # default minimum: 0.5 kWh
-    start = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    start = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     sample = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0, "hp_operating_mode": 1}
     stats.process_snapshot(sample, now=start)
     stats.process_snapshot(sample, now=start + timedelta(minutes=1))
@@ -884,3 +888,24 @@ def test_standby_entities_publish_total_power_and_week_figures() -> None:
     assert power.entity_description.device_class == "power"
     assert power.entity_description.state_class == "measurement"
     assert power.extra_state_attributes == {"standby_kwh": pytest.approx(1.44), "standby_hours": pytest.approx(24.0)}
+
+
+def test_cost_season_sensor_publishes_the_unpriced_share() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(
+            electrical_kwh=10.0,
+            thermal_kwh=40.0,
+            cost_eur=3.0,
+            unpriced_kwh=0.25,
+            hours=24.0,
+        )
+    }
+    season = _entity_map(stats)["energy_cost_season"]
+    assert season.native_value == pytest.approx(3.0)
+    assert season.extra_state_attributes == {"unpriced_kwh": pytest.approx(0.25)}
+
+    # Without a season there is no attribute at all (None → no attributes).
+    empty = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    assert not _entity_map(empty)["energy_cost_season"].extra_state_attributes

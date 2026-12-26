@@ -192,6 +192,17 @@ def test_to_dict_and_from_dict_round_trip() -> None:
     assert DayRecord.from_dict(record.to_dict()) == record
 
 
+def test_from_dict_keeps_negative_outdoor_temp_hours() -> None:
+    """Σ T·h is negative on every sub-zero day; only that field may be negative."""
+    record = DayRecord.from_interval(make_interval(datetime(2026, 1, 5, 12, tzinfo=UTC), hours=24.0, outdoor_temp=-3.0))
+    assert record.outdoor_temp_hours == pytest.approx(-72.0)
+    assert record.outdoor_hours == pytest.approx(24.0)
+    assert DayRecord.from_dict(record.to_dict()) == record
+    # Every other field stays non-negative.
+    assert DayRecord.from_dict({"electrical_kwh": -1.0}).electrical_kwh == 0.0
+    assert DayRecord.from_dict({"outdoor_hours": -1.0}).outdoor_hours == 0.0
+
+
 # ---------------------------------------------------------------------------
 # DayTotals guards
 # ---------------------------------------------------------------------------
@@ -384,24 +395,38 @@ def test_record_interval_schedules_a_throttled_save() -> None:
     assert ledger._store.data["days"][day_key]["electrical_kwh"] == pytest.approx(3.0)
 
 
-def test_pruning_keeps_400_days_and_drops_older() -> None:
+def test_pruning_keeps_two_seasons_and_drops_older() -> None:
+    """The previous season must survive a whole current season (740 days)."""
     ledger = make_ledger()
     today = ledger.today()
     ledger._days = {
-        today - timedelta(days=401): DayRecord(electrical_kwh=1.0),
-        today - timedelta(days=400): DayRecord(electrical_kwh=2.0),
+        today - timedelta(days=750): DayRecord(electrical_kwh=1.0),
+        today - timedelta(days=500): DayRecord(electrical_kwh=2.0),
     }
     # Recorded under today's local date regardless of the machine timezone.
-    ledger.record_interval(make_interval(dt_util.now().astimezone(UTC)))
-    records = ledger.day_records(today - timedelta(days=500), today + timedelta(days=1))
-    assert [day for day, _ in records] == [today - timedelta(days=400), today]
+    ledger.record_interval(make_interval(dt_util.now()))
+    records = ledger.day_records(today - timedelta(days=800), today + timedelta(days=1))
+    assert [day for day, _ in records] == [today - timedelta(days=500), today]
     assert records[0][1].electrical_kwh == 2.0
     assert records[1][1].hours == 1.0
 
 
+def test_record_interval_files_and_prunes_relative_to_the_interval() -> None:
+    """A stale interval must survive its own recording, not the wall clock."""
+    ledger = make_ledger()
+    observed = dt_util.now() - timedelta(days=500)
+    ledger.record_interval(make_interval(observed, electrical_kwh=1.0))
+    day = ledger._local_date(observed)
+    assert [recorded for recorded, _ in ledger.day_records(day - timedelta(days=1), day + timedelta(days=1))] == [day]
+    # Days beyond the interval's own retention window still go.
+    ledger._days[day - timedelta(days=740)] = DayRecord(electrical_kwh=2.0)
+    ledger.record_interval(make_interval(observed + timedelta(hours=1)))
+    assert ledger.day_records(day - timedelta(days=741), day - timedelta(days=740)) == []
+
+
 async def test_save_round_trip_through_store_and_async_load() -> None:
     ledger = make_ledger("roundtrip")
-    noon = datetime(2026, 12, 26, 12, tzinfo=UTC)
+    noon = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     ledger.record_interval(
         make_interval(noon, domain="heating", outdoor_temp=3.0, carnot_cop=4.0, heater_kwh=0.25, cost_eur=0.6)
     )
@@ -414,13 +439,18 @@ async def test_save_round_trip_through_store_and_async_load() -> None:
     restored = make_ledger("roundtrip")
     restored._store.data = ledger._store.data
     await restored.async_load()
-    totals = restored.totals(date(2026, 1, 1), date(2027, 1, 1))
+    day = dt_util.as_local(noon).date()
+    totals = restored.totals(day, day + timedelta(days=1))
     assert totals.electrical_kwh == pytest.approx(1.0)
     assert totals.heating_thermal_kwh == pytest.approx(4.0)
     assert totals.heater_kwh == pytest.approx(0.25)
     assert totals.cost_eur == pytest.approx(0.6)
     assert totals.days == 1
-    assert restored.season_start(noon) == date(2026, 10, 1)
+    # The season of the recorded day starts at the default month.
+    expected_start = date(day.year, DEFAULT_SEASON_START_MONTH, 1)
+    if expected_start > day:
+        expected_start = date(day.year - 1, DEFAULT_SEASON_START_MONTH, 1)
+    assert restored.season_start(noon) == expected_start
 
 
 @pytest.mark.parametrize("corrupt", ["garbage", 42, ["days"], None, {"version": 1}, {"days": "not-a-dict"}])
@@ -433,20 +463,23 @@ async def test_corrupt_store_loads_empty_without_raising(corrupt: object) -> Non
 
 async def test_store_with_bad_date_keys_loads_partially() -> None:
     ledger = make_ledger("partial")
+    today = ledger.today()
+    empty_day = today - timedelta(days=2)
+    good_day = today - timedelta(days=1)
     ledger._store.data = {
         "days": {
             "not-a-date": {"hours": 1.0},
-            "2026-01-05": "not-a-record",  # non-dict -> empty record, the day stays
-            "2026-01-06": {"hours": 2.0, "electrical_kwh": 1.0, "negative": -5.0},
+            empty_day.isoformat(): "not-a-record",  # non-dict -> empty record, the day stays
+            good_day.isoformat(): {"hours": 2.0, "electrical_kwh": 1.0, "negative": -5.0},
         }
     }
     await ledger.async_load()
-    records = ledger.day_records(date(2026, 1, 1), date(2026, 2, 1))
-    assert [day for day, _ in records] == [date(2026, 1, 5), date(2026, 1, 6)]
+    records = ledger.day_records(today - timedelta(days=3), today + timedelta(days=1))
+    assert [day for day, _ in records] == [empty_day, good_day]
     assert records[0][1] == DayRecord()
     assert records[1][1].hours == 2.0
     assert records[1][1].electrical_kwh == 1.0
-    totals = ledger.totals(date(2026, 1, 1), date(2026, 2, 1))
+    totals = ledger.totals(today - timedelta(days=3), today + timedelta(days=1))
     assert totals.days == 1
     assert totals.hours == pytest.approx(2.0)
 

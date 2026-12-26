@@ -101,8 +101,8 @@ Wärmepumpe auf die Reglerwerte fokussiert und ändert keine Entitäts-IDs.
 ### Zeiträume, Standby und Heizstab
 
 Hinter den Gesamtsummen führt die Statistik ein tageweises Energie-Buch über
-jedes integrierte Abfrageintervall (bis zu 400 Tage, lokal gespeichert).
-Daraus werden weitere nur lesende Kennzahlen abgeleitet:
+jedes integrierte Abfrageintervall (bis zu 740 Tage — zwei Heizsaisons, lokal
+gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
 
 - **Saisonwerte.** Eine Heizsaison umfasst zwölf Monate ab einem
   konfigurierbaren Startmonat (`season_start_month`, standardmäßig Oktober,
@@ -129,11 +129,12 @@ Daraus werden weitere nur lesende Kennzahlen abgeleitet:
   Saison. Zählersprünge und -rücksetzungen werden ignoriert; angelegt werden
   die Sensoren, sobald das Register in den Daten der Anlage auftaucht,
   verfügbar werden sie mit der ersten verwertbaren Zählerdifferenz.
-- **Wärmekosten pro kWh.** Mit konfiguriertem Tarif zeigen die geteilten
-  Stromkosten durch gelieferte Wärme von Saison und Monat, was eine
-  Kilowattstunde Wärme gekostet hat. Die Zahl bleibt verborgen, solange mehr
-  als ein Zehntel der Elektrizität des Zeitraums unbepreist blieb, und der
-  Saison-Kostensensor bleibt unter derselben Bedingung nicht verfügbar.
+- **Wärmekosten pro kWh.** Mit konfiguriertem Tarif zeigen Saison und Monat,
+  was eine Kilowattstunde gelieferter Wärme an Strom gekostet hat: die
+  Stromkosten des Zeitraums, geteilt durch die gelieferte Wärme. Die Zahl
+  bleibt verborgen, solange mehr als ein Zehntel der Elektrizität des
+  Zeitraums unbepreist blieb, und der Saison-Kostensensor bleibt unter
+  derselben Bedingung nicht verfügbar.
   Tarif-Sensoren mit der Einheit **MWh** (EUR/MWh oder €/MWh) werden neben
   €/kWh, EUR/kWh und ct/kWh akzeptiert.
 

@@ -4228,3 +4228,32 @@ class TestEnergyPeriodOptions:
             assert result["errors"] == {CONF_SEASON_START_MONTH: "invalid_season_start_month"}
             # The rejected value must not land in the options.
             assert flow._options.get(CONF_SEASON_START_MONTH) != bad_month
+
+    async def test_options_step_schema_rejects_out_of_range_period_values(self):
+        """The plain options step validates both period fields server-side."""
+        from custom_components.idm_heatpump.const import (
+            CONF_ENERGY_MIN_PERIOD_KWH,
+            CONF_SEASON_START_MONTH,
+        )
+
+        # The stubbed flow result carries no data_schema, so validate the
+        # schema the plain options step itself presents.
+        flow = self._options_flow()
+        result = await flow.async_step_options(None)
+        assert result["step_id"] == "options"
+        features = flow_module._build_options_schema({}).schema["features"]
+        validators = {
+            getattr(marker, "key", getattr(marker, "schema", marker)): features.schema[marker]
+            for marker in features.schema
+        }
+        month = validators[CONF_SEASON_START_MONTH]
+        min_kwh = validators[CONF_ENERGY_MIN_PERIOD_KWH]
+
+        assert month(7) is not None
+        for bad_month in (0, 13):
+            with pytest.raises(vol.Invalid):
+                month(bad_month)
+        assert min_kwh(1.5) is not None
+        for bad_kwh in (-0.5, 15):
+            with pytest.raises(vol.Invalid):
+                min_kwh(bad_kwh)

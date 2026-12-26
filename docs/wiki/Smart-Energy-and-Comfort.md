@@ -91,8 +91,8 @@ controller values and does not change entity IDs.
 ### Period figures, standby and backup heater
 
 Behind the totals, the statistics keep a day-by-day energy ledger of every
-integrated polling interval (up to 400 days, stored locally). From it, further
-read-only figures are derived:
+integrated polling interval (up to 740 days — two heating seasons, stored
+locally). From it, further read-only figures are derived:
 
 - **Season figures.** A heating season covers twelve months from a configured
   start month (`season_start_month`, default October, because that is the

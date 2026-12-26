@@ -978,14 +978,25 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                         vol.Required(
                             CONF_SEASON_START_MONTH,
                             default=int(options.get(CONF_SEASON_START_MONTH, DEFAULT_SEASON_START_MONTH)),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
+                        ): vol.All(
+                            # Server-side bounds behind the NumberSelector (the
+                            # bridge_control pattern): a submitted 0 or 13 must
+                            # not reach the stored options, selector or not.
+                            vol.Coerce(int),
+                            vol.Range(min=1, max=12),
+                            NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
+                        ),
                         vol.Required(
                             CONF_ENERGY_MIN_PERIOD_KWH,
                             default=float(options.get(CONF_ENERGY_MIN_PERIOD_KWH, DEFAULT_ENERGY_MIN_PERIOD_KWH)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0, max=10, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"
-                            )
+                        ): vol.All(
+                            vol.Coerce(float),
+                            vol.Range(min=0.0, max=10.0),
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    min=0, max=10, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"
+                                )
+                            ),
                         ),
                         vol.Required(
                             CONF_COMFORT_SCHEDULE,

@@ -20,7 +20,9 @@ _LOGGER = logging.getLogger(__name__)
 
 _STORAGE_VERSION: Final = 1
 #: Days kept in the store; older days are pruned on every recorded interval.
-_RETENTION_DAYS: Final = 400
+#: 740 days so the previous season (365 + d days back) survives a whole
+#: current season.
+_RETENTION_DAYS: Final = 740
 _SAVE_DELAY: Final = 30.0
 _SAVE_THROTTLE: Final = 30.0
 #: A day only feeds the degree-day figures when the outdoor temperature was
@@ -141,7 +143,13 @@ class DayRecord:
 
     @classmethod
     def from_dict(cls, value: Any) -> DayRecord:
-        """Restore a record; bools, non-finite and negative values are ignored."""
+        """Restore a record; bools, non-finite and negative values are ignored.
+
+        ``outdoor_temp_hours`` (Σ T·h) is the one exception to the
+        non-negative rule: it is negative on every day below 0 °C, and
+        rejecting it would turn the day's outdoor mean into 0 °C on every
+        restart.
+        """
         record = cls()
         if not isinstance(value, dict):
             return record
@@ -150,7 +158,9 @@ class DayRecord:
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
                 continue
             number = float(raw)
-            if not math.isfinite(number) or number < 0:
+            if not math.isfinite(number):
+                continue
+            if number < 0 and field.name != "outdoor_temp_hours":
                 continue
             setattr(record, field.name, number)
         return record
@@ -329,7 +339,8 @@ class EnergyLedger:
 
     The ledger is the data source behind yesterday, season and rolling
     figures; it stores one :class:`DayRecord` per local calendar day and
-    prunes anything older than the retention window.
+    prunes anything older than the 740-day retention window, so the previous
+    season survives a whole current season.
     """
 
     def __init__(
@@ -368,20 +379,22 @@ class EnergyLedger:
         """File one integrated interval under the local day of its end.
 
         An interval never spans a day in practice; it is assigned whole to
-        the day of its end. Every recording prunes the retention window and
-        schedules a throttled save.
+        the day of its end. Every recording prunes the retention window
+        relative to the interval's own end (a stale interval must not prune
+        by wall clock what it is about to file) and schedules a throttled
+        save.
         """
         day = self._local_date(interval.observed_at)
         record = self._days.get(day) or DayRecord()
         self._days[day] = record + DayRecord.from_interval(interval)
-        self._prune(_utcnow())
+        self._prune(interval.observed_at)
         scheduled = time.monotonic()
         if self._last_save_schedule is None or scheduled - self._last_save_schedule >= _SAVE_THROTTLE:
             self._last_save_schedule = scheduled
             self._store.async_delay_save(self._serialize, _SAVE_DELAY)
 
     def _prune(self, now: datetime) -> None:
-        """Drop days older than today minus the retention window."""
+        """Drop days older than ``now``'s local day minus the retention window."""
         cutoff = self._local_date(now) - timedelta(days=_RETENTION_DAYS)
         self._days = {day: record for day, record in self._days.items() if day >= cutoff}
 
