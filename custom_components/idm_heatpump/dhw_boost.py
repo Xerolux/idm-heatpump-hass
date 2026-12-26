@@ -225,6 +225,13 @@ class DhwBoostManager:
         preserve_system_mode: bool = False,
     ) -> None:
         """Persist the snapshot, then activate DHW priority and target."""
+        if self.coordinator.write_protection:
+            # A new boost is a plant write like any other; only ending a boost
+            # that is already running stays allowed (restoring=True).
+            raise DhwBoostError(
+                "The plant write protection is switched on; this integration does not write to the heat pump.",
+                translation_key="write_protection_active",
+            )
         if not self._setup_complete:
             await self.async_setup()
         async with self._lock:
@@ -528,7 +535,7 @@ class DhwBoostManager:
         try:
             if not self._setpoint_restored:
                 try:
-                    await self._async_write_paced("dhw_setpoint", self.previous_setpoint)
+                    await self._async_write_paced("dhw_setpoint", self.previous_setpoint, restoring=True)
                 except _WritePaced:
                     if reason != "manual_cancel" or not self._owns_onetime_demand:
                         raise
@@ -546,7 +553,7 @@ class DhwBoostManager:
                     self._notify()
                     return
                 if demand:
-                    await self._async_write_paced(register, False)
+                    await self._async_write_paced(register, False, restoring=True)
                     _LOGGER.debug("DHW boost withdrew its one-time hot water demand (%s)", reason)
                 self._owns_onetime_demand = False
                 await self._async_save()
@@ -555,7 +562,7 @@ class DhwBoostManager:
                 return
             if not self.preserve_system_mode:
                 register = "system_mode"
-                await self._async_write_paced(register, self.previous_mode)
+                await self._async_write_paced(register, self.previous_mode, restoring=True)
         except _WritePaced as err:
             # Keep the recovery snapshot active. The next coordinator update
             # resumes from the first unfinished write after the cooldown.
@@ -583,15 +590,16 @@ class DhwBoostManager:
         await self._async_save()
         self._notify()
 
-    async def _async_write_paced(self, register_name: str, value: Any) -> None:
+    async def _async_write_paced(self, register_name: str, value: Any, *, restoring: bool = False) -> None:
         """Write one owned value, distinguishing a pacing refusal from a failure.
 
         Raises :class:`_WritePaced` when the write was refused because it
         came too soon after the previous one, so the caller can wait instead of
-        reporting a failure the user cannot act on.
+        reporting a failure the user cannot act on. ``restoring=True`` marks
+        the writes that end a boost, so they pass the plant write protection.
         """
         try:
-            await self._async_write(register_name, value)
+            await self._async_write(register_name, value, restoring=restoring)
         except HomeAssistantError as err:
             if getattr(err, "translation_key", None) in _PACING_TRANSLATION_KEYS:
                 raise _WritePaced from err
@@ -601,7 +609,7 @@ class DhwBoostManager:
                 raise _WritePaced from err
             raise
 
-    async def _async_write(self, register_name: str, value: Any) -> None:
+    async def _async_write(self, register_name: str, value: Any, *, restoring: bool = False) -> None:
         register = self.coordinator.get_register(register_name)
         if register is None or not register.writable:
             raise DhwBoostError(
@@ -609,7 +617,7 @@ class DhwBoostManager:
                 translation_key="dhw_boost_register_not_writable",
                 translation_placeholders={"register": register_name},
             )
-        await self.coordinator.async_write_register(register, value)
+        await self.coordinator.async_write_register(register, value, restoring=restoring)
 
     async def _async_save(self) -> None:
         withdraw = self._owns_onetime_demand and self.last_reason == "manual_cancel"

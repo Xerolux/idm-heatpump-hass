@@ -335,6 +335,43 @@ class TestBuildOptionsSchema:
         assert starts_per_day["step"] == 5
 
 
+class TestWriteProtectionOption:
+    """The plant write protection ships off by default and toggles in the UI."""
+
+    def test_default_is_off_and_present_in_the_defaults(self):
+        from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION
+
+        assert DEFAULT_WRITE_PROTECTION is False
+        assert flow_module._default_options()[CONF_WRITE_PROTECTION] is False
+
+    def test_schema_field_is_a_required_boolean_next_to_hide_unused(self):
+        from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION
+
+        schema = _build_options_schema({})
+        keys = [getattr(marker, "schema", marker) for marker in schema.schema]
+        assert keys.index(CONF_WRITE_PROTECTION) == keys.index(CONF_HIDE_UNUSED) + 1
+        marker = next(m for m in schema.schema if getattr(m, "schema", None) == CONF_WRITE_PROTECTION)
+        assert isinstance(marker, vol.Required)
+        # The field is a boolean toggle (the selector is asserted end-to-end by
+        # the real-HA smoke leg; the stubbed suite cannot isinstance selectors).
+        assert schema.schema[marker] is not None
+        default = marker.default
+        assert (default() if callable(default) else default) is False
+
+    def test_schema_keeps_a_saved_true_default(self):
+        from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION
+
+        schema = _build_options_schema({CONF_WRITE_PROTECTION: True})
+        marker = next(m for m in schema.schema if getattr(m, "schema", None) == CONF_WRITE_PROTECTION)
+        default = marker.default
+        assert (default() if callable(default) else default) is True
+
+    def test_guided_plant_advanced_keys_include_write_protection(self):
+        from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION
+
+        assert flow_module._GUIDED_FEATURES["plant"][2] == (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED, CONF_WRITE_PROTECTION)
+
+
 class TestForwardingEntityFieldDefaults:
     """Unset entity fields must not carry a default.
 

@@ -1964,6 +1964,9 @@
       "web_siphon_heating": {
         "name": "Riscaldamento sifone (Web)"
       },
+      "write_protection_active": {
+        "name": "Protezione della scrittura dell'impianto"
+      },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
       }

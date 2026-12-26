@@ -307,9 +307,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         polling_jitter_percent: int = 0,
         unused_module_suggestion_seconds: float = DEFAULT_UNUSED_MODULE_SUGGESTION_SECONDS,
         write_cooldown_seconds: float = 5.0,
+        write_protection: bool = False,
     ) -> None:
         self._client = client
         self._web_differential_circuits = web_differential_circuits
+        self._write_protection = bool(write_protection)
         from .differential_circuits import differential_circuits, filter_descriptions
 
         differential = differential_circuits(config_entry.options) | web_differential_circuits
@@ -667,6 +669,26 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def device_hierarchy_enabled(self) -> bool:
         """Return whether entities should be organized into subdevices."""
         return self._device_hierarchy_enabled
+
+    @property
+    def write_protection(self) -> bool:
+        """Whether this entry refuses every plant write.
+
+        With the option on, ordinary writes (Modbus, the register-named web
+        path, the four web write methods) raise a translated error before any
+        transport call. Writes that end a change this integration started
+        earlier — ending a hot-water boost, releasing a leased bridge limit —
+        pass ``restoring=True`` and stay possible.
+        """
+        return self._write_protection
+
+    def _refuse_write(self, restoring: bool) -> None:
+        """Raise when a write must not reach the plant under write protection."""
+        if self._write_protection and not restoring:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_protection_active",
+            )
 
     @property
     def model_name(self) -> str:
@@ -2197,6 +2219,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         the official web UI, the mode is read back after writing rather than
         assumed.
         """
+        self._refuse_write(False)
         client = self._web_write_client()
         await client.set_system_mode(mode)
         await self.async_refresh_web_supplement()
@@ -2207,6 +2230,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         The API validates the value against the device's own declared range
         before sending; a rejection raises instead of silently failing.
         """
+        self._refuse_write(False)
         client = self._web_write_client()
         await client.save_dhw_setpoint(value)
         await self.async_refresh_web_supplement()
@@ -2225,12 +2249,14 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from the circuit detail; the API validates against them before
         sending and a rejection raises.
         """
+        self._refuse_write(False)
         client = self._web_write_client()
         await client.save_heatingcircuit_parameter(parameter_id, value, min_value=min_value, max_value=max_value)
         await self.async_refresh_web_supplement()
 
     async def async_web_acknowledge_notifications(self) -> None:
         """Acknowledge every Navigator message through the web interface."""
+        self._refuse_write(False)
         client = self._web_write_client()
         await client.acknowledge_all_notifications()
         await self.async_refresh_web_supplement()
@@ -2314,8 +2340,10 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         allow_custom_register: bool = False,
         confirm: bool = True,
         allow_sentinel: bool = False,
+        restoring: bool = False,
     ) -> Any:
         """Keep grid status and both words of the bridge limit out of user writes."""
+        self._refuse_write(restoring)
         from idm_heatpump import DataType
 
         width = 2 if getattr(reg, "datatype", None) == DataType.FLOAT else 1
@@ -2331,9 +2359,17 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "evu_lock",
             "power_limit_hp",
         ):
-            raise HomeAssistantError("Grid signals and the 4108 limit are reserved. Manual overrides are disabled.")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_reserved_registers",
+            )
         return await self.async_write_locked(
-            reg, value, allow_custom_register=allow_custom_register, confirm=confirm, allow_sentinel=allow_sentinel
+            reg,
+            value,
+            allow_custom_register=allow_custom_register,
+            confirm=confirm,
+            allow_sentinel=allow_sentinel,
+            restoring=restoring,
         )
 
     async def async_write_locked(
@@ -2344,14 +2380,18 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         allow_custom_register: bool = False,
         confirm: bool = True,
         allow_sentinel: bool = False,
+        restoring: bool = False,
     ) -> Any:
         """Write one register after the API's local write safety has passed.
 
         ``allow_sentinel`` admits exactly the register's own declared sentinel,
         which lies outside its valid range: the "no value" state a forwarding
         hands back to the controller (#819). It relaxes nothing else, and an
-        ordinary value write must never pass it.
+        ordinary value write must never pass it. ``restoring`` marks a write
+        that ends a change this integration started earlier (a hot-water boost
+        or a leased bridge limit); it alone may pass the write protection.
         """
+        self._refuse_write(restoring)
         if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
             # Web-only operation: the write goes through the local web
             # interface exactly like the official UI (validated, confirmed

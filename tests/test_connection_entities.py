@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.idm_heatpump.connection_entities import (
+    connection_binary_sensor_entities,
     connection_button_entities,
     connection_sensor_entities,
 )
@@ -16,6 +17,7 @@ from custom_components.idm_heatpump.const import (
     CONNECTION_STATE_MODBUS_ONLY,
     CONNECTION_STATE_WEB_ONLY,
 )
+from custom_components.idm_heatpump.entity import build_entity_unique_id
 
 
 def _coordinator(
@@ -24,6 +26,7 @@ def _coordinator(
     web_enabled: bool = True,
     web_alive: bool | None = True,
     web_variant: str | None = "nav10",
+    write_protection: bool = False,
 ) -> MagicMock:
     from datetime import timedelta
 
@@ -37,6 +40,7 @@ def _coordinator(
     coordinator.web_alive = web_alive
     coordinator.web_variant = web_variant
     coordinator.web_last_success = None
+    coordinator.write_protection = write_protection
     coordinator.hass.async_create_task = lambda coro: None
     return coordinator
 
@@ -171,3 +175,53 @@ def test_attributes_default_to_auto_without_a_config_entry() -> None:
     attributes = mode.extra_state_attributes
 
     assert attributes == {"configured_mode": "auto", "web_variant": "nav10"}
+
+
+class TestWriteProtectionBinarySensor:
+    """The plant write protection is visible as a diagnostic binary sensor."""
+
+    def test_created_for_every_entry(self) -> None:
+        assert len(connection_binary_sensor_entities(_coordinator())) == 1
+        assert len(connection_binary_sensor_entities(_coordinator(write_protection=True))) == 1
+
+    def test_reports_on_when_the_option_is_on(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator(write_protection=True))[0]
+
+        assert entity.is_on is True
+
+    def test_reports_off_by_default(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator(write_protection=False))[0]
+
+        assert entity.is_on is False
+
+    def test_unique_id_and_translation_key(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator())[0]
+
+        assert entity._attr_unique_id == build_entity_unique_id("test_entry", "write_protection_active")
+        assert entity.entity_description.key == "write_protection_active"
+        assert entity.entity_description.translation_key == "write_protection_active"
+
+    def test_diagnostic_without_a_device_class(self) -> None:
+        from homeassistant.const import EntityCategory
+
+        entity = connection_binary_sensor_entities(_coordinator())[0]
+
+        assert entity._attr_entity_category is EntityCategory.DIAGNOSTIC
+        # No device class: the description carries only the key and the
+        # translation key (the stubbed description has no other fields).
+        assert entity.entity_description.key == "write_protection_active"
+        assert entity._attr_icon == "mdi:shield-lock-outline"
+
+    def test_attributes_with_protection_on(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator(write_protection=True))[0]
+
+        attributes = entity.extra_state_attributes
+        assert attributes["background_writers_running"] is False
+        assert attributes["restores_own_changes"] is True
+
+    def test_attributes_with_protection_off(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator(write_protection=False))[0]
+
+        attributes = entity.extra_state_attributes
+        assert attributes["background_writers_running"] is True
+        assert attributes["restores_own_changes"] is True

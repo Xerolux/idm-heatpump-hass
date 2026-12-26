@@ -157,6 +157,7 @@ from .const import (
     CONF_WEB_SCAN_INTERVAL,
     CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
+    CONF_WRITE_PROTECTION,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
     CONFIG_FLOW_TCP_TIMEOUT,
@@ -229,6 +230,7 @@ from .const import (
     DEFAULT_WEB_SCAN_INTERVAL,
     DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
+    DEFAULT_WRITE_PROTECTION,
     DOMAIN,
     EXTERNAL_POWER_GRID_KEY,
     FEATURE_PROFILE_OPTIONS,
@@ -557,7 +559,7 @@ _GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], 
     "plant": (
         None,
         (CONF_HEATING_CIRCUITS, CONF_DIFFERENTIAL_CIRCUITS, CONF_ZONE_COUNT),
-        (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED),
+        (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED, CONF_WRITE_PROTECTION),
         (),
     ),
     "profile": (None, (CONF_FEATURE_PROFILE,), (), ()),
@@ -649,6 +651,7 @@ def _default_options() -> dict[str, Any]:
     return {
         CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
         CONF_HIDE_UNUSED: DEFAULT_HIDE_UNUSED,
+        CONF_WRITE_PROTECTION: DEFAULT_WRITE_PROTECTION,
         CONF_HEATING_CIRCUITS: ["a"],
         CONF_ZONE_COUNT: 0,
         CONF_ZONE_ROOMS: {},
@@ -865,6 +868,10 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_HIDE_UNUSED,
                 default=options.get(CONF_HIDE_UNUSED, DEFAULT_HIDE_UNUSED),
+            ): BooleanSelector(BooleanSelectorConfig()),
+            vol.Required(
+                CONF_WRITE_PROTECTION,
+                default=options.get(CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION),
             ): BooleanSelector(BooleanSelectorConfig()),
             vol.Required(
                 CONF_HEATING_CIRCUITS,

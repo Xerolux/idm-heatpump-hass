@@ -70,6 +70,7 @@ def _make_coordinator(mock_hass, mock_config_entry, client=None, **kwargs):
         polling_jitter_percent=kwargs.get("polling_jitter_percent", 0),
         unused_module_suggestion_seconds=kwargs.get("unused_module_suggestion_seconds", 86400.0),
         write_cooldown_seconds=kwargs.get("write_cooldown_seconds", 5.0),
+        write_protection=kwargs.get("write_protection", False),
     )
     registers = kwargs.get("registers")
     if registers is not None:
@@ -4990,3 +4991,103 @@ class TestWebSettingsTreeAccessors:
         with pytest.raises(HomeAssistantError) as info:
             await IdmCoordinator.async_web_settings_tree(coordinator)
         assert info.value.translation_key == "web_history_no_session"
+
+
+def _writable_test_register(name: str = "hc_a_heat_curve", address: int = 1500) -> RegisterDef:
+    return RegisterDef(address=address, datatype=DataType.UCHAR, name=name, writable=True)
+
+
+class TestWriteProtection:
+    """The plant write protection refuses every write; restorations pass."""
+
+    def _protected(self, mock_hass, mock_config_entry, **kwargs):
+        return _make_coordinator(mock_hass, mock_config_entry, write_protection=True, **kwargs)
+
+    async def test_property_mirrors_the_constructor_flag(self, mock_hass, mock_config_entry):
+        protected, _ = self._protected(mock_hass, mock_config_entry)
+        unprotected, _ = _make_coordinator(mock_hass, mock_config_entry)
+        assert protected.write_protection is True
+        assert unprotected.write_protection is False
+
+    async def test_write_register_refuses_before_any_transport_call(self, mock_hass, mock_config_entry):
+        from homeassistant.exceptions import HomeAssistantError
+
+        register = _writable_test_register()
+        coordinator, client = self._protected(mock_hass, mock_config_entry, registers=[register])
+
+        with pytest.raises(HomeAssistantError) as errinfo:
+            await coordinator.async_write_register(register, 1)
+
+        assert errinfo.value.translation_key == "write_protection_active"
+        client.write_register.assert_not_awaited()
+
+    async def test_write_locked_refuses_before_any_transport_call(self, mock_hass, mock_config_entry):
+        from homeassistant.exceptions import HomeAssistantError
+
+        register = _writable_test_register()
+        coordinator, client = self._protected(mock_hass, mock_config_entry, registers=[register])
+
+        with pytest.raises(HomeAssistantError) as errinfo:
+            await coordinator.async_write_locked(register, 1)
+
+        assert errinfo.value.translation_key == "write_protection_active"
+        client.write_register.assert_not_awaited()
+
+    async def test_restoring_write_register_passes(self, mock_hass, mock_config_entry):
+        register = _writable_test_register()
+        coordinator, client = self._protected(mock_hass, mock_config_entry, registers=[register])
+
+        await coordinator.async_write_register(register, 1, restoring=True)
+
+        client.write_register.assert_awaited_once()
+
+    async def test_restoring_write_locked_passes(self, mock_hass, mock_config_entry):
+        register = _writable_test_register()
+        coordinator, client = self._protected(mock_hass, mock_config_entry, registers=[register])
+
+        await coordinator.async_write_locked(register, 1, restoring=True)
+
+        client.write_register.assert_awaited_once()
+
+    @pytest.mark.parametrize(
+        ("method", "args"),
+        [
+            ("async_web_set_system_mode", (4,)),
+            ("async_web_set_dhw_setpoint", (49.0,)),
+            ("async_web_set_heatingcircuit_parameter", ("HKA04", 21.5)),
+            ("async_web_acknowledge_notifications", ()),
+        ],
+    )
+    async def test_web_writes_refuse_before_touching_the_client(self, mock_hass, mock_config_entry, method, args):
+        from homeassistant.exceptions import HomeAssistantError
+
+        coordinator, _client = self._protected(mock_hass, mock_config_entry)
+        coordinator._web_write_client = MagicMock()
+        coordinator.async_refresh_web_supplement = AsyncMock()
+
+        with pytest.raises(HomeAssistantError) as errinfo:
+            await getattr(coordinator, method)(*args)
+
+        assert errinfo.value.translation_key == "write_protection_active"
+        coordinator._web_write_client.assert_not_called()
+        coordinator.async_refresh_web_supplement.assert_not_awaited()
+
+    async def test_reserved_register_error_is_translated(self, mock_hass, mock_config_entry):
+        from homeassistant.exceptions import HomeAssistantError
+
+        limit = RegisterDef(address=4108, datatype=DataType.FLOAT, name="power_limit_hp", writable=True)
+        coordinator, client = _make_coordinator(mock_hass, mock_config_entry, registers=[limit])
+
+        with pytest.raises(HomeAssistantError) as errinfo:
+            await coordinator.async_write_register(limit, 4.2)
+
+        assert errinfo.value.translation_key == "write_reserved_registers"
+        client.write_register.assert_not_awaited()
+
+    async def test_unprotected_entry_writes_unchanged(self, mock_hass, mock_config_entry):
+        register = _writable_test_register()
+        coordinator, client = _make_coordinator(mock_hass, mock_config_entry, registers=[register])
+
+        await coordinator.async_write_register(register, 1)
+
+        client.write_register.assert_awaited_once()

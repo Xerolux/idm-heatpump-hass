@@ -742,6 +742,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
             "Newer firmware observed (unconfirmed)",
             "Neuere Firmware gesichtet (unbestätigt)",
         ),
+        "write_protection_active": ("Plant write protection", "Anlagenschreibschutz"),
         "analysis_last_cycle_short": ("Last compressor cycle too short", "Letzter Verdichtertakt zu kurz"),
         "analysis_conspicuous_cycling": ("Conspicuous cycling", "Auffälliges Takten"),
         "advisor_optimization_available": ("Advisor optimization available", "Advisor-Optimierung verfügbar"),

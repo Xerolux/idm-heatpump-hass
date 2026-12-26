@@ -398,8 +398,15 @@ class BridgeLimit:
             return await IdmBridgePricesView().get(request, entry_id)
         return await IdmBridgeLimitView().get(request, entry_id)
 
-    async def start(self) -> None:
-        if port := self.entry.options.get("bridge_tls_port"):
+    async def start(self, *, control: bool = True) -> None:
+        """Start the manager.
+
+        With ``control=False`` (the plant write protection is on) the command
+        listener stays off and no new limit can be leased, but the recovery
+        below still releases a limit this integration leased earlier — that
+        release is a restoration write and keeps working.
+        """
+        if control and (port := self.entry.options.get("bridge_tls_port")):
             await self.listen(port)
         saved = await self.store.async_load()
         if saved:
@@ -516,6 +523,10 @@ class BridgeLimit:
         reg = c.get_register("power_limit_hp")
         if not reg or reg.address != 4108 or not reg.writable or reg.unit != "kW" or c.update_interval is None:
             raise web.HTTPServiceUnavailable()
+        if watts is not None and getattr(c, "write_protection", False):
+            # With the plant write protection on, no new limit may be leased;
+            # ending an owned limit (watts=None) stays possible as a restoration.
+            raise web.HTTPForbidden()
         if watts is None and self.expected is None:
             return
         if watts is None:
@@ -562,7 +573,9 @@ class BridgeLimit:
             self.releasing = True
             self.schedule(15)
         value = -1.0 if watts is None else watts / 1000
-        await c.async_write_locked(reg, value, confirm=False)
+        # A release ends a limit this integration leased earlier, so it alone
+        # passes the plant write protection as a restoration write.
+        await c.async_write_locked(reg, value, confirm=False, restoring=watts is None)
         actual = await c.client.read_register(reg)
         if type(actual) not in (float, int) or not math.isclose(actual, value, abs_tol=0.00001):
             raise web.HTTPServiceUnavailable()

@@ -749,6 +749,33 @@ class TestWebOnlyRegisterBridge:
         constructed_config = knx_cls.call_args[0][2]
         assert constructed_config.receive_enabled is True
 
+    async def test_web_only_write_protection_serves_knx_without_the_write_path(self, mock_hass):
+        supplement = MagicMock(spec=IdmWebSupplement)
+        supplement.model_name = "Navigator 10"
+        bridge = MagicMock()
+        bridge.async_start = AsyncMock()
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch(
+                "custom_components.idm_heatpump.async_read_web_supplement",
+                AsyncMock(return_value=supplement),
+            ),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            patch("custom_components.idm_heatpump.KnxBridge", return_value=bridge) as knx_cls,
+        ):
+            entry = self._make_web_only_entry(knx=True)
+            entry.options["write_protection"] = True
+            result = await async_setup_entry(mock_hass, entry)
+
+        assert result is None
+        bridge.async_start.assert_awaited_once()
+        # Serving values to the bus keeps working; the receive path (plant
+        # writes from bus commands) is not subscribed.
+        constructed_config = knx_cls.call_args[0][2]
+        assert constructed_config.receive_enabled is False
+
 
 class TestConnectionMode:
     """The explicit connection mode selects the data paths (Phase 1)."""
@@ -3244,6 +3271,119 @@ class TestOptionalFeatureStartup:
         assert len(constructed) == 1
         assert constructed[0][0][2] == "a"
         assert constructed[0][1]["windows"] is None
+
+    async def test_write_protection_starts_no_background_writer(self, mock_hass):
+        """With the write protection on, no writer task is started and the
+        objects the platforms read still exist."""
+        from custom_components.idm_heatpump.const import (
+            CONF_COMFORT_SCHEDULE,
+            CONF_COMFORT_SCHEDULE_EXCLUSIVE,
+            CONF_COMFORT_WINDOWS,
+            CONF_ENERGY_MANAGER,
+            CONF_ENERGY_MANAGER_EXCLUSIVE,
+            CONF_EXTERNAL_POWER_FORWARDING,
+            CONF_EXTERNAL_POWER_FORWARDING_ENTITIES,
+            CONF_HUMIDITY_FORWARDING,
+            CONF_HUMIDITY_FORWARDING_ENTITY,
+            CONF_KNX_BRIDGE,
+            CONF_KNX_RECEIVE,
+            CONF_KNX_SEND,
+            CONF_ROOM_TEMP_FORWARDING,
+            CONF_ROOM_TEMP_FORWARDING_ENTITIES,
+            CONF_STORAGE_TEMP_FORWARDING,
+            CONF_STORAGE_TEMP_FORWARDING_ENTITIES,
+            CONF_WRITE_PROTECTION,
+        )
+
+        entry = self._make_entry(
+            options={
+                CONF_WRITE_PROTECTION: True,
+                CONF_ROOM_TEMP_FORWARDING: True,
+                CONF_ROOM_TEMP_FORWARDING_ENTITIES: {"a": "sensor.room_a"},
+                CONF_HUMIDITY_FORWARDING: True,
+                CONF_HUMIDITY_FORWARDING_ENTITY: "sensor.humidity",
+                CONF_STORAGE_TEMP_FORWARDING: True,
+                CONF_STORAGE_TEMP_FORWARDING_ENTITIES: {"hwt1": "sensor.storage"},
+                CONF_EXTERNAL_POWER_FORWARDING: True,
+                CONF_EXTERNAL_POWER_FORWARDING_ENTITIES: {"pv_production": "sensor.pv"},
+                CONF_ENERGY_MANAGER: True,
+                CONF_ENERGY_MANAGER_EXCLUSIVE: True,
+                CONF_COMFORT_SCHEDULE: True,
+                CONF_COMFORT_SCHEDULE_EXCLUSIVE: True,
+                CONF_COMFORT_WINDOWS: "a, 05:00, 22:00, 21.0",
+                CONF_KNX_BRIDGE: True,
+                CONF_KNX_SEND: True,
+                CONF_KNX_RECEIVE: True,
+            }
+        )
+        coordinator = MagicMock()
+        coordinator.async_config_entry_first_refresh = AsyncMock()
+        coordinator.setup_registers = MagicMock()
+        coordinator.get_register = MagicMock(return_value=object())
+
+        forwarders: list[MagicMock] = []
+        schedulers: list[MagicMock] = []
+        manager = MagicMock()
+        manager.start = AsyncMock()
+        bridge = MagicMock()
+        bridge.async_start = AsyncMock()
+        bridge.async_stop = AsyncMock()
+        limit_manager = MagicMock()
+        limit_manager.start = AsyncMock()
+        manager_cls = MagicMock(return_value=limit_manager)
+
+        def _make_forwarder(*args, **kwargs):
+            instance = MagicMock()
+            instance.async_load_controls = AsyncMock()
+            forwarders.append(instance)
+            return instance
+
+        def _make_scheduler(*args, **kwargs):
+            instance = MagicMock()
+            instance.register_name = "comfort_reg"
+            schedulers.append(instance)
+            return instance
+
+        with contextlib.ExitStack() as stack:
+            for item in self._patch_list(AsyncMock(), coordinator):
+                stack.enter_context(item)
+            stack.enter_context(patch("custom_components.idm_heatpump.RoomTempForwarder", side_effect=_make_forwarder))
+            humidity_cls = stack.enter_context(patch("custom_components.idm_heatpump.HumidityForwarder"))
+            external_cls = stack.enter_context(patch("custom_components.idm_heatpump.ExternalPowerForwarder"))
+            stack.enter_context(patch("custom_components.idm_heatpump.EnergyManager", return_value=manager))
+            stack.enter_context(patch("custom_components.idm_heatpump.ComfortScheduler", side_effect=_make_scheduler))
+            knx_cls = stack.enter_context(patch("custom_components.idm_heatpump.KnxBridge", return_value=bridge))
+            stack.enter_context(patch("custom_components.idm_heatpump.bridge_api.BridgeLimit", manager_cls))
+            result = await async_setup_entry(mock_hass, entry)
+
+        assert result is None
+        # The room forwarder object exists before the platforms (the runtime
+        # switches read it) and its restored state is loaded, but its writer
+        # loop never starts.
+        assert entry.runtime_data.room_temp_forwarder is forwarders[0]
+        forwarders[0].async_load_controls.assert_awaited_once_with()
+        forwarders[0].async_run.assert_not_called()
+        assert entry.runtime_data.room_temp_forwarding_task is None
+        # No humidity, storage or external-power forwarder starts either.
+        humidity_cls.assert_not_called()
+        external_cls.assert_not_called()
+        assert entry.runtime_data.humidity_forwarding_task is None
+        assert entry.runtime_data.storage_temp_forwarding_task is None
+        assert entry.runtime_data.external_power_forwarding_task is None
+        # Comfort schedulers are built for their entities but never started.
+        assert entry.runtime_data.comfort_schedulers == (schedulers[0],)
+        schedulers[0].start.assert_not_called()
+        # The energy manager is wired for teardown but never started.
+        assert entry.runtime_data.energy_manager is manager
+        manager.start.assert_not_called()
+        # The KNX bridge serves values to the bus with the plant write path off.
+        bridge.async_start.assert_awaited_once()
+        knx_config = knx_cls.call_args[0][2]
+        assert knx_config.send_enabled is True
+        assert knx_config.receive_enabled is False
+        # The bridge control starts without its command listener; its lease
+        # recovery still releases a limit the integration leased earlier.
+        limit_manager.start.assert_awaited_once_with(control=False)
 
 
 class TestUnloadPersistsAndStopsSmartComponents:

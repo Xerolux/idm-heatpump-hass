@@ -1964,6 +1964,9 @@
       "web_siphon_heating": {
         "name": "Ohřev sifonu (Web)"
       },
+      "write_protection_active": {
+        "name": "Ochrana proti zápisu do instalace"
+      },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
       }

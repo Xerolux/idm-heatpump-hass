@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
+from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorEntityDescription
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -162,3 +163,49 @@ class IdmConnectionReloadButton(IdmCoordinatorEntityBase, ButtonEntity):
 
 ConnectionSensorEntity = IdmConnectionModeSensor | IdmWebLastSuccessSensor
 """Union of the concrete connection-state sensor classes (for platform lists)."""
+
+
+def connection_binary_sensor_entities(coordinator: IdmCoordinator) -> list[IdmWriteProtectionBinarySensor]:
+    """Create the write-protection diagnostic; it exists for every entry."""
+    return [IdmWriteProtectionBinarySensor(coordinator)]
+
+
+class IdmWriteProtectionBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
+    """Whether the plant write protection is switched on for this entry.
+
+    ``on`` means the integration refuses every plant write: control entities,
+    services, the controller clock and all automatic forwarders. Restorations
+    of changes the integration started earlier still run, so the attributes
+    report that guarantee alongside the (then always ``False``) background
+    writer state.
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:shield-lock-outline"
+
+    def __init__(self, coordinator: IdmCoordinator) -> None:
+        super().__init__(coordinator)
+        entry_id = coordinator.config_entry.entry_id  # type: ignore[union-attr]
+        self._attr_unique_id = build_entity_unique_id(entry_id, "write_protection_active")
+        self.entity_description = BinarySensorEntityDescription(
+            key="write_protection_active",
+            translation_key="write_protection_active",
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.write_protection
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            # With the protection on, setup starts no automatic writer; without
+            # it the forwarders, comfort schedulers, energy manager and bridge
+            # control run as configured.
+            "background_writers_running": not self.coordinator.write_protection,
+            "restores_own_changes": True,
+        }
