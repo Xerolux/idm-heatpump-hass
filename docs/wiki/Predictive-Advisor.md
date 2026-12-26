@@ -150,6 +150,20 @@ unavailable instead of guessing.
 | `sensor.<device>_advisor_next_24h` | The joined plan: expected PV, expensive hours, and a conflict warning when the hot-water window overlaps them |
 | `binary_sensor.<device>_advisor_optimization_available` | On while at least one unhandled recommendation is active |
 
+### Heating curve observation period
+
+The first reading and each detected change start a new observation period for
+that circuit and withdraw its previous tip immediately. The advisor waits at
+least 168 hours and needs room temperature and normal heating setpoint readings
+under the current setting on seven past local calendar days. Today counts
+after midnight. Missing readings can extend the wait. Restarts preserve progress.
+
+The 24-hour plan shows the observed setting, start time, number of days with
+readings and earliest review time. Upgrading to this logic starts the count
+once because older room deviations cannot reliably be attributed to a curve.
+Other learned data stays intact. A review only produces advice if the deviation
+warrants it.
+
 ### Where the external inputs come from
 
 - **Weather**: the existing *Weather entity* option (hourly forecast via

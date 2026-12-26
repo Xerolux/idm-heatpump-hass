@@ -19,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "6c362d625a3bd552f910a3cc47797badb6ac3b024722e99d199b45fa844a0a25"
+      "reviewed_source_sha256": "87f7dac173b2d0a13346cc18f26282c1e69b678c8ae58d023e85ac9c03b6126b"
     },
     {
       "feature": "Model and register semantics",
@@ -173,7 +173,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "770e425c3be8b2b1f71e696b28983d9dd98d999ef1e72b60c155c1d5370a507b"
+      "reviewed_source_sha256": "9211ea4f7ec677c5e32e679ded1dfe889bdf4d0b7e9c76a02a85f7de1d38930d"
     },
     {
       "feature": "Experimental reports and providers",

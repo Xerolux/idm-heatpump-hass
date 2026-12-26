@@ -162,6 +162,21 @@ sind, bleiben stattdessen nicht verfügbar — sie raten nie.
 | `sensor.<Gerät>_advisor_next_24h` | Der kombinierte Plan: erwartete PV, teure Stunden und eine Konfliktwarnung, wenn das Warmwasser-Fenster darin liegt |
 | `binary_sensor.<Gerät>_advisor_optimization_available` | An, solange mindestens eine unbearbeitete Empfehlung aktiv ist |
 
+### Beobachtungsphase der Heizkurve
+
+Beim ersten Einlesen und nach jeder erkannten Änderung beginnt für den betreffenden
+Heizkreis eine neue Beobachtungsphase. Der alte Hinweis verschwindet sofort.
+Der Advisor wartet mindestens 168 Stunden und braucht für sieben vergangene
+Kalendertage Messwerte von Raumtemperatur und normalem Heizsollwert unter
+der aktuellen Einstellung. Der laufende Tag zählt erst ab Mitternacht.
+Messlücken können die Wartezeit verlängern. Ein Neustart setzt sie nicht zurück.
+
+Im 24-Stunden-Plan stehen die beobachtete Einstellung, der Beginn, die Zahl der
+Messtage und der früheste Bewertungstermin. Beim ersten Update auf diese Logik
+beginnt die Zählung einmal neu, da sich alte Raumabweichungen keiner Heizkurve
+sicher zuordnen lassen. Andere Lernwerte bleiben erhalten. Eine neue Empfehlung
+gibt es nur bei entsprechender Abweichung.
+
 ### Woher die externen Eingaben kommen
 
 - **Wetter**: die bestehende Option *Wetter-Entität* (stündliche Prognose

@@ -272,6 +272,7 @@ class AdvisorAnalytics:
         # weather-sensitive metrics against prior days of similar weather.
         self._day_outdoor: dict[str, list[float]] = {}
         # cop bin -> [electric_kwh, thermal_kwh, hours]
+        self._curve_epochs: dict[str, tuple[float, float]] = {}
         self._cop_map: dict[str, list[float]] = {}
         # day -> [electric_kwh, thermal_kwh] for the observed-COP window
         self._cop_days: dict[str, list[float]] = {}
@@ -292,6 +293,22 @@ class AdvisorAnalytics:
     # ------------------------------------------------------------------
     # Daily metric aggregates and baselines
     # ------------------------------------------------------------------
+
+    def has_curve_history(self, circuit: str) -> bool:
+        """Whether room deviations must be tied to a known curve reading."""
+        return circuit in self._curve_epochs
+
+    def observe_curve(self, circuit: str, curve: float, now: datetime) -> tuple[float, int]:
+        """Keep only deviations attributable to the current setting, including on upgrade."""
+        previous = self._curve_epochs.get(circuit)
+        key = f"room_deviation_{circuit}"
+        if previous is None or not math.isclose(previous[0], curve, abs_tol=0.001):
+            self._daily.pop(key, None)
+            self._curve_epochs[circuit] = (curve, now.timestamp())
+            self._schedule_save(force=True)
+        today = _day_key(now)
+        days = sum(day < today and values[1] > 0 for day, values in self._daily.get(key, {}).items())
+        return self._curve_epochs[circuit][1], days
 
     def observe_metric(
         self,
@@ -635,6 +652,7 @@ class AdvisorAnalytics:
             "version": _STORAGE_VERSION,
             "building_model_version": _BUILDING_MODEL_VERSION,
             "daily": self._daily,
+            "curve_epochs": {key: list(pair) for key, pair in self._curve_epochs.items()},
             "day_outdoor": self._day_outdoor,
             "cop_map": self._cop_map,
             "cop_days": self._cop_days,
@@ -675,6 +693,13 @@ class AdvisorAnalytics:
                     return None
                 res.append(num)
             return res
+
+        epochs = stored.get("curve_epochs")
+        if isinstance(epochs, dict):
+            for circuit, pair in epochs.items():
+                values = _valid_num_list(pair, 2)
+                if values and 0 < values[1] <= _utcnow().timestamp():
+                    self._curve_epochs[str(circuit)] = (values[0], values[1])
 
         daily = stored.get("daily")
         if isinstance(daily, dict):

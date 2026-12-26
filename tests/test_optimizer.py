@@ -126,7 +126,9 @@ async def test_observe_without_app(monkeypatch):
         assert json.loads((await view.post(req)).text)["added"] == count
     assert opt.rows[0]["imported"] and "secret" not in (await view.get(req)).text
     entry.runtime_data.advisor_engine = NS(
-        plan={"predicted_heat_demand_kwh": 46}, dhw_window={"start": rows[1]["datetime"], "hours": 3}
+        curve_observations={"a": {"curve": 0.32, "days": 0}},
+        plan={"predicted_heat_demand_kwh": 46},
+        dhw_window={"start": rows[1]["datetime"], "hours": 3},
     )
     rec = NS(id="test", summary=lambda lang: {"title_localized": lang, "explanation": {"observation": "test"}})
     entry.runtime_data.predictive_advisor = NS(stage="established", active_recommendations=[rec])
@@ -134,7 +136,9 @@ async def test_observe_without_app(monkeypatch):
     item = await opt.sample()
     assert "window" not in item and item["advisor"]["window"]["hours"] == 3
     assert item["reason"] == "limit"
-    assert json.loads((await view.get(req)).text)[0]["advisor"]["tips"][0]["de"]["title"] == "de"
+    summary = json.loads((await view.get(req)).text)[0]["advisor"]
+    assert summary["tips"][0]["de"]["title"] == "de"
+    assert summary["curve_observations"]["a"] == {"curve": 0.32, "days": 0}
     h.services.async_call.assert_not_called()
     engine = entry.runtime_data.advisor_engine
     engine.planning_parameters = lambda: (120, 21, 3.8)

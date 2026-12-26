@@ -531,6 +531,61 @@ def test_anomaly_producer_respects_observation_stage() -> None:
 # ----------------------------------------------------------------------
 
 
+@pytest.mark.asyncio
+async def test_curve_change_isolated_across_restart_and_new_measurements() -> None:
+    data = {
+        "hc_a_heating_curve": 0.30,
+        "hc_b_heating_curve": 0.45,
+        "hc_a_room_temp": 20.0,
+        "hc_a_room_setpoint_heat_normal": 21.0,
+    }
+    engine, advisor, analytics, _ = _engine(data, circuits=("a", "b"))
+    for circuit in ("a", "b"):
+        analytics.observe_curve(circuit, data[f"hc_{circuit}_heating_curve"], _day(10))
+        _seed_days(analytics, f"room_deviation_{circuit}", -1, days=9)
+    engine.observe(T0)
+    assert engine.curve_recommendations["a"]["recommended"] == 0.32
+    data["hc_a_heating_curve"] = 0.32
+    start = T0 + timedelta(seconds=1)
+    engine.observe(start)
+    assert set(engine.curve_recommendations) == {"b"}
+    assert not any(rec.id.startswith("heating_curve_a_") for rec in advisor.active_recommendations)
+    assert engine.curve_observations["a"]["days"] == 0
+    assert "b" not in engine.curve_observations
+
+    restored, _, loaded, _ = _engine(data)
+    loaded._store.async_load = AsyncMock(return_value=analytics._serialize())
+    with patch("custom_components.idm_heatpump.advisor_analytics._utcnow", return_value=start):
+        await loaded.async_load()
+    data["hc_a_heating_curve"] = 0.31999999
+    data["hc_a_room_temp"] = 22.0
+    for day in range(1, 7):
+        restored.observe(start + timedelta(days=day))
+    restored.observe(T0 + timedelta(days=7))
+    assert restored.curve_observations["a"]["started"] == start.timestamp()
+    assert not restored.curve_recommendations
+    restored.observe(start + timedelta(days=7))
+    assert not restored.curve_observations
+    assert restored.curve_recommendations["a"]["recommended"] == 0.30
+    data["hc_a_heating_curve"] = 0.30
+    restored.observe(start + timedelta(days=8))
+    assert restored.curve_observations["a"]["days"] == 0
+
+
+def test_unattributed_history_and_missing_days_cannot_trigger_curve_advice() -> None:
+    data = {"hc_a_heating_curve": 0.32}
+    engine, _, analytics, _ = _engine(data)
+    _seed_days(analytics, "room_deviation_a", -1, days=10)
+    engine.observe(T0)
+    data.update(hc_a_heating_curve=0.0, hc_a_room_temp=19.0, hc_a_room_setpoint_heat_normal=21.0)
+    for day in range(1, 9):
+        engine.observe(T0 + timedelta(days=day))
+    data["hc_a_heating_curve"] = 0.32
+    engine.observe(T0 + timedelta(days=9))
+    assert engine.curve_observations["a"]["days"] == 0
+    assert not engine.curve_recommendations
+
+
 def test_heating_curve_producer_recommends_and_retracts() -> None:
     data = {
         "power_consumption_hp": 2.0,
@@ -540,6 +595,7 @@ def test_heating_curve_producer_recommends_and_retracts() -> None:
         "hc_a_flow_temp": 32.0,
     }
     engine, advisor, analytics, _coordinator = _engine(data)
+    analytics.observe_curve("a", 0.35, _day(8))
     _seed_days(analytics, "room_deviation_a", 0.9, days=8)
     engine.observe(now=T0)
     recs = [rec for rec in advisor.active_recommendations if rec.category is RecommendationCategory.HEATING_CURVE]
@@ -555,6 +611,7 @@ def test_heating_curve_producer_recommends_and_retracts() -> None:
     # Well-regulated rooms produce no recommendation.
     calm_data = dict(data, hc_a_room_temp=21.0)
     engine2, advisor2, analytics2, _coord2 = _engine(calm_data)
+    analytics2.observe_curve("a", 0.35, _day(8))
     _seed_days(analytics2, "room_deviation_a", 0.1, days=8)
     engine2.observe(now=T0)
     assert not [rec for rec in advisor2.active_recommendations if rec.category is RecommendationCategory.HEATING_CURVE]
@@ -1036,6 +1093,7 @@ def test_heating_curve_producer_recommends_raise_and_notes_flow_excess() -> None
         "hc_a_flow_temp": 45.0,
     }
     engine, advisor, analytics, _coordinator = _engine(data)
+    analytics.observe_curve("a", 1.2, _day(8))
     _seed_days(analytics, "room_deviation_a", -0.9, days=8)
     # Learned flow curve: flow falls 0.5 K per K outdoor, so 40 degC at 0 degC.
     for outdoor in range(60):

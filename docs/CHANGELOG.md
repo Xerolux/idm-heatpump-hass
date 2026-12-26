@@ -16,6 +16,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.42.1] - 2026-12-26
+
+Give each heating curve time to take effect before suggesting another adjustment.
+
+### ⚠️ Upgrade notes
+
+- **Observation starts fresh once.** Older room deviations cannot reliably be linked to a heating curve. The first reading starts a new observation period for each circuit. Other learned data and controller settings stay intact.
+
+### 🐛 Bugfixes
+
+- **Heating curve advice.** A detected change withdraws the previous suggestion immediately. The advisor waits at least 168 hours and needs seven past days with room temperature and setpoint readings under the new setting. Restarts preserve progress.
+- **24-hour plan.** Each circuit shows its setting, observation start, days with readings and earliest review time. If readings are missing after a week, the panel explains why the advisor is still waiting.
+
 ## [0.42.0] - 2026-12-25
 
 Review virtual heating decisions and compare forecasts with measurements.
