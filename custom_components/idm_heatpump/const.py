@@ -35,6 +35,13 @@ CONF_ZONE_ROOMS: str = "zone_rooms"
 CONF_HIDE_UNUSED: str = "hide_unused_registers"
 CONF_DEVICE_HIERARCHY: str = "device_hierarchy"
 CONF_SHORT_CYCLE_MINUTES: str = "short_cycle_minutes"
+# Conspicuous-cycling limits behind the problem binary sensor (Smart profile).
+# More starts within any rolling hour than CYCLING_STARTS_PER_HOUR, one run
+# shorter than CYCLING_CRITICAL_RUN_MINUTES within 24 hours, or more starts
+# within 24 hours than CYCLING_STARTS_PER_DAY (0 = limit off) mark it.
+CONF_CYCLING_STARTS_PER_HOUR: str = "cycling_starts_per_hour"
+CONF_CYCLING_CRITICAL_RUN_MINUTES: str = "cycling_critical_run_minutes"
+CONF_CYCLING_STARTS_PER_DAY: str = "cycling_starts_per_day"
 CONF_ENABLE_CASCADE: str = "enable_cascade"
 CONF_SOLAR_THERMAL: str = "solar_thermal"
 CONF_MODBUS_PROXY: str = "modbus_proxy"
@@ -218,6 +225,9 @@ SCAN_INTERVAL_SUGGESTION_STEP: int = 5
 DEFAULT_HIDE_UNUSED: bool = True
 DEFAULT_DEVICE_HIERARCHY: bool = True
 DEFAULT_SHORT_CYCLE_MINUTES: int = 15
+DEFAULT_CYCLING_STARTS_PER_HOUR: int = 3
+DEFAULT_CYCLING_CRITICAL_RUN_MINUTES: int = 6
+DEFAULT_CYCLING_STARTS_PER_DAY: int = 0
 DEFAULT_ENABLE_CASCADE: bool = False
 DEFAULT_SOLAR_THERMAL: bool = True
 ISSUE_SOLAR_MODULE_UNUSED: str = "solar_module_unused"

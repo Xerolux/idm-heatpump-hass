@@ -1841,6 +1841,9 @@
       "advisor_optimization_available": {
         "name": "Ottimizzazione disponibile (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Ciclaggio anomalo"
+      },
       "analysis_last_cycle_short": {
         "name": "Ultimo ciclo del compressore troppo breve"
       },
@@ -2383,14 +2386,29 @@
       "analysis_average_cycle_duration": {
         "name": "Durata media del ciclo"
       },
+      "analysis_critical_runs_24h": {
+        "name": "Cicli critici del compressore 24 h"
+      },
       "analysis_current_cycle_duration": {
         "name": "Durata del ciclo attuale"
+      },
+      "analysis_cycles_season": {
+        "name": "Cicli della PdC questa stagione"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Cicli della PdC ieri"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minuti di sbrinamento oggi"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Sbrinamenti registrati"
       },
       "analysis_defrost_starts_today": {
         "name": "Sbrinamenti oggi"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Sbrinamenti ieri"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Cicli della PdC in 2 ore"
@@ -2413,6 +2431,12 @@
       "analysis_last_defrost_start": {
         "name": "Ultimo sbrinamento"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minuti compressore per avvio mese"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minuti compressore per avvio settimana"
+      },
       "analysis_operating_share_cooling": {
         "name": "Quota di funzionamento raffrescamento"
       },
@@ -2424,6 +2448,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Quota di funzionamento riscaldamento"
+      },
+      "analysis_short_runs_today": {
+        "name": "Cicli brevi del compressore oggi"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Pausa più breve del compressore oggi"
       },
       "analysis_time_since_last_defrost": {
         "name": "Tempo dall'ultimo sbrinamento"

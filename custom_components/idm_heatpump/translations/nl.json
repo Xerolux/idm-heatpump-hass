@@ -1841,6 +1841,9 @@
       "advisor_optimization_available": {
         "name": "Optimalisatie beschikbaar (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Opvallend kort cyclen"
+      },
       "analysis_last_cycle_short": {
         "name": "Laatste compressorcyclus te kort"
       },
@@ -2383,14 +2386,29 @@
       "analysis_average_cycle_duration": {
         "name": "Gemiddelde cyclusduur"
       },
+      "analysis_critical_runs_24h": {
+        "name": "Kritieke compressorcycli 24 h"
+      },
       "analysis_current_cycle_duration": {
         "name": "Huidige cyclusduur"
+      },
+      "analysis_cycles_season": {
+        "name": "WP-cycli dit seizoen"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "WP-cycli gisteren"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Ontdooiminuten vandaag"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Geregistreerde ontdooiingen"
       },
       "analysis_defrost_starts_today": {
         "name": "Ontdooiingen vandaag"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Ontdooiingen gisteren"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "WP-cycli in 2 uur"
@@ -2413,6 +2431,12 @@
       "analysis_last_defrost_start": {
         "name": "Laatste ontdooiing"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Compressorminuten per cyclus maand"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Compressorminuten per cyclus week"
+      },
       "analysis_operating_share_cooling": {
         "name": "Bedrijfsaandeel koelen"
       },
@@ -2424,6 +2448,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Bedrijfsaandeel verwarmen"
+      },
+      "analysis_short_runs_today": {
+        "name": "Korte compressorcycli vandaag"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Kortste compressorpauze vandaag"
       },
       "analysis_time_since_last_defrost": {
         "name": "Tijd sinds laatste ontdooiing"

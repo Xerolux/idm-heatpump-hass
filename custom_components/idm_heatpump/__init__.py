@@ -46,6 +46,9 @@ from .const import (
     CONF_COMFORT_SCHEDULE_START,
     CONF_COMFORT_SCHEDULE_TARGET,
     CONF_COMFORT_WINDOWS,
+    CONF_CYCLING_CRITICAL_RUN_MINUTES,
+    CONF_CYCLING_STARTS_PER_DAY,
+    CONF_CYCLING_STARTS_PER_HOUR,
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_DETECTED_WEB_VARIANT,
@@ -121,6 +124,9 @@ from .const import (
     DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE,
     DEFAULT_COMFORT_SCHEDULE_START,
     DEFAULT_COMFORT_SCHEDULE_TARGET,
+    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
+    DEFAULT_CYCLING_STARTS_PER_DAY,
+    DEFAULT_CYCLING_STARTS_PER_HOUR,
     DEFAULT_DEVICE_HIERARCHY,
     DEFAULT_EEPROM_WRITE_INTERVAL,
     DEFAULT_ENABLE_CASCADE,
@@ -1139,6 +1145,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 coordinator.get_register,
                 short_cycle_minutes=short_cycle_minutes,
                 expected_poll_interval=float(scan_interval),
+                cycling_starts_per_hour=int(
+                    entry.options.get(CONF_CYCLING_STARTS_PER_HOUR, DEFAULT_CYCLING_STARTS_PER_HOUR)
+                ),
+                cycling_critical_run_minutes=int(
+                    entry.options.get(CONF_CYCLING_CRITICAL_RUN_MINUTES, DEFAULT_CYCLING_CRITICAL_RUN_MINUTES)
+                ),
+                cycling_starts_per_day=int(
+                    entry.options.get(CONF_CYCLING_STARTS_PER_DAY, DEFAULT_CYCLING_STARTS_PER_DAY)
+                ),
+                season_start_month=int(entry.options.get(CONF_SEASON_START_MONTH, DEFAULT_SEASON_START_MONTH)),
             )
             await operation_analysis.async_load()
             coordinator.attach_operation_analysis(operation_analysis)

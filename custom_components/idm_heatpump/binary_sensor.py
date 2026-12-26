@@ -24,7 +24,9 @@ from .coordinator import IdmCoordinator
 from .entity import IdmEntity, should_add_entity
 from .health_monitor import IdmHealthBinarySensor, health_binary_entities
 from .operation_entities import (
+    IdmConspicuousCyclingBinarySensor,
     IdmShortCycleBinarySensor,
+    conspicuous_cycling_binary_entities,
     runtime_operation_analysis,
     short_cycle_binary_entities,
 )
@@ -55,6 +57,7 @@ async def async_setup_entry(
         IdmBinarySensor
         | IdmWebBinarySensor
         | IdmShortCycleBinarySensor
+        | IdmConspicuousCyclingBinarySensor
         | IdmHealthBinarySensor
         | IdmPvSurplusBinarySensor
         | IdmWebDemandReasonPvBinarySensor
@@ -73,6 +76,10 @@ async def async_setup_entry(
     entities += pv_surplus_binary_entities(coordinator)
     if entry.options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART:
         entities += short_cycle_binary_entities(
+            coordinator,
+            runtime_operation_analysis(entry.runtime_data),
+        )
+        entities += conspicuous_cycling_binary_entities(
             coordinator,
             runtime_operation_analysis(entry.runtime_data),
         )

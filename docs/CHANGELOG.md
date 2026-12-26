@@ -18,13 +18,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling.
 
 ### ⚠️ Upgrade notes
 
 - **Rollback is safe.** Existing energy totals and cost history are kept as they are. The new period figures start empty and fill as the plant polls, and two new options (season start month, minimum period energy) take their defaults until configured. Rolling back removes the events, the device triggers and the period figures again.
 
 - **Period COPs wait for real energy.** The six existing period COP sensors (`energy_cop_today`, `energy_cop_month` and the heating/hot-water today and month figures) show no value until their period has integrated the configured minimum electricity (0.5 kWh by default). The lifetime total COPs keep their values from the first kilowatt hour; 0 disables the check.
+
+- **Three new options, ten new entities.** The Smart profile now records cycling figures and a conspicuous-cycling marker. Recording starts when the feature is enabled and begins empty; the three new options (starts per hour, critical run minutes, starts per day) take their defaults until configured. Rollback is safe: no existing value changes and nothing is written to the plant.
 
 ### ✨ New
 
@@ -36,7 +38,13 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Tariff units and heat cost.** Tariff sensors priced per MWh (EUR/MWh or €/MWh) are now accepted alongside €/kWh, EUR/kWh and ct/kWh. With a tariff configured, new sensors show the electricity cost of the season and the heat cost per produced kilowatt hour for the month and the season, withheld while costs are unreliable.
 
+- **Conspicuous cycling marker.** A problem binary sensor turns on while more compressor starts than `cycling_starts_per_hour` (default 3) fall within any rolling hour, a run stays shorter than `cycling_critical_run_minutes` (default 6), or more than `cycling_starts_per_day` (default 0, off) starts occur within 24 hours. Attributes name the triggered limits and counts, so automations can react without any write.
+
+- **Cycling figures.** The cycle analysis keeps completed run records (35 days), monthly start counts and daily defrost seconds. New sensors show the shortest pause today — the real off time between a stop and the next start — plus short and critical runs, minutes per start, defrost minutes, defrosts yesterday and the cycles of yesterday and the season.
+
 ### 🐛 Bugfixes
+
+- **Absent registers no longer invent activity.** With unused-register filtering off, a 255 from an absent compressor, aggregate alarm or hot-water-demand register was decoded as on: false start edges, invented alarm starts and phantom hot-water charges. Sentinel readings now count as no valid state; only an answering register drives the cycle, alarm and charge tracking.
 
 - **HeatpumpMonitor export.** The `export_heatpump_monitor` service reads the heating and hot-water performance factors from the energy statistics totals again. On a Smart-profile entry it stopped with an attribute error instead of returning the snapshot.
 

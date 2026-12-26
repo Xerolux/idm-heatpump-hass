@@ -276,6 +276,31 @@ Warmwasser-Temperaturabweichung und unplausible Temperaturwerte. Der Sensor
 `iDM health report` zeigt `ok` oder `problem` und listet aktive Prüfungen in
 seinen Attributen auf. Er verändert keine Wärmepumpen-Einstellung.
 
+### Taktfiguren und auffälliges Takten
+
+Sobald das Smart-Profil aktiv ist, zeichnet die Taktanalyse abgeschlossene
+Verdichtertakte (35 Tage, bis zu 2 000), je einen Startzähler pro lokalem
+Monat (25 Monate) und die Abtausekunden jedes lokalen Tags (35 Tage) auf.
+Neben der bekannten Grenze für kurze Takte (`short_cycle_minutes`, Standard
+15, Bereich 5–60 Minuten) entscheiden drei Grenzen, wann der **Auffälliges
+Takten**-Problembinärsensor einschaltet:
+
+| Option | Beschreibung | Standard |
+|--------|-------------|----------|
+| `cycling_starts_per_hour` | Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten | 3 (1–12) |
+| `cycling_critical_run_minutes` | Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten | 6 (1–30) |
+| `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
+
+Beide rollierenden Grenzen sind erweiterte Felder der geführten Kategorie
+**Health Monitor**; die Tagesgrenze ist ein Expertenfeld. Im geführten
+Ablauf erscheinen die Taktgrenzen nur, solange der Health Monitor
+eingeschaltet wird — die Antwort „Nein“ überspringt den Detail-Schritt der
+Kategorie. Bleibt der Health Monitor aus, lassen sich die Grenzen im
+regulären Optionsdialog setzen. Die Figuren und der
+Markierer sind unter
+[Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
+beschrieben.
+
 ### Predictive Advisor
 
 Der **Predictive Advisor** ist eine strikt schreibgeschützte Analyse- und

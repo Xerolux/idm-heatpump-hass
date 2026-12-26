@@ -930,6 +930,9 @@
       "advisor_optimization_available": {
         "name": "Optimizare disponibilă (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Ciclare suspectă"
+      },
       "analysis_last_cycle_short": {
         "name": "Ultimul ciclu al compresorului prea scurt"
       },
@@ -1392,14 +1395,29 @@
       "analysis_average_cycle_duration": {
         "name": "Durata medie a ciclului"
       },
+      "analysis_critical_runs_24h": {
+        "name": "Cicluri critice ale compresorului 24 h"
+      },
       "analysis_current_cycle_duration": {
         "name": "Durata ciclului curent"
+      },
+      "analysis_cycles_season": {
+        "name": "Cicluri PdC acest sezon"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Cicluri PdC ieri"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minute de dezgheț astăzi"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Dezghețări înregistrate"
       },
       "analysis_defrost_starts_today": {
         "name": "Dezghețări astăzi"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Dezghețări ieri"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Cicluri PdC în 2 ore"
@@ -1422,6 +1440,12 @@
       "analysis_last_defrost_start": {
         "name": "Ultima dezghețare"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minute compresor pe pornire lună"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minute compresor pe pornire săptămână"
+      },
       "analysis_operating_share_cooling": {
         "name": "Ponderea funcționării răcire"
       },
@@ -1433,6 +1457,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Ponderea funcționării încălzire"
+      },
+      "analysis_short_runs_today": {
+        "name": "Cicluri scurte ale compresorului astăzi"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Cea mai scurtă pauză a compresorului astăzi"
       },
       "analysis_time_since_last_defrost": {
         "name": "Timp de la ultima dezghețare"

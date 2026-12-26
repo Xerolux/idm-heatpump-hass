@@ -95,6 +95,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── differential_circuits.py      # Opt-in differential circuit semantics and description filtering
 │   ├── operation_analysis.py         # Restart-safe cycle, defrost and operating-share analysis
 │   ├── operation_entities.py         # Sensors publishing that analysis
+│   ├── cycling_analysis.py            # Pure cycling figures behind the conspicuous-cycling marker
 │   ├── plant_events.py               # Detects compressor/defrost/mode/fault/message edges between two snapshots and fires idm_heatpump_event
 │   ├── device_trigger.py             # Device triggers offering the plant events on the entry's main device
 │   ├── predictive_advisor.py         # Read-only predictive advisor framework (recommendations, confidence, capabilities, data quality)
@@ -210,6 +211,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_model_resolution.py
 │   ├── test_operation_analysis.py
 │   ├── test_operation_entities.py
+│   ├── test_cycling_analysis.py     # Pure cycling figures: boundaries, windows and the assessment
 │   ├── test_advisor_analytics.py
    ├── test_advisor_titles.py
 │   ├── test_advisor_engine.py

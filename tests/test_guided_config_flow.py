@@ -22,6 +22,9 @@ from custom_components.idm_heatpump.config_flow import (
 from custom_components.idm_heatpump.const import (
     CONF_COMFORT_SCHEDULE,
     CONF_COMFORT_WINDOWS,
+    CONF_CYCLING_CRITICAL_RUN_MINUTES,
+    CONF_CYCLING_STARTS_PER_DAY,
+    CONF_CYCLING_STARTS_PER_HOUR,
     CONF_HEALTH_MONITOR,
     CONF_KNX_BRIDGE,
     CONF_KNX_GROUPS,
@@ -31,6 +34,7 @@ from custom_components.idm_heatpump.const import (
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
     CONF_SCAN_INTERVAL,
     CONF_SETUP_LEVEL,
+    CONF_SHORT_CYCLE_MINUTES,
     CONF_STORAGE_TEMP_FORWARDING_ENTITIES,
     CONF_WEATHER_ENTITY,
     CONF_WEATHER_PREHEAT,
@@ -279,3 +283,39 @@ def test_every_guided_detail_key_resolves_in_the_options_schema(level: str) -> N
         keys = flow_module._guided_detail_keys(feature, level)
         schema = flow_module._build_guided_field_schema({}, keys)
         assert set(_markers(schema)) == set(keys)
+
+
+def test_cycling_limits_sit_in_the_health_feature_tiers() -> None:
+    """The two rolling limits are advanced details; the daily limit is expert."""
+    advanced = flow_module._guided_detail_keys("health", "advanced")
+    assert CONF_SHORT_CYCLE_MINUTES in advanced
+    assert CONF_CYCLING_STARTS_PER_HOUR in advanced
+    assert CONF_CYCLING_CRITICAL_RUN_MINUTES in advanced
+    assert CONF_CYCLING_STARTS_PER_DAY not in advanced
+
+    expert = flow_module._guided_detail_keys("health", "expert")
+    assert CONF_CYCLING_STARTS_PER_DAY in expert
+
+    # The standard level exposes none of the health details.
+    standard = flow_module._guided_detail_keys("health", "standard")
+    assert CONF_CYCLING_STARTS_PER_HOUR not in standard
+    assert CONF_CYCLING_STARTS_PER_DAY not in standard
+
+
+async def test_guided_health_detail_stores_the_cycling_limits() -> None:
+    flow = _options_flow()
+    await flow.async_step_init()
+    await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "advanced"})
+    await flow.async_step_guided_choose({"selected_features": ["health"]})
+    assert (await flow.async_step_guided_toggle({CONF_HEALTH_MONITOR: True}))["step_id"] == "guided_detail"
+    result = await flow.async_step_guided_detail(
+        {
+            CONF_SHORT_CYCLE_MINUTES: 12,
+            CONF_CYCLING_STARTS_PER_HOUR: 4,
+            CONF_CYCLING_CRITICAL_RUN_MINUTES: 8,
+        }
+    )
+    assert result["step_id"] == "guided_review"
+    assert flow._options[CONF_SHORT_CYCLE_MINUTES] == 12
+    assert flow._options[CONF_CYCLING_STARTS_PER_HOUR] == 4
+    assert flow._options[CONF_CYCLING_CRITICAL_RUN_MINUTES] == 8

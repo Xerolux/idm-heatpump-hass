@@ -1841,6 +1841,9 @@
       "advisor_optimization_available": {
         "name": "Dostępna optymalizacja (Advisor)"
       },
+      "analysis_conspicuous_cycling": {
+        "name": "Podejrzane taktowanie"
+      },
       "analysis_last_cycle_short": {
         "name": "Ostatni cykl sprężarki za krótki"
       },
@@ -2383,14 +2386,29 @@
       "analysis_average_cycle_duration": {
         "name": "Średni czas cyklu"
       },
+      "analysis_critical_runs_24h": {
+        "name": "Krytyczne cykle sprężarki 24 h"
+      },
       "analysis_current_cycle_duration": {
         "name": "Czas bieżącego cyklu"
+      },
+      "analysis_cycles_season": {
+        "name": "Cykle PC w tym sezonie"
+      },
+      "analysis_cycles_yesterday": {
+        "name": "Cykle PC wczoraj"
+      },
+      "analysis_defrost_minutes_today": {
+        "name": "Minuty odszraniania dziś"
       },
       "analysis_defrost_starts_recorded": {
         "name": "Zarejestrowane odszraniania"
       },
       "analysis_defrost_starts_today": {
         "name": "Odszraniania dziś"
+      },
+      "analysis_defrosts_yesterday": {
+        "name": "Odszraniania wczoraj"
       },
       "analysis_heat_pump_cycles_2h": {
         "name": "Cykle PC w ciągu 2 godzin"
@@ -2413,6 +2431,12 @@
       "analysis_last_defrost_start": {
         "name": "Ostatnie odszranianie"
       },
+      "analysis_minutes_per_start_month": {
+        "name": "Minuty sprężarki na cykl miesiąc"
+      },
+      "analysis_minutes_per_start_week": {
+        "name": "Minuty sprężarki na cykl tydzień"
+      },
       "analysis_operating_share_cooling": {
         "name": "Udział pracy chłodzenie"
       },
@@ -2424,6 +2448,12 @@
       },
       "analysis_operating_share_heating": {
         "name": "Udział pracy ogrzewanie"
+      },
+      "analysis_short_runs_today": {
+        "name": "Krótkie cykle sprężarki dziś"
+      },
+      "analysis_shortest_pause_today": {
+        "name": "Najkrótsza pauza sprężarki dziś"
       },
       "analysis_time_since_last_defrost": {
         "name": "Czas od ostatniego odszraniania"

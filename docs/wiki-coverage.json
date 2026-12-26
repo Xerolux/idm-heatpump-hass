@@ -19,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "64fceb3a4b671ed3d2e700215e55be1c4650e725d06293256d7b280d5c5c94b0"
+      "reviewed_source_sha256": "1e2b58832e2f159158f563b040f8103b4ba55ce61b04fa7bc1d225edbba90230"
     },
     {
       "feature": "Model and register semantics",
@@ -44,7 +44,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "0678dccbc839d5b1e17ec6b5a2b19e49f5786b4be44f430133f433a11e9fde9e"
+      "reviewed_source_sha256": "373b751d8afebca69000522f5f1b2671e8d3a05826921fac44944dfdde828f54"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -87,7 +87,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1f3973870c9dcf33dcd80c7f54b4bcd2384e60c929a1c1af464756ace0b9f528"
+      "reviewed_source_sha256": "d8d6c47ad7eb7a59ec6351c94f4e5e1c64b1f9ba5a7969451f9aed60e9456aa4"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -115,6 +115,7 @@
       "sources": [
         "custom_components/idm_heatpump/annual_report.py",
         "custom_components/idm_heatpump/calculated_sensors.py",
+        "custom_components/idm_heatpump/cycling_analysis.py",
         "custom_components/idm_heatpump/energy_ledger.py",
         "custom_components/idm_heatpump/energy_statistics.py",
         "custom_components/idm_heatpump/energy_statistics_entities.py",
@@ -126,7 +127,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "d404c36e4b68f662e02a5a98e7b5d0afbf433828470edf309d43873edfd38ea8"
+      "reviewed_source_sha256": "baba577e82d3d46b1fcefa08ce5a02ac723e23a540e2e3723489e054afecf5df"
     },
     {
       "feature": "External climate and power forwarding",

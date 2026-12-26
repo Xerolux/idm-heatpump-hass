@@ -2730,3 +2730,88 @@ class TestBinarySensorHealthMonitorSetup:
         await async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
 
         assert not [entity for entity in added if isinstance(entity, IdmHealthBinarySensor)]
+
+
+class TestBinarySensorConspicuousCyclingSetup:
+    @staticmethod
+    def _analysis(monkeypatch):
+        """A real operation analysis so the runtime gate accepts it."""
+        from idm_heatpump import DataType, RegisterDef
+
+        from custom_components.idm_heatpump import operation_analysis as analysis_module
+        from custom_components.idm_heatpump.operation_analysis import OperationAnalysis
+
+        class _Store:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def async_load(self):
+                return None
+
+            async def async_save(self, data):
+                pass
+
+            def async_delay_save(self, data_func, delay):
+                pass
+
+        monkeypatch.setattr(analysis_module, "Store", _Store)
+        registers = {
+            f"compressor_status_{index}": RegisterDef(
+                address=1099 + index,
+                datatype=DataType.UCHAR,
+                name=f"compressor_status_{index}",
+                binary=True,
+            )
+            for index in range(1, 5)
+        }
+        registers["hp_operating_mode"] = RegisterDef(
+            address=1090,
+            datatype=DataType.UCHAR,
+            name="hp_operating_mode",
+        )
+        analysis = OperationAnalysis(
+            MagicMock(), "entry", registers.get, short_cycle_minutes=15, expected_poll_interval=10
+        )
+        return analysis
+
+    async def test_smart_profile_adds_the_cycling_marker_next_to_the_short_cycle(self, monkeypatch):
+        from custom_components.idm_heatpump.binary_sensor import (
+            IdmConspicuousCyclingBinarySensor,
+            IdmShortCycleBinarySensor,
+            async_setup_entry,
+        )
+        from custom_components.idm_heatpump.const import CONF_FEATURE_PROFILE, FEATURE_PROFILE_SMART
+
+        coord = _make_coordinator()
+        coord.web_enabled = False
+        coord.binary_sensor_descriptions = []
+        entry = MagicMock()
+        entry.runtime_data.coordinator = coord
+        entry.runtime_data.operation_analysis = self._analysis(monkeypatch)
+        entry.options = {CONF_FEATURE_PROFILE: FEATURE_PROFILE_SMART}
+
+        added: list = []
+        await async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
+
+        cycling = [entity for entity in added if isinstance(entity, IdmConspicuousCyclingBinarySensor)]
+        short_cycle = [entity for entity in added if isinstance(entity, IdmShortCycleBinarySensor)]
+        assert len(cycling) == 1
+        assert len(short_cycle) == 1
+        assert cycling[0].entity_description.key == "analysis_conspicuous_cycling"
+
+    async def test_vanilla_profile_adds_no_cycling_marker(self, monkeypatch):
+        from custom_components.idm_heatpump.binary_sensor import IdmConspicuousCyclingBinarySensor, async_setup_entry
+        from custom_components.idm_heatpump.const import CONF_FEATURE_PROFILE, FEATURE_PROFILE_VANILLA
+
+        coord = _make_coordinator()
+        coord.web_enabled = False
+        coord.binary_sensor_descriptions = []
+        entry = MagicMock()
+        entry.runtime_data.coordinator = coord
+        entry.runtime_data.operation_analysis = self._analysis(monkeypatch)
+        entry.options = {CONF_FEATURE_PROFILE: FEATURE_PROFILE_VANILLA}
+
+        added: list = []
+        await async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
+
+        assert not [entity for entity in added if isinstance(entity, IdmConspicuousCyclingBinarySensor)]
