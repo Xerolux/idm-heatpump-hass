@@ -53,6 +53,12 @@ Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gült
 
 **[iDM Predictive Advisor · Beobachten und Simulieren](docs/wiki/de/Configuration.md#idm-predictive-advisor)** · Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter. Beobachten bleibt beim Update aktiv, falls bereits gewählt. Simulieren ergänzt rein virtuelle Entscheidungen, Tages- und Wochenberichte sowie einen Prognosevergleich. Automatik ist gesperrt.
 
+Die Desktopansicht zeigt **Beispieldaten**. Der Advisor berechnet, wie sich PV-Überschuss für Warmwasser nutzen ließe. Er schaltet die Wärmepumpe nicht ein.
+
+[![iDM Predictive Advisor · Simulieren am Desktop](docs/images/advisor-de-overview.png)](https://xerolux.github.io/idm-heatpump-hass/docs/de/predictive-advisor/#screenshots)
+
+[Alle acht Screenshots](https://xerolux.github.io/idm-heatpump-hass/docs/de/predictive-advisor/#screenshots) · [Beobachten am Handy](docs/images/advisor-de-mobile.png) · [Ausblick für einen, drei oder sieben Tage](docs/images/advisor-de-forecast.png) · [SG Ready und EEBUS im Verlauf](docs/images/advisor-de-grid.png)
+
 **0.41.1 · Bridge 0.0.6** – [Experimentelle EEBUS-Schnittstelle](docs/wiki/de/Configuration.md#experimentelle-lokale-bridge-schnittstelle) · Lesen und Leistungsgrenze 4108 sind getrennt und standardmäßig aus. Der Steuerschlüssel kann den Verdichter stoppen.
 
 [Lokaler Fachmannzugang und Abmeldung](docs/wiki/de/Local-Web-Interface.md) · [Fachmannebene im Navigator 10](docs/wiki/de/Navigator-Technician-Reference.md) · [Leistungslimit 4108 im Hardwaretest](docs/wiki/de/Findings-and-Documentation.md). Ein niedriges Limit kann den Verdichter stoppen. Die Integration benötigt keinen Fachmanncode.

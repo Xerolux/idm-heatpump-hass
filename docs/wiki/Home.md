@@ -162,7 +162,7 @@ privacy and the dashboard.
 
 ### Findings and evidence
 - [Field findings and documentation maintenance](Findings-and-Documentation)
-- [Predictive Advisor](Predictive-Advisor)
+- [Predictive Advisor](Predictive-Advisor) · [Screenshots](Predictive-Advisor#screenshots)
 - [Telemetry and firmware orientation](Telemetry)
 
 ### I have a problem

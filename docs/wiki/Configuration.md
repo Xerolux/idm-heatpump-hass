@@ -854,6 +854,8 @@ For older bridge versions through 0.0.5. Since 0.0.6 observation runs in the int
 
 ## iDM Predictive Advisor
 
+[View eight dashboard screenshots with example readings](Predictive-Advisor#screenshots)
+
 An **early, read-only experiment** since 0.41.0. Off by default. Upgrades keep your previous choice. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run.
 
 In **Settings → Devices & services → IDM Heatpump → Configure → Predictive Advisor · Observation and simulation**, choose Observe or Simulate and type `PROGNOSE`. Enter entity IDs. Hourly weather in °C with cloud coverage is required. Optional inputs are grid export, PV generation, battery discharge, AC THOR and the separate bivalent heater (positive W or kW), battery charge (%), compressor runtime (min), a fault binary sensor and a water heater with current and target temperatures in °C. Power readings older than 15 minutes count as missing. Select the integration's dynamic tariff in EUR/kWh or ct/kWh. A PV forecast sensor can supply a `watts` mapping from ISO timestamps with offsets to watts.

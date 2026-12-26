@@ -57,6 +57,12 @@ Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local P
 
 **[iDM Predictive Advisor · Observe and Simulate](docs/wiki/Configuration.md#idm-predictive-advisor)** · An **early, read-only experiment** since 0.41.0. Off by default. Upgrades keep your previous choice. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run. Existing observations stay in Observe. Simulate adds virtual decisions. Both modes provide daily and weekly reports and forecast comparisons. Automatic operation is unavailable.
 
+The desktop preview uses **example data**. The advisor estimates how much surplus solar power could heat water. It sends no commands to the heat pump.
+
+[![iDM Predictive Advisor · Simulate on desktop](docs/images/advisor-en-overview.png)](https://xerolux.github.io/idm-heatpump-hass/docs/predictive-advisor/#screenshots)
+
+[All eight screenshots](https://xerolux.github.io/idm-heatpump-hass/docs/predictive-advisor/#screenshots) · [Observe on mobile](docs/images/advisor-en-mobile.png) · [Outlook for one, three or seven days](docs/images/advisor-en-forecast.png) · [SG Ready and EEBUS events](docs/images/advisor-en-grid.png)
+
 **0.41.1 · Bridge 0.0.6** – [Experimental EEBUS interface](docs/wiki/Configuration.md#experimental-local-bridge-api) · Reading and power limit 4108 are separate and off by default. The control key can stop the compressor.
 
 [Local technician access and sign-out](docs/wiki/Local-Web-Interface.md) · [Navigator 10 technician settings](docs/wiki/Navigator-Technician-Reference.md) · [Hardware test of power limit 4108](docs/wiki/Findings-and-Documentation.md). A low limit can stop the compressor. The integration does not require a technician code.

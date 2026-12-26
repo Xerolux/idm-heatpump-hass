@@ -163,7 +163,7 @@ Datenschutz und das Dashboard.
 
 ### Erkenntnisse und Nachweise
 - [Felderkenntnisse und Dokumentationspflege](Findings-and-Documentation)
-- [Predictive Advisor](Predictive-Advisor)
+- [Predictive Advisor](Predictive-Advisor) · [Screenshots](Predictive-Advisor#screenshots)
 - [Telemetrie und Firmware-Orientierung](Telemetry)
 
 ### Ich habe ein Problem
