@@ -1159,6 +1159,10 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heizkreis A Kühl-Solltemperatur Eco (Web) |
 | `sensor` | `web_navigator_version` | Navigator Version (Web) |
 | `sensor` | `web_outside_air_temperature` | Außenlufttemperatur (Web) |
+| `sensor` | `web_time_program_level_hc` | Zeitprogramm-Stufe Heizkreis {circuit} (Web) |
+| `sensor` | `web_time_program_level_hot_water` | Zeitprogramm-Stufe Warmwasser (Web) |
+| `sensor` | `web_time_program_level_circulation` | Zeitprogramm-Stufe Zirkulation (Web) |
+| `sensor` | `web_time_program_level_grid_lock` | Zeitprogramm-Stufe EVU-Sperre (Web) |
 | `sensor` | `web_return_temperature` | Rücklauftemperatur (Web) |
 | `sensor` | `web_room_temperature_hc` | Raumtemperatur HK {circuit} (Web) |
 | `sensor` | `web_runtime_cooling_hours` | Laufzeit Kühlen (Web) |
@@ -1223,4 +1227,8 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `binary_sensor` | `web_hotwater_station_flow_switch` | Warmwasserstation Strömungsschalter (Web) |
 | `binary_sensor` | `web_siphon_heating` | Siphonheizung (Web) |
 | `binary_sensor` | `web_pump_heating_circuit` | Pumpe Heizkreis {circuit} (Web) |
+| `calendar` | `web_time_program_calendar_hc` | Zeitprogramm Heizkreis {circuit} (Web) |
+| `calendar` | `web_time_program_calendar_hot_water` | Zeitprogramm Warmwasser (Web) |
+| `calendar` | `web_time_program_calendar_circulation` | Zeitprogramm Zirkulation (Web) |
+| `calendar` | `web_time_program_calendar_grid_lock` | Zeitprogramm EVU-Sperre (Web) |
 <!-- END GENERATED ENTITY KEY INDEX -->

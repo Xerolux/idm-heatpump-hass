@@ -173,6 +173,7 @@
               "enable_cascade": "Kaskadenanlage auslesen",
               "solar_thermal": "Solaranlage auslesen",
               "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+              "web_time_programs": "Zeitprogramme des Reglers",
               "web_scan_interval": "Abfrageintervall der Webdaten",
               "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
               "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -228,6 +229,7 @@
               "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
               "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
               "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+              "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
               "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
               "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
               "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -579,6 +581,7 @@
           "enable_cascade": "Kaskadenanlage auslesen",
           "solar_thermal": "Solaranlage auslesen",
           "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+          "web_time_programs": "Zeitprogramme des Reglers",
           "web_scan_interval": "Abfrageintervall der Webdaten",
           "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
           "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -678,6 +681,7 @@
           "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
           "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
           "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+          "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
           "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
           "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
           "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -773,6 +777,7 @@
           "enable_cascade": "Kaskadenanlage auslesen",
           "solar_thermal": "Solaranlage auslesen",
           "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+          "web_time_programs": "Zeitprogramme des Reglers",
           "web_scan_interval": "Abfrageintervall der Webdaten",
           "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
           "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -869,6 +874,7 @@
           "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
           "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
           "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+          "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
           "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
           "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
           "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -1161,6 +1167,7 @@
               "enable_cascade": "Kaskadenanlage auslesen",
               "solar_thermal": "Solaranlage auslesen",
               "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+              "web_time_programs": "Zeitprogramme des Reglers",
               "web_scan_interval": "Abfrageintervall der Webdaten",
               "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
               "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -1216,6 +1223,7 @@
               "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
               "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
               "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+              "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
               "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
               "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
               "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -1530,6 +1538,7 @@
           "enable_cascade": "Kaskadenanlage auslesen",
           "solar_thermal": "Solaranlage auslesen",
           "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+          "web_time_programs": "Zeitprogramme des Reglers",
           "web_scan_interval": "Abfrageintervall der Webdaten",
           "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
           "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -1629,6 +1638,7 @@
           "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
           "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
           "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+          "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
           "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
           "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
           "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -1724,6 +1734,7 @@
           "enable_cascade": "Kaskadenanlage auslesen",
           "solar_thermal": "Solaranlage auslesen",
           "web_extra_data": "Zusätzliche Navigator-Webdaten auslesen",
+          "web_time_programs": "Zeitprogramme des Reglers",
           "web_scan_interval": "Abfrageintervall der Webdaten",
           "device_hierarchy": "Entitäten nach Anlagenbereichen gruppieren",
           "short_cycle_minutes": "Grenzwert für einen kurzen Verdichtertakt",
@@ -1820,6 +1831,7 @@
           "enable_cascade": "Liest zusätzliche Register für eine Kaskade aus mehreren Wärmepumpen. Bei einer einzelnen Wärmepumpe deaktiviert lassen, um unnötige oder nicht unterstützte Registerabfragen zu vermeiden.",
           "solar_thermal": "Liest die Solarthermie-Register (Kollektor-, Lade- und Solar-Rücklauftemperatur) und gruppiert sie unter dem Gerät Solaranlage. Deaktivieren, wenn die Anlage keine Kollektoren hat: Die Solarregister werden nicht mehr abgefragt und die leere Gruppe verschwindet nach dem Neuladen. Erneutes Aktivieren stellt die Entitäten mit ihren bisherigen IDs wieder her.",
           "web_extra_data": "Ergänzt die Modbus-Daten um Informationen aus der lokalen Navigator-Weboberfläche, zum Beispiel Meldungen. Dafür muss in den Verbindungsdaten eine gültige lokale Web-PIN hinterlegt sein; es wird kein Cloud-Dienst verwendet.",
+          "web_time_programs": "Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren. Navigator 10 mit Web-Zugriff; in den Regler wird nichts geschrieben.",
           "web_scan_interval": "Zeit zwischen zwei Abfragen der lokalen Navigator-Weboberfläche. Diese Einstellung wirkt nur bei aktivierten Web-Zusatzdaten. Kürzere Intervalle liefern schneller neue Werte, erzeugen aber mehr Netzwerklast. Standard: 30 Sekunden.",
           "device_hierarchy": "Ordnet Entitäten eigenen Untergeräten für Heizkreise, Zonenmodule, Räume, Warmwasser, Diagnose und weitere erkannte Anlagenbereiche zu. Dadurch wird die Geräteansicht übersichtlicher. Entitäts-IDs, Messwerte und Steuerung bleiben unverändert. Deaktiviert erscheinen alle Entitäten weiterhin direkt unter der Wärmepumpe.",
           "short_cycle_minutes": "Dauer, unterhalb der ein vollständig beobachteter Verdichtertakt als zu kurz gilt. Die Integration schaltet dadurch nichts ab, sondern aktiviert nur den Diagnose-Binärsensor für kurze Takte. Ein höherer Wert führt entsprechend häufiger zu einem Hinweis.",
@@ -2156,6 +2168,20 @@
       },
       "knx_resend_values": {
         "name": "KNX-Werte erneut senden"
+      }
+    },
+    "calendar": {
+      "web_time_program_calendar_circulation": {
+        "name": "Zeitprogramm Zirkulation (Web)"
+      },
+      "web_time_program_calendar_grid_lock": {
+        "name": "Zeitprogramm EVU-Sperre (Web)"
+      },
+      "web_time_program_calendar_hc": {
+        "name": "Zeitprogramm Heizkreis {circuit} (Web)"
+      },
+      "web_time_program_calendar_hot_water": {
+        "name": "Zeitprogramm Warmwasser (Web)"
       }
     },
     "climate": {
@@ -3536,6 +3562,40 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Schaltzyklen Stufe 1 (Web)"
+      },
+      "web_time_program_level_circulation": {
+        "name": "Zeitprogramm-Stufe Zirkulation (Web)",
+        "state": {
+          "off": "aus",
+          "on": "ein",
+          "other": "sonstige"
+        }
+      },
+      "web_time_program_level_grid_lock": {
+        "name": "Zeitprogramm-Stufe EVU-Sperre (Web)",
+        "state": {
+          "off": "aus",
+          "on": "ein",
+          "other": "sonstige"
+        }
+      },
+      "web_time_program_level_hc": {
+        "name": "Zeitprogramm-Stufe Heizkreis {circuit} (Web)",
+        "state": {
+          "reduced": "reduziert",
+          "normal": "normal",
+          "comfort": "Komfort",
+          "other": "sonstige"
+        }
+      },
+      "web_time_program_level_hot_water": {
+        "name": "Zeitprogramm-Stufe Warmwasser (Web)",
+        "state": {
+          "off": "aus",
+          "charging": "Laden",
+          "boost": "Boost",
+          "other": "sonstige"
+        }
       },
       "web_valve_heating_cooling": {
         "name": "Ventil Heizen/Kühlen (Web)"

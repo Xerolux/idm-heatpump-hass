@@ -67,7 +67,7 @@ class TimeProgramObserver:
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, coordinator: IdmCoordinator) -> None:
         self._hass = hass
-        self._entry = entry
+        self.entry = entry
         self._coordinator = coordinator
         self._refreshing = False
         self._tree: IdmWebSettingsTree | None = None
@@ -78,6 +78,7 @@ class TimeProgramObserver:
         self._truncated_logged = False
         self._last_error_info_log: datetime | None = None
         self._listeners: set[Callable[[], None]] = set()
+        self._calendar_factory: Callable[[tuple[TimeProgram, ...]], None] | None = None
         self._level_labels: dict[str, str] | None = None
         self._labels_language: str | None = None
         #: The programs of the last successful read, ordered by kind.
@@ -96,6 +97,15 @@ class TimeProgramObserver:
 
         return _unsubscribe
 
+    @property
+    def coordinator(self) -> IdmCoordinator:
+        """The underlying coordinator, for entity bases and device info."""
+        return self._coordinator
+
+    def set_calendar_factory(self, factory: Callable[[tuple[TimeProgram, ...]], None] | None) -> None:
+        """Register the calendar platform's idempotent per-slug entity factory."""
+        self._calendar_factory = factory
+
     def is_stale(self, now: datetime | None = None) -> bool:
         """True before the first success or when the last one is older than two hours."""
         if self.last_success is None:
@@ -108,19 +118,14 @@ class TimeProgramObserver:
         keys = sorted({key for mapping in LEVEL_KEYS.values() for key in mapping.values()} | {"other"})
         labels: dict[str, str] = {}
         for key in keys:
-            label: str | None = None
-            for entity_key in sorted(set(_LEVEL_LABEL_ENTITY_KEYS.values())):
-                label = (self._level_labels or {}).get(f"entity.sensor.{entity_key}.state.{key}")
-                if label:
-                    break
-            labels[key] = label or key
+            labels[key] = (self._level_labels or {}).get(key) or key
         return labels
 
     async def async_tick(self, now: datetime) -> None:
         """Shared-timer callback: start a refresh on the entry when one is due."""
         if self._refreshing or not self._refresh_due(now):
             return
-        self._entry.async_create_task(self._hass, self.async_refresh(now), name=f"{DOMAIN}_time_programs")
+        self.entry.async_create_task(self._hass, self.async_refresh(now), name=f"{DOMAIN}_time_programs")
 
     def _refresh_due(self, now: datetime) -> bool:
         if self._tree_read_at is None or self._params_read_at is None:
@@ -159,6 +164,8 @@ class TimeProgramObserver:
         await self._async_refresh_labels()
         for listener in tuple(self._listeners):
             listener()
+        if self._calendar_factory is not None and self.programs:
+            self._calendar_factory(self.programs)
         return True
 
     async def _async_read(self, moment: datetime) -> list[TimeProgram]:
@@ -226,9 +233,17 @@ class TimeProgramObserver:
         labels: dict[str, str] = {}
         for key in keys:
             for entity_key in sorted(set(_LEVEL_LABEL_ENTITY_KEYS.values())):
-                label = translations.get(f"entity.sensor.{entity_key}.state.{key}")
-                if label:
-                    labels[key] = label
+                # Home Assistant prefixes entity translations with
+                # ``component.<domain>.``; accept the bare shape too.
+                for path in (
+                    f"component.{DOMAIN}.entity.sensor.{entity_key}.state.{key}",
+                    f"entity.sensor.{entity_key}.state.{key}",
+                ):
+                    label = translations.get(path)
+                    if label:
+                        labels[key] = label
+                        break
+                if key in labels:
                     break
         self._level_labels = labels
         self._labels_language = language

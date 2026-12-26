@@ -83,6 +83,7 @@ const PAGES = [
   { slug: 'entities', file: 'Entities.md', group: 'entities', de: 'Alle Entitäten', en: 'All entities' },
   { slug: 'supported-devices', file: 'Supported-Devices.md', group: 'entities', de: 'Unterstützte Geräte', en: 'Supported devices' },
   { slug: 'compatibility-matrix', file: 'Compatibility-Matrix.md', group: 'entities', de: 'Kompatibilitätsmatrix', en: 'Compatibility matrix' },
+  { slug: 'time-programs', file: 'Time-Programs.md', group: 'entities', de: 'Zeitprogramme des Reglers', en: 'Controller time programs' },
   { slug: 'services', file: 'Services.md', group: 'automation', de: 'Aktionen & Dienste', en: 'Actions & services' },
   { slug: 'examples', file: 'Examples.md', group: 'automation', de: 'Beispiel-Automationen', en: 'Example automations' },
   { slug: 'automation-blueprints', file: 'Automation-Blueprints.md', group: 'automation', de: 'Automation-Blueprints', en: 'Automation blueprints' },

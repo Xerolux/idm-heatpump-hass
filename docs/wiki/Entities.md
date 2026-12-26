@@ -1337,6 +1337,10 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_nav20_hc_a_cooling_eco_setpoint` | Heating circuit A cooling setpoint eco (Web) |
 | `sensor` | `web_navigator_version` | Navigator version (Web) |
 | `sensor` | `web_outside_air_temperature` | Outside air temperature (Web) |
+| `sensor` | `web_time_program_level_hc` | Heating circuit {circuit} time program level (Web) |
+| `sensor` | `web_time_program_level_hot_water` | Hot-water time program level (Web) |
+| `sensor` | `web_time_program_level_circulation` | Circulation time program level (Web) |
+| `sensor` | `web_time_program_level_grid_lock` | Utility lock time program level (Web) |
 | `sensor` | `web_return_temperature` | Return temperature (Web) |
 | `sensor` | `web_room_temperature_hc` | Heating circuit {circuit} room temperature (Web) |
 | `sensor` | `web_runtime_cooling_hours` | Cooling runtime (Web) |
@@ -1401,4 +1405,8 @@ This index lists the name templates defined for integration-specific entities. `
 | `binary_sensor` | `web_hotwater_station_flow_switch` | Hot water station flow switch (Web) |
 | `binary_sensor` | `web_siphon_heating` | Siphon heater (Web) |
 | `binary_sensor` | `web_pump_heating_circuit` | Heating circuit {circuit} pump (Web) |
+| `calendar` | `web_time_program_calendar_hc` | Heating circuit {circuit} time program (Web) |
+| `calendar` | `web_time_program_calendar_hot_water` | Hot-water time program (Web) |
+| `calendar` | `web_time_program_calendar_circulation` | Circulation time program (Web) |
+| `calendar` | `web_time_program_calendar_grid_lock` | Utility lock time program (Web) |
 <!-- END GENERATED ENTITY KEY INDEX -->

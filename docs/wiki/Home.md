@@ -160,6 +160,11 @@ privacy and the dashboard.
 2. [Configuration and source mappings](Configuration)
 3. [Services Reference](Services)
 
+### Entities and web data
+- [All entities](Entities)
+- [Controller time programs (read-only)](Time-Programs)
+- [Local Navigator Web Interface](Local-Web-Interface)
+
 ### Findings and evidence
 - [Field findings and documentation maintenance](Findings-and-Documentation)
 - [Predictive Advisor](Predictive-Advisor) · [Screenshots](Predictive-Advisor#screenshots)

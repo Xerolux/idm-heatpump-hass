@@ -183,6 +183,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Durée eau chaude, totale (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Cycles de commutation second générateur (Web)",
             "web_switch_cycles_stage_1": "Cycles de commutation étage 1 (Web)",
+            "web_time_program_level_hc": "Niveau de programme horaire circuit {circuit} (Web)",
+            "web_time_program_level_hot_water": "Niveau de programme horaire eau chaude (Web)",
+            "web_time_program_level_circulation": "Niveau de programme horaire circulation (Web)",
+            "web_time_program_level_grid_lock": "Niveau de programme horaire verrouillage fournisseur (Web)",
             "web_valve_heating_cooling": "Vanne chauffage/refroidissement (Web)",
             "web_valve_heating_hotwater": "Vanne chauffage/eau chaude (Web)",
             "web_ventilator_direction_1": "Sens ventilateur 1 (Web)",
@@ -366,6 +370,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Circuit de chauffage {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Programme horaire circuit {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Programme horaire eau chaude (Web)",
+            "web_time_program_calendar_circulation": "Programme horaire circulation (Web)",
+            "web_time_program_calendar_grid_lock": "Programme horaire verrouillage fournisseur (Web)",
+        },
         "conversation": {
             "assist_agent": "Assistant",
         },
@@ -530,6 +540,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Tiempo de agua caliente, total (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Ciclos de conmutación del segundo generador (Web)",
             "web_switch_cycles_stage_1": "Ciclos de conmutación de etapa 1 (Web)",
+            "web_time_program_level_hc": "Nivel de programa horario circuito {circuit} (Web)",
+            "web_time_program_level_hot_water": "Nivel de programa horario agua caliente (Web)",
+            "web_time_program_level_circulation": "Nivel de programa horario circulación (Web)",
+            "web_time_program_level_grid_lock": "Nivel de programa horario bloqueo del proveedor (Web)",
             "web_valve_heating_cooling": "Válvula calefacción/refrigeración (Web)",
             "web_valve_heating_hotwater": "Válvula calefacción/agua caliente (Web)",
             "web_ventilator_direction_1": "Dirección del ventilador 1 (Web)",
@@ -710,6 +724,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Circuito de calefacción {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Programa horario circuito {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Programa horario agua caliente (Web)",
+            "web_time_program_calendar_circulation": "Programa horario circulación (Web)",
+            "web_time_program_calendar_grid_lock": "Programa horario bloqueo del proveedor (Web)",
+        },
         "conversation": {
             "assist_agent": "Asistente",
         },
@@ -874,6 +894,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Tempo acqua calda, totale (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Cicli di commutazione secondo generatore (Web)",
             "web_switch_cycles_stage_1": "Cicli di commutazione stadio 1 (Web)",
+            "web_time_program_level_hc": "Livello programma orario circuito {circuit} (Web)",
+            "web_time_program_level_hot_water": "Livello programma orario acqua calda (Web)",
+            "web_time_program_level_circulation": "Livello programma orario circolazione (Web)",
+            "web_time_program_level_grid_lock": "Livello programma orario blocco fornitore (Web)",
             "web_valve_heating_cooling": "Valvola riscaldamento/raffrescamento (Web)",
             "web_valve_heating_hotwater": "Valvola riscaldamento/acqua calda (Web)",
             "web_ventilator_direction_1": "Direzione ventilatore 1 (Web)",
@@ -1054,6 +1078,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Circuito di riscaldamento {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Programma orario circuito {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Programma orario acqua calda (Web)",
+            "web_time_program_calendar_circulation": "Programma orario circolazione (Web)",
+            "web_time_program_calendar_grid_lock": "Programma orario blocco fornitore (Web)",
+        },
         "conversation": {
             "assist_agent": "Assistente",
         },
@@ -1218,6 +1248,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Bedrijfstijd warm water, totaal (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Schakelcycli tweede warmteopwekker (Web)",
             "web_switch_cycles_stage_1": "Schakelcycli trap 1 (Web)",
+            "web_time_program_level_hc": "Tijdsprogramma-niveau verwarmingscircuit {circuit} (Web)",
+            "web_time_program_level_hot_water": "Tijdsprogramma-niveau warm water (Web)",
+            "web_time_program_level_circulation": "Tijdsprogramma-niveau circulatie (Web)",
+            "web_time_program_level_grid_lock": "Tijdsprogramma-niveau vergrendeling leverancier (Web)",
             "web_valve_heating_cooling": "Klep verwarmen/koelen (Web)",
             "web_valve_heating_hotwater": "Klep verwarmen/warm water (Web)",
             "web_ventilator_direction_1": "Ventilatorrichting 1 (Web)",
@@ -1398,6 +1432,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Verwarmingscircuit {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Tijdsprogramma verwarmingscircuit {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Tijdsprogramma warm water (Web)",
+            "web_time_program_calendar_circulation": "Tijdsprogramma circulatie (Web)",
+            "web_time_program_calendar_grid_lock": "Tijdsprogramma vergrendeling leverancier (Web)",
+        },
         "conversation": {
             "assist_agent": "Assistent",
         },
@@ -1562,6 +1602,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Czas ciepłej wody, łącznie (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Cykle przełączeń drugiego źródła ciepła (Web)",
             "web_switch_cycles_stage_1": "Cykle przełączeń stopnia 1 (Web)",
+            "web_time_program_level_hc": "Poziom programu czasowego obieg {circuit} (Web)",
+            "web_time_program_level_hot_water": "Poziom programu czasowego ciepła woda (Web)",
+            "web_time_program_level_circulation": "Poziom programu czasowego cyrkulacji (Web)",
+            "web_time_program_level_grid_lock": "Poziom programu czasowego blokady dostawcy (Web)",
             "web_valve_heating_cooling": "Zawór ogrzewanie/chłodzenie (Web)",
             "web_valve_heating_hotwater": "Zawór ogrzewanie/ciepła woda (Web)",
             "web_ventilator_direction_1": "Kierunek wentylatora 1 (Web)",
@@ -1742,6 +1786,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Obieg grzewczy {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Program czasowy obieg {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Program czasowy ciepła woda (Web)",
+            "web_time_program_calendar_circulation": "Program czasowy cyrkulacji (Web)",
+            "web_time_program_calendar_grid_lock": "Program czasowy blokady dostawcy (Web)",
+        },
         "conversation": {
             "assist_agent": "Asystent",
         },
@@ -1906,6 +1956,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Doba teplé vody, celkem (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Spínací cykly druhého zdroje tepla (Web)",
             "web_switch_cycles_stage_1": "Spínací cykly stupně 1 (Web)",
+            "web_time_program_level_hc": "Úroveň časového programu okruh {circuit} (Web)",
+            "web_time_program_level_hot_water": "Úroveň časového programu teplá voda (Web)",
+            "web_time_program_level_circulation": "Úroveň časového programu cirkulace (Web)",
+            "web_time_program_level_grid_lock": "Úroveň časového programu blokace dodavatele (Web)",
             "web_valve_heating_cooling": "Ventil topení/chlazení (Web)",
             "web_valve_heating_hotwater": "Ventil topení/teplá voda (Web)",
             "web_ventilator_direction_1": "Směr ventilátoru 1 (Web)",
@@ -2086,6 +2140,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         "climate": {
             "web_hc_climate": "Topný okruh {circuit} (Web)",
         },
+        "calendar": {
+            "web_time_program_calendar_hc": "Časový program okruh {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Časový program teplá voda (Web)",
+            "web_time_program_calendar_circulation": "Časový program cirkulace (Web)",
+            "web_time_program_calendar_grid_lock": "Časový program blokace dodavatele (Web)",
+        },
         "conversation": {
             "assist_agent": "Asistent",
         },
@@ -2250,6 +2310,10 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
             "web_stat_runtime_total_hotwater": "Timp apă caldă, total (Web 2.0)",
             "web_switch_cycles_second_heat_generator": "Cicluri de comutare al doilea generator (Web)",
             "web_switch_cycles_stage_1": "Cicluri de comutare treapta 1 (Web)",
+            "web_time_program_level_hc": "Nivelul programului orar circuit {circuit} (Web)",
+            "web_time_program_level_hot_water": "Nivelul programului orar apă caldă (Web)",
+            "web_time_program_level_circulation": "Nivelul programului orar circulație (Web)",
+            "web_time_program_level_grid_lock": "Nivelul programului orar blocare furnizor (Web)",
             "web_valve_heating_cooling": "Vană încălzire/răcire (Web)",
             "web_valve_heating_hotwater": "Vană încălzire/apă caldă (Web)",
             "web_ventilator_direction_1": "Direcția ventilatorului 1 (Web)",
@@ -2429,6 +2493,12 @@ EXTRA_LANGUAGE_NAMES: Final[dict[str, dict[str, dict[str, str]]]] = {
         },
         "climate": {
             "web_hc_climate": "Circuit de încălzire {circuit} (Web)",
+        },
+        "calendar": {
+            "web_time_program_calendar_hc": "Programul orar circuit {circuit} (Web)",
+            "web_time_program_calendar_hot_water": "Programul orar apă caldă (Web)",
+            "web_time_program_calendar_circulation": "Programul orar circulație (Web)",
+            "web_time_program_calendar_grid_lock": "Programul orar blocare furnizor (Web)",
         },
         "conversation": {
             "assist_agent": "Asistent",

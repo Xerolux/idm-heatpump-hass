@@ -2015,6 +2015,20 @@
         "name": "Wyślij ponownie wartości KNX"
       }
     },
+    "calendar": {
+      "web_time_program_calendar_circulation": {
+        "name": "Program czasowy cyrkulacji (Web)"
+      },
+      "web_time_program_calendar_grid_lock": {
+        "name": "Program czasowy blokady dostawcy (Web)"
+      },
+      "web_time_program_calendar_hc": {
+        "name": "Program czasowy obieg {circuit} (Web)"
+      },
+      "web_time_program_calendar_hot_water": {
+        "name": "Program czasowy ciepła woda (Web)"
+      }
+    },
     "climate": {
       "heating_circuit": {
         "name": "Heating Circuit {circuit}"
@@ -3393,6 +3407,18 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Cykle przełączeń stopnia 1 (Web)"
+      },
+      "web_time_program_level_circulation": {
+        "name": "Poziom programu czasowego cyrkulacji (Web)"
+      },
+      "web_time_program_level_grid_lock": {
+        "name": "Poziom programu czasowego blokady dostawcy (Web)"
+      },
+      "web_time_program_level_hc": {
+        "name": "Poziom programu czasowego obieg {circuit} (Web)"
+      },
+      "web_time_program_level_hot_water": {
+        "name": "Poziom programu czasowego ciepła woda (Web)"
       },
       "web_valve_heating_cooling": {
         "name": "Zawór ogrzewanie/chłodzenie (Web)"

@@ -1288,6 +1288,35 @@ def _stub_homeassistant() -> None:
     water_heater_const_mod.WaterHeaterEntityFeature = _WaterHeaterEntityFeature
     water_heater_mod.WaterHeaterEntityFeature = _WaterHeaterEntityFeature
 
+    # Calendar (controller time programs, read-only)
+    calendar_mod = _make_module("homeassistant.components.calendar")
+
+    @dataclass(frozen=True)
+    class _CalendarEvent:
+        start: Any
+        end: Any
+        summary: str
+        description: str | None = None
+        uid: str | None = None
+
+    class _CalendarEntity:
+        @property
+        def event(self):
+            raise NotImplementedError
+
+        async def async_get_events(self, hass, start, end):
+            raise NotImplementedError
+
+    calendar_mod.CalendarEntity = _CalendarEntity
+    calendar_mod.CalendarEvent = _CalendarEvent
+    components.calendar = calendar_mod
+
+    # homeassistant.helpers.translation — the time-program observer loads its
+    # level labels through it. The AsyncMock lets tests shape the answers.
+    translation_mod = _make_module("homeassistant.helpers.translation")
+    translation_mod.async_get_translations = AsyncMock(return_value={})
+    helpers.translation = translation_mod
+
     ha.loader.async_get_integration = AsyncMock(return_value=MagicMock(manifest={"version": "0.5.0"}))
 
 

@@ -13,7 +13,7 @@ import asyncio
 from homeassistant.components import repairs
 from homeassistant.components.device_automation import DeviceAutomationType, async_get_device_automations
 from homeassistant.components.repairs import issue_handler, repairs_flow_manager
-from homeassistant.config_entries import SOURCE_DHCP, ConfigEntryState
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -992,3 +992,154 @@ async def test_plant_events_are_device_triggers_on_real_ha(smoke_hass, patched_c
 
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
     await smoke_hass.async_block_till_done()
+
+
+async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_client) -> None:
+    """The read-only controller time programs render in a genuine Home Assistant.
+
+    The observer is fed with the measured Navigator 10 answers and injected
+    into the loaded entry; the calendar platform and the sensor platform then
+    build their entities from it, and the calendar service serves the blocks.
+    """
+    from datetime import timedelta
+    from unittest.mock import AsyncMock, MagicMock
+
+    from homeassistant.components.calendar.const import SERVICE_GET_EVENTS
+    from homeassistant.const import Platform
+    from homeassistant.util import dt as dt_util
+    from idm_heatpump import (
+        IdmWebSettingItem,
+        IdmWebSettingPage,
+        IdmWebSettingParameter,
+        IdmWebSettingsTree,
+    )
+
+    from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS, DOMAIN
+    from custom_components.idm_heatpump.coordinator import IdmCoordinator
+    from custom_components.idm_heatpump.web_time_programs import TimeProgramObserver
+
+    # The calendar component registers HTTP views; a mock keeps it installable
+    # in the bare test instance (no HTTP server is started here). Marking the
+    # http dependency as loaded skips the real component setup, which would
+    # demand the auth stack this bare instance does not boot.
+    smoke_hass.http = MagicMock()
+    smoke_hass.config.components.add("http")
+
+    # Measured on the owner's Navigator 10 (read-only captures, 2026-12-26).
+    hc_day = "000000000000111111111111111111111111111111110000"
+    tree = IdmWebSettingsTree(
+        pages=(
+            IdmWebSettingPage(
+                "6742", "N2_HEATING_CIRCUIT_A", (IdmWebSettingItem("6952", "N2_HC_A_PROGRAM", "hparam", 6),)
+            ),
+            IdmWebSettingPage("10424", "N2_SMART_GRID", (IdmWebSettingItem("10431", "N2_EVU_PROGRAM", "hparam", 3),)),
+        )
+    )
+    params = {
+        "6952": IdmWebSettingParameter(
+            setting_id="6952",
+            name="N2_HC_A_PROGRAM",
+            param="HKA06",
+            type="ttw",
+            value=",".join([hc_day] * 7),
+        ),
+        "10431": IdmWebSettingParameter(
+            setting_id="10431",
+            name="N2_EVU_PROGRAM",
+            param="EV002",
+            type="tt1",
+            value="0" * 48,
+        ),
+    }
+    coordinator = MagicMock(spec=IdmCoordinator)
+    coordinator.async_web_settings_tree = AsyncMock(return_value=tree)
+    coordinator.async_web_setting_parameter = AsyncMock(side_effect=lambda setting_id: params[setting_id])
+    # The entities are CoordinatorEntities; keep their availability check honest.
+    coordinator.last_update_success = True
+
+    entry = ConfigEntry(
+        version=1,
+        minor_version=3,
+        domain=DOMAIN,
+        entry_id="idm_time_program_entry",
+        title="IDM Time Programs",
+        # A web PIN turns on the entry's web path (coordinator.web_enabled),
+        # which the web-entity platforms gate on. web_host points at a closed
+        # local port so the setup supplement read fails fast, offline.
+        data={
+            "host": "192.0.2.1",
+            "port": 502,
+            "slave_id": 1,
+            "name": "IDM Time Programs",
+            "web_pin": "0000",
+            "web_host": "127.0.0.1",
+        },
+        source=SOURCE_USER,
+        unique_id=None,
+        options={CONF_WEB_TIME_PROGRAMS: True},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(entry)
+    await smoke_hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+    observer = TimeProgramObserver(smoke_hass, entry, coordinator)
+    assert await observer.async_refresh() is True
+    # Swap the setup-created observer (whose first read failed without a web
+    # session) for the one fed with the measured answers.
+    entry.runtime_data.time_program_observer = observer
+
+    await smoke_hass.config_entries.async_unload_platforms(entry, [Platform.CALENDAR, Platform.SENSOR])
+    await smoke_hass.config_entries.async_forward_entry_setups(entry, [Platform.CALENDAR, Platform.SENSOR])
+    await smoke_hass.async_block_till_done()
+
+    registry = er.async_get(smoke_hass)
+    keys = {
+        entity.unique_id.removeprefix(entry.entry_id + "_")
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+    }
+    assert "web_time_program_calendar_hc_a" in keys
+    assert "web_time_program_calendar_grid_lock" in keys
+    assert "web_time_program_level_hc_a" in keys
+    assert "web_time_program_level_grid_lock" in keys
+
+    calendar_entity_id = next(
+        entity.entity_id
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if entity.unique_id.endswith("web_time_program_calendar_hc_a")
+    )
+    level_entity_id = next(
+        entity.entity_id
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if entity.unique_id.endswith("web_time_program_level_hc_a")
+    )
+
+    level_state = smoke_hass.states.get(level_entity_id)
+    assert level_state is not None
+    assert level_state.state in {"reduced", "normal", "comfort", "other"}
+
+    response = await smoke_hass.services.async_call(
+        "calendar",
+        SERVICE_GET_EVENTS,
+        {
+            "entity_id": calendar_entity_id,
+            "start_date_time": dt_util.now(),
+            "end_date_time": dt_util.now() + timedelta(days=1),
+        },
+        blocking=True,
+        return_response=True,
+    )
+    events = next(iter(response.values()))["events"]
+    assert events, "the calendar served no events"
+    heating_blocks = [event for event in events if event.get("description", "").startswith("N2_HC_A_PROGRAM")]
+    assert heating_blocks, f"no heating-circuit block in {events!r}"
+    normal = next(event for event in heating_blocks if event["summary"] == "Normal")
+    assert "T06:00:00" in normal["start"]
+    assert "T22:00:00" in normal["end"]
+
+    assert await smoke_hass.config_entries.async_unload(entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+    assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"

@@ -173,6 +173,7 @@
               "enable_cascade": "Read a cascade installation",
               "solar_thermal": "Read a solar thermal system",
               "web_extra_data": "Read additional Navigator web data",
+              "web_time_programs": "Controller time programs",
               "web_scan_interval": "Web data polling interval",
               "device_hierarchy": "Group entities by system area",
               "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -228,6 +229,7 @@
               "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
               "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
               "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+              "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
               "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
               "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -579,6 +581,7 @@
           "enable_cascade": "Read a cascade installation",
           "solar_thermal": "Read a solar thermal system",
           "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
           "web_scan_interval": "Web data polling interval",
           "device_hierarchy": "Group entities by system area",
           "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -678,6 +681,7 @@
           "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
           "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
           "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
           "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
           "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
           "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -773,6 +777,7 @@
           "enable_cascade": "Read a cascade installation",
           "solar_thermal": "Read a solar thermal system",
           "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
           "web_scan_interval": "Web data polling interval",
           "device_hierarchy": "Group entities by system area",
           "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -869,6 +874,7 @@
           "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
           "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
           "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
           "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
           "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
           "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -1161,6 +1167,7 @@
               "enable_cascade": "Read a cascade installation",
               "solar_thermal": "Read a solar thermal system",
               "web_extra_data": "Read additional Navigator web data",
+              "web_time_programs": "Controller time programs",
               "web_scan_interval": "Web data polling interval",
               "device_hierarchy": "Group entities by system area",
               "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -1216,6 +1223,7 @@
               "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
               "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
               "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+              "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
               "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
               "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -1530,6 +1538,7 @@
           "enable_cascade": "Read a cascade installation",
           "solar_thermal": "Read a solar thermal system",
           "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
           "web_scan_interval": "Web data polling interval",
           "device_hierarchy": "Group entities by system area",
           "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -1629,6 +1638,7 @@
           "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
           "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
           "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
           "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
           "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
           "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -1724,6 +1734,7 @@
           "enable_cascade": "Read a cascade installation",
           "solar_thermal": "Read a solar thermal system",
           "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
           "web_scan_interval": "Web data polling interval",
           "device_hierarchy": "Group entities by system area",
           "short_cycle_minutes": "Short compressor-cycle threshold",
@@ -1820,6 +1831,7 @@
           "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
           "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
           "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Show the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors. Navigator 10 with web access; nothing is written to the controller.",
           "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds.",
           "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
           "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
@@ -2156,6 +2168,20 @@
       },
       "knx_resend_values": {
         "name": "Resend KNX values"
+      }
+    },
+    "calendar": {
+      "web_time_program_calendar_circulation": {
+        "name": "Circulation time program (Web)"
+      },
+      "web_time_program_calendar_grid_lock": {
+        "name": "Utility lock time program (Web)"
+      },
+      "web_time_program_calendar_hc": {
+        "name": "Heating circuit {circuit} time program (Web)"
+      },
+      "web_time_program_calendar_hot_water": {
+        "name": "Hot-water time program (Web)"
       }
     },
     "climate": {
@@ -3536,6 +3562,40 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Stage 1 switch cycles (Web)"
+      },
+      "web_time_program_level_circulation": {
+        "name": "Circulation time program level (Web)",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "other": "Other"
+        }
+      },
+      "web_time_program_level_grid_lock": {
+        "name": "Utility lock time program level (Web)",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "other": "Other"
+        }
+      },
+      "web_time_program_level_hc": {
+        "name": "Heating circuit {circuit} time program level (Web)",
+        "state": {
+          "reduced": "Reduced",
+          "normal": "Normal",
+          "comfort": "Comfort",
+          "other": "Other"
+        }
+      },
+      "web_time_program_level_hot_water": {
+        "name": "Hot-water time program level (Web)",
+        "state": {
+          "off": "Off",
+          "charging": "Charging",
+          "boost": "Boost",
+          "other": "Other"
+        }
       },
       "web_valve_heating_cooling": {
         "name": "Heating/cooling valve (Web)"

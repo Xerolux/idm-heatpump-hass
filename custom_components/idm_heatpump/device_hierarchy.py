@@ -30,6 +30,7 @@ from .const import (
     CONF_TELEMETRY_POLICY,
     CONF_WEATHER_ENTITY,
     CONF_WEATHER_PREHEAT,
+    CONF_WEB_TIME_PROGRAMS,
     DEFAULT_FEATURE_PROFILE,
     DEFAULT_HEALTH_MONITOR,
     DEFAULT_HEATING_CURVE_ASSISTANT,
@@ -37,6 +38,7 @@ from .const import (
     DEFAULT_ROOM_TEMP_FORWARDING,
     DEFAULT_WEATHER_ENTITY,
     DEFAULT_WEATHER_PREHEAT,
+    DEFAULT_WEB_TIME_PROGRAMS,
     DOMAIN,
     FEATURE_PROFILE_SMART,
     MANUFACTURER,
@@ -660,6 +662,7 @@ def cleanup_disabled_feature_entities(hass: HomeAssistant, coordinator: IdmCoord
         and options.get(CONF_WEATHER_PREHEAT, DEFAULT_WEATHER_PREHEAT)
         and str(options.get(CONF_WEATHER_ENTITY, DEFAULT_WEATHER_ENTITY)).strip()
     )
+    time_programs = options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True
     from .room_temp_forwarding import normalize_sources
 
     room_entities = options.get(CONF_ROOM_TEMP_FORWARDING_ENTITIES, {})
@@ -688,6 +691,9 @@ def cleanup_disabled_feature_entities(hass: HomeAssistant, coordinator: IdmCoord
             or (key == "weather_preheat_advice" and not weather)
             or (key == "room_temp_forwarding_active" and not room_forwarding_active)
             or (key.startswith("room_temp_source_") and key not in active_room_source_keys)
+            # The controller time programs (calendars and level sensors) live
+            # or die with their option, independent of the feature profile.
+            or (key.startswith("web_time_program_") and not time_programs)
             or (
                 not smart
                 and key.startswith(

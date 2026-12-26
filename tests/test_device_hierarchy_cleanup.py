@@ -260,6 +260,27 @@ def test_enabling_the_advisor_keeps_its_entities() -> None:
     assert registry.async_remove.call_count == 0
 
 
+def test_disabling_time_programs_removes_their_entities() -> None:
+    """The controller time-program entities follow their own option, not the profile."""
+    entities = [
+        _entity("entry_web_time_program_calendar_hc_a", "calendar.hc_a"),
+        _entity("entry_web_time_program_level_hc_a", "sensor.level"),
+        _entity("entry_web_controller_clock", "sensor.clock"),
+    ]
+    registry = _run_feature_cleanup({"web_time_programs": False}, entities)
+
+    assert {call.args[0] for call in registry.async_remove.call_args_list} == {
+        "calendar.hc_a",
+        "sensor.level",
+    }
+
+
+def test_enabled_time_programs_keep_their_entities() -> None:
+    entities = [_entity("entry_web_time_program_calendar_hc_a", "calendar.hc_a")]
+    registry = _run_feature_cleanup({"web_time_programs": True}, entities)
+    registry.async_remove.assert_not_called()
+
+
 def test_entities_of_deconfigured_circuits_are_removed() -> None:
     """Unchecking a circuit must not leave permanently unavailable entities behind."""
     coordinator = _circuit_coordinator(["a", "d"])

@@ -46,6 +46,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── water_heater.py               # Water heater platform (DHW setpoint)
 │   ├── bridge_entities.py            # Optional EEBUS diagnostics and local revocation
 │   ├── button.py                     # Button platform (acknowledge errors)
+│   ├── calendar.py                   # Calendar platform (read-only controller time programs, Navigator 10 web)
 │   ├── services.py                   # Custom HA services (set_system_mode, acknowledge_errors, write_register, generate_dashboard)
 │   ├── services.yaml                 # Service schema definitions
 │   ├── diagnostics.py                # HA diagnostics export
@@ -123,6 +124,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── comfort_scheduler.py           # Optional exclusive heating comfort schedule
 │   ├── dhw_boost.py                  # Restart-safe domestic hot water boost state machine
 │   ├── dhw_boost_services.py         # start_dhw_boost / cancel_dhw_boost handlers
+│   ├── time_programs.py             # Pure parsing of the Navigator 10 controller time programs (ttw/tt1)
+│   ├── web_time_programs.py         # Read-only observer for the controller time programs (tree hourly, values every 10 min)
 │   ├── web_binary_sensors.py         # Binary sensors from the web supplement
 │   ├── web_status_entities.py        # Controller-clock sensor from the web status/overview frame
 │   ├── web_history.py             # Response shapes of the two read-only history services (logged history, statistic history)
@@ -166,6 +169,9 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_device_hierarchy_optional_modules.py
 │   ├── test_dhw_boost.py
 │   ├── test_dhw_boost_services.py
+│   ├── test_time_programs.py
+│   ├── test_web_time_programs.py
+│   ├── test_time_program_entities.py
 │   ├── test_annual_report.py
 │   ├── test_energy_manager.py
 │   ├── test_energy_statistics.py
@@ -316,7 +322,8 @@ Home Assistant
     │       └── Optional IdmWebSupplement (web_data.py)
     │
     ├── Platforms: sensor, binary_sensor, number, select, switch,
-    │              climate, water_heater, button, conversation
+    │              climate, water_heater, button, conversation, calendar
+    │              (calendar is an optional platform, gated on the time-program option)
     │       ├── sensor/binary_sensor/number/select/switch extend IdmEntity [entity.py]
     │       │   → CoordinatorEntity (register-backed, unused-register filtering)
     │       └── climate/water_heater/button extend CoordinatorEntity (+ shared device_info)
@@ -641,6 +648,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Device hierarchy | `device_hierarchy.py` | Opt-in sub-devices. Heating circuits, optional modules and rooms are *child devices* (`ChildDeviceInfo` with `parent_device_id`); zone modules stay ordinary `via_device_id` devices, because a child device can't parent another child |
 | API register-failure log filter | `log_filter.py` | Suppresses the library's retry-exhaustion warnings that repeat with every poll of a down connection; the warning that a register was marked permanently failed passes |
 | PV surplus operation | `calculated_sensors.py`, `web_demand_reason.py`, `web_demand_reason_entities.py` | Derived diagnostic binary sensor (issue #353): `on` when surplus is signalled (`pv_surplus` ≥ 0.05 kW or SG-Ready *Supergreen*) **and** the heat pump draws power (`power_consumption_hp` ≥ 0.05 kW, fallback `hp_operating_mode` ≠ Off). Base profile; only created when both source halves exist. OR-shaped source registers must stay listed in `polling_plan.py`. Navigator 10 web supplement additionally exposes the controller's own demand reason (`web_demand_reason`, `web_demand_reason_pv`) from the WebSocket `home/detail` frame |
+| Controller time programs | `time_programs.py`, `web_time_programs.py`, `calendar.py` | Opt-in, off by default, strictly read-only (`docs/wiki/Time-Programs.md`). One calendar and one ENUM level sensor per Navigator 10 program (heating circuits, hot water, circulation, utility lock), parsed from the settings tree's `ttw`/`tt1` half-hour strings. Observer reads the tree hourly and the values every ten minutes via the coordinator's read-only accessors, latches refused setting IDs, marks stale after two hours and never sends a write frame |
 | Smart Energy & Comfort | `energy_statistics.py`, `energy_ledger.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, day-by-day ledger behind yesterday/season/standby/backup-heater figures, read-only health checks, comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
 | Predictive advisor | `predictive_advisor.py`, `predictive_advisor_entities.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_operation_reason.py` | Strictly read-only recommendation layer (`docs/dev/predictive-advisor-roadmap.md`): lifecycle/history/confidence/capabilities/data-quality, anomaly detection vs. own baselines, health and efficiency scores, COP map, building model, heating-curve recommendations, PV/price hot-water windows and the 24 h plan, `idm_advisor_recommendation` events. Smart profile; PV forecast sensor optionable (`advisor_pv_forecast_entity`). The advisor never writes to the heat pump |
 | AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional ranking of fixed report topics via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, a fact allowlist and persisted daily reservations. No model prose is displayed or stored |

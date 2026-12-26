@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 import idm_heatpump as idm_api
 from idm_heatpump import DataType, RegisterDef
@@ -40,12 +41,14 @@ from .const import (
     CONF_WEATHER_ENTITY,
     CONF_WEATHER_PREHEAT,
     CONF_WEATHER_PREHEAT_THRESHOLD,
+    CONF_WEB_TIME_PROGRAMS,
     DEFAULT_FEATURE_PROFILE,
     DEFAULT_HEALTH_MONITOR,
     DEFAULT_HEATING_CURVE_ASSISTANT,
     DEFAULT_WEATHER_ENTITY,
     DEFAULT_WEATHER_PREHEAT,
     DEFAULT_WEATHER_PREHEAT_THRESHOLD,
+    DEFAULT_WEB_TIME_PROGRAMS,
     DOMAIN,
     FEATURE_PROFILE_SMART,
 )
@@ -96,12 +99,23 @@ from .telemetry_entities import (
     firmware_sensor_entities,
     telemetry_status_sensor_entities,
 )
+from .time_programs import (
+    KIND_CIRCULATION,
+    KIND_GRID_LOCK,
+    KIND_HEATING,
+    KIND_HOT_WATER,
+    TimeProgram,
+    level_at,
+    level_key,
+    next_change,
+)
 from .versions import RuntimeVersions, async_runtime_versions
 from .web_binary_sensors import WEB_BINARY_VALUE_KEYS
 from .web_data import HOTWATER_STATION_VALUE_KEYS, hotwater_station_absent
 from .web_demand_reason_entities import IdmWebDemandReasonSensor, web_demand_reason_sensor_entities
 from .web_status_entities import IdmWebControllerClockSensor, web_status_sensor_entities
 from .web_system_entities import WebSystemSensorEntity, web_system_sensor_entities
+from .web_time_programs import TimeProgramObserver
 
 # Optional per-value metadata: an older idm-heatpump-api release does not carry
 # the web value catalog, and the sensor platform falls back to its own units and
@@ -576,6 +590,7 @@ async def async_setup_entry(
         | IdmWebDemandReasonSensor
         | IdmWebControllerClockSensor
         | WebSystemSensorEntity
+        | IdmTimeProgramLevelSensor
         | ConnectionSensorEntity
         | IdmApiVersionSensor
         | IdmCommunicationDiagnosticSensor
@@ -655,6 +670,7 @@ async def async_setup_entry(
         entities += web_demand_reason_sensor_entities(coordinator)
         entities += web_status_sensor_entities(coordinator)
         entities += web_system_sensor_entities(coordinator)
+        entities += time_program_level_sensor_entities(entry, coordinator)
     entities.append(IdmApiVersionSensor(coordinator, versions))
     entities += connection_sensor_entities(coordinator)
     entities += firmware_sensor_entities(hass, entry, coordinator)
@@ -677,6 +693,120 @@ async def async_setup_entry(
 
         async_add_entities([BridgeSensor(entry, key) for key in FIELDS])
     async_add_entities(entities)
+
+
+#: Translation keys of the controller time-program level sensors, per kind.
+_LEVEL_SENSOR_KEYS: dict[str, str] = {
+    KIND_HEATING: "web_time_program_level_hc",
+    KIND_HOT_WATER: "web_time_program_level_hot_water",
+    KIND_CIRCULATION: "web_time_program_level_circulation",
+    KIND_GRID_LOCK: "web_time_program_level_grid_lock",
+}
+
+#: Reported level options per program kind; "other" covers unconfirmed levels.
+_LEVEL_SENSOR_OPTIONS: dict[str, list[str]] = {
+    KIND_HEATING: ["reduced", "normal", "comfort", "other"],
+    KIND_HOT_WATER: ["off", "charging", "boost", "other"],
+    KIND_CIRCULATION: ["off", "on", "other"],
+    KIND_GRID_LOCK: ["off", "on", "other"],
+}
+
+
+def time_program_level_sensor_entities(
+    entry: ConfigEntry, coordinator: IdmCoordinator
+) -> list[IdmTimeProgramLevelSensor]:
+    """Create the read-only controller time-program level sensors.
+
+    Nothing without the option and a running observer; the sensors are
+    created from the programs the observer has already read.
+    """
+    observer: TimeProgramObserver | None = getattr(entry.runtime_data, "time_program_observer", None)
+    if observer is None or entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is not True:
+        return []
+    return [IdmTimeProgramLevelSensor(coordinator, observer, program) for program in observer.programs]
+
+
+class IdmTimeProgramLevelSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Read-only level of one controller time program (Navigator 10 web).
+
+    The state is the program level active right now, per the controller's
+    own half-hour program; attributes expose the next change and make the
+    read-only, controller-sourced nature explicit.
+    """
+
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator: IdmCoordinator, observer: TimeProgramObserver, program: TimeProgram) -> None:
+        super().__init__(coordinator)
+        self._observer = observer
+        self._program_name = program.name
+        self._unsub_observer: Callable[[], None] | None = None
+        entry_id = observer.entry.entry_id
+        self._attr_unique_id = build_entity_unique_id(entry_id, f"web_time_program_level_{program.slug}")
+        self._attr_options = _LEVEL_SENSOR_OPTIONS.get(program.kind, ["other"])
+        if program.kind == KIND_HEATING and program.circuit:
+            self._attr_translation_placeholders = {"circuit": program.circuit}
+        self.entity_description = SensorEntityDescription(
+            key=f"web_time_program_level_{program.slug}",
+            translation_key=_LEVEL_SENSOR_KEYS.get(program.kind),
+            device_class=SensorDeviceClass.ENUM,
+            icon="mdi:calendar-clock",
+        )
+
+    def _program(self) -> TimeProgram | None:
+        """Return the current parse of this program, ``None`` when it is gone."""
+        return next(
+            (program for program in self._observer.programs if program.name == self._program_name),
+            None,
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Subscribe to the observer so a refreshed parse re-renders at once."""
+        await super().async_added_to_hass()
+        self._unsub_observer = self._observer.add_listener(self._handle_time_program_update)
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Drop the observer subscription with the entity."""
+        if self._unsub_observer is not None:
+            self._unsub_observer()
+            self._unsub_observer = None
+
+    def _handle_time_program_update(self) -> None:
+        """Re-render after the observer read the programs again."""
+        if getattr(self, "hass", None) is not None:
+            self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Levels exist after the first successful read; a stale read stays shown."""
+        return super().available and self._observer.last_success is not None
+
+    @property
+    def native_value(self) -> str | None:
+        program = self._program()
+        if program is None:
+            return None
+        return level_key(program, level_at(program, dt_util.now()))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        program = self._program()
+        if program is None:
+            return {}
+        now = dt_util.now()
+        change = next_change(program, now)
+        return {
+            "level": level_at(program, now),
+            "next_level": change[1] if change else None,
+            "next_change": dt_util.as_local(change[0]).isoformat() if change else None,
+            "program": program.name,
+            "param": program.param,
+            "weekly": program.weekly,
+            "slot_minutes": 30,
+            "stale": self._observer.is_stale(now),
+            "source": "controller",
+            "write_actions": False,
+        }
 
 
 class IdmApiVersionSensor(IdmCoordinatorEntityBase, SensorEntity):
