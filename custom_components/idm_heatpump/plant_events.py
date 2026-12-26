@@ -1,9 +1,11 @@
 """Plant events: compressor, defrost, operating-mode and fault edges on the bus.
 
 The tracker compares two coordinator snapshots and fires one
-``idm_heatpump_event`` per edge. It keeps no state of its own: the previous
-snapshot is the state, so the first poll after a reload or a communication gap
-has nothing to compare against and never reports an edge.
+``idm_heatpump_event`` per edge. The detector itself keeps no state: the
+previous snapshot is the state. After a reload there is nothing to compare
+against, so the first poll reports no edge; after failed polls the next good
+one reports the edges since the last complete snapshot. The tracker caches
+only the registry id of the entry's main device.
 """
 
 from __future__ import annotations
@@ -44,7 +46,7 @@ PLANT_EVENT_TYPES: Final = (
 
 _COMPRESSOR_KEYS: Final = tuple(f"compressor_status_{index}" for index in range(1, 5))
 #: Register 1090 is a bitflag; only its single documented values name a mode,
-#: exactly as in the operation analysis.
+#: as in the operation analysis (which has no name for the standby value).
 _OPERATING_MODES: Final[dict[int, str]] = {
     0: "standby",
     1: "heating",
@@ -57,6 +59,22 @@ _DEFROST: Final = 8
 RegisterGetter = Callable[[str], Any]
 
 
+def _is_sentinel(register: Any, value: Any) -> bool:
+    """Return whether a reading is the register's not-initialized value.
+
+    An absent compressor or alarm keeps answering the sentinel (255). With
+    unused-register filtering switched off nothing removes it from the
+    snapshot, and the binary decode alone would read it as "on".
+    """
+    sentinels = getattr(register, "effective_sentinel_values", None) or getattr(register, "sentinel_values", None)
+    if sentinels is None:
+        return False
+    try:
+        return value in sentinels
+    except TypeError:
+        return False
+
+
 def _compressors_on(
     data: Mapping[str, Any],
     unused_registers: set[str],
@@ -65,21 +83,21 @@ def _compressors_on(
     """Return the compressors reported on, or None when none of them is valid."""
     on: set[int] = set()
     seen = False
-    for key in _COMPRESSOR_KEYS:
+    for index, key in enumerate(_COMPRESSOR_KEYS, start=1):
         value = data.get(key)
         if key in unused_registers or value is None:
             continue
         register = register_getter(key)
-        if register is None:
+        if register is None or _is_sentinel(register, value):
             continue
         seen = True
         if binary_value_is_on(register, value):
-            on.add(int(key[-1]))
+            on.add(index)
     return frozenset(on) if seen else None
 
 
-def _operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> int | None:
-    """Return one documented operating-mode value, or None."""
+def _raw_operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> int | None:
+    """Return the operating-mode bitfield, or None when it is unreadable."""
     if "hp_operating_mode" in unused_registers:
         return None
     value = data.get("hp_operating_mode")
@@ -87,8 +105,13 @@ def _operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> int 
         return None
     if not math.isfinite(value):
         return None
-    numeric = int(value)
-    return numeric if numeric in _OPERATING_MODES else None
+    return int(value)
+
+
+def _operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> int | None:
+    """Return one documented operating-mode value, or None."""
+    numeric = _raw_operating_mode(data, unused_registers)
+    return numeric if numeric is not None and numeric in _OPERATING_MODES else None
 
 
 def _is_on(
@@ -102,7 +125,7 @@ def _is_on(
     if key in unused_registers or value is None:
         return None
     register = register_getter(key)
-    if register is None:
+    if register is None or _is_sentinel(register, value):
         return None
     return binary_value_is_on(register, value)
 
@@ -127,13 +150,16 @@ def detect_plant_events(
 
     compressors = _compressors_on(current, unused_registers, register_getter)
     compressors_before = _compressors_on(previous, unused_registers, register_getter)
-    if compressors is not None and compressors_before is not None and compressors != compressors_before:
-        if not compressors:
+    if compressors is not None and compressors_before is not None:
+        raw_mode = _raw_operating_mode(current, unused_registers)
+        in_defrost = raw_mode is not None and bool(raw_mode & _DEFROST)
+        if compressors_before and not compressors:
             events.append({"type": COMPRESSOR_STOPPED, "compressors_on": []})
-        elif mode != _DEFROST:
-            # The controller stops and restarts the compressor for every
-            # defrost. Like the operation analysis, that restart belongs to
-            # the defrost event and is not a compressor start (#757).
+        elif compressors - compressors_before and not in_defrost:
+            # A compressor that was off is on now; a cascade staging down
+            # starts none. The controller stops and restarts the compressor
+            # for every defrost, and that restart belongs to the defrost
+            # event, not to a compressor start (#757).
             events.append({"type": COMPRESSOR_STARTED, "compressors_on": sorted(compressors)})
 
     if mode is not None and mode_before is not None and mode != mode_before:

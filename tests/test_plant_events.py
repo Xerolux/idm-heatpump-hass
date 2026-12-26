@@ -7,7 +7,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from idm_heatpump import DataType, RegisterDef
+from idm_heatpump import MODEL_NAVIGATOR_10, DataType, IdmModelInfo, RegisterDef, build_register_map
 
 from custom_components.idm_heatpump import plant_events
 from custom_components.idm_heatpump.const import DOMAIN
@@ -172,3 +172,78 @@ def test_tracker_fires_one_event_per_edge_with_the_main_device_id(
     # The device lookup is cached after the first batch.
     monkeypatch.setattr(plant_events.dr, "async_entries_for_config_entry", lambda *_args: [])
     assert tracker.process(_snapshot(alarm=1), _snapshot(), _UNUSED) == [{"type": FAULT_CLEARED}]
+
+
+def test_staging_a_cascade_is_no_start_unless_a_compressor_comes_on() -> None:
+    """A stage-down step stops compressors but starts none; a stage-up starts one."""
+    three = {**_snapshot(compressor=1), "compressor_status_2": 1, "compressor_status_3": 1}
+    one = _snapshot(compressor=1)
+    assert _events(three, one) == []
+    assert _events(three, _snapshot()) == [{"type": COMPRESSOR_STOPPED, "compressors_on": []}]
+    # A further compressor coming on is a start; the payload lists all that run now.
+    assert _events(one, {**one, "compressor_status_2": 1}) == [{"type": COMPRESSOR_STARTED, "compressors_on": [1, 2]}]
+
+
+def test_restart_with_the_defrost_bit_set_is_not_a_compressor_start() -> None:
+    """The suppression follows the defrost bit, also in undocumented combinations."""
+    assert _events(_snapshot(compressor=0, mode=9), _snapshot(compressor=1, mode=9)) == []
+
+
+def test_undefined_registers_report_no_edge() -> None:
+    before, after = _snapshot(), _snapshot(compressor=1, alarm=1)
+    undefined = {"compressor_status_1", "hp_sum_alarm"}
+
+    def getter(name: str) -> RegisterDef | None:
+        return None if name in undefined else _REGISTERS.get(name)
+
+    assert detect_plant_events(before, after, set(), getter) == []
+
+
+def test_unused_mode_and_message_registers_report_no_edge() -> None:
+    before, after = _snapshot(mode=1, message=0.0), _snapshot(mode=4, message=234)
+    unused = {"hp_operating_mode", "internal_message"}
+    assert detect_plant_events(before, after, unused, _REGISTERS.get) == []
+
+
+def test_unreadable_mode_values_report_no_mode_edge() -> None:
+    before = _snapshot(mode=4)
+    assert _events(before, {**_snapshot(), "hp_operating_mode": True}) == []
+    assert _events(before, {**_snapshot(), "hp_operating_mode": "heating"}) == []
+    assert _events(before, {**_snapshot(), "hp_operating_mode": float("nan")}) == []
+
+
+def test_absent_compressors_reading_255_do_not_count_as_running() -> None:
+    """With unused-register filtering off, an absent compressor keeps answering 255."""
+    registers = build_register_map(
+        model_info=IdmModelInfo(
+            model_name=MODEL_NAVIGATOR_10,
+            active_heating_circuits=["A"],
+            zone_modules=0,
+            has_solar=False,
+            has_isc=False,
+            has_pv=False,
+            has_cascade=False,
+        )
+    )
+
+    def detect(previous: Any, current: Any) -> list[dict[str, Any]]:
+        return detect_plant_events(previous, current, set(), registers.get)
+
+    off = _snapshot()
+    running = _snapshot(compressor=1)
+    for snapshot in (off, running):
+        snapshot.update({key: 255 for key in ("compressor_status_2", "compressor_status_3", "compressor_status_4")})
+    assert detect(off, running) == [{"type": COMPRESSOR_STARTED, "compressors_on": [1]}]
+    assert detect(running, off) == [{"type": COMPRESSOR_STOPPED, "compressors_on": []}]
+
+
+def test_tracker_looks_the_main_device_up_again_until_it_exists(monkeypatch: pytest.MonkeyPatch) -> None:
+    hass = MagicMock()
+    devices: list[SimpleNamespace] = []
+    monkeypatch.setattr(plant_events.dr, "async_get", lambda _hass: object())
+    monkeypatch.setattr(plant_events.dr, "async_entries_for_config_entry", lambda *_args: devices)
+    tracker = PlantEventTracker(hass, "entry-1", _REGISTERS.get)
+    tracker.process(_snapshot(), _snapshot(compressor=1), _UNUSED)
+    devices.append(SimpleNamespace(id="device-1", identifiers={(DOMAIN, "entry-1")}))
+    tracker.process(_snapshot(), _snapshot(compressor=1), _UNUSED)
+    assert [call.args[1]["device_id"] for call in hass.bus.async_fire.call_args_list] == [None, "device-1"]
