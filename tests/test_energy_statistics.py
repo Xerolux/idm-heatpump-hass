@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from homeassistant.util import dt as dt_util
 
+from custom_components.idm_heatpump import energy_ledger as ledger_module
 from custom_components.idm_heatpump import energy_statistics as module
 from custom_components.idm_heatpump.energy_ledger import DayRecord
 from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
@@ -634,10 +635,11 @@ def test_mwh_tariff_units_are_priced_and_unusable_sensors_stay_unpriced() -> Non
     assert totals.unpriced_kwh == pytest.approx(1.0 / 60.0)
 
 
-def test_min_period_energy_guard_applies_to_period_cops_not_totals() -> None:
+def test_min_period_energy_guard_applies_to_period_cops_not_totals(monkeypatch: pytest.MonkeyPatch) -> None:
     """Recorded under today, so the day sits inside today's month and season."""
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30)  # default minimum: 0.5 kWh
     start = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
+    _pin_ledger_clock(monkeypatch, start + timedelta(minutes=2))
     sample = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0, "hp_operating_mode": 1}
     stats.process_snapshot(sample, now=start)
     stats.process_snapshot(sample, now=start + timedelta(minutes=1))
@@ -684,8 +686,9 @@ def test_period_properties_without_history() -> None:
     assert stats.season_start == stats.ledger.season_start()
 
 
-def test_period_properties_with_history() -> None:
+def test_period_properties_with_history(monkeypatch: pytest.MonkeyPatch) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.30)
+    _pin_ledger_clock(monkeypatch, dt_util.now())
     today = stats.ledger.today()
     yesterday = today - timedelta(days=1)
     stats.ledger._days = {
@@ -766,6 +769,11 @@ def _entity_coordinator(stats: EnergyStatistics, *, heater_in_data: bool = True)
     return coordinator
 
 
+def _pin_ledger_clock(monkeypatch: pytest.MonkeyPatch, moment: datetime) -> None:
+    """Freeze the ledger's wall clock so a test cannot straddle a real day boundary."""
+    monkeypatch.setattr(ledger_module, "_utcnow", lambda: moment)
+
+
 def _entity_map(stats: EnergyStatistics, *, heater_in_data: bool = True) -> dict:
     return {
         entity.entity_description.key: entity
@@ -801,9 +809,15 @@ def test_heater_share_sensor_is_unavailable_before_any_heater_reading() -> None:
     assert share.available is False
 
 
-def test_heater_share_sensor_publishes_share_unit_and_period_energies() -> None:
+def test_heater_share_sensor_publishes_share_unit_and_period_energies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
     start = datetime.now(UTC)
+    # The samples reach three minutes ahead of the start. Right before
+    # midnight their intervals would land on a day the ledger's "today" does
+    # not contain yet, so the clock reads after the last sample.
+    _pin_ledger_clock(monkeypatch, start + timedelta(minutes=4))
     plain = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 4.0}
     stats.process_snapshot(plain, now=start)
     stats.process_snapshot({**plain, "energy_electric_heater": 0.0}, now=start + timedelta(minutes=1))
@@ -826,8 +840,9 @@ def test_heater_share_sensor_publishes_share_unit_and_period_energies() -> None:
     }
 
 
-def test_cop_season_entity_publishes_figures_and_season_attributes() -> None:
+def test_cop_season_entity_publishes_figures_and_season_attributes(monkeypatch: pytest.MonkeyPatch) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    _pin_ledger_clock(monkeypatch, dt_util.now())
     today = stats.ledger.today()
     stats.ledger._days = {
         today: DayRecord(
@@ -861,9 +876,10 @@ def test_cop_season_entity_publishes_figures_and_season_attributes() -> None:
     }
 
 
-def test_standby_entities_publish_total_power_and_week_figures() -> None:
+def test_standby_entities_publish_total_power_and_week_figures(monkeypatch: pytest.MonkeyPatch) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
     stats.total_standby_electrical_kwh = 12.34
+    _pin_ledger_clock(monkeypatch, dt_util.now())
     yesterday = stats.ledger.today() - timedelta(days=1)
     stats.ledger._days = {
         yesterday: DayRecord(
@@ -890,8 +906,9 @@ def test_standby_entities_publish_total_power_and_week_figures() -> None:
     assert power.extra_state_attributes == {"standby_kwh": pytest.approx(1.44), "standby_hours": pytest.approx(24.0)}
 
 
-def test_cost_season_sensor_publishes_the_unpriced_share() -> None:
+def test_cost_season_sensor_publishes_the_unpriced_share(monkeypatch: pytest.MonkeyPatch) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.30, min_period_energy_kwh=0.0)
+    _pin_ledger_clock(monkeypatch, dt_util.now())
     today = stats.ledger.today()
     stats.ledger._days = {
         today: DayRecord(
