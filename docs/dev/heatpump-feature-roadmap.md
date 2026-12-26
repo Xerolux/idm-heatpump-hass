@@ -3,6 +3,8 @@
 Last reviewed: 2026-11-08
 
 Current actions and issue status: [Open Work Audit](open-work-audit.md).
+Current work packages from the December 2026 competitor review:
+[Community Gap Roadmap](community-gap-roadmap.md).
 The completed phases below are historical milestones; they are not a new backlog.
 
 This document collects the next safe and worthwhile work packages for
