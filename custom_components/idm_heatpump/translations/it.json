@@ -2653,14 +2653,23 @@
       "energy_cop_dhw_month": {
         "name": "COP PdC acqua calda del mese"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP PdC acqua calda della stagione"
+      },
       "energy_cop_dhw_today": {
         "name": "COP PdC acqua calda oggi"
       },
       "energy_cop_dhw_total": {
         "name": "COP PdC acqua calda totale"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP PdC acqua calda ieri"
+      },
       "energy_cop_heating_month": {
         "name": "COP PdC riscaldamento del mese"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP PdC riscaldamento della stagione"
       },
       "energy_cop_heating_today": {
         "name": "COP PdC riscaldamento oggi"
@@ -2668,8 +2677,14 @@
       "energy_cop_heating_total": {
         "name": "COP PdC riscaldamento totale"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP PdC riscaldamento ieri"
+      },
       "energy_cop_month": {
         "name": "COP PdC del mese"
+      },
+      "energy_cop_season": {
+        "name": "COP PdC della stagione"
       },
       "energy_cop_today": {
         "name": "COP PdC oggi"
@@ -2677,8 +2692,14 @@
       "energy_cop_total": {
         "name": "COP PdC totale"
       },
+      "energy_cop_yesterday": {
+        "name": "COP PdC ieri"
+      },
       "energy_cost_month": {
         "name": "Costo elettricità PdC del mese"
+      },
+      "energy_cost_season": {
+        "name": "Costo elettricità PdC della stagione"
       },
       "energy_cost_today": {
         "name": "Costo elettricità PdC oggi"
@@ -2698,11 +2719,26 @@
       "energy_electrical_month": {
         "name": "Energia elettrica PdC del mese"
       },
+      "energy_electrical_standby_total": {
+        "name": "Energia in stand-by PdC totale"
+      },
       "energy_electrical_today": {
         "name": "Energia elettrica PdC oggi"
       },
       "energy_electrical_total": {
         "name": "Energia elettrica PdC totale"
+      },
+      "energy_heat_cost_month": {
+        "name": "Costo del calore del mese"
+      },
+      "energy_heat_cost_season": {
+        "name": "Costo del calore della stagione"
+      },
+      "energy_heater_share_month": {
+        "name": "Quota resistenza PdC del mese"
+      },
+      "energy_heater_share_season": {
+        "name": "Quota resistenza PdC della stagione"
       },
       "energy_heating": {
         "name": "Energia di riscaldamento"
@@ -2724,6 +2760,9 @@
       },
       "energy_solar": {
         "name": "Energia solare"
+      },
+      "energy_standby_power_week": {
+        "name": "Potenza in stand-by PdC della settimana"
       },
       "energy_thermal_month": {
         "name": "Energia termica PdC del mese"

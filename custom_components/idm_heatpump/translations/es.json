@@ -1662,14 +1662,23 @@
       "energy_cop_dhw_month": {
         "name": "COP BC agua caliente del mes"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP BC agua caliente de la temporada"
+      },
       "energy_cop_dhw_today": {
         "name": "COP BC agua caliente hoy"
       },
       "energy_cop_dhw_total": {
         "name": "COP BC agua caliente total"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP BC agua caliente ayer"
+      },
       "energy_cop_heating_month": {
         "name": "COP BC calefacción del mes"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP BC calefacción de la temporada"
       },
       "energy_cop_heating_today": {
         "name": "COP BC calefacción hoy"
@@ -1677,8 +1686,14 @@
       "energy_cop_heating_total": {
         "name": "COP BC calefacción total"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP BC calefacción ayer"
+      },
       "energy_cop_month": {
         "name": "COP BC del mes"
+      },
+      "energy_cop_season": {
+        "name": "COP BC de la temporada"
       },
       "energy_cop_today": {
         "name": "COP BC hoy"
@@ -1686,8 +1701,14 @@
       "energy_cop_total": {
         "name": "COP BC total"
       },
+      "energy_cop_yesterday": {
+        "name": "COP BC ayer"
+      },
       "energy_cost_month": {
         "name": "Coste de electricidad BC del mes"
+      },
+      "energy_cost_season": {
+        "name": "Coste de electricidad BC de la temporada"
       },
       "energy_cost_today": {
         "name": "Coste de electricidad BC hoy"
@@ -1707,11 +1728,26 @@
       "energy_electrical_month": {
         "name": "Energía eléctrica BC del mes"
       },
+      "energy_electrical_standby_total": {
+        "name": "Energía en espera BC total"
+      },
       "energy_electrical_today": {
         "name": "Energía eléctrica BC hoy"
       },
       "energy_electrical_total": {
         "name": "Energía eléctrica BC total"
+      },
+      "energy_heat_cost_month": {
+        "name": "Coste del calor del mes"
+      },
+      "energy_heat_cost_season": {
+        "name": "Coste del calor de la temporada"
+      },
+      "energy_heater_share_month": {
+        "name": "Proporción de resistencia BC del mes"
+      },
+      "energy_heater_share_season": {
+        "name": "Proporción de resistencia BC de la temporada"
       },
       "energy_heating": {
         "name": "Energía de calefacción"
@@ -1733,6 +1769,9 @@
       },
       "energy_solar": {
         "name": "Energía solar"
+      },
+      "energy_standby_power_week": {
+        "name": "Potencia en espera BC de la semana"
       },
       "energy_thermal_month": {
         "name": "Energía térmica BC del mes"

@@ -179,7 +179,7 @@ def test_energy_entities_require_sources_and_publish_all_metrics() -> None:
     assert energy_statistics_entities(coordinator) == []
     coordinator.data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 23
+    assert len(entities) == 34
     assert entities[0].native_value == 0
     assert entities[0].available is True
     assert entities[6].native_value is None
@@ -386,7 +386,7 @@ def test_snapshot_integration_falls_back_to_current_power() -> None:
     coordinator.energy_statistics = stats
     coordinator.data = {"power_consumption_hp": 1.0, "current_power": 4.0}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 23
+    assert len(entities) == 34
 
 
 def test_external_electric_power_source_overrides_idm_register() -> None:
@@ -743,3 +743,141 @@ def test_period_properties_with_history() -> None:
     assert stats.previous_season_cop == 4.0
     assert stats.previous_heating_cop is None
     assert stats.previous_dhw_cop is None
+
+
+# ---------------------------------------------------------------------------
+# Entities for the period figures, standby electricity and the heater share
+# ---------------------------------------------------------------------------
+
+
+def _entity_coordinator(stats: EnergyStatistics) -> MagicMock:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.last_update_success = True
+    coordinator.energy_statistics = stats
+    coordinator.data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
+    return coordinator
+
+
+def _entity_map(stats: EnergyStatistics) -> dict:
+    return {entity.entity_description.key: entity for entity in energy_statistics_entities(_entity_coordinator(stats))}
+
+
+def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    # Without a heater reading the two share sensors are not offered.
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 34
+    keys = set(_entity_map(stats))
+    assert "energy_heater_share_month" not in keys
+    assert "energy_heater_share_season" not in keys
+
+    start = datetime.now(UTC)
+    plain = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 4.0}
+    stats.process_snapshot(plain, now=start)
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.0}, now=start + timedelta(minutes=1))
+    # The first reading only reconciles; the sensors stay away.
+    assert stats.heater_energy_supported is False
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 34
+
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.005}, now=start + timedelta(minutes=2))
+    assert stats.heater_energy_supported is True
+    assert len(_entity_map(stats)) == 36
+
+
+def test_heater_share_sensor_is_unavailable_before_any_heater_reading() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    # The plant reports a heater register at all, but no interval has carried
+    # a usable difference yet.
+    stats._heater_supported = True
+    share = _entity_map(stats)["energy_heater_share_month"]
+    assert share.native_value is None
+    assert share.available is False
+
+
+def test_heater_share_sensor_publishes_share_unit_and_period_energies() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime.now(UTC)
+    plain = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 4.0}
+    stats.process_snapshot(plain, now=start)
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.0}, now=start + timedelta(minutes=1))
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.005}, now=start + timedelta(minutes=2))
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.010}, now=start + timedelta(minutes=3))
+
+    month = _entity_map(stats)["energy_heater_share_month"]
+    season = _entity_map(stats)["energy_heater_share_season"]
+    for sensor in (month, season):
+        assert sensor.entity_description.native_unit_of_measurement == "%"
+        assert sensor.entity_description.device_class is None
+        assert sensor.entity_description.state_class == "measurement"
+        assert sensor.available is True
+    # 0.01 kWh heater energy of 0.1 kWh electricity.
+    assert month.native_value == pytest.approx(10.0)
+    assert season.native_value == pytest.approx(10.0)
+    assert month.extra_state_attributes == {
+        "heater_kwh": pytest.approx(0.01),
+        "electrical_kwh": pytest.approx(0.1),
+    }
+
+
+def test_cop_season_entity_publishes_figures_and_season_attributes() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(
+            electrical_kwh=5.0,
+            thermal_kwh=20.0,
+            heating_electrical_kwh=3.0,
+            heating_thermal_kwh=15.0,
+            hours=24.0,
+        )
+    }
+    season = _entity_map(stats)["energy_cop_season"]
+    assert season.native_value == 4.0
+    assert season.available is True
+    assert season.entity_description.native_unit_of_measurement is None
+    assert season.entity_description.device_class is None
+    assert season.entity_description.state_class == "measurement"
+    assert season.extra_state_attributes == {
+        "electrical_kwh": pytest.approx(5.0),
+        "thermal_kwh": pytest.approx(20.0),
+        "days_recorded": 1,
+        "season_start": stats.season_start.isoformat(),
+        "previous_season_cop": None,
+    }
+
+    heating = _entity_map(stats)["energy_cop_heating_season"]
+    assert heating.native_value == 5.0
+    assert heating.extra_state_attributes == {
+        "electrical_kwh": pytest.approx(3.0),
+        "thermal_kwh": pytest.approx(15.0),
+        "previous_season_cop": None,
+    }
+
+
+def test_standby_entities_publish_total_power_and_week_figures() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    stats.total_standby_electrical_kwh = 12.34
+    yesterday = stats.ledger.today() - timedelta(days=1)
+    stats.ledger._days = {
+        yesterday: DayRecord(
+            electrical_kwh=1.44,
+            standby_electrical_kwh=1.44,
+            standby_hours=24.0,
+            hours=24.0,
+        )
+    }
+    entities = _entity_map(stats)
+
+    total = entities["energy_electrical_standby_total"]
+    assert total.native_value == pytest.approx(12.34)
+    assert total.entity_description.native_unit_of_measurement == "kWh"
+    assert total.entity_description.device_class == "energy"
+    assert total.entity_description.state_class == "total_increasing"
+    assert total.extra_state_attributes == {"week_kwh": pytest.approx(1.44), "week_power_w": 60.0}
+
+    power = entities["energy_standby_power_week"]
+    assert power.native_value == 60.0
+    assert power.entity_description.native_unit_of_measurement == "W"
+    assert power.entity_description.device_class == "power"
+    assert power.entity_description.state_class == "measurement"
+    assert power.extra_state_attributes == {"standby_kwh": pytest.approx(1.44), "standby_hours": pytest.approx(24.0)}

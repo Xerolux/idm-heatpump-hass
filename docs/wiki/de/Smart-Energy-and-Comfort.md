@@ -98,6 +98,48 @@ Analyse-Entitäten landen in einer separaten Gerätegruppe **iDM Analytics**,
 wenn die Gerätshierarchie aktiviert ist. Das hält das Hauptgerät der
 Wärmepumpe auf die Reglerwerte fokussiert und ändert keine Entitäts-IDs.
 
+### Zeiträume, Standby und Heizstab
+
+Hinter den Gesamtsummen führt die Statistik ein tageweises Energie-Buch über
+jedes integrierte Abfrageintervall (bis zu 400 Tage, lokal gespeichert).
+Daraus werden weitere nur lesende Kennzahlen abgeleitet:
+
+- **Saisonwerte.** Eine Heizsaison umfasst zwölf Monate ab einem
+  konfigurierbaren Startmonat (`season_start_month`, standardmäßig Oktober,
+  denn dann beginnt üblicherweise die Heizperiode). Die COP-Saison-Sensoren
+  melden die Arbeitszahl der gesamten Anlage, des Heizbetriebs und des
+  Warmwassers vom Saisonbeginn bis heute, mit den aufgezeichneten Energien,
+  der Anzahl der erfassten Tage, dem ersten Saisontag und dem passenden
+  Vorjahreswert als Attributen. Für gestern gibt es eigene drei
+  COP-Sensoren.
+- **Mindestenergie pro Zeitraum.** Eine Arbeitszahl aus einem kurzen Zeitraum
+  ist Zufall: Die Option `energy_min_period_kwh` (Standard 0,5 kWh) verbirgt
+  jede Heute-, Monats-, Gestern- und Saison-Arbeitszahl, bis der Zeitraum
+  mindestens so viel Strom integriert hat. Die lebenslangen Gesamtsummen
+  zeigen ihre Arbeitszahl weiterhin ab der ersten Kilowattstunde. 0 schaltet
+  die Prüfung ab.
+- **Standby-Strom.** Intervalle, deren roher Betriebsmodus an beiden Enden
+  Aus ist, zählen auf einen lebenslangen Standby-Zähler und auf die
+  Wochenwerte: Standby-Energie, Standby-Stunden und die mittlere
+  Standby-Leistung der letzten sieben vollen Tage (erst sichtbar, nachdem ein
+  ganzer Standby-Tag beobachtet wurde).
+- **Heizstab-Anteil.** Anlagen, deren Zähler `energy_electric_heater` Energie
+  meldet, erhalten zwei Sensoren, die die Kilowattstunden des Heizstabs ins
+  Verhältnis zur gesamten Elektrizität des Zeitraums setzen — für den
+  Kalendermonat und für die Saison. Zählersprünge und -rücksetzungen werden
+  ignoriert, und die Sensoren erscheinen erst, wenn ein Intervall tatsächlich
+  eine Heizstab-Ableistung getragen hat.
+- **Wärmekosten pro kWh.** Mit konfiguriertem Tarif zeigen die geteilten
+  Stromkosten durch gelieferte Wärme von Saison und Monat, was eine
+  Kilowattstunde Wärme gekostet hat. Die Zahl bleibt verborgen, solange mehr
+  als ein Zehntel der Elektrizität des Zeitraums unbepreist blieb, und der
+  Saison-Kostensensor bleibt unter derselben Bedingung nicht verfügbar.
+  Tarif-Sensoren mit der Einheit **MWh** (EUR/MWh oder €/MWh) werden neben
+  €/kWh, EUR/kWh und ct/kWh akzeptiert.
+
+Alles auf dieser Seite bleibt lokal: Das Buch liegt in Home Assistants
+eigenem Speicher, und kein Wert wird in die Wärmepumpe geschrieben.
+
 ## Carnot-Wirkungsgrad, Kurvenvorschau und externe Stromquelle
 
 Seit 0.33.0 ergänzt Smart drei nur lesende Analyse-Erweiterungen:

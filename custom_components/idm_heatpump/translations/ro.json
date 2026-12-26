@@ -1662,14 +1662,23 @@
       "energy_cop_dhw_month": {
         "name": "COP PdC apă caldă luna aceasta"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP PdC apă caldă acest sezon"
+      },
       "energy_cop_dhw_today": {
         "name": "COP PdC apă caldă astăzi"
       },
       "energy_cop_dhw_total": {
         "name": "COP PdC apă caldă total"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP PdC apă caldă ieri"
+      },
       "energy_cop_heating_month": {
         "name": "COP PdC încălzire luna aceasta"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP PdC încălzire acest sezon"
       },
       "energy_cop_heating_today": {
         "name": "COP PdC încălzire astăzi"
@@ -1677,8 +1686,14 @@
       "energy_cop_heating_total": {
         "name": "COP PdC încălzire total"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP PdC încălzire ieri"
+      },
       "energy_cop_month": {
         "name": "COP PdC luna aceasta"
+      },
+      "energy_cop_season": {
+        "name": "COP PdC acest sezon"
       },
       "energy_cop_today": {
         "name": "COP PdC astăzi"
@@ -1686,8 +1701,14 @@
       "energy_cop_total": {
         "name": "COP PdC total"
       },
+      "energy_cop_yesterday": {
+        "name": "COP PdC ieri"
+      },
       "energy_cost_month": {
         "name": "Costul energiei electrice PdC luna aceasta"
+      },
+      "energy_cost_season": {
+        "name": "Costul energiei electrice PdC acest sezon"
       },
       "energy_cost_today": {
         "name": "Costul energiei electrice PdC astăzi"
@@ -1707,11 +1728,26 @@
       "energy_electrical_month": {
         "name": "Energie electrică PdC luna aceasta"
       },
+      "energy_electrical_standby_total": {
+        "name": "Energie electrică PdC în standby totală"
+      },
       "energy_electrical_today": {
         "name": "Energie electrică PdC astăzi"
       },
       "energy_electrical_total": {
         "name": "Energie electrică PdC totală"
+      },
+      "energy_heat_cost_month": {
+        "name": "Costul căldurii luna aceasta"
+      },
+      "energy_heat_cost_season": {
+        "name": "Costul căldurii acest sezon"
+      },
+      "energy_heater_share_month": {
+        "name": "Pondere rezistență electrică PdC luna aceasta"
+      },
+      "energy_heater_share_season": {
+        "name": "Pondere rezistență electrică PdC acest sezon"
       },
       "energy_heating": {
         "name": "Energie de încălzire"
@@ -1733,6 +1769,9 @@
       },
       "energy_solar": {
         "name": "Energie solară"
+      },
+      "energy_standby_power_week": {
+        "name": "Putere PdC în standby săptămâna aceasta"
       },
       "energy_thermal_month": {
         "name": "Energie termică PdC luna aceasta"

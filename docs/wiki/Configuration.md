@@ -114,7 +114,14 @@ remain separate opt-in functions and are documented in their own sections.
 Smart also exposes persistent energy, COP, cost, CO₂ and optional PV
 self-consumption statistics when the required power registers are available.
 The electricity price and CO₂ factor are configured locally in the options;
-they are not fetched from an external service.
+they are not fetched from an external service. Two further options shape the
+period figures: **Season start month** (`season_start_month`, 1–12, default
+October) sets the month the twelve-month heating season begins with, and
+**Minimum energy per period** (`energy_min_period_kwh`, 0–10 kWh, default
+0.5) hides today, month, yesterday and season COPs until the period has
+integrated at least that much electricity. See
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#period-figures-standby-and-backup-heater)
+for what the figures cover.
 
 When **Device hierarchy** is enabled, optional entities are kept in their own
 logical groups: **iDM Analytics**, **iDM Health Monitor**, and **iDM Comfort**.

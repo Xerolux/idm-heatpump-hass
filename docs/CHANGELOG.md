@@ -18,15 +18,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Automations can now react to what the heat pump does, with the values of the change.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater.
 
 ### ⚠️ Upgrade notes
 
-- **Rollback is safe.** No option, entity or stored data changes. Rolling back removes the events and the device triggers again.
+- **Rollback is safe.** Existing energy totals and cost history are kept as they are. The new period figures start empty and fill as the plant polls, and two new options (season start month, minimum period energy) take their defaults until configured. Rolling back removes the events, the device triggers and the period figures again.
 
 ### ✨ New
 
 - **Plant events and device triggers.** `idm_heatpump_event` fires when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The automation editor lists them as device triggers of the main device.
+
+- **Period figures.** The energy statistics now report COP for yesterday and for the heating season, with the recorded energies, days, season start and the previous season's figure as attributes. A twelve-month season begins with the configurable season start month (default October), and a minimum-energy option keeps short periods from showing noise.
+
+- **Standby and backup heater.** Intervals with the operating mode Off at both ends feed a lifetime standby counter plus rolling week figures for standby energy, hours and mean power. Plants that meter their electric heater get backup-heater share sensors for the month and the season; they appear only after the counter has reported a usable difference.
+
+- **Tariff units and heat cost.** Tariff sensors priced per MWh (EUR/MWh or €/MWh) are now accepted alongside €/kWh, EUR/kWh and ct/kWh. With a tariff configured, new sensors show the electricity cost of the season and the heat cost per produced kilowatt hour for the month and the season, withheld while costs are unreliable.
 
 ## [0.42.1] - 2026-12-26
 

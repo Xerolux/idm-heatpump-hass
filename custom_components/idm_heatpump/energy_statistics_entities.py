@@ -10,6 +10,7 @@ from homeassistant.const import UnitOfEnergy
 
 from .const import THERMAL_POWER_REGISTERS
 from .coordinator import IdmCoordinator
+from .energy_ledger import DayTotals
 from .energy_statistics import EnergyStatistics
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 
@@ -22,12 +23,24 @@ class _Definition:
         icon: str,
         state_class: SensorStateClass,
         attributes: Callable[[EnergyStatistics], dict[str, Any]] | None = None,
+        *,
+        unit: str | None = None,
+        device_class: SensorDeviceClass | None = None,
+        precision: int | None = None,
+        requires_heater: bool = False,
     ) -> None:
         self.key = key
         self.value = value
         self.icon = icon
         self.state_class = state_class
         self.attributes = attributes
+        # Explicit unit/class override the key-prefix inference below;
+        # ``requires_heater`` hides the entity until an interval carried a
+        # backup-heater counter reading.
+        self.unit = unit
+        self.device_class = device_class
+        self.precision = precision
+        self.requires_heater = requires_heater
 
 
 _ENERGY_DEFINITIONS = (
@@ -143,7 +156,152 @@ _ENERGY_DEFINITIONS = (
         "mdi:solar-power",
         SensorStateClass.TOTAL_INCREASING,
     ),
+    # Period figures, standby electricity and the backup-heater share from the
+    # day-by-day energy ledger behind the statistics.
+    _Definition(
+        "energy_cop_yesterday",
+        lambda s: s.yesterday_cop,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.yesterday_totals.electrical_kwh, 2),
+            "thermal_kwh": round(s.yesterday_totals.thermal_kwh, 2),
+            "heating_cop": s.heating_cop_yesterday,
+            "dhw_cop": s.dhw_cop_yesterday,
+        },
+    ),
+    _Definition(
+        "energy_cop_heating_yesterday",
+        lambda s: s.heating_cop_yesterday,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.yesterday_totals.heating_electrical_kwh, 2),
+            "thermal_kwh": round(s.yesterday_totals.heating_thermal_kwh, 2),
+        },
+    ),
+    _Definition(
+        "energy_cop_dhw_yesterday",
+        lambda s: s.dhw_cop_yesterday,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.yesterday_totals.dhw_electrical_kwh, 2),
+            "thermal_kwh": round(s.yesterday_totals.dhw_thermal_kwh, 2),
+        },
+    ),
+    _Definition(
+        "energy_cop_season",
+        lambda s: s.season_cop,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.season_totals.electrical_kwh, 2),
+            "thermal_kwh": round(s.season_totals.thermal_kwh, 2),
+            "days_recorded": s.season_totals.days,
+            "season_start": s.season_start.isoformat(),
+            "previous_season_cop": s.previous_season_cop,
+        },
+    ),
+    _Definition(
+        "energy_cop_heating_season",
+        lambda s: s.heating_cop_season,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.season_totals.heating_electrical_kwh, 2),
+            "thermal_kwh": round(s.season_totals.heating_thermal_kwh, 2),
+            "previous_season_cop": s.previous_heating_cop,
+        },
+    ),
+    _Definition(
+        "energy_cop_dhw_season",
+        lambda s: s.dhw_cop_season,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "electrical_kwh": round(s.season_totals.dhw_electrical_kwh, 2),
+            "thermal_kwh": round(s.season_totals.dhw_thermal_kwh, 2),
+            "previous_season_cop": s.previous_dhw_cop,
+        },
+    ),
+    _Definition(
+        "energy_electrical_standby_total",
+        lambda s: s.standby_kwh_total,
+        "mdi:flash",
+        SensorStateClass.TOTAL_INCREASING,
+        lambda s: {
+            "week_kwh": round(s.standby_kwh_week, 2),
+            "week_power_w": s.standby_power_week_w,
+        },
+    ),
+    _Definition(
+        "energy_standby_power_week",
+        lambda s: s.standby_power_week_w,
+        "mdi:power-standby",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "standby_kwh": round(s.standby_kwh_week, 2),
+            "standby_hours": round(s.standby_hours_week, 2),
+        },
+        unit="W",
+        device_class=SensorDeviceClass.POWER,
+        precision=1,
+    ),
+    _Definition(
+        "energy_heater_share_month",
+        lambda s: s.heater_share_month_percent,
+        "mdi:radiator-electric",
+        SensorStateClass.MEASUREMENT,
+        lambda s: _heater_share_attributes(s._month_ledger_totals()),
+        unit="%",
+        requires_heater=True,
+    ),
+    _Definition(
+        "energy_heater_share_season",
+        lambda s: s.heater_share_season_percent,
+        "mdi:radiator-electric",
+        SensorStateClass.MEASUREMENT,
+        lambda s: _heater_share_attributes(s.ledger.season()),
+        unit="%",
+        requires_heater=True,
+    ),
+    _Definition("energy_cost_season", lambda s: s.season_cost_eur, "mdi:currency-eur", SensorStateClass.MEASUREMENT),
+    _Definition(
+        "energy_heat_cost_month",
+        lambda s: s.heat_cost_month_per_kwh,
+        "mdi:cash-multiple",
+        SensorStateClass.MEASUREMENT,
+        lambda s: _heat_cost_attributes(s._month_ledger_totals()),
+        unit="€/kWh",
+        precision=3,
+    ),
+    _Definition(
+        "energy_heat_cost_season",
+        lambda s: s.heat_cost_season_per_kwh,
+        "mdi:cash-multiple",
+        SensorStateClass.MEASUREMENT,
+        lambda s: _heat_cost_attributes(s.ledger.season()),
+        unit="€/kWh",
+        precision=3,
+    ),
 )
+
+
+def _heater_share_attributes(totals: DayTotals) -> dict[str, Any]:
+    """Period energies behind one backup-heater share figure."""
+    return {
+        "heater_kwh": round(totals.heater_kwh, 2),
+        "electrical_kwh": round(totals.electrical_kwh, 2),
+    }
+
+
+def _heat_cost_attributes(totals: DayTotals) -> dict[str, Any]:
+    """Period energies behind one heat-cost-per-kWh figure."""
+    return {
+        "cost_eur": round(totals.cost_eur, 2),
+        "thermal_kwh": round(totals.thermal_kwh, 2),
+    }
 
 
 def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergyStatisticsSensor]:
@@ -153,7 +311,11 @@ def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergySta
     data = coordinator.data or {}
     if "power_consumption_hp" not in data or not set(THERMAL_POWER_REGISTERS) & set(data):
         return []
-    return [IdmEnergyStatisticsSensor(coordinator, statistics, definition) for definition in _ENERGY_DEFINITIONS]
+    return [
+        IdmEnergyStatisticsSensor(coordinator, statistics, definition)
+        for definition in _ENERGY_DEFINITIONS
+        if not definition.requires_heater or statistics.heater_energy_supported
+    ]
 
 
 class IdmEnergyStatisticsSensor(IdmCoordinatorEntityBase, SensorEntity):
@@ -168,16 +330,24 @@ class IdmEnergyStatisticsSensor(IdmCoordinatorEntityBase, SensorEntity):
         is_cop = definition.key.startswith("energy_cop_")
         is_cost = definition.key.startswith("energy_cost_")
         is_co2 = definition.key.startswith("energy_co2_")
+        native_unit: str | UnitOfEnergy | None
+        device_class: SensorDeviceClass | None
+        if definition.unit is not None:
+            # Explicit definition: unit and its (possibly None) device class
+            # replace the key-prefix inference entirely.
+            native_unit = definition.unit
+            device_class = definition.device_class
+        else:
+            native_unit = "€" if is_cost else "kg" if is_co2 else None if is_cop else UnitOfEnergy.KILO_WATT_HOUR
+            device_class = None if is_cop or is_cost or is_co2 else SensorDeviceClass.ENERGY
         self.entity_description = SensorEntityDescription(
             key=definition.key,
             translation_key=definition.key,
             icon=definition.icon,
-            native_unit_of_measurement=(
-                "€" if is_cost else "kg" if is_co2 else None if is_cop else UnitOfEnergy.KILO_WATT_HOUR
-            ),
-            device_class=(None if is_cop or is_cost or is_co2 else SensorDeviceClass.ENERGY),
+            native_unit_of_measurement=native_unit,
+            device_class=device_class,
             state_class=definition.state_class,
-            suggested_display_precision=2,
+            suggested_display_precision=definition.precision if definition.precision is not None else 2,
         )
 
     @property

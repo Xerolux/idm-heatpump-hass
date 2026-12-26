@@ -163,6 +163,8 @@
               "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
               "energy_price_per_kwh": "Strompreis",
               "energy_co2_g_per_kwh": "CO₂-Faktor",
+              "season_start_month": "Beginn der Heizsaison",
+              "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
               "energy_manager_min_surplus_kw": "Mindest-PV-Überschuss",
               "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
               "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
@@ -213,6 +215,8 @@
               "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
               "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
               "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+              "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+              "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
               "energy_manager_min_surplus_kw": "Der Überschuss muss bei der Prüfung über diesem Wert liegen. Bei fehlenden, nicht verfügbaren oder unplausiblen Sensorwerten wird nichts geschrieben.",
               "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
               "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
@@ -560,6 +564,8 @@
           "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
           "energy_price_per_kwh": "Strompreis",
           "energy_co2_g_per_kwh": "CO₂-Faktor",
+          "season_start_month": "Beginn der Heizsaison",
+          "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
           "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
           "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
           "energy_manager_dhw_timeout": "Dauer der automatischen Warmwasserladung",
@@ -654,6 +660,8 @@
           "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
           "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
           "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+          "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+          "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
           "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
           "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
           "energy_manager_dhw_timeout": "Maximale Dauer einer automatischen Warmwasserladung, bevor der vorherige Zustand wiederhergestellt wird.",
@@ -744,6 +752,8 @@
           "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
           "energy_price_per_kwh": "Strompreis",
           "energy_co2_g_per_kwh": "CO₂-Faktor",
+          "season_start_month": "Beginn der Heizsaison",
+          "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
           "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
           "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
           "energy_manager_dhw_timeout": "Dauer der automatischen Warmwasserladung",
@@ -835,6 +845,8 @@
           "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
           "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
           "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+          "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+          "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
           "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
           "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
           "energy_manager_dhw_timeout": "Maximale Dauer einer automatischen Warmwasserladung, bevor der vorherige Zustand wiederhergestellt wird.",
@@ -994,6 +1006,7 @@
       "no_knx_groups": "Mindestens eine Objektgruppe auswählen.",
       "feature_notice_required": "Bitte bestätige die neuen Beta-Funktionen vor dem Speichern.",
       "invalid_comfort_windows": "Bis zu 16 Zeitfenster ohne Überschneidung auf konfigurierten Heizkreisen angeben: Heizkreis,HH:MM,HH:MM,Zielwert (15–30 °C).",
+      "invalid_season_start_month": "Wähle den Monat, in dem die Heizsaison beginnt, von 1 (Januar) bis 12 (Dezember).",
       "guided_review_required": "Bestätige die Übersicht vor dem Speichern.",
       "weather_entity_required": "Wähle eine Wetter-Entität für den Wetter-Hinweis.",
       "grid_power_unused": "Der Netzleistungssensor würde nicht verwendet: Es ist ein expliziter PV-Überschusssensor ausgewählt, und der Hausverbrauch ist ebenfalls explizit oder es ist kein PV-Produktionssensor für die Ableitung ausgewählt. Leere den Netzleistungssensor oder die expliziten Überschuss-/Verbrauchssensoren.",
@@ -1121,6 +1134,8 @@
               "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
               "energy_price_per_kwh": "Strompreis",
               "energy_co2_g_per_kwh": "CO₂-Faktor",
+              "season_start_month": "Beginn der Heizsaison",
+              "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
               "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
               "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
               "energy_manager_dhw_timeout": "Dauer der automatischen Warmwasserladung",
@@ -1171,6 +1186,8 @@
               "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
               "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
               "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+              "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+              "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
               "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
               "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
               "energy_manager_dhw_timeout": "Maximale Dauer einer automatischen Warmwasserladung, bevor der vorherige Zustand wiederhergestellt wird.",
@@ -1480,6 +1497,8 @@
           "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
           "energy_price_per_kwh": "Strompreis",
           "energy_co2_g_per_kwh": "CO₂-Faktor",
+          "season_start_month": "Beginn der Heizsaison",
+          "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
           "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
           "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
           "energy_manager_dhw_timeout": "Dauer der automatischen Warmwasserladung",
@@ -1574,6 +1593,8 @@
           "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
           "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
           "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+          "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+          "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
           "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
           "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
           "energy_manager_dhw_timeout": "Maximale Dauer einer automatischen Warmwasserladung, bevor der vorherige Zustand wiederhergestellt wird.",
@@ -1664,6 +1685,8 @@
           "weather_preheat_threshold": "Temperaturgrenze für Vorheizempfehlung",
           "energy_price_per_kwh": "Strompreis",
           "energy_co2_g_per_kwh": "CO₂-Faktor",
+          "season_start_month": "Beginn der Heizsaison",
+          "energy_min_period_kwh": "Mindestenergie pro Zeitraum",
           "energy_manager_min_battery_soc": "Mindest-Ladezustand der Batterie",
           "energy_manager_dhw_target": "Automatische Warmwasser-Zieltemperatur",
           "energy_manager_dhw_timeout": "Dauer der automatischen Warmwasserladung",
@@ -1755,6 +1778,8 @@
           "weather_preheat_threshold": "Unterhalb dieser Temperatur wird Vorheizen empfohlen. Es wird kein Sollwert verändert.",
           "energy_price_per_kwh": "Für optionale Kostensensoren. Dies ist eine feste lokale Schätzung und ruft keine Tarifdaten ab.",
           "energy_co2_g_per_kwh": "Für optionale CO₂-Sensoren. Trage den Emissionsfaktor deines Strommixes ein.",
+          "season_start_month": "Monat, in dem die Heizsaison beginnt (1 = Januar … 12 = Dezember). Die Saisonwerte umfassen zwölf Monate ab diesem Datum; Oktober ist der übliche Beginn der Heizperiode.",
+          "energy_min_period_kwh": "Eine Leistungszahl wird erst angezeigt, wenn der Zeitraum mindestens so viel Strom enthält; darunter wäre der Wert eine Zufallsschwankung. 0 schaltet die Prüfung ab.",
           "energy_manager_min_battery_soc": "Verhindert eine automatische Ladung bei zu niedrigem Batteriestand. Wird in der externen Leistungszuordnung kein Batteriesensor ausgewählt, entfällt diese zusätzliche Bedingung.",
           "energy_manager_dhw_target": "Der automatische Boost erhöht nur den Warmwasser-Sollwert; die Betriebsart bleibt unverändert. Start ab 5 °C unter dem Ziel im Automatik- oder Nur-Warmwasser-Modus. Der vorherige Sollwert wird wiederhergestellt.",
           "energy_manager_dhw_timeout": "Maximale Dauer einer automatischen Warmwasserladung, bevor der vorherige Zustand wiederhergestellt wird.",
@@ -1893,6 +1918,7 @@
       "no_knx_groups": "Mindestens eine Objektgruppe auswählen.",
       "feature_notice_required": "Bitte bestätige die neuen Beta-Funktionen vor dem Speichern.",
       "invalid_comfort_windows": "Bis zu 16 Zeitfenster ohne Überschneidung auf konfigurierten Heizkreisen angeben: Heizkreis,HH:MM,HH:MM,Zielwert (15–30 °C).",
+      "invalid_season_start_month": "Wähle den Monat, in dem die Heizsaison beginnt, von 1 (Januar) bis 12 (Dezember).",
       "guided_review_required": "Bestätige die Übersicht vor dem Speichern.",
       "weather_entity_required": "Wähle eine Wetter-Entität für den Wetter-Hinweis.",
       "grid_power_unused": "Der Netzleistungssensor würde nicht verwendet: Es ist ein expliziter PV-Überschusssensor ausgewählt, und der Hausverbrauch ist ebenfalls explizit oder es ist kein PV-Produktionssensor für die Ableitung ausgewählt. Leere den Netzleistungssensor oder die expliziten Überschuss-/Verbrauchssensoren.",
@@ -2734,14 +2760,23 @@
       "energy_cop_dhw_month": {
         "name": "COP der Wärmepumpe Warmwasser im Monat"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP der Wärmepumpe Warmwasser in der Saison"
+      },
       "energy_cop_dhw_today": {
         "name": "COP der Wärmepumpe Warmwasser heute"
       },
       "energy_cop_dhw_total": {
         "name": "COP der Wärmepumpe Warmwasser gesamt"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP der Wärmepumpe Warmwasser gestern"
+      },
       "energy_cop_heating_month": {
         "name": "COP der Wärmepumpe Heizen im Monat"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP der Wärmepumpe Heizen in der Saison"
       },
       "energy_cop_heating_today": {
         "name": "COP der Wärmepumpe Heizen heute"
@@ -2749,8 +2784,14 @@
       "energy_cop_heating_total": {
         "name": "COP der Wärmepumpe Heizen gesamt"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP der Wärmepumpe Heizen gestern"
+      },
       "energy_cop_month": {
         "name": "COP der Wärmepumpe im Monat"
+      },
+      "energy_cop_season": {
+        "name": "COP der Wärmepumpe in der Saison"
       },
       "energy_cop_today": {
         "name": "COP der Wärmepumpe heute"
@@ -2758,8 +2799,14 @@
       "energy_cop_total": {
         "name": "COP der Wärmepumpe gesamt"
       },
+      "energy_cop_yesterday": {
+        "name": "COP der Wärmepumpe gestern"
+      },
       "energy_cost_month": {
         "name": "Stromkosten der Wärmepumpe im Monat"
+      },
+      "energy_cost_season": {
+        "name": "Stromkosten der Wärmepumpe in der Saison"
       },
       "energy_cost_today": {
         "name": "Stromkosten der Wärmepumpe heute"
@@ -2779,11 +2826,26 @@
       "energy_electrical_month": {
         "name": "Elektrische Energie der Wärmepumpe im Monat"
       },
+      "energy_electrical_standby_total": {
+        "name": "Standby-Strom der Wärmepumpe gesamt"
+      },
       "energy_electrical_today": {
         "name": "Elektrische Energie der Wärmepumpe heute"
       },
       "energy_electrical_total": {
         "name": "Elektrische Energie der Wärmepumpe gesamt"
+      },
+      "energy_heat_cost_month": {
+        "name": "Wärmekosten im Monat"
+      },
+      "energy_heat_cost_season": {
+        "name": "Wärmekosten in der Saison"
+      },
+      "energy_heater_share_month": {
+        "name": "Heizstab-Anteil im Monat"
+      },
+      "energy_heater_share_season": {
+        "name": "Heizstab-Anteil in der Saison"
       },
       "energy_heating": {
         "name": "Wärmemenge Heizen"
@@ -2805,6 +2867,9 @@
       },
       "energy_solar": {
         "name": "Wärmemenge Solar"
+      },
+      "energy_standby_power_week": {
+        "name": "Standby-Leistung der Wärmepumpe in der Woche"
       },
       "energy_thermal_month": {
         "name": "Thermische Energie der Wärmepumpe im Monat"

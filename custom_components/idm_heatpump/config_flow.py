@@ -91,6 +91,7 @@ from .const import (
     CONF_ENERGY_MANAGER_MIN_SURPLUS,
     CONF_ENERGY_MANAGER_TARGET,
     CONF_ENERGY_MANAGER_TIMEOUT,
+    CONF_ENERGY_MIN_PERIOD_KWH,
     CONF_ENERGY_PRICE,
     CONF_EXTERNAL_POWER_BATTERY_SIGN,
     CONF_EXTERNAL_POWER_FORWARDING,
@@ -134,6 +135,7 @@ from .const import (
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH,
     CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
     CONF_SCAN_INTERVAL,
+    CONF_SEASON_START_MONTH,
     CONF_SETUP_LEVEL,
     CONF_SHORT_CYCLE_MINUTES,
     CONF_SLAVE_ID,
@@ -174,6 +176,7 @@ from .const import (
     DEFAULT_ENERGY_MANAGER_MIN_SURPLUS,
     DEFAULT_ENERGY_MANAGER_TARGET,
     DEFAULT_ENERGY_MANAGER_TIMEOUT,
+    DEFAULT_ENERGY_MIN_PERIOD_KWH,
     DEFAULT_ENERGY_PRICE,
     DEFAULT_EXTERNAL_POWER_BATTERY_SIGN,
     DEFAULT_EXTERNAL_POWER_FORWARDING,
@@ -205,6 +208,7 @@ from .const import (
     DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
     DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SEASON_START_MONTH,
     DEFAULT_SHORT_CYCLE_MINUTES,
     DEFAULT_SLAVE_ID,
     DEFAULT_SOLAR_THERMAL,
@@ -555,8 +559,8 @@ _GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], 
     "energy": (
         None,
         (CONF_DYNAMIC_PRICE_ENTITY, CONF_ADVISOR_PV_FORECAST_ENTITY),
-        (CONF_ENERGY_PRICE, CONF_ENERGY_CO2_FACTOR),
-        (),
+        (CONF_ENERGY_PRICE, CONF_ENERGY_CO2_FACTOR, CONF_SEASON_START_MONTH),
+        (CONF_ENERGY_MIN_PERIOD_KWH,),
     ),
     "energy_manager": (
         CONF_ENERGY_MANAGER,
@@ -678,6 +682,8 @@ def _default_options() -> dict[str, Any]:
         CONF_ADVISOR_PV_FORECAST_ENTITY: "",
         CONF_PREDICTIVE_ADVISOR: DEFAULT_PREDICTIVE_ADVISOR,
         CONF_ENERGY_CO2_FACTOR: DEFAULT_ENERGY_CO2_FACTOR,
+        CONF_SEASON_START_MONTH: DEFAULT_SEASON_START_MONTH,
+        CONF_ENERGY_MIN_PERIOD_KWH: DEFAULT_ENERGY_MIN_PERIOD_KWH,
         CONF_COMFORT_SCHEDULE: DEFAULT_COMFORT_SCHEDULE,
         CONF_COMFORT_SCHEDULE_EXCLUSIVE: DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE,
         CONF_COMFORT_SCHEDULE_CIRCUIT: DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
@@ -967,6 +973,18 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                         ): NumberSelector(
                             NumberSelectorConfig(
                                 min=0, max=2000, step=10, mode=NumberSelectorMode.SLIDER, unit_of_measurement="g/kWh"
+                            )
+                        ),
+                        vol.Required(
+                            CONF_SEASON_START_MONTH,
+                            default=int(options.get(CONF_SEASON_START_MONTH, DEFAULT_SEASON_START_MONTH)),
+                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
+                        vol.Required(
+                            CONF_ENERGY_MIN_PERIOD_KWH,
+                            default=float(options.get(CONF_ENERGY_MIN_PERIOD_KWH, DEFAULT_ENERGY_MIN_PERIOD_KWH)),
+                        ): NumberSelector(
+                            NumberSelectorConfig(
+                                min=0, max=10, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"
                             )
                         ),
                         vol.Required(
@@ -2101,6 +2119,20 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
                         step_id="guided_detail",
                         data_schema=_build_guided_field_schema({**self._options, **user_input}, keys),
                         errors={CONF_COMFORT_WINDOWS: "invalid_comfort_windows"},
+                    )
+            if feature == "energy" and CONF_SEASON_START_MONTH in user_input:
+                # The NumberSelector bounds the field in the UI; this guard
+                # keeps a hand-crafted submit from storing a month that no
+                # season can start with.
+                try:
+                    season_month = int(user_input[CONF_SEASON_START_MONTH])
+                except (TypeError, ValueError):
+                    season_month = 0
+                if not 1 <= season_month <= 12:
+                    return self.async_show_form(
+                        step_id="guided_detail",
+                        data_schema=_build_guided_field_schema({**self._options, **user_input}, keys),
+                        errors={CONF_SEASON_START_MONTH: "invalid_season_start_month"},
                     )
             if feature == "ai_advisor":
                 try:

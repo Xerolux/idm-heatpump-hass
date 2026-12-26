@@ -88,6 +88,43 @@ Analytics entities are placed in a separate **iDM Analytics** device group when
 device hierarchy is enabled. This keeps the main heat-pump device focused on
 controller values and does not change entity IDs.
 
+### Period figures, standby and backup heater
+
+Behind the totals, the statistics keep a day-by-day energy ledger of every
+integrated polling interval (up to 400 days, stored locally). From it, further
+read-only figures are derived:
+
+- **Season figures.** A heating season covers twelve months from a configured
+  start month (`season_start_month`, default October, because that is the
+  usual start of the heating period). The COP season sensors report the
+  all-mode, heating and hot-water performance factor from the season's start
+  to today, with the recorded energies, the number of recorded days, the
+  season's first day and the matching previous-season figure as attributes.
+  Yesterday has its own three COP sensors.
+- **Minimum energy per period.** A performance factor of a short period is
+  noise: the `energy_min_period_kwh` option (default 0.5 kWh) hides every
+  today, month, yesterday and season COP until the period has integrated at
+  least that much electricity. The lifetime totals keep showing their COP
+  from the first kilowatt hour. 0 disables the check.
+- **Standby electricity.** Intervals whose raw operating mode is Off at both
+  ends feed a lifetime standby counter and the rolling week figures: standby
+  energy, standby hours and the mean standby power of the last seven complete
+  days (shown once a full standby day was observed).
+- **Backup-heater share.** Plants whose `energy_electric_heater` counter
+  reports energy get two sensors relating the heater's kilowatt hours to the
+  period's total electricity — for the calendar month and for the season.
+  Counter jumps and resets are ignored, and the sensors only appear once an
+  interval has actually carried a heater reading.
+- **Heat cost per kWh.** When a tariff is configured, the season's and the
+  month's electricity cost divided by the delivered heat shows what one
+  kilowatt hour of heat cost. The figure is withheld while more than a tenth
+  of the period's electricity was unpriced, and the season cost sensor stays
+  unavailable on the same condition. Tariff sensors priced per **MWh**
+  (EUR/MWh or €/MWh) are accepted alongside €/kWh, EUR/kWh and ct/kWh.
+
+Everything on this page stays local: the ledger is stored in Home Assistant's
+own storage, and no value is written to the heat pump.
+
 ## Carnot efficiency, curve previews and an external power source
 
 Since 0.33.0 Smart adds three read-only analysis extensions:

@@ -110,6 +110,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── energy_manager.py              # Optional, fail-closed PV surplus DHW automation
 │   ├── energy_statistics.py           # Persistent electrical/thermal energy and COP totals
 │   ├── energy_statistics_entities.py  # Home Assistant entities for energy statistics
+│   ├── energy_ledger.py               # Day-by-day energy ledger behind the period figures (yesterday, season, standby, heater share)
 │   ├── health_monitor.py              # Optional read-only health checks, report and 0-100 score
 │   ├── annual_report.py               # Read-only plant summary report (energy/COP/operation) for generate_plant_report
 │   ├── service_report.py              # Redacted installer report in diagnostics
@@ -167,6 +168,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_annual_report.py
 │   ├── test_energy_manager.py
 │   ├── test_energy_statistics.py
+│   ├── test_energy_ledger.py
 │   ├── test_health_monitor.py
 │   ├── test_service_report.py
 │   ├── test_ai_advisor_extended.py
@@ -637,7 +639,7 @@ The config flow (defined in `config_flow.py`) has these steps:
 | Device hierarchy | `device_hierarchy.py` | Opt-in sub-devices. Heating circuits, optional modules and rooms are *child devices* (`ChildDeviceInfo` with `parent_device_id`); zone modules stay ordinary `via_device_id` devices, because a child device can't parent another child |
 | API register-failure log filter | `log_filter.py` | Suppresses the library's retry-exhaustion warnings that repeat with every poll of a down connection; the warning that a register was marked permanently failed passes |
 | PV surplus operation | `calculated_sensors.py`, `web_demand_reason.py`, `web_demand_reason_entities.py` | Derived diagnostic binary sensor (issue #353): `on` when surplus is signalled (`pv_surplus` ≥ 0.05 kW or SG-Ready *Supergreen*) **and** the heat pump draws power (`power_consumption_hp` ≥ 0.05 kW, fallback `hp_operating_mode` ≠ Off). Base profile; only created when both source halves exist. OR-shaped source registers must stay listed in `polling_plan.py`. Navigator 10 web supplement additionally exposes the controller's own demand reason (`web_demand_reason`, `web_demand_reason_pv`) from the WebSocket `home/detail` frame |
-| Smart Energy & Comfort | `energy_statistics.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, read-only health checks, comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
+| Smart Energy & Comfort | `energy_statistics.py`, `energy_ledger.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, day-by-day ledger behind yesterday/season/standby/backup-heater figures, read-only health checks, comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
 | Predictive advisor | `predictive_advisor.py`, `predictive_advisor_entities.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_operation_reason.py` | Strictly read-only recommendation layer (`docs/dev/predictive-advisor-roadmap.md`): lifecycle/history/confidence/capabilities/data-quality, anomaly detection vs. own baselines, health and efficiency scores, COP map, building model, heating-curve recommendations, PV/price hot-water windows and the 24 h plan, `idm_advisor_recommendation` events. Smart profile; PV forecast sensor optionable (`advisor_pv_forecast_entity`). The advisor never writes to the heat pump |
 | AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional ranking of fixed report topics via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, a fact allowlist and persisted daily reservations. No model prose is displayed or stored |
 | Plant telemetry | `telemetry.py`, `telemetry_entities.py`, `cloud_scheduler.py` | Opt-in, off by default. One plant-only report per day to the fixed IDM Tools endpoint with the unchanged myIDM ID. The server accepts exactly the seventeen known fields (`idm-telemetry-v3`): a new field needs a new notice revision, renewed consent and a server release first. `send_telemetry` returns the real outcome; a consent that no longer holds deletes the stored aggregate at the next start |

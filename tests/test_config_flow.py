@@ -4128,3 +4128,103 @@ async def test_dhcp_discovery_prefills_manual_form_and_aborts_duplicates():
     duplicate_result = await duplicate_flow.async_step_dhcp(discovery)
     assert duplicate_result["type"] == "abort"
     assert duplicate_result["reason"] == "already_configured"
+
+
+class TestEnergyPeriodOptions:
+    """Season start month and minimum period energy: defaults, guided flow, bounds."""
+
+    def _options_flow(self) -> IdmHeatpumpOptionsFlow:
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options={})
+        return flow
+
+    def test_defaults_carry_both_period_options(self):
+        from custom_components.idm_heatpump.const import (
+            CONF_ENERGY_MIN_PERIOD_KWH,
+            CONF_SEASON_START_MONTH,
+            DEFAULT_ENERGY_MIN_PERIOD_KWH,
+            DEFAULT_SEASON_START_MONTH,
+        )
+
+        defaults = flow_module._default_options()
+        assert defaults[CONF_SEASON_START_MONTH] == DEFAULT_SEASON_START_MONTH
+        assert defaults[CONF_ENERGY_MIN_PERIOD_KWH] == DEFAULT_ENERGY_MIN_PERIOD_KWH
+        assert 1 <= defaults[CONF_SEASON_START_MONTH] <= 12
+        assert defaults[CONF_ENERGY_MIN_PERIOD_KWH] >= 0.0
+
+    def test_options_schema_offers_both_period_fields(self):
+        from custom_components.idm_heatpump.const import (
+            CONF_ENERGY_MIN_PERIOD_KWH,
+            CONF_SEASON_START_MONTH,
+            DEFAULT_SEASON_START_MONTH,
+        )
+
+        schema = _build_options_schema({})
+        features = schema.schema["features"]
+        markers = {getattr(marker, "key", getattr(marker, "schema", marker)): marker for marker in features.schema}
+        assert isinstance(markers[CONF_SEASON_START_MONTH], vol.Required)
+        assert isinstance(markers[CONF_ENERGY_MIN_PERIOD_KWH], vol.Required)
+        assert markers[CONF_SEASON_START_MONTH].default() == DEFAULT_SEASON_START_MONTH
+
+    async def test_guided_detail_saves_season_and_minimum(self):
+        from custom_components.idm_heatpump.const import (
+            CONF_ENERGY_CO2_FACTOR,
+            CONF_ENERGY_MIN_PERIOD_KWH,
+            CONF_ENERGY_PRICE,
+            CONF_SEASON_START_MONTH,
+            CONF_SETUP_LEVEL,
+        )
+
+        flow = self._options_flow()
+        await flow.async_step_init()
+        await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "advanced"})
+        await flow.async_step_guided_choose({"selected_features": ["energy"]})
+        result = await flow.async_step_guided_detail(
+            {
+                CONF_ENERGY_PRICE: 0.28,
+                CONF_ENERGY_CO2_FACTOR: 400.0,
+                CONF_SEASON_START_MONTH: 9,
+            }
+        )
+        assert result["step_id"] == "guided_review"
+        assert flow._options[CONF_SEASON_START_MONTH] == 9
+        # The expert key was not shown at the advanced level and stays unset.
+        assert CONF_ENERGY_MIN_PERIOD_KWH not in flow._options
+
+        flow = self._options_flow()
+        await flow.async_step_init()
+        await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "expert"})
+        await flow.async_step_guided_choose({"selected_features": ["energy"]})
+        await flow.async_step_guided_detail(
+            {
+                CONF_ENERGY_PRICE: 0.28,
+                CONF_ENERGY_CO2_FACTOR: 400.0,
+                CONF_SEASON_START_MONTH: 9,
+                CONF_ENERGY_MIN_PERIOD_KWH: 1.5,
+            }
+        )
+        assert flow._options[CONF_ENERGY_MIN_PERIOD_KWH] == 1.5
+
+    async def test_guided_detail_rejects_a_season_month_outside_a_year(self):
+        from custom_components.idm_heatpump.const import (
+            CONF_ENERGY_CO2_FACTOR,
+            CONF_ENERGY_PRICE,
+            CONF_SEASON_START_MONTH,
+            CONF_SETUP_LEVEL,
+        )
+
+        for bad_month in (0, 13):
+            flow = self._options_flow()
+            await flow.async_step_init()
+            await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "advanced"})
+            await flow.async_step_guided_choose({"selected_features": ["energy"]})
+            result = await flow.async_step_guided_detail(
+                {
+                    CONF_ENERGY_PRICE: 0.28,
+                    CONF_ENERGY_CO2_FACTOR: 400.0,
+                    CONF_SEASON_START_MONTH: bad_month,
+                }
+            )
+            assert result["errors"] == {CONF_SEASON_START_MONTH: "invalid_season_start_month"}
+            # The rejected value must not land in the options.
+            assert flow._options.get(CONF_SEASON_START_MONTH) != bad_month

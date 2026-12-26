@@ -2653,14 +2653,23 @@
       "energy_cop_dhw_month": {
         "name": "COP PC ciepła woda w tym miesiącu"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP PC ciepła woda w tym sezonie"
+      },
       "energy_cop_dhw_today": {
         "name": "COP PC ciepła woda dziś"
       },
       "energy_cop_dhw_total": {
         "name": "COP PC ciepła woda łącznie"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP PC ciepła woda wczoraj"
+      },
       "energy_cop_heating_month": {
         "name": "COP PC ogrzewanie w tym miesiącu"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP PC ogrzewanie w tym sezonie"
       },
       "energy_cop_heating_today": {
         "name": "COP PC ogrzewanie dziś"
@@ -2668,8 +2677,14 @@
       "energy_cop_heating_total": {
         "name": "COP PC ogrzewanie łącznie"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP PC ogrzewanie wczoraj"
+      },
       "energy_cop_month": {
         "name": "COP PC w tym miesiącu"
+      },
+      "energy_cop_season": {
+        "name": "COP PC w tym sezonie"
       },
       "energy_cop_today": {
         "name": "COP PC dziś"
@@ -2677,8 +2692,14 @@
       "energy_cop_total": {
         "name": "COP PC łącznie"
       },
+      "energy_cop_yesterday": {
+        "name": "COP PC wczoraj"
+      },
       "energy_cost_month": {
         "name": "Koszt energii elektrycznej PC w tym miesiącu"
+      },
+      "energy_cost_season": {
+        "name": "Koszt energii elektrycznej PC w tym sezonie"
       },
       "energy_cost_today": {
         "name": "Koszt energii elektrycznej PC dziś"
@@ -2698,11 +2719,26 @@
       "energy_electrical_month": {
         "name": "Energia elektryczna PC w tym miesiącu"
       },
+      "energy_electrical_standby_total": {
+        "name": "Energia elektryczna PC w standby łącznie"
+      },
       "energy_electrical_today": {
         "name": "Energia elektryczna PC dziś"
       },
       "energy_electrical_total": {
         "name": "Energia elektryczna PC łącznie"
+      },
+      "energy_heat_cost_month": {
+        "name": "Koszt ciepła w tym miesiącu"
+      },
+      "energy_heat_cost_season": {
+        "name": "Koszt ciepła w tym sezonie"
+      },
+      "energy_heater_share_month": {
+        "name": "Udział grzałki PC w tym miesiącu"
+      },
+      "energy_heater_share_season": {
+        "name": "Udział grzałki PC w tym sezonie"
       },
       "energy_heating": {
         "name": "Energia ogrzewania"
@@ -2724,6 +2760,9 @@
       },
       "energy_solar": {
         "name": "Energia słoneczna"
+      },
+      "energy_standby_power_week": {
+        "name": "Moc standby PC w tym tygodniu"
       },
       "energy_thermal_month": {
         "name": "Energia cieplna PC w tym miesiącu"
