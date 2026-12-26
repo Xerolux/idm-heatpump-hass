@@ -78,19 +78,28 @@ compare the plant with its own baselines. The next additions are figures and
 checks for questions the current reports leave open. The design pass fixes
 the final list and the order; the candidates are:
 
-- Seasonal performance factors: a heating-season and a full-year figure next
-  to the rolling COP map, each with the energy it is based on.
-- Cooling efficiency for plants with an active cooling circuit, reported only
-  when cooling energy was actually measured.
-- A year-over-year comparison for hot water and heating, once two seasons of
-  history exist.
-- Backup-heater use in mild weather: backup-heater energy during hours in
-  which the outdoor temperature was high enough for the heat pump alone.
-- A conspicuous-cycling marker when starts per hour or short compressor
-  pauses leave the plant's own band.
-- A recurring-fault check: the same fault code again within a rolling window.
+- Standby electricity and mean standby power: the electricity the heat pump
+  draws while the compressor is off, separated from the operating
+  electricity, with a health check when the standby power rises.
+- Performance-factor windows: yesterday and the season next to today, month
+  and total, and no figure for a period with too little energy to be
+  meaningful.
+- The backup heater's share of the heat, and a health check when the heater
+  runs on mild days (plants that report heater energy).
+- The learned COP-over-outdoor-temperature map as readable attributes next
+  to the single expected-COP figure.
+- A seasonal Carnot efficiency factor (measured COP over the ideal Carnot
+  COP) with the published field reference range.
+- A conspicuous-cycling marker with configurable limits, and the cycling
+  figures behind it: shortest pause, short and critical runs, minutes per
+  start per week and month, defrost minutes per day.
+- Degree days and heat per degree day: weather-corrected demand with a
+  year-over-year comparison.
+- Heating-limit temperature and the heat load at a design temperature from
+  the building model, with the oversize factor against a rated power.
 - A reference-heater comparison in the annual report (cost and CO₂ against a
   reference gas heater), labelled as an estimate.
+- Tariff sensors priced per MWh, and the heat cost per kWh.
 
 Design rules for every addition: it is computed from data the integration
 already records or can derive; it never writes; an estimate is labelled as
