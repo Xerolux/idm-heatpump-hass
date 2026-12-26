@@ -27,20 +27,16 @@ class _Definition:
         unit: str | None = None,
         device_class: SensorDeviceClass | None = None,
         precision: int | None = None,
-        requires_heater: bool = False,
     ) -> None:
         self.key = key
         self.value = value
         self.icon = icon
         self.state_class = state_class
         self.attributes = attributes
-        # Explicit unit/class override the key-prefix inference below;
-        # ``requires_heater`` hides the entity until an interval carried a
-        # backup-heater counter reading.
+        # Explicit unit/class override the key-prefix inference below.
         self.unit = unit
         self.device_class = device_class
         self.precision = precision
-        self.requires_heater = requires_heater
 
 
 _ENERGY_DEFINITIONS = (
@@ -253,9 +249,8 @@ _ENERGY_DEFINITIONS = (
         lambda s: s.heater_share_month_percent,
         "mdi:radiator-electric",
         SensorStateClass.MEASUREMENT,
-        lambda s: _heater_share_attributes(s._month_ledger_totals()),
+        lambda s: _heater_share_attributes(s.month_totals),
         unit="%",
-        requires_heater=True,
     ),
     _Definition(
         "energy_heater_share_season",
@@ -264,7 +259,6 @@ _ENERGY_DEFINITIONS = (
         SensorStateClass.MEASUREMENT,
         lambda s: _heater_share_attributes(s.ledger.season()),
         unit="%",
-        requires_heater=True,
     ),
     _Definition("energy_cost_season", lambda s: s.season_cost_eur, "mdi:currency-eur", SensorStateClass.MEASUREMENT),
     _Definition(
@@ -272,7 +266,7 @@ _ENERGY_DEFINITIONS = (
         lambda s: s.heat_cost_month_per_kwh,
         "mdi:cash-multiple",
         SensorStateClass.MEASUREMENT,
-        lambda s: _heat_cost_attributes(s._month_ledger_totals()),
+        lambda s: _heat_cost_attributes(s.month_totals),
         unit="€/kWh",
         precision=3,
     ),
@@ -304,6 +298,9 @@ def _heat_cost_attributes(totals: DayTotals) -> dict[str, Any]:
     }
 
 
+_HEATER_SHARE_KEYS = frozenset({"energy_heater_share_month", "energy_heater_share_season"})
+
+
 def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergyStatisticsSensor]:
     statistics = coordinator.energy_statistics
     if statistics is None:
@@ -311,10 +308,19 @@ def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergySta
     data = coordinator.data or {}
     if "power_consumption_hp" not in data or not set(THERMAL_POWER_REGISTERS) & set(data):
         return []
+    # The heater-share sensors are gated on data, not on an observed heater
+    # difference: the platform is built exactly once at entry setup, long
+    # before any integrated interval could carry a counter difference, so a
+    # flag gate meant they never existed in a real setup. The time before the
+    # first difference is covered by ``available`` (native value ``None``);
+    # the coordinator's unused set keeps plants without the register (or with
+    # its sentinel) from getting permanently unavailable sensors.
+    unused = coordinator.unused_registers
+    heater_registered = "energy_electric_heater" in data and "energy_electric_heater" not in unused
     return [
         IdmEnergyStatisticsSensor(coordinator, statistics, definition)
         for definition in _ENERGY_DEFINITIONS
-        if not definition.requires_heater or statistics.heater_energy_supported
+        if heater_registered or definition.key not in _HEATER_SHARE_KEYS
     ]
 
 

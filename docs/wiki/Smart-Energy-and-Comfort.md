@@ -110,11 +110,12 @@ read-only figures are derived:
   ends feed a lifetime standby counter and the rolling week figures: standby
   energy, standby hours and the mean standby power of the last seven complete
   days (shown once a full standby day was observed).
-- **Backup-heater share.** Plants whose `energy_electric_heater` counter
-  reports energy get two sensors relating the heater's kilowatt hours to the
-  period's total electricity — for the calendar month and for the season.
-  Counter jumps and resets are ignored, and the sensors only appear once an
-  interval has actually carried a heater reading.
+- **Backup-heater share.** Plants whose data carries the
+  `energy_electric_heater` counter get two sensors showing the heater's share
+  of the period's total electricity — for the calendar month and for the
+  season. Counter jumps and resets are ignored; the sensors are created as
+  soon as the register is in the plant's snapshot and become available with
+  the first usable counter difference.
 - **Heat cost per kWh.** When a tariff is configured, the season's and the
   month's electricity cost divided by the delivered heat shows what one
   kilowatt hour of heat cost. The figure is withheld while more than a tenth

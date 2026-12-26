@@ -532,7 +532,8 @@ class EnergyStatistics:
         """Guarded hot-water COP of one ledger period."""
         return self._ratio(totals.dhw_thermal_kwh, totals.dhw_electrical_kwh)
 
-    def _month_ledger_totals(self) -> DayTotals:
+    @property
+    def month_totals(self) -> DayTotals:
         """Ledger totals of the current calendar month up to and including today."""
         today = self.ledger.today()
         return self.ledger.totals(today.replace(day=1), today + timedelta(days=1))
@@ -616,7 +617,7 @@ class EnergyStatistics:
     @property
     def heater_share_month_percent(self) -> float | None:
         """Backup-heater share of the calendar month's electricity."""
-        return self._month_ledger_totals().heater_share_percent()
+        return self.month_totals.heater_share_percent()
 
     @property
     def heater_share_season_percent(self) -> float | None:
@@ -639,7 +640,7 @@ class EnergyStatistics:
     @property
     def heat_cost_month_per_kwh(self) -> float | None:
         """Heat cost per kilowatt hour of the calendar month."""
-        return self._month_ledger_totals().heat_cost_per_kwh(self.min_period_energy_kwh)
+        return self.month_totals.heat_cost_per_kwh(self.min_period_energy_kwh)
 
     @property
     def heat_cost_season_per_kwh(self) -> float | None:

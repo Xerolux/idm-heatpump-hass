@@ -750,45 +750,48 @@ def test_period_properties_with_history() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _entity_coordinator(stats: EnergyStatistics) -> MagicMock:
+def _entity_coordinator(stats: EnergyStatistics, *, heater_in_data: bool = True) -> MagicMock:
     coordinator = MagicMock()
     coordinator.config_entry.entry_id = "entry"
     coordinator.last_update_success = True
     coordinator.energy_statistics = stats
-    coordinator.data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
+    data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
+    if heater_in_data:
+        data["energy_electric_heater"] = 5.0
+    coordinator.data = data
     return coordinator
 
 
-def _entity_map(stats: EnergyStatistics) -> dict:
-    return {entity.entity_description.key: entity for entity in energy_statistics_entities(_entity_coordinator(stats))}
+def _entity_map(stats: EnergyStatistics, *, heater_in_data: bool = True) -> dict:
+    return {
+        entity.entity_description.key: entity
+        for entity in energy_statistics_entities(_entity_coordinator(stats, heater_in_data=heater_in_data))
+    }
 
 
 def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
-    # Without a heater reading the two share sensors are not offered.
-    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 34
-    keys = set(_entity_map(stats))
+    # A plant whose snapshot does not carry the heater counter gets 34
+    # sensors; the share pair is not offered at all.
+    assert len(energy_statistics_entities(_entity_coordinator(stats, heater_in_data=False))) == 34
+    keys = set(_entity_map(stats, heater_in_data=False))
     assert "energy_heater_share_month" not in keys
     assert "energy_heater_share_season" not in keys
 
-    start = datetime.now(UTC)
-    plain = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 4.0}
-    stats.process_snapshot(plain, now=start)
-    stats.process_snapshot({**plain, "energy_electric_heater": 0.0}, now=start + timedelta(minutes=1))
-    # The first reading only reconciles; the sensors stay away.
-    assert stats.heater_energy_supported is False
-    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 34
-
-    stats.process_snapshot({**plain, "energy_electric_heater": 0.005}, now=start + timedelta(minutes=2))
-    assert stats.heater_energy_supported is True
+    # A plant that meters the heater gets both sensors immediately at setup —
+    # long before any integrated interval could carry a heater difference.
+    # The time before the first difference is covered by `available`, not by
+    # a missing entity.
     assert len(_entity_map(stats)) == 36
+    month = _entity_map(stats)["energy_heater_share_month"]
+    assert month.native_value is None
+    assert month.available is False
 
 
 def test_heater_share_sensor_is_unavailable_before_any_heater_reading() -> None:
+    # The plant's data carries the heater register, but no interval has
+    # carried a usable counter difference yet.
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
-    # The plant reports a heater register at all, but no interval has carried
-    # a usable difference yet.
-    stats._heater_supported = True
     share = _entity_map(stats)["energy_heater_share_month"]
     assert share.native_value is None
     assert share.available is False

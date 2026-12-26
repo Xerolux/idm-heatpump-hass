@@ -853,6 +853,42 @@ async def test_room_forwarding_switches_exist_after_a_real_setup(smoke_hass, pat
     assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
 
 
+async def test_heater_share_sensors_exist_after_a_real_setup(smoke_hass, patched_client, smoke_entry) -> None:
+    """The backup-heater share sensors must come out of a real setup.
+
+    The sensor platform is built exactly once at entry setup, long before any
+    integrated interval could carry a backup-heater counter difference.
+    Gating the two share sensors on that flag meant they never existed in a
+    real setup; the gate is the plant's snapshot carrying the heater register
+    (1762), which the fake Navigator answers like every other register. The
+    sensors may stay unavailable until the first usable counter difference.
+    """
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.state is ConfigEntryState.LOADED
+
+    coord = smoke_entry.runtime_data.coordinator
+    assert "energy_electric_heater" in (coord.data or {}), (
+        "fake plant does not answer the heater counter; the smoke premise is broken"
+    )
+
+    registry = er.async_get(smoke_hass)
+    unique_ids = {
+        entity.unique_id.removeprefix(smoke_entry.entry_id + "_")
+        for entity in er.async_entries_for_config_entry(registry, smoke_entry.entry_id)
+    }
+    assert {"energy_heater_share_month", "energy_heater_share_season"} <= unique_ids, (
+        f"heater-share sensors missing: {sorted(unique_ids)[:5]} ..."
+    )
+    # The rest of the energy-statistics group came up alongside them.
+    assert "energy_cop_season" in unique_ids
+
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+    assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
+
+
 async def test_resend_knx_values_service_registered_and_dhcp_flow_starts(
     smoke_hass, patched_client, smoke_entry
 ) -> None:

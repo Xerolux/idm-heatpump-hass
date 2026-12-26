@@ -123,12 +123,12 @@ Daraus werden weitere nur lesende Kennzahlen abgeleitet:
   Wochenwerte: Standby-Energie, Standby-Stunden und die mittlere
   Standby-Leistung der letzten sieben vollen Tage (erst sichtbar, nachdem ein
   ganzer Standby-Tag beobachtet wurde).
-- **Heizstab-Anteil.** Anlagen, deren Zähler `energy_electric_heater` Energie
-  meldet, erhalten zwei Sensoren, die die Kilowattstunden des Heizstabs ins
-  Verhältnis zur gesamten Elektrizität des Zeitraums setzen — für den
-  Kalendermonat und für die Saison. Zählersprünge und -rücksetzungen werden
-  ignoriert, und die Sensoren erscheinen erst, wenn ein Intervall tatsächlich
-  eine Heizstab-Ableistung getragen hat.
+- **Heizstab-Anteil.** Anlagen, deren Daten den Zähler `energy_electric_heater`
+  führen, erhalten zwei Sensoren, die den Anteil des Heizstabs an der
+  Elektrizität des Zeitraums zeigen — für den Kalendermonat und für die
+  Saison. Zählersprünge und -rücksetzungen werden ignoriert; angelegt werden
+  die Sensoren, sobald das Register in den Daten der Anlage auftaucht,
+  verfügbar werden sie mit der ersten verwertbaren Zählerdifferenz.
 - **Wärmekosten pro kWh.** Mit konfiguriertem Tarif zeigen die geteilten
   Stromkosten durch gelieferte Wärme von Saison und Monat, was eine
   Kilowattstunde Wärme gekostet hat. Die Zahl bleibt verborgen, solange mehr
