@@ -373,6 +373,7 @@ class AdvisorEngine:
         self._price_hours: list[tuple[datetime, float]] = []
         self._dhw_window: dict[str, Any] | None = None
         self._plan: dict[str, Any] | None = None
+        self.curve_observations: dict[str, dict[str, Any]] = {}
         self._curve_recommendations: dict[str, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------
@@ -409,6 +410,13 @@ class AdvisorEngine:
             self._observe_idle(current, room, outdoor)
 
         for value_circuit in self._circuits:
+            curve = _number(data.get(f"hc_{value_circuit}_heating_curve"))
+            if curve is not None and _CURVE_MIN <= curve <= _CURVE_MAX:
+                self._observe_curve(value_circuit, curve, current)
+            elif self._analytics.has_curve_history(value_circuit):
+                self._curve_recommendations.pop(value_circuit, None)
+                self._advisor.retract(f"heating_curve_{value_circuit}_{_day_stamp(current)}")
+                continue
             room_temp = self._room_temp_for(value_circuit, data)
             room_setpoint = _number(data.get(f"hc_{value_circuit}_room_setpoint_heat_normal"))
             if room_temp is not None and room_setpoint is not None and room_setpoint > 5.0:
@@ -700,6 +708,24 @@ class AdvisorEngine:
     # Heating-curve producer (phase 6)
     # ------------------------------------------------------------------
 
+    def _observe_curve(self, circuit: str, curve: float, current: datetime) -> None:
+        """Withdraw stale advice on the first readback, even between producer runs."""
+        started, days = self._analytics.observe_curve(circuit, curve, current)
+        earliest = started + timedelta(days=_CURVE_MIN_DAYS).total_seconds()
+        if current.timestamp() >= earliest and days >= _CURVE_MIN_DAYS:
+            if self.curve_observations.pop(circuit, None) is not None:
+                self._last_producer_run = None
+            return
+        self.curve_observations[circuit] = {
+            "curve": round(curve, 2),
+            "started": started,
+            "earliest": earliest,
+            "days": min(days, _CURVE_MIN_DAYS),
+            "required": _CURVE_MIN_DAYS,
+        }
+        self._curve_recommendations.pop(circuit, None)
+        self._advisor.retract(f"heating_curve_{circuit}_{_day_stamp(current)}")
+
     def _produce_heating_curve(self, current: datetime) -> None:
         data = self._coordinator.data if isinstance(self._coordinator.data, Mapping) else {}
         outdoor = _number(data.get("outdoor_temp"))
@@ -710,7 +736,13 @@ class AdvisorEngine:
             baseline = self._analytics.metric_baseline(f"room_deviation_{circuit}", current)
             curve = _number(data.get(f"hc_{circuit}_heating_curve"))
             active = False
-            if baseline is not None and baseline.days >= _CURVE_MIN_DAYS and curve is not None:
+            if (
+                circuit not in self.curve_observations
+                and baseline is not None
+                and baseline.days >= _CURVE_MIN_DAYS
+                and curve is not None
+                and _CURVE_MIN <= curve <= _CURVE_MAX
+            ):
                 deviation: float | None = baseline.median
                 if deviation is not None and abs(deviation) > _ROOM_TEMP_RANGE[1] - _ROOM_TEMP_RANGE[0]:
                     # Storage from before the plausibility filter (#504) can

@@ -287,6 +287,7 @@ def advisor_snapshot(runtime: Any) -> dict[str, Any]:
 def advisor_summary(runtime: Any) -> dict[str, Any]:
     snapshot = advisor_snapshot(runtime)
     if snapshot:
+        snapshot["curve_observations"] = runtime.advisor_engine.curve_observations
         snapshot["tips"] = [
             {
                 lang: {"title": summary["title_localized"], "why": summary["explanation"].get("observation")}
@@ -450,7 +451,7 @@ class Optimizer:
                         "idm-smart-optimizer",
                         sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=0420",
+                        module_url="/api/idm_heatpump/optimizer.js?v=0420-curve1",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,

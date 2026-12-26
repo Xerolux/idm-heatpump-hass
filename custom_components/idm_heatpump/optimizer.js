@@ -646,6 +646,26 @@ details article p{margin:4px 0}
             ),
           );
         }
+        for (const [id, phase] of Object.entries(advisor.curve_observations || {})) {
+          const circuit = id.toUpperCase();
+          const start = fmt(phase.started * 1000);
+          const earliest = fmt(phase.earliest * 1000);
+          const curve = number(phase.curve);
+          put(outlook, "h3", tr(
+            `Heizkurve HK ${circuit} · Beobachtungsphase`,
+            `Heating curve HC ${circuit} · Observation period`,
+          ));
+          put(outlook, "p", tr(
+            `Wir beobachten die Einstellung ${curve} seit dem ${start}.`,
+            `Monitoring the setting ${curve} since ${start}.`,
+          ));
+          line(outlook, tr("Tage mit Messwerten", "Days with readings"),
+            `${phase.days} / ${phase.required}`);
+          put(outlook, "small", phase.earliest * 1000 > Date.now()
+            ? tr(`Nächste Bewertung frühestens am ${earliest} Uhr.`, `Next review no earlier than ${earliest}.`)
+            : tr("Für die Bewertung fehlen noch Tage mit Raumtemperatur und Sollwert.",
+                "Waiting for more days with room temperature and setpoint readings."));
+        }
         for (const tip of advisor.tips || []) {
           const t = tip[de ? "de" : "en"];
           put(outlook, "h3", t.title);
