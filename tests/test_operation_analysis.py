@@ -430,6 +430,21 @@ async def test_legacy_cycle_history_is_discarded_once(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_cycle_records_without_the_accounting_gate_are_not_restored(monkeypatch) -> None:
+    """Records from a store without the #757 accounting version restore none."""
+    loaded = {
+        "cycle_accounting": 1,
+        "completed_cycle_records": [[datetime(2026, 12, 1, 8, tzinfo=UTC).timestamp(), 300.0]],
+        "completed_cycle_durations": [300.0],
+    }
+    analysis, _store = _analysis(monkeypatch, loaded=loaded)
+    await analysis.async_load()
+
+    assert analysis.completed_cycle_records == []
+    assert analysis.cycle_records() == []
+
+
+@pytest.mark.asyncio
 async def test_long_communication_gap_is_not_assigned_to_previous_mode(monkeypatch) -> None:
     analysis, _store = _analysis(monkeypatch)
     await analysis.async_load()
@@ -885,7 +900,10 @@ async def test_a_defrost_born_run_appends_neither_record_nor_duration(monkeypatc
 async def test_new_figures_survive_save_load_and_a_restart_creates_no_event(monkeypatch) -> None:
     analysis, store = _analysis(monkeypatch)
     await analysis.async_load()
-    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    # Anchor on the real clock: async_load prunes with _utcnow() against the
+    # 35-day cutoff, so a fixed start date would fall out of the window and
+    # the round trip would start failing a few weeks after it was written.
+    start = module._utcnow()
     analysis.process_snapshot(_snapshot(), set(), now=start)
     analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=1))
     analysis.process_snapshot(_snapshot(mode=8), set(), now=start + timedelta(minutes=5))
@@ -903,6 +921,88 @@ async def test_new_figures_survive_save_load_and_a_restart_creates_no_event(monk
     # The first snapshot after the restart only reconciles.
     restarted.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=20))
     assert restarted.total_compressor_starts == analysis.total_compressor_starts
+
+
+def test_conspicuous_cycling_is_computed_once_per_recorder_update(monkeypatch) -> None:
+    """The marker's properties share one assessment until a snapshot changes the input."""
+    analysis, _store = _analysis(monkeypatch)
+    calls = 0
+    real_assess = module.assess_cycling
+
+    def counting_assess(*args: Any, **kwargs: Any):
+        nonlocal calls
+        calls += 1
+        return real_assess(*args, **kwargs)
+
+    monkeypatch.setattr(module, "assess_cycling", counting_assess)
+    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(), set(), now=start)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(seconds=10))
+    calls = 0
+
+    first = analysis.conspicuous_cycling()
+    second = analysis.conspicuous_cycling()
+    assert calls == 1
+    assert second is first
+
+    # A new snapshot recomputes.
+    analysis.process_snapshot(_snapshot(), set(), now=start + timedelta(minutes=11))
+    analysis.conspicuous_cycling()
+    assert calls == 2
+
+
+@pytest.mark.asyncio
+async def test_a_corrupt_cycle_record_timestamp_cannot_break_the_readers(monkeypatch) -> None:
+    """An absurd stored timestamp is skipped like a broken ISO string."""
+    valid = (module._utcnow() - timedelta(hours=1)).timestamp()
+    loaded = {
+        "cycle_accounting": 2,
+        "completed_cycle_records": [[10**30, 300.0], [valid, 300.0]],
+    }
+    analysis, _store = _analysis(monkeypatch, loaded=loaded)
+    await analysis.async_load()
+
+    records = analysis.cycle_records()
+
+    assert [record.duration_seconds for record in records] == [300.0]
+    assert records[0].ended == datetime.fromtimestamp(valid, tz=UTC)
+
+
+@pytest.mark.asyncio
+async def test_shortest_pause_today_measures_the_real_stops_across_a_defrost(monkeypatch) -> None:
+    """Pair the observed stops with the starts, not the cycle records (#757).
+
+    The heating run ends 17:13:00 at the defrost start and the defrost-born
+    run ends 17:19:07; the next real start comes 17:22:21. Pairing the record
+    end would report 9.4 minutes, but the compressor was really off for only
+    about 3.2 minutes after the defrost-born run stopped.
+    """
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, store = _analysis(monkeypatch)
+    await analysis.async_load()
+    start = datetime(2026, 11, 27, 15, 37, tzinfo=UTC)
+    defrost = start + timedelta(minutes=96)  # 17:13:00, heating stops at the defrost start
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=start)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=1))
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=defrost)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=8), set(), now=defrost + timedelta(seconds=63))
+    defrost_run_ends = defrost + timedelta(minutes=6, seconds=7)  # 17:19:07
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=defrost_run_ends)
+    now = defrost + timedelta(minutes=9, seconds=21)  # 17:22:21, heating starts again
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=now)
+
+    # Both off edges were observed, including the one of the defrost-born run.
+    assert analysis.compressor_stop_events == [defrost, defrost_run_ends]
+    assert analysis.shortest_pause_today(now) == 3.2
+
+    # The stops survive save -> load like the starts do.
+    await analysis.async_save()
+    monkeypatch.setattr(module, "_utcnow", lambda: now)
+    restarted, _store = _analysis(monkeypatch, loaded=store.saved)
+    await restarted.async_load()
+    assert restarted.compressor_stop_events == analysis.compressor_stop_events
+    assert restarted.shortest_pause_today(now) == 3.2
 
 
 @pytest.mark.asyncio
@@ -944,6 +1044,10 @@ async def test_daily_defrost_is_pruned_to_35_days(monkeypatch) -> None:
     analysis, _store = _analysis(monkeypatch)
     await analysis.async_load()
     now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    # The cutoff in _prune_events is a local date while the keys below are
+    # built from UTC dates; pin the zone so the test does not depend on the
+    # host's time zone.
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(timezone(timedelta(hours=1))))
     analysis._daily_defrost = {
         (now - timedelta(days=36)).date().isoformat(): 60.0,
         (now - timedelta(days=1)).date().isoformat(): 120.0,
@@ -952,6 +1056,31 @@ async def test_daily_defrost_is_pruned_to_35_days(monkeypatch) -> None:
     analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
 
     assert set(analysis._daily_defrost) == {(now - timedelta(days=1)).date().isoformat()}
+
+
+@pytest.mark.asyncio
+async def test_daily_defrost_survives_the_save_load_round_trip(monkeypatch) -> None:
+    """A slow-polling plant accumulates defrost seconds that survive a restart."""
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, store = _dhw_analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 11, 16, 5, 0, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=now + timedelta(minutes=10))
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=now + timedelta(minutes=20))
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now + timedelta(minutes=30))
+    query = now + timedelta(minutes=30)
+    assert analysis.defrost_seconds_today(query) == 20 * 60
+
+    await analysis.async_save()
+    # Pin the reload's prune clock to the capture's day, like a real restart
+    # a few minutes later would see it.
+    monkeypatch.setattr(module, "_utcnow", lambda: query)
+    restarted, _store = _dhw_analysis(monkeypatch, loaded=store.saved)
+    await restarted.async_load()
+    assert restarted._daily_defrost.get("2026-11-16") == 20 * 60
+    assert restarted.defrost_seconds_today(query) == 20 * 60
 
 
 def test_season_start_and_season_starts_follow_the_season_month(monkeypatch) -> None:
@@ -1076,6 +1205,34 @@ async def test_absent_compressors_reading_255_do_not_count_as_running(monkeypatc
     analysis.process_snapshot(snapshot(0), set(), now=start + timedelta(minutes=11))
     assert analysis.completed_cycle_durations == [600.0]
     assert len(analysis.cycle_records()) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_real_edge_after_reconciliation_counts_once_with_absent_compressors(monkeypatch) -> None:
+    """Absent compressors stay at 255 throughout; the present unit's real edge counts once."""
+    registers = _library_registers()
+    fake_store = FakeStore()
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: fake_store)
+    analysis = OperationAnalysis(object(), "entry", registers.get, short_cycle_minutes=15, expected_poll_interval=10)
+    await analysis.async_load()
+    start = module._utcnow().replace(microsecond=0)
+
+    def snapshot(compressor: int) -> dict[str, Any]:
+        return {
+            "compressor_status_1": compressor,
+            "compressor_status_2": 255,
+            "compressor_status_3": 255,
+            "compressor_status_4": 255,
+            "hp_operating_mode": 1,
+        }
+
+    # The first observation only reconciles the running state.
+    analysis.process_snapshot(snapshot(1), set(), now=start)
+    assert analysis.total_compressor_starts == 0
+    analysis.process_snapshot(snapshot(0), set(), now=start + timedelta(seconds=10))
+    analysis.process_snapshot(snapshot(1), set(), now=start + timedelta(seconds=20))
+    assert analysis.total_compressor_starts == 1
+    assert analysis.compressor_starts_today(start + timedelta(seconds=20)) == 1
 
 
 @pytest.mark.asyncio

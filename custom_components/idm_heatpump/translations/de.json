@@ -2529,8 +2529,8 @@
       "analysis_average_cycle_duration": {
         "name": "Durchschnittliche Taktlaufzeit"
       },
-      "analysis_critical_runs_today": {
-        "name": "Kritische Verdichtertakte heute"
+      "analysis_critical_runs_24h": {
+        "name": "Kritische Verdichtertakte 24 h"
       },
       "analysis_current_cycle_duration": {
         "name": "Aktuelle Taktlaufzeit"

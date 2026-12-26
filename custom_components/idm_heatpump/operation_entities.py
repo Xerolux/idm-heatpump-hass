@@ -197,7 +197,7 @@ _OPERATION_SENSOR_DEFINITIONS: tuple[OperationSensorDefinition, ...] = (
         enabled_by_default=False,
     ),
     OperationSensorDefinition(
-        key="analysis_critical_runs_today",
+        key="analysis_critical_runs_24h",
         value=lambda analysis: analysis.critical_runs_last_day(),
         icon="mdi:timer-alert-outline",
         source="compressor",

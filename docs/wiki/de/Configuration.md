@@ -281,9 +281,9 @@ seinen Attributen auf. Er verändert keine Wärmepumpen-Einstellung.
 Sobald das Smart-Profil aktiv ist, zeichnet die Taktanalyse abgeschlossene
 Verdichtertakte (35 Tage, bis zu 2 000), je einen Startzähler pro lokalem
 Monat (25 Monate) und die Abtausekunden jedes lokalen Tags (35 Tage) auf.
-Neben der bekannten Grenze für kurze Takte (`short_cycle_minutes`)
-entscheiden drei Grenzen, wann der **Auffälliges Takten**-Problembinärsensor
-einschaltet:
+Neben der bekannten Grenze für kurze Takte (`short_cycle_minutes`, Standard
+15, Bereich 5–60 Minuten) entscheiden drei Grenzen, wann der **Auffälliges
+Takten**-Problembinärsensor einschaltet:
 
 | Option | Beschreibung | Standard |
 |--------|-------------|----------|
@@ -292,7 +292,11 @@ einschaltet:
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
 
 Beide rollierenden Grenzen sind erweiterte Felder der geführten Kategorie
-**Health Monitor**; die Tagesgrenze ist ein Expertenfeld. Die Figuren und der
+**Health Monitor**; die Tagesgrenze ist ein Expertenfeld. Im geführten
+Ablauf erscheinen die Taktgrenzen nur, solange der Health Monitor
+eingeschaltet wird — die Antwort „Nein“ überspringt den Detail-Schritt der
+Kategorie. Bleibt der Health Monitor aus, lassen sich die Grenzen im
+regulären Optionsdialog setzen. Die Figuren und der
 Markierer sind unter
 [Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
 beschrieben.

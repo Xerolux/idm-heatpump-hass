@@ -839,7 +839,7 @@ communication gaps are never counted as operating events.
 
 The tracker treats the heat pump as running when at least one observed compressor is on. It counts a start when the combined state changes from off to on and ends the cycle when the combined state returns to off. A second compressor joining an active run or a change in operating mode during a run adds no start. The same counters cover heating, cooling and domestic hot water. The operating-share sensors measure time spent in each mode.
 
-Since 0.28.10, a compressor run that starts while the reported mode is *Defrost* is excluded from the start counters and cycle runtimes. Defrost events have their own counters. A compressor stop before defrost ends the preceding cycle, and an observed restart after defrost counts as a new start. If a run that started in defrost continues beyond the restart delay after leaving that mode, its cycle runtime is measured from the first sample outside defrost, without adding a start. If the mode is unavailable at the start, the tracker counts the observed start as usual. See [issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+Since 0.28.10, a compressor run that starts while the reported mode is *Defrost* is excluded from the start counters and cycle runtimes. Defrost events have their own counters. A compressor stop before defrost ends the preceding cycle, and an observed restart after defrost counts as a new start. If a run that started in defrost continues beyond the restart delay after leaving that mode, its cycle runtime is measured from the first sample outside defrost, without adding a start. If the mode is unavailable at the start, the tracker counts the observed start as usual. See [issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757). With unused-register filtering switched off, the recorder also treats a 255 from an absent compressor, the aggregate alarm or the hot-water-demand bit as no valid state instead of on, so absent units neither start cycles nor invent alarm starts or hot-water charges.
 
 The average uses the durations of up to 100 completed cycles. Its divisor is the number of durations in that history. The last-cycle runtime and short-cycle indicator use the most recently completed duration. When upgrading from a version before 0.28.10, the stored durations are discarded once and these values return after the first completed cycle. The cumulative start count retains earlier starts, including any defrost starts previously counted. Those starts can also appear in the daily and rolling counters until their respective time windows move on.
 
@@ -862,6 +862,13 @@ The average uses the durations of up to 100 completed cycles. Its divisor is the
 | Operating share hot water (`analysis_operating_share_dhw`) | Share spent in domestic hot water mode |
 | Operating share cooling (`analysis_operating_share_cooling`) | Share spent cooling |
 | Operating share defrost (`analysis_operating_share_defrost`) | Share spent defrosting |
+
+The cycling figures of the Smart profile — shortest pause, short and critical
+runs (`analysis_critical_runs_24h`), minutes per start, defrost minutes and
+the cycles of yesterday and the season — plus the `analysis_conspicuous_cycling`
+marker are described in
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#cycling-figures-and-conspicuous-cycling)
+and listed in the entity key index below.
 
 ### Energy statistics (Smart profile)
 
@@ -1230,7 +1237,7 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `analysis_operating_share_defrost` | Operating share defrost |
 | `sensor` | `analysis_cycles_yesterday` | Heat pump cycles yesterday |
 | `sensor` | `analysis_cycles_season` | Heat pump cycles season |
-| `sensor` | `analysis_critical_runs_today` | Critical compressor runs today |
+| `sensor` | `analysis_critical_runs_24h` | Critical compressor runs 24 h |
 | `sensor` | `analysis_defrost_minutes_today` | Defrost minutes today |
 | `sensor` | `analysis_defrosts_yesterday` | Defrosts yesterday |
 | `sensor` | `analysis_minutes_per_start_week` | Compressor minutes per start week |

@@ -55,6 +55,9 @@ _MODE_NAMES: Final = {
     4: "dhw",
     8: "defrost",
 }
+#: Fingerprint of the inputs of ``conspicuous_cycling``: last mode sample,
+#: event and record counts, the three option values and an explicit query time.
+_CyclingCacheKey = tuple[datetime | None, int, int, int, int, int, int, datetime | None]
 
 
 def _is_sentinel(register: Any, value: Any) -> bool:
@@ -97,6 +100,24 @@ def _parse_datetime_list(value: Any) -> list[datetime]:
         return []
     parsed = [_parse_datetime(item) for item in value]
     return [item for item in parsed if item is not None]
+
+
+def _timestamp_to_datetime(value: Any) -> datetime | None:
+    """Return an aware UTC datetime for a persisted unix timestamp.
+
+    Unusable values (wrong type, not finite, out of range) return ``None``
+    the same way ``_parse_datetime`` treats a broken ISO string, so a corrupt
+    store cannot make the readers throw on every update.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    numeric = float(value)
+    if not math.isfinite(numeric):
+        return None
+    try:
+        return datetime.fromtimestamp(numeric, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def _finite_non_negative(value: Any) -> float | None:
@@ -156,6 +177,9 @@ class OperationAnalysis:
         self.total_defrost_starts = 0
         self.total_alarm_starts = 0
         self.compressor_start_events: list[datetime] = []
+        # Observed off edges, including the end of a defrost-born run: they
+        # pair the real compressor pauses (#757), which cycle records cannot.
+        self.compressor_stop_events: list[datetime] = []
         self.defrost_start_events: list[datetime] = []
         self.alarm_start_events: list[datetime] = []
         self.completed_cycle_durations: list[float] = []
@@ -201,6 +225,9 @@ class OperationAnalysis:
         self._dhw_charge_interrupted = False
         self._dhw_last_sample_at: datetime | None = None
         self._dhw_reconciled = False
+        # Last cycling assessment with the input fingerprint it was computed
+        # from, so the marker's properties share one computation per update.
+        self._cycling_cache: tuple[_CyclingCacheKey, CyclingAssessment] | None = None
 
     @property
     def compressor_running(self) -> bool | None:
@@ -241,6 +268,7 @@ class OperationAnalysis:
         self.total_defrost_starts = _non_negative_int(stored.get("total_defrost_starts"))
         self.total_alarm_starts = _non_negative_int(stored.get("total_alarm_starts"))
         self.compressor_start_events = _parse_datetime_list(stored.get("compressor_start_events"))
+        self.compressor_stop_events = _parse_datetime_list(stored.get("compressor_stop_events"))
         self.defrost_start_events = _parse_datetime_list(stored.get("defrost_start_events"))
         self.alarm_start_events = _parse_datetime_list(stored.get("alarm_start_events"))
         self.last_compressor_start = _parse_datetime(stored.get("last_compressor_start"))
@@ -335,6 +363,7 @@ class OperationAnalysis:
             "total_defrost_starts": self.total_defrost_starts,
             "total_alarm_starts": self.total_alarm_starts,
             "compressor_start_events": [event.isoformat() for event in self.compressor_start_events],
+            "compressor_stop_events": [event.isoformat() for event in self.compressor_stop_events],
             "defrost_start_events": [event.isoformat() for event in self.defrost_start_events],
             "alarm_start_events": [event.isoformat() for event in self.alarm_start_events],
             "completed_cycle_durations": self.completed_cycle_durations[-_MAX_COMPLETED_CYCLES:],
@@ -488,6 +517,10 @@ class OperationAnalysis:
                         self.last_compressor_start = observed_at
                         self.current_cycle_started = observed_at
                 else:
+                    # The observed off edge is a real compressor stop even
+                    # when the run was born in a defrost and leaves no cycle
+                    # record; it pairs the shortest-pause figure (#757).
+                    self.compressor_stop_events.append(observed_at)
                     self._complete_cycle(observed_at)
                 self._compressor_on = compressor_on
                 changed = True
@@ -698,12 +731,19 @@ class OperationAnalysis:
             self._monthly_compressor_starts = {
                 month: count for month, count in self._monthly_compressor_starts.items() if month in keep
             }
-        before = (len(self.compressor_start_events), len(self.defrost_start_events), len(self.alarm_start_events))
+        before = (
+            len(self.compressor_start_events),
+            len(self.compressor_stop_events),
+            len(self.defrost_start_events),
+            len(self.alarm_start_events),
+        )
         self.compressor_start_events = [event for event in self.compressor_start_events if event >= cutoff]
+        self.compressor_stop_events = [event for event in self.compressor_stop_events if event >= cutoff]
         self.defrost_start_events = [event for event in self.defrost_start_events if event >= cutoff]
         self.alarm_start_events = [event for event in self.alarm_start_events if event >= cutoff]
         return before != (
             len(self.compressor_start_events),
+            len(self.compressor_stop_events),
             len(self.defrost_start_events),
             len(self.alarm_start_events),
         )
@@ -751,11 +791,18 @@ class OperationAnalysis:
         return self._count_on(self.defrost_start_events, yesterday)
 
     def cycle_records(self) -> list[CycleRecord]:
-        """Typed view over the stored completed-cycle records."""
-        return [
-            CycleRecord(ended=datetime.fromtimestamp(record[0], tz=UTC), duration_seconds=record[1])
-            for record in self.completed_cycle_records
-        ]
+        """Typed view over the stored completed-cycle records.
+
+        Records with an unusable timestamp are skipped, so a corrupt store
+        degrades to fewer figures instead of throwing on every update.
+        """
+        records: list[CycleRecord] = []
+        for record in self.completed_cycle_records:
+            ended = _timestamp_to_datetime(record[0])
+            if ended is None:
+                continue
+            records.append(CycleRecord(ended=ended, duration_seconds=record[1]))
+        return records
 
     def season_start(self, now: datetime | None = None) -> date:
         """First day of the current twelve-month season.
@@ -795,9 +842,14 @@ class OperationAnalysis:
         return self._daily_defrost.get(local_day, 0.0)
 
     def shortest_pause_today(self, now: datetime | None = None) -> float | None:
-        """Shortest pause between a run ended today and its next start, in minutes."""
+        """Shortest real compressor off-time today, in minutes.
+
+        Pairs every observed stop that fell today with the first start after
+        it; the stop of a defrost-born run counts too, so a defrost no longer
+        disguises the pause (#757).
+        """
         current = (now or _utcnow()).astimezone(UTC)
-        return shortest_pause_minutes(self.compressor_start_events, self.cycle_records(), current)
+        return shortest_pause_minutes(self.compressor_start_events, self.compressor_stop_events, current)
 
     def short_runs_today(self, now: datetime | None = None) -> int:
         """Runs shorter than the short-cycle threshold that ended today."""
@@ -825,9 +877,28 @@ class OperationAnalysis:
         return minutes_per_start(selected, current)
 
     def conspicuous_cycling(self, now: datetime | None = None) -> CyclingAssessment:
-        """Judge the recorded starts and runs against the cycling limits."""
+        """Judge the recorded starts and runs against the cycling limits.
+
+        The marker's ``is_on`` and attributes each read the assessment, so the
+        entity path (``now=None``) computes it once per recorder update and
+        caches it under the last sample time, the event counts, the option
+        values and the query time until one of them changes. An explicitly
+        passed ``now`` carries its own moment in the key and recomputes.
+        """
         current = (now or _utcnow()).astimezone(UTC)
-        return assess_cycling(
+        key = (
+            self._last_sample_at,
+            len(self.compressor_start_events),
+            len(self.compressor_stop_events),
+            len(self.completed_cycle_records),
+            self.cycling_starts_per_hour,
+            self.cycling_critical_run_minutes,
+            self.cycling_starts_per_day,
+            current if now is not None else None,
+        )
+        if self._cycling_cache is not None and self._cycling_cache[0] == key:
+            return self._cycling_cache[1]
+        assessment = assess_cycling(
             self.compressor_start_events,
             self.cycle_records(),
             current,
@@ -835,6 +906,8 @@ class OperationAnalysis:
             critical_run_minutes=self.cycling_critical_run_minutes,
             starts_per_day=self.cycling_starts_per_day,
         )
+        self._cycling_cache = (key, assessment)
+        return assessment
 
     def dhw_minutes_today(self, now: datetime | None = None) -> float:
         current = (now or _utcnow()).astimezone(UTC)

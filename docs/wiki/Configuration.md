@@ -255,8 +255,9 @@ its attributes. It does not change any heat-pump setting.
 As soon as the Smart profile is active, the cycle analysis records completed
 compressor runs (35 days, up to 2,000), one start count per local month
 (25 months) and the defrost seconds of every local day (35 days). Next to the
-known short-cycle threshold (`short_cycle_minutes`), three limits decide when
-the **Conspicuous cycling** problem binary sensor turns on:
+known short-cycle threshold (`short_cycle_minutes`, default 15, range 5–60
+minutes), three limits decide when the **Conspicuous cycling** problem binary
+sensor turns on:
 
 | Option | Description | Default |
 |--------|-------------|---------|
@@ -265,7 +266,10 @@ the **Conspicuous cycling** problem binary sensor turns on:
 | `cycling_starts_per_day` | More compressor starts within 24 hours than this mark conspicuous cycling; 0 switches this limit off | 0 (off; 0–100 in steps of 5) |
 
 Both rolling limits are advanced fields of the guided **Health monitor**
-category; the daily limit is an expert field. The figures and the marker are
+category; the daily limit is an expert field. The guided flow offers the
+cycling limits only while the health monitor is switched on — answering "no"
+skips the category's detail step. If you keep the health monitor off, set the
+limits in the regular options flow instead. The figures and the marker are
 described in
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#cycling-figures-and-conspicuous-cycling).
 

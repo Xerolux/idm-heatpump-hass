@@ -414,7 +414,7 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         # === Cycling figures (package 2B) ===
         "analysis_cycles_yesterday": ("Heat pump cycles yesterday", "Wärmepumpentakte gestern"),
         "analysis_cycles_season": ("Heat pump cycles season", "Wärmepumpentakte Saison"),
-        "analysis_critical_runs_today": ("Critical compressor runs today", "Kritische Verdichtertakte heute"),
+        "analysis_critical_runs_24h": ("Critical compressor runs 24 h", "Kritische Verdichtertakte 24 h"),
         "analysis_defrost_minutes_today": ("Defrost minutes today", "Abtau-Minuten heute"),
         "analysis_defrosts_yesterday": ("Defrosts yesterday", "Abtauungen gestern"),
         "analysis_minutes_per_start_week": ("Compressor minutes per start week", "Verdichterminuten pro Takt Woche"),

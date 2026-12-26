@@ -2386,8 +2386,8 @@
       "analysis_average_cycle_duration": {
         "name": "Durée moyenne de cycle"
       },
-      "analysis_critical_runs_today": {
-        "name": "Cycles de compresseur critiques aujourd'hui"
+      "analysis_critical_runs_24h": {
+        "name": "Cycles de compresseur critiques 24 h"
       },
       "analysis_current_cycle_duration": {
         "name": "Durée de cycle actuelle"

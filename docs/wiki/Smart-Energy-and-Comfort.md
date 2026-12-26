@@ -141,11 +141,13 @@ invents a start.
 From these records further read-only figures are derived (all on the
 **iDM Analytics** device):
 
-- **Shortest compressor pause today** — the shortest pause between a run that
-  ended today and its next observed start, in minutes. Disabled by default.
+- **Shortest compressor pause today** — the shortest observed compressor
+  off-time today, from a stop to the next start, in minutes. The stop of a
+  run born inside a defrost counts too, so a defrost does not hide the real
+  pause. Disabled by default.
 - **Short compressor runs today** — runs that ended today below the
   `short_cycle_minutes` threshold. Disabled by default.
-- **Critical compressor runs today** — runs of the last 24 hours shorter than
+- **Critical compressor runs 24 h** — runs of the last 24 hours shorter than
   `cycling_critical_run_minutes`.
 - **Compressor minutes per start, week and month** — the mean run duration of
   the runs ended in the last seven days or in the current local month;

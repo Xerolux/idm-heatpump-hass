@@ -144,8 +144,9 @@ eigenem Speicher, und kein Wert wird in die Wärmepumpe geschrieben.
 ## Taktfiguren und auffälliges Takten
 
 Die Taktanalyse zählt einen Verdichterstart, sobald der zusammengefasste
-Verdichterzustand **außerhalb** eines Abtaulaufs von aus auf ein beobachtet
-wird; ein im Abtauen geborener Lauf gehört zum Abtauereignis (#757). Neben
+Verdichterzustand **außerhalb** eines Abtauvorgangs von aus auf ein beobachtet
+wird; ein Lauf, der während einer Abtauung startet, gehört zu den
+Abtauvorgängen (#757). Neben
 den bisherigen Figuren für heute, 2 und 4 Stunden hält der Rekorder jetzt
 abgeschlossene Laufzeiten (Endzeit und Dauer, bis zu 2 000 Läufe über 35
 Tage), je einen Startzähler pro lokalem Monat (25 Monate) und die
@@ -156,12 +157,14 @@ Home Assistants Speicher fort; ein Neustart selbst erfindet nie einen Start.
 Aus diesen Aufzeichnungen entstehen weitere nur lesende Figuren (alle auf
 dem **iDM Analytics**-Gerät):
 
-- **Kürzeste Verdichterpause heute** — die kürzeste Pause zwischen einem
-  heute beendeten Lauf und seinem nächsten beobachteten Start, in Minuten.
-  Standardmäßig deaktiviert.
+- **Kürzeste Verdichterpause heute** — die kürzeste beobachtete
+  Verdichter-Abseitszeit des Tages, von einem Stopp bis zum nächsten Start,
+  in Minuten. Auch das Ende eines Laufs zählt, der während einer Abtauung
+  startet, sodass eine Abtauung die echte Pause nicht verdeckt. Standardmäßig
+  deaktiviert.
 - **Kurze Verdichtertakte heute** — heute beendete Läufe unterhalb der Grenze
   `short_cycle_minutes`. Standardmäßig deaktiviert.
-- **Kritische Verdichtertakte heute** — Läufe der letzten 24 Stunden, kürzer
+- **Kritische Verdichtertakte 24 h** — Läufe der letzten 24 Stunden, kürzer
   als `cycling_critical_run_minutes`.
 - **Verdichterminuten pro Takt, Woche und Monat** — die mittlere Laufdauer
   der in den letzten sieben Tagen bzw. im laufenden lokalen Monat beendeten
@@ -183,8 +186,9 @@ drei konfigurierbaren Grenzen überschritten wird:
 | Starts pro Tag | `cycling_starts_per_day` | 0 (aus) | mehr Starts innerhalb von 24 Stunden als dieser Wert |
 
 Seine Attribute zeigen, welche Grenzen ausgelöst haben (`triggers`), die
-Starts der letzten Stunde, die Startzahl der vollsten rollierenden Stunde und
-der letzten 24 Stunden, die Zahl kritischer Läufe und die konfigurierten
+Starts der letzten Stunde, die höchste Startzahl innerhalb einer einzelnen
+Stunde der letzten 24 Stunden sowie die Startzahl dieser 24 Stunden, die Zahl
+kritischer Läufe und die konfigurierten
 Grenzen. Der Sensor bleibt unverfügbar, bis der Verdichterzustand mindestens
 einmal beobachtet wurde. Er ist für Automatisierungen gedacht; geschrieben
 wird nie etwas an die Wärmepumpe.

@@ -682,7 +682,7 @@ Abgeleitet aus beobachteten Verdichter-, Abtau- und Betriebsart-Übergängen. Re
 
 Die Wärmepumpe gilt als aktiv, sobald mindestens einer der erfassten Verdichter läuft. Der Zähler steigt, wenn aus dem Zustand „alle aus“ mindestens ein Verdichter anläuft. Der Takt endet, sobald alle erfassten Verdichter wieder aus sind. Das Zuschalten eines weiteren Verdichters oder ein Betriebsartwechsel bei laufendem Verdichter erzeugt keinen zusätzlichen Start. Die Zähler erfassen Heizen, Kühlen und Warmwasser gemeinsam. Die Betriebsanteile zeigen, wie viel Zeit auf die einzelnen Betriebsarten entfällt.
 
-Seit 0.28.10 bleiben Verdichterläufe, die in der gemeldeten Betriebsart *Abtauung* beginnen, bei Startzählern und Taktlaufzeiten außen vor. Abtauvorgänge haben eigene Zähler. Ein Verdichterstopp vor der Abtauung beendet den vorherigen Takt. Ein beobachteter Neustart nach der Abtauung zählt als neuer Start. Läuft ein während der Abtauung gestarteter Verdichter nach dem Betriebsartwechsel über das Fenster für die Neustartverzögerung hinaus weiter, beginnt die erfasste Taktlaufzeit beim ersten Messwert nach dem Verlassen der Abtauung. Der Startzähler bleibt dabei auf seinem bisherigen Stand. Fehlt beim Start die Betriebsart, zählt die Auswertung den beobachteten Start wie üblich. Siehe [Issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757).
+Seit 0.28.10 bleiben Verdichterläufe, die in der gemeldeten Betriebsart *Abtauung* beginnen, bei Startzählern und Taktlaufzeiten außen vor. Abtauvorgänge haben eigene Zähler. Ein Verdichterstopp vor der Abtauung beendet den vorherigen Takt. Ein beobachteter Neustart nach der Abtauung zählt als neuer Start. Läuft ein während der Abtauung gestarteter Verdichter nach dem Betriebsartwechsel über das Fenster für die Neustartverzögerung hinaus weiter, beginnt die erfasste Taktlaufzeit beim ersten Messwert nach dem Verlassen der Abtauung. Der Startzähler bleibt dabei auf seinem bisherigen Stand. Fehlt beim Start die Betriebsart, zählt die Auswertung den beobachteten Start wie üblich. Siehe [Issue #757](https://github.com/Xerolux/idm-heatpump-hass/issues/757). Schaltet der Filter ungenutzter Register aus, wertet die Aufzeichnung auch eine 255 eines fehlenden Verdichters, des Sammelalarms oder des Warmwasser-Bedarfsbits als keinen gültigen Zustand statt als ein; fehlende Einheiten starten so keine Takte und erfinden weder Alarmstarts noch Warmwasserladungen.
 
 Die durchschnittliche Taktlaufzeit verwendet bis zu 100 abgeschlossene Taktlaufzeiten. Die Summe dieser Laufzeiten wird durch die Anzahl der gespeicherten Laufzeiten geteilt. Die letzte Taktlaufzeit und der Kurztakt-Indikator verwenden die zuletzt abgeschlossene Laufzeit. Beim Upgrade von einer Version vor 0.28.10 werden die gespeicherten Laufzeiten einmalig verworfen. Die Werte stehen nach dem ersten abgeschlossenen Takt wieder zur Verfügung. Der Gesamtzähler behält die zuvor erfassten Starts einschließlich früher mitgezählter Abtaustarts. Auch im Tageszähler und in den rollierenden Zeitfenstern können diese Starts noch erscheinen, bis sie aus dem jeweiligen Zeitraum fallen.
 
@@ -705,6 +705,13 @@ Die durchschnittliche Taktlaufzeit verwendet bis zu 100 abgeschlossene Taktlaufz
 | Betriebsanteil Warmwasser (`analysis_operating_share_dhw`) | Anteil im Warmwasserbetrieb |
 | Betriebsanteil Kühlen (`analysis_operating_share_cooling`) | Anteil im Kühlbetrieb |
 | Betriebsanteil Abtauen (`analysis_operating_share_defrost`) | Anteil im Abtaubetrieb |
+
+Die Taktfiguren des Smart-Profils — kürzeste Pause, kurze und kritische Takte
+(`analysis_critical_runs_24h`), Minuten pro Takt, Abtau-Minuten und die Takte
+von gestern und der Saison — sowie der Markierer
+`analysis_conspicuous_cycling` sind unter
+[Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
+beschrieben und im Entitäts-Schlüsselverzeichnis unten gelistet.
 
 ### Energiestatistik (Smart-Profil)
 
@@ -1052,7 +1059,7 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `analysis_operating_share_defrost` | Betriebsanteil Abtauen |
 | `sensor` | `analysis_cycles_yesterday` | Wärmepumpentakte gestern |
 | `sensor` | `analysis_cycles_season` | Wärmepumpentakte Saison |
-| `sensor` | `analysis_critical_runs_today` | Kritische Verdichtertakte heute |
+| `sensor` | `analysis_critical_runs_24h` | Kritische Verdichtertakte 24 h |
 | `sensor` | `analysis_defrost_minutes_today` | Abtau-Minuten heute |
 | `sensor` | `analysis_defrosts_yesterday` | Abtauungen gestern |
 | `sensor` | `analysis_minutes_per_start_week` | Verdichterminuten pro Takt Woche |

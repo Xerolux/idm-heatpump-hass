@@ -2386,8 +2386,8 @@
       "analysis_average_cycle_duration": {
         "name": "Średni czas cyklu"
       },
-      "analysis_critical_runs_today": {
-        "name": "Krytyczne cykle sprężarki dziś"
+      "analysis_critical_runs_24h": {
+        "name": "Krytyczne cykle sprężarki 24 h"
       },
       "analysis_current_cycle_duration": {
         "name": "Czas bieżącego cyklu"

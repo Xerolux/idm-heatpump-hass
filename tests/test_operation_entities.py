@@ -247,7 +247,7 @@ def test_cycling_figures_publish_values_and_units() -> None:
 
     assert entities["analysis_shortest_pause_today"].native_value == 12.5
     assert entities["analysis_short_runs_today"].native_value == 2
-    assert entities["analysis_critical_runs_today"].native_value == 2
+    assert entities["analysis_critical_runs_24h"].native_value == 2
     assert entities["analysis_minutes_per_start_week"].native_value == 18.0
     assert entities["analysis_minutes_per_start_month"].native_value == 21.5
     assert entities["analysis_defrost_minutes_today"].native_value == 5.0
@@ -286,7 +286,7 @@ def test_cycling_figures_default_enabled_flags() -> None:
     entities = _by_key(operation_sensor_entities(_coordinator(), _analysis()))
 
     for key in (
-        "analysis_critical_runs_today",
+        "analysis_critical_runs_24h",
         "analysis_minutes_per_start_week",
         "analysis_cycles_yesterday",
         "analysis_cycles_season",

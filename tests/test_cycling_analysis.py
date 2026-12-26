@@ -43,6 +43,8 @@ def test_starts_since_counts_the_inclusive_window() -> None:
     assert starts_since(events, now - timedelta(hours=1)) == 3
     assert starts_since(events, now - timedelta(hours=3)) == 4
     assert starts_since([], now - timedelta(hours=1)) == 0
+    # An event exactly at ``since`` counts: the lower bound is inclusive.
+    assert starts_since([now - timedelta(hours=1)], now - timedelta(hours=1)) == 1
 
 
 def test_max_starts_in_any_hour_counts_rolling_windows() -> None:
@@ -82,41 +84,66 @@ def test_exactly_n_starts_in_an_hour_are_not_conspicuous_n_plus_one_are() -> Non
     assert over_limit.starts_last_hour == 4
 
 
+def test_four_starts_across_the_hour_boundary_stay_quiet_at_limit_three() -> None:
+    """The rolling hour is half-open: a start one hour old has left every later window."""
+    now = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+    starts = _starts(
+        datetime(2026, 12, 1, 8, 0, tzinfo=UTC),
+        datetime(2026, 12, 1, 8, 20, tzinfo=UTC),
+        datetime(2026, 12, 1, 8, 40, tzinfo=UTC),
+        now,
+    )
+
+    quiet = assess_cycling(starts, [], now, starts_per_hour=3, critical_run_minutes=6, starts_per_day=0)
+    assert quiet.conspicuous is False
+    assert quiet.max_starts_any_hour_24h == 3
+
+    # An extra start at 08:55 fills the 08:20 window to four.
+    over = assess_cycling(
+        [*starts[:3], datetime(2026, 12, 1, 8, 55, tzinfo=UTC), now],
+        [],
+        now,
+        starts_per_hour=3,
+        critical_run_minutes=6,
+        starts_per_day=0,
+    )
+    assert over.conspicuous is True
+    assert over.triggers == ("starts_per_hour",)
+    assert over.max_starts_any_hour_24h == 4
+
+
 def test_shortest_pause_minutes_reports_the_rounded_minimum(local_zone: None) -> None:
     now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
-    records = [
-        _record(datetime(2026, 12, 1, 10, 0, tzinfo=UTC), 10.0),
-        _record(datetime(2026, 12, 1, 11, 0, tzinfo=UTC), 10.0),
-    ]
+    stops = [datetime(2026, 12, 1, 10, 0, tzinfo=UTC), datetime(2026, 12, 1, 11, 0, tzinfo=UTC)]
     starts = _starts(datetime(2026, 12, 1, 10, 25, tzinfo=UTC), datetime(2026, 12, 1, 11, 4, 30, tzinfo=UTC))
 
-    assert shortest_pause_minutes(starts, records, now) == 4.5
+    assert shortest_pause_minutes(starts, stops, now) == 4.5
 
 
 def test_shortest_pause_ignores_pairs_across_midnight(local_zone: None) -> None:
-    """A record that ended yesterday has no "next start" of today."""
-    # Local midnight is 23:00 UTC: the record ended 23:50 local, the next
-    # compressor start came 00:05 local the following day.
-    record = _record(datetime(2026, 12, 1, 22, 50, tzinfo=UTC), 10.0)
+    """A stop that fell yesterday has no "next start" of today."""
+    # Local midnight is 23:00 UTC: the compressor stopped 23:50 local, the
+    # next compressor start came 00:05 local the following day.
+    stop = datetime(2026, 12, 1, 22, 50, tzinfo=UTC)
     next_start = datetime(2026, 12, 1, 23, 5, tzinfo=UTC)
     now = datetime(2026, 12, 1, 23, 10, tzinfo=UTC)
 
-    assert shortest_pause_minutes(_starts(next_start), [record], now) is None
+    assert shortest_pause_minutes(_starts(next_start), [stop], now) is None
 
     # The same pause inside the local day of ``now`` is measured.
-    same_day_record = _record(datetime(2026, 12, 1, 23, 2, tzinfo=UTC), 10.0)
+    same_day_stop = datetime(2026, 12, 1, 23, 2, tzinfo=UTC)
     same_day_start = datetime(2026, 12, 1, 23, 9, tzinfo=UTC)
-    assert shortest_pause_minutes(_starts(same_day_start), [same_day_record], now) == 7.0
+    assert shortest_pause_minutes(_starts(same_day_start), [same_day_stop], now) == 7.0
 
 
 def test_shortest_pause_returns_none_without_a_usable_pair(local_zone: None) -> None:
     now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
-    record = _record(now - timedelta(minutes=30), 10.0)
+    stop = now - timedelta(minutes=30)
 
     assert shortest_pause_minutes([], [], now) is None
-    assert shortest_pause_minutes([], [record], now) is None
-    # A start before the record ended is not a pause.
-    assert shortest_pause_minutes(_starts(now - timedelta(minutes=40)), [record], now) is None
+    assert shortest_pause_minutes([], [stop], now) is None
+    # A start before the stop is not a pause.
+    assert shortest_pause_minutes(_starts(now - timedelta(minutes=40)), [stop], now) is None
 
 
 def test_short_runs_counts_only_runs_below_the_threshold_ended_since() -> None:
@@ -138,9 +165,10 @@ def test_short_runs_counts_only_runs_below_the_threshold_ended_since() -> None:
 def test_runs_are_evaluated_in_stored_order_and_out_of_order_input(local_zone: None) -> None:
     now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
     starts = _starts(now - timedelta(minutes=10), now - timedelta(minutes=25))
+    stops = [now - timedelta(minutes=20), now - timedelta(minutes=5)]
     records = [_record(now - timedelta(minutes=20), 5.0), _record(now - timedelta(minutes=5), 8.0)]
 
-    assert shortest_pause_minutes(starts, records, now) == 10.0
+    assert shortest_pause_minutes(starts, stops, now) == 10.0
     shuffled = [records[1], records[0]]
     assert short_runs(shuffled, now - timedelta(hours=1), shorter_than_minutes=6) == 1
 

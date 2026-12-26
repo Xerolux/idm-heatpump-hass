@@ -53,24 +53,26 @@ def max_starts_in_any_hour(events: Sequence[datetime], now: datetime, within: ti
 
 def shortest_pause_minutes(
     starts: Sequence[datetime],
-    records: Sequence[CycleRecord],
+    stops: Sequence[datetime],
     now: datetime,
 ) -> float | None:
-    """Shortest pause between a run that ended today and its next start.
+    """Shortest pause between a compressor stop observed today and the next start.
 
-    For every record that ended on the local calendar day of ``now`` at ``E``
-    and the next start ``S`` with ``E < S <= now``, the pause ``(S - E)`` in
-    minutes; the minimum, rounded to 1 decimal; ``None`` without a pair.
+    For every stop that fell on the local calendar day of ``now`` at ``S``,
+    the first start after it up to ``now``; the pause in minutes; the
+    minimum, rounded to 1 decimal; ``None`` without a pair. Pairing the
+    observed stops keeps a defrost-born run — which leaves no cycle record —
+    from disguising the real off time (#757).
     """
     local_day = dt_util.as_local(now).date()
     best: float | None = None
-    for record in records:
-        if dt_util.as_local(record.ended).date() != local_day:
+    for stop in stops:
+        if dt_util.as_local(stop).date() != local_day:
             continue
-        following = [start for start in starts if record.ended < start <= now]
+        following = [start for start in starts if stop < start <= now]
         if not following:
             continue
-        pause = (min(following) - record.ended).total_seconds() / 60.0
+        pause = (min(following) - stop).total_seconds() / 60.0
         if best is None or pause < best:
             best = pause
     return None if best is None else round(best, 1)

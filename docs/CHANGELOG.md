@@ -40,9 +40,11 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Conspicuous cycling marker.** A problem binary sensor turns on while more compressor starts than `cycling_starts_per_hour` (default 3) fall within any rolling hour, a run stays shorter than `cycling_critical_run_minutes` (default 6), or more than `cycling_starts_per_day` (default 0, off) starts occur within 24 hours. Attributes name the triggered limits and counts, so automations can react without any write.
 
-- **Cycling figures.** The cycle analysis records every completed compressor run with its end time and duration (35 days), a start count per local month and daily defrost seconds. New sensors show the shortest pause today, short and critical runs, minutes per start for week and month, defrost minutes today, defrosts yesterday and the cycles of yesterday and the season.
+- **Cycling figures.** The cycle analysis keeps completed run records (35 days), monthly start counts and daily defrost seconds. New sensors show the shortest pause today — the real off time between a stop and the next start — plus short and critical runs, minutes per start, defrost minutes, defrosts yesterday and the cycles of yesterday and the season.
 
 ### 🐛 Bugfixes
+
+- **Absent registers no longer invent activity.** With unused-register filtering off, a 255 from an absent compressor, aggregate alarm or hot-water-demand register was decoded as on: false start edges, invented alarm starts and phantom hot-water charges. Sentinel readings now count as no valid state; only an answering register drives the cycle, alarm and charge tracking.
 
 - **HeatpumpMonitor export.** The `export_heatpump_monitor` service reads the heating and hot-water performance factors from the energy statistics totals again. On a Smart-profile entry it stopped with an attribute error instead of returning the snapshot.
 
