@@ -186,6 +186,19 @@ def _carnot_source_temp(data: Mapping[str, Any]) -> tuple[float, str] | None:
     return None
 
 
+def carnot_cop(flow_c: float, source_c: float) -> float | None:
+    """Ideal (Carnot) COP between a flow and a heat-source temperature in °C.
+
+    Same guards as the Carnot efficiency sensor: the temperature lift must
+    reach ``_CARNOT_MIN_DELTA_K`` and a non-positive ideal COP is rejected.
+    """
+    delta_k = flow_c - source_c
+    if delta_k < _CARNOT_MIN_DELTA_K:
+        return None
+    ideal = (flow_c + 273.15) / delta_k
+    return ideal if ideal > 0.0 else None
+
+
 def _carnot_details(data: Mapping[str, Any]) -> dict[str, Any] | None:
     """Compute Carnot COP and efficiency (%) from the current snapshot."""
     cop = _cop(data)
@@ -196,18 +209,15 @@ def _carnot_details(data: Mapping[str, Any]) -> dict[str, Any] | None:
     if flow is None or source is None:
         return None
     source_temp, source_register = source
-    delta_k = flow - source_temp
-    if delta_k < _CARNOT_MIN_DELTA_K:
+    ideal = carnot_cop(flow, source_temp)
+    if ideal is None:
         return None
-    carnot_cop = (flow + 273.15) / delta_k
-    if carnot_cop <= 0.0:
-        return None
-    efficiency = round((cop / carnot_cop) * 100.0, 1)
+    efficiency = round((cop / ideal) * 100.0, 1)
     if not 0.0 < efficiency <= 100.0:
         return None
     return {
         "efficiency": efficiency,
-        "carnot_cop": round(carnot_cop, 2),
+        "carnot_cop": round(ideal, 2),
         "actual_cop": cop,
         "flow_temp": round(flow, 1),
         "source_temp": round(source_temp, 1),

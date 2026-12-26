@@ -163,6 +163,8 @@
               "weather_preheat_threshold": "Preheat temperature threshold",
               "energy_price_per_kwh": "Electricity price",
               "energy_co2_g_per_kwh": "CO₂ factor",
+              "season_start_month": "Season start month",
+              "energy_min_period_kwh": "Minimum energy per period",
               "energy_manager_min_surplus_kw": "Minimum PV surplus",
               "energy_manager_min_battery_soc": "Minimum battery state of charge",
               "energy_manager_dhw_target": "Automatic DHW target temperature",
@@ -213,6 +215,8 @@
               "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
               "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
               "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+              "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+              "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
               "energy_manager_min_surplus_kw": "The surplus must remain above this threshold when evaluated. No write is made when a source is missing, unavailable or has an invalid unit.",
               "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
               "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
@@ -560,6 +564,8 @@
           "weather_preheat_threshold": "Preheat temperature threshold",
           "energy_price_per_kwh": "Electricity price",
           "energy_co2_g_per_kwh": "CO₂ factor",
+          "season_start_month": "Season start month",
+          "energy_min_period_kwh": "Minimum energy per period",
           "energy_manager_min_battery_soc": "Minimum battery state of charge",
           "energy_manager_dhw_target": "Automatic DHW target temperature",
           "energy_manager_dhw_timeout": "Automatic DHW boost duration",
@@ -654,6 +660,8 @@
           "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
           "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
           "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
           "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
           "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
           "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
@@ -744,6 +752,8 @@
           "weather_preheat_threshold": "Preheat temperature threshold",
           "energy_price_per_kwh": "Electricity price",
           "energy_co2_g_per_kwh": "CO₂ factor",
+          "season_start_month": "Season start month",
+          "energy_min_period_kwh": "Minimum energy per period",
           "energy_manager_min_battery_soc": "Minimum battery state of charge",
           "energy_manager_dhw_target": "Automatic DHW target temperature",
           "energy_manager_dhw_timeout": "Automatic DHW boost duration",
@@ -835,6 +845,8 @@
           "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
           "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
           "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
           "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
           "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
           "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
@@ -994,6 +1006,7 @@
       "no_knx_groups": "Select at least one object group.",
       "feature_notice_required": "Confirm the new beta functions before saving.",
       "invalid_comfort_windows": "Use at most 16 non-overlapping windows on configured circuits, each as circuit,HH:MM,HH:MM,target (15–30 °C).",
+      "invalid_season_start_month": "Choose the month the heating season starts with, from 1 (January) to 12 (December).",
       "guided_review_required": "Confirm the summary before saving.",
       "weather_entity_required": "Choose a weather entity for weather advice.",
       "grid_power_unused": "The grid meter would not be used: an explicit PV surplus sensor is selected and house consumption is explicit too, or no PV production sensor is selected for the house-consumption derivation. Clear the grid sensor or the explicit surplus/house-consumption sensors.",
@@ -1121,6 +1134,8 @@
               "weather_preheat_threshold": "Preheat temperature threshold",
               "energy_price_per_kwh": "Electricity price",
               "energy_co2_g_per_kwh": "CO₂ factor",
+              "season_start_month": "Season start month",
+              "energy_min_period_kwh": "Minimum energy per period",
               "energy_manager_min_battery_soc": "Minimum battery state of charge",
               "energy_manager_dhw_target": "Automatic DHW target temperature",
               "energy_manager_dhw_timeout": "Automatic DHW boost duration",
@@ -1171,6 +1186,8 @@
               "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
               "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
               "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+              "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+              "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
               "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
               "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
               "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
@@ -1480,6 +1497,8 @@
           "weather_preheat_threshold": "Preheat temperature threshold",
           "energy_price_per_kwh": "Electricity price",
           "energy_co2_g_per_kwh": "CO₂ factor",
+          "season_start_month": "Season start month",
+          "energy_min_period_kwh": "Minimum energy per period",
           "energy_manager_min_battery_soc": "Minimum battery state of charge",
           "energy_manager_dhw_target": "Automatic DHW target temperature",
           "energy_manager_dhw_timeout": "Automatic DHW boost duration",
@@ -1574,6 +1593,8 @@
           "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
           "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
           "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
           "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
           "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
           "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
@@ -1664,6 +1685,8 @@
           "weather_preheat_threshold": "Preheat temperature threshold",
           "energy_price_per_kwh": "Electricity price",
           "energy_co2_g_per_kwh": "CO₂ factor",
+          "season_start_month": "Season start month",
+          "energy_min_period_kwh": "Minimum energy per period",
           "energy_manager_min_battery_soc": "Minimum battery state of charge",
           "energy_manager_dhw_target": "Automatic DHW target temperature",
           "energy_manager_dhw_timeout": "Automatic DHW boost duration",
@@ -1755,6 +1778,8 @@
           "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint.",
           "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
           "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check.",
           "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
           "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
           "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
@@ -1893,6 +1918,7 @@
       "no_knx_groups": "Select at least one object group.",
       "feature_notice_required": "Confirm the new beta functions before saving.",
       "invalid_comfort_windows": "Use at most 16 non-overlapping windows on configured circuits, each as circuit,HH:MM,HH:MM,target (15–30 °C).",
+      "invalid_season_start_month": "Choose the month the heating season starts with, from 1 (January) to 12 (December).",
       "guided_review_required": "Confirm the summary before saving.",
       "weather_entity_required": "Choose a weather entity for weather advice.",
       "grid_power_unused": "The grid meter would not be used: an explicit PV surplus sensor is selected and house consumption is explicit too, or no PV production sensor is selected for the house-consumption derivation. Clear the grid sensor or the explicit surplus/house-consumption sensors.",
@@ -2734,14 +2760,23 @@
       "energy_cop_dhw_month": {
         "name": "Heat pump COP hot water this month"
       },
+      "energy_cop_dhw_season": {
+        "name": "Heat pump COP hot water season"
+      },
       "energy_cop_dhw_today": {
         "name": "Heat pump COP hot water today"
       },
       "energy_cop_dhw_total": {
         "name": "Heat pump COP hot water total"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "Heat pump COP hot water yesterday"
+      },
       "energy_cop_heating_month": {
         "name": "Heat pump COP heating this month"
+      },
+      "energy_cop_heating_season": {
+        "name": "Heat pump COP heating season"
       },
       "energy_cop_heating_today": {
         "name": "Heat pump COP heating today"
@@ -2749,8 +2784,14 @@
       "energy_cop_heating_total": {
         "name": "Heat pump COP heating total"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "Heat pump COP heating yesterday"
+      },
       "energy_cop_month": {
         "name": "Heat pump COP this month"
+      },
+      "energy_cop_season": {
+        "name": "Heat pump COP season"
       },
       "energy_cop_today": {
         "name": "Heat pump COP today"
@@ -2758,8 +2799,14 @@
       "energy_cop_total": {
         "name": "Heat pump COP total"
       },
+      "energy_cop_yesterday": {
+        "name": "Heat pump COP yesterday"
+      },
       "energy_cost_month": {
         "name": "Heat pump electricity cost this month"
+      },
+      "energy_cost_season": {
+        "name": "Heat pump electricity cost season"
       },
       "energy_cost_today": {
         "name": "Heat pump electricity cost today"
@@ -2779,11 +2826,26 @@
       "energy_electrical_month": {
         "name": "Heat pump electrical energy this month"
       },
+      "energy_electrical_standby_total": {
+        "name": "Heat pump standby electricity total"
+      },
       "energy_electrical_today": {
         "name": "Heat pump electrical energy today"
       },
       "energy_electrical_total": {
         "name": "Heat pump electrical energy total"
+      },
+      "energy_heat_cost_month": {
+        "name": "Heat cost month"
+      },
+      "energy_heat_cost_season": {
+        "name": "Heat cost season"
+      },
+      "energy_heater_share_month": {
+        "name": "Backup heater share month"
+      },
+      "energy_heater_share_season": {
+        "name": "Backup heater share season"
       },
       "energy_heating": {
         "name": "Heating energy"
@@ -2805,6 +2867,9 @@
       },
       "energy_solar": {
         "name": "Solar energy"
+      },
+      "energy_standby_power_week": {
+        "name": "Heat pump standby power week"
       },
       "energy_thermal_month": {
         "name": "Heat pump thermal energy this month"

@@ -83,6 +83,11 @@ def _entity_dependencies(unique_suffix: str) -> set[str]:
         return {"heat_sink_flow_temp"}
     if unique_suffix in _CALCULATED_DEPENDENCIES:
         return set(_CALCULATED_DEPENDENCIES[unique_suffix])
+    if unique_suffix in {"energy_heater_share_month", "energy_heater_share_season"}:
+        # The heater-share figures derive from the backup-heater energy
+        # counter; without it the derived sensors would be starved of their
+        # only source and stay permanently unavailable.
+        return {"energy_electric_heater"}
     if unique_suffix.startswith("ai_"):
         return {"outdoor_temp", "hp_flow_temp", "hp_return_temp", "hp_operating_mode", "dhw_temp_top", "dhw_setpoint"}
     if unique_suffix == "assist_agent":

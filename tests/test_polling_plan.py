@@ -151,6 +151,18 @@ def test_calculated_cop_keeps_both_thermal_power_sources_polled(monkeypatch: pyt
     assert "unrelated_service_value" not in required
 
 
+@pytest.mark.parametrize("key", ["energy_heater_share_month", "energy_heater_share_season"])
+def test_energy_heater_share_sensors_keep_the_heater_counter_polled(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
+    """The share figures derive from the backup-heater counter; never starve them."""
+    required = _build(
+        monkeypatch,
+        [_RegistryEntry(f"entry_{key}")],
+        {"outdoor_temp", "energy_electric_heater", "unrelated_service_value"},
+    )
+
+    assert required == {"outdoor_temp", "energy_electric_heater"}
+
+
 def test_calculated_cop_keeps_the_navigator_17_thermal_power_polled(monkeypatch: pytest.MonkeyPatch) -> None:
     """Issue #838: 1072 is the only thermal source a Navigator 1.x offers."""
     required = _build(

@@ -142,6 +142,12 @@ CONF_ADVISOR_ROOM_TEMP_ENTITIES: str = "advisor_room_temp_entities"
 CONF_PREDICTIVE_ADVISOR: str = "predictive_advisor"
 CONF_SETUP_LEVEL: str = "setup_level"
 CONF_ENERGY_CO2_FACTOR: str = "energy_co2_g_per_kwh"
+# First month of the twelve-month heating season the energy statistics'
+# period figures cover (1 = January, 10 = the usual start in October).
+CONF_SEASON_START_MONTH: str = "season_start_month"
+# A performance figure is only shown once the period holds at least this
+# much electricity; below it the ratio would be noise. 0 disables the check.
+CONF_ENERGY_MIN_PERIOD_KWH: str = "energy_min_period_kwh"
 CONF_COMFORT_SCHEDULE: str = "comfort_schedule"
 CONF_COMFORT_SCHEDULE_EXCLUSIVE: str = "comfort_schedule_exclusive_control"
 CONF_COMFORT_SCHEDULE_CIRCUIT: str = "comfort_schedule_circuit"
@@ -298,6 +304,8 @@ DEFAULT_HEALTH_MONITOR: bool = False
 DEFAULT_PREDICTIVE_ADVISOR: bool = True
 DEFAULT_ENERGY_PRICE: float = 0.30
 DEFAULT_ENERGY_CO2_FACTOR: float = 350.0
+DEFAULT_SEASON_START_MONTH: int = 10
+DEFAULT_ENERGY_MIN_PERIOD_KWH: float = 0.5
 DEFAULT_COMFORT_SCHEDULE: bool = False
 DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE: bool = False
 DEFAULT_COMFORT_SCHEDULE_CIRCUIT: str = "a"

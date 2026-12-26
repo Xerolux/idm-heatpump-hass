@@ -2653,14 +2653,23 @@
       "energy_cop_dhw_month": {
         "name": "COP TČ teplá voda tento měsíc"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP TČ teplá voda tuto sezónu"
+      },
       "energy_cop_dhw_today": {
         "name": "COP TČ teplá voda dnes"
       },
       "energy_cop_dhw_total": {
         "name": "COP TČ teplá voda celkem"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP TČ teplá voda včera"
+      },
       "energy_cop_heating_month": {
         "name": "COP TČ topení tento měsíc"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP TČ topení tuto sezónu"
       },
       "energy_cop_heating_today": {
         "name": "COP TČ topení dnes"
@@ -2668,8 +2677,14 @@
       "energy_cop_heating_total": {
         "name": "COP TČ topení celkem"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP TČ topení včera"
+      },
       "energy_cop_month": {
         "name": "COP TČ tento měsíc"
+      },
+      "energy_cop_season": {
+        "name": "COP TČ tuto sezónu"
       },
       "energy_cop_today": {
         "name": "COP TČ dnes"
@@ -2677,8 +2692,14 @@
       "energy_cop_total": {
         "name": "COP TČ celkem"
       },
+      "energy_cop_yesterday": {
+        "name": "COP TČ včera"
+      },
       "energy_cost_month": {
         "name": "Náklady na elektřinu TČ tento měsíc"
+      },
+      "energy_cost_season": {
+        "name": "Náklady na elektřinu TČ tuto sezónu"
       },
       "energy_cost_today": {
         "name": "Náklady na elektřinu TČ dnes"
@@ -2698,11 +2719,26 @@
       "energy_electrical_month": {
         "name": "Elektrická energie TČ tento měsíc"
       },
+      "energy_electrical_standby_total": {
+        "name": "Spotřeba TČ v pohotovosti celkem"
+      },
       "energy_electrical_today": {
         "name": "Elektrická energie TČ dnes"
       },
       "energy_electrical_total": {
         "name": "Elektrická energie TČ celkem"
+      },
+      "energy_heat_cost_month": {
+        "name": "Náklady na teplo tento měsíc"
+      },
+      "energy_heat_cost_season": {
+        "name": "Náklady na teplo tuto sezónu"
+      },
+      "energy_heater_share_month": {
+        "name": "Podíl elektrického topení TČ tento měsíc"
+      },
+      "energy_heater_share_season": {
+        "name": "Podíl elektrického topení TČ tuto sezónu"
       },
       "energy_heating": {
         "name": "Energie topení"
@@ -2724,6 +2760,9 @@
       },
       "energy_solar": {
         "name": "Solární energie"
+      },
+      "energy_standby_power_week": {
+        "name": "Příkon TČ v pohotovosti tento týden"
       },
       "energy_thermal_month": {
         "name": "Tepelná energie TČ tento měsíc"

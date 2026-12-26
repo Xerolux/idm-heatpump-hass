@@ -2653,14 +2653,23 @@
       "energy_cop_dhw_month": {
         "name": "COP WP warm water deze maand"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP WP warm water dit seizoen"
+      },
       "energy_cop_dhw_today": {
         "name": "COP WP warm water vandaag"
       },
       "energy_cop_dhw_total": {
         "name": "COP WP warm water totaal"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP WP warm water gisteren"
+      },
       "energy_cop_heating_month": {
         "name": "COP WP verwarmen deze maand"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP WP verwarmen dit seizoen"
       },
       "energy_cop_heating_today": {
         "name": "COP WP verwarmen vandaag"
@@ -2668,8 +2677,14 @@
       "energy_cop_heating_total": {
         "name": "COP WP verwarmen totaal"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP WP verwarmen gisteren"
+      },
       "energy_cop_month": {
         "name": "COP WP deze maand"
+      },
+      "energy_cop_season": {
+        "name": "COP WP dit seizoen"
       },
       "energy_cop_today": {
         "name": "COP WP vandaag"
@@ -2677,8 +2692,14 @@
       "energy_cop_total": {
         "name": "COP WP totaal"
       },
+      "energy_cop_yesterday": {
+        "name": "COP WP gisteren"
+      },
       "energy_cost_month": {
         "name": "Elektriciteitskosten WP deze maand"
+      },
+      "energy_cost_season": {
+        "name": "Elektriciteitskosten WP dit seizoen"
       },
       "energy_cost_today": {
         "name": "Elektriciteitskosten WP vandaag"
@@ -2698,11 +2719,26 @@
       "energy_electrical_month": {
         "name": "Elektrische energie WP deze maand"
       },
+      "energy_electrical_standby_total": {
+        "name": "Standby-energie WP totaal"
+      },
       "energy_electrical_today": {
         "name": "Elektrische energie WP vandaag"
       },
       "energy_electrical_total": {
         "name": "Elektrische energie WP totaal"
+      },
+      "energy_heat_cost_month": {
+        "name": "Warmtekosten deze maand"
+      },
+      "energy_heat_cost_season": {
+        "name": "Warmtekosten dit seizoen"
+      },
+      "energy_heater_share_month": {
+        "name": "Aandeel verwarmingselement WP deze maand"
+      },
+      "energy_heater_share_season": {
+        "name": "Aandeel verwarmingselement WP dit seizoen"
       },
       "energy_heating": {
         "name": "Verwarmingsenergie"
@@ -2724,6 +2760,9 @@
       },
       "energy_solar": {
         "name": "Zonne-energie"
+      },
+      "energy_standby_power_week": {
+        "name": "Standby-vermogen WP deze week"
       },
       "energy_thermal_month": {
         "name": "Thermische energie WP deze maand"

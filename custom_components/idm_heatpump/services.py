@@ -1122,8 +1122,8 @@ async def _handle_export_heatpump_monitor(hass: HomeAssistant, call: ServiceCall
                 "total_elec_kwh": round(float(stats.total_electrical_kwh), 3),
                 "total_heat_kwh": round(float(stats.total_thermal_kwh), 3),
                 "total_cop": stats.total_cop,
-                "heating_cop": stats.heating_cop,
-                "dhw_cop": stats.dhw_cop,
+                "heating_cop": stats.heating_cop_total,
+                "dhw_cop": stats.dhw_cop_total,
             }
         )
     return payload

@@ -62,6 +62,7 @@ from .const import (
     CONF_ENERGY_MANAGER_MIN_SURPLUS,
     CONF_ENERGY_MANAGER_TARGET,
     CONF_ENERGY_MANAGER_TIMEOUT,
+    CONF_ENERGY_MIN_PERIOD_KWH,
     CONF_ENERGY_PRICE,
     CONF_EXTERNAL_POWER_BATTERY_SIGN,
     CONF_EXTERNAL_POWER_FORWARDING,
@@ -95,6 +96,7 @@ from .const import (
     CONF_ROOM_TEMP_FORWARDING_INTERVAL,
     CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
     CONF_SCAN_INTERVAL,
+    CONF_SEASON_START_MONTH,
     CONF_SHORT_CYCLE_MINUTES,
     CONF_SLAVE_ID,
     CONF_SOLAR_THERMAL,
@@ -130,6 +132,7 @@ from .const import (
     DEFAULT_ENERGY_MANAGER_MIN_SURPLUS,
     DEFAULT_ENERGY_MANAGER_TARGET,
     DEFAULT_ENERGY_MANAGER_TIMEOUT,
+    DEFAULT_ENERGY_MIN_PERIOD_KWH,
     DEFAULT_ENERGY_PRICE,
     DEFAULT_EXTERNAL_POWER_BATTERY_SIGN,
     DEFAULT_EXTERNAL_POWER_FORWARDING,
@@ -157,6 +160,7 @@ from .const import (
     DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
     DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SEASON_START_MONTH,
     DEFAULT_SHORT_CYCLE_MINUTES,
     DEFAULT_SLAVE_ID,
     DEFAULT_SOLAR_THERMAL,
@@ -1145,6 +1149,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 price_per_kwh=float(entry.options.get(CONF_ENERGY_PRICE, DEFAULT_ENERGY_PRICE)),
                 price_source=str(entry.options.get(CONF_DYNAMIC_PRICE_ENTITY, "")).strip() or None,
                 co2_g_per_kwh=float(entry.options.get(CONF_ENERGY_CO2_FACTOR, DEFAULT_ENERGY_CO2_FACTOR)),
+                season_start_month=int(entry.options.get(CONF_SEASON_START_MONTH, DEFAULT_SEASON_START_MONTH)),
+                min_period_energy_kwh=float(
+                    entry.options.get(CONF_ENERGY_MIN_PERIOD_KWH, DEFAULT_ENERGY_MIN_PERIOD_KWH)
+                ),
                 pv_source=(
                     external_power_forwarding_entities.get("pv_production")
                     if isinstance(external_power_forwarding_entities, dict)

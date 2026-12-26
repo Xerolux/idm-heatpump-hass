@@ -72,9 +72,9 @@ from .registers import (
 if TYPE_CHECKING:
     from .advisor_evidence import AnalysisHistory
     from .dhw_boost import DhwBoostManager
+    from .energy_statistics import EnergyStatistics
 
 from .controller_stats_reference import LIFETIME_ENERGY_COUNTER_REGISTERS
-from .energy_statistics import EnergyStatistics
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
 

@@ -237,6 +237,9 @@ def resolve_device_scope(entity_key: str) -> DeviceScope | None:
                 "energy_cost_",
                 "energy_co2_",
                 "energy_pv_self_consumed_",
+                "energy_standby_",
+                "energy_heater_",
+                "energy_heat_cost_",
             )
         )
         or key == "analysis_last_cycle_short"
@@ -697,6 +700,9 @@ def cleanup_disabled_feature_entities(hass: HomeAssistant, coordinator: IdmCoord
                         "energy_cost_",
                         "energy_co2_",
                         "energy_pv_self_consumed_",
+                        "energy_standby_",
+                        "energy_heater_",
+                        "energy_heat_cost_",
                     )
                 )
             )

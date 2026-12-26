@@ -1792,3 +1792,32 @@ async def test_manual_plant_report_within_cooldown_raises_instead_of_failing_sil
     assert exc_info.value.translation_key == "telemetry_cooldown_active"
     assert exc_info.value.translation_placeholders["seconds"] == "43"
     runtime.telemetry.async_send_now.assert_not_awaited()
+
+
+async def test_heatpump_monitor_export_reads_the_energy_statistics_cop_totals(mock_hass):
+    """The export reads the per-mode COP totals the energy statistics define."""
+    from types import SimpleNamespace
+
+    from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
+    from custom_components.idm_heatpump.services import _handle_export_heatpump_monitor
+
+    stats = EnergyStatistics(SimpleNamespace(), "entry-1", 30)
+    stats.total_electrical_kwh = 8.0
+    stats.total_thermal_kwh = 29.0
+    stats.heating_electrical_kwh = 5.0
+    stats.heating_thermal_kwh = 20.0
+    stats.dhw_electrical_kwh = 3.0
+    stats.dhw_thermal_kwh = 9.0
+    coord = _make_coordinator_in_hass(mock_hass)
+    coord.energy_statistics = stats
+    coord.data = {"hp_flow_temp": 35.0}
+
+    payload = await _handle_export_heatpump_monitor(
+        mock_hass, MagicMock(service="export_heatpump_monitor", data={"entry_id": "entry-1"})
+    )
+
+    assert payload["total_cop"] == 3.62
+    assert payload["heating_cop"] == 4.0
+    assert payload["dhw_cop"] == 3.0
+    assert payload["total_elec_kwh"] == 8.0
+    assert payload["total_heat_kwh"] == 29.0

@@ -123,7 +123,14 @@ eigenen Abschnitten dokumentiert.
 Smart stellt außerdem persistente Energie-, COP-, Kosten-, CO₂- und optionale
 PV-Eigenverbrauchs-Statistiken bereit, wenn die benötigten Leistungsregister
 verfügbar sind. Strompreis und CO₂-Faktor werden lokal in den Optionen
-konfiguriert; sie werden von keinem externen Dienst abgerufen.
+konfiguriert; sie werden von keinem externen Dienst abgerufen. Zwei weitere
+Optionen formen die Zeitraumwerte: **Beginn der Heizsaison**
+(`season_start_month`, 1–12, Standard Oktober) legt den Monat fest, in dem die
+zwölfmonatige Heizsaison beginnt, und **Mindestenergie pro Zeitraum**
+(`energy_min_period_kwh`, 0–10 kWh, Standard 0,5) verbirgt die Heute-,
+Monats-, Gestern- und Saison-Arbeitszahlen, bis der Zeitraum mindestens so
+viel Strom integriert hat. Was die Werte umfassen, steht unter
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#zeitraume-standby-und-heizstab).
 
 Wenn die **Gerätehierarchie** aktiviert ist, werden optionale Entitäten in
 eigenen logischen Gruppen geführt: **iDM Analytics**, **iDM Health Monitor**

@@ -227,6 +227,19 @@ class TestTranslationFilesStayInSync:
             "energy_pv_self_consumed_total",
             "energy_pv_self_consumed_today",
             "energy_pv_self_consumed_month",
+            "energy_cop_yesterday",
+            "energy_cop_heating_yesterday",
+            "energy_cop_dhw_yesterday",
+            "energy_cop_season",
+            "energy_cop_heating_season",
+            "energy_cop_dhw_season",
+            "energy_electrical_standby_total",
+            "energy_standby_power_week",
+            "energy_heater_share_month",
+            "energy_heater_share_season",
+            "energy_cost_season",
+            "energy_heat_cost_month",
+            "energy_heat_cost_season",
         }
         for platform, keys in strings.items():
             for key, payload in keys.items():

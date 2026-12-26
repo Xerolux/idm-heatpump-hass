@@ -2653,14 +2653,23 @@
       "energy_cop_dhw_month": {
         "name": "COP PAC eau chaude du mois"
       },
+      "energy_cop_dhw_season": {
+        "name": "COP PAC eau chaude de la saison"
+      },
       "energy_cop_dhw_today": {
         "name": "COP PAC eau chaude aujourd'hui"
       },
       "energy_cop_dhw_total": {
         "name": "COP PAC eau chaude total"
       },
+      "energy_cop_dhw_yesterday": {
+        "name": "COP PAC eau chaude hier"
+      },
       "energy_cop_heating_month": {
         "name": "COP PAC chauffage du mois"
+      },
+      "energy_cop_heating_season": {
+        "name": "COP PAC chauffage de la saison"
       },
       "energy_cop_heating_today": {
         "name": "COP PAC chauffage aujourd'hui"
@@ -2668,8 +2677,14 @@
       "energy_cop_heating_total": {
         "name": "COP PAC chauffage total"
       },
+      "energy_cop_heating_yesterday": {
+        "name": "COP PAC chauffage hier"
+      },
       "energy_cop_month": {
         "name": "COP PAC du mois"
+      },
+      "energy_cop_season": {
+        "name": "COP PAC de la saison"
       },
       "energy_cop_today": {
         "name": "COP PAC aujourd'hui"
@@ -2677,8 +2692,14 @@
       "energy_cop_total": {
         "name": "COP PAC total"
       },
+      "energy_cop_yesterday": {
+        "name": "COP PAC hier"
+      },
       "energy_cost_month": {
         "name": "Coût de l'électricité PAC du mois"
+      },
+      "energy_cost_season": {
+        "name": "Coût de l'électricité PAC de la saison"
       },
       "energy_cost_today": {
         "name": "Coût de l'électricité PAC aujourd'hui"
@@ -2698,11 +2719,26 @@
       "energy_electrical_month": {
         "name": "Énergie électrique PAC du mois"
       },
+      "energy_electrical_standby_total": {
+        "name": "Énergie de veille PAC totale"
+      },
       "energy_electrical_today": {
         "name": "Énergie électrique PAC aujourd'hui"
       },
       "energy_electrical_total": {
         "name": "Énergie électrique PAC totale"
+      },
+      "energy_heat_cost_month": {
+        "name": "Coût de la chaleur du mois"
+      },
+      "energy_heat_cost_season": {
+        "name": "Coût de la chaleur de la saison"
+      },
+      "energy_heater_share_month": {
+        "name": "Part d'appoint électrique du mois"
+      },
+      "energy_heater_share_season": {
+        "name": "Part d'appoint électrique de la saison"
       },
       "energy_heating": {
         "name": "Énergie de chauffage"
@@ -2724,6 +2760,9 @@
       },
       "energy_solar": {
         "name": "Énergie solaire"
+      },
+      "energy_standby_power_week": {
+        "name": "Puissance de veille PAC de la semaine"
       },
       "energy_thermal_month": {
         "name": "Énergie thermique PAC du mois"

@@ -273,7 +273,9 @@ def test_observe_feeds_running_metrics_and_counters() -> None:
     model = analytics.building_model
     assert model["flow_curve_samples"] == 1
     assert model["heat_fit_samples"] == 1
-    today = T0.date().isoformat()
+    # Keyed like the analytics does, by the local date: T0's UTC date differs
+    # from it for an hour or two after every local midnight.
+    today = advisor_engine_module.dt_util.as_local(T0).date().isoformat()
     assert analytics._daily["heat_sink_flow_rate"][today][0] == 1.5
     assert analytics._daily["hp_temperature_spread"][today][0] == 4.0
     # max-mode counters keep the running maximum, not a mean.
