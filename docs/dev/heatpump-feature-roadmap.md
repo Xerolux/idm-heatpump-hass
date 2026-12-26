@@ -3,8 +3,9 @@
 Last reviewed: 2026-11-08
 
 Current actions and issue status: [Open Work Audit](open-work-audit.md).
-Current work packages from the December 2026 competitor review:
-[Community Gap Roadmap](community-gap-roadmap.md).
+Current work packages (plant events, advisor additions, time programs, write
+protection, grid-operator control): [Automation and Safety
+Roadmap](automation-and-safety-roadmap.md).
 The completed phases below are historical milestones; they are not a new backlog.
 
 This document collects the next safe and worthwhile work packages for
