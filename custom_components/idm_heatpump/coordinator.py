@@ -29,6 +29,8 @@ from idm_heatpump import (
     IdmModbusClient,
     IdmModbusError,
     IdmModelInfo,
+    IdmWebSettingParameter,
+    IdmWebSettingsTree,
     RegisterDef,
 )
 from idm_heatpump import (
@@ -47,6 +49,7 @@ from .const import (
     MODEL,
     SCAN_INTERVAL_MAX,
     SCAN_INTERVAL_SUGGESTION_STEP,
+    WEB_READ_TIMEOUT,
     connection_state_label,
 )
 from .error_messages import (
@@ -2168,6 +2171,22 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_web_statistic_series(self, statistic_type: int, period_type: int) -> Any:
         """Read one statistic history series (``statistic/detail``), read-only."""
         return await self._web_history_client().read_statistic_series(statistic_type, period_type)
+
+    async def async_web_settings_tree(self) -> IdmWebSettingsTree:
+        """Read the Navigator 10 settings tree once; the client caches a complete walk.
+
+        Read-only: a ``setting/overview`` walk, paced by the client and
+        answered from its cache on every later call of the same session.
+        """
+        client = self._web_history_client()
+        async with asyncio.timeout(WEB_READ_TIMEOUT):
+            return cast("IdmWebSettingsTree", await client.read_settings_tree())
+
+    async def async_web_setting_parameter(self, setting_id: str) -> IdmWebSettingParameter:
+        """Read one setting parameter definition and its current value (read-only)."""
+        client = self._web_history_client()
+        async with asyncio.timeout(WEB_READ_TIMEOUT):
+            return cast("IdmWebSettingParameter", await client.read_setting_parameter(setting_id))
 
     async def async_web_set_system_mode(self, mode: int) -> None:
         """Set the operating mode through the local web interface.

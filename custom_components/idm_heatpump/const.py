@@ -234,6 +234,11 @@ ISSUE_SOLAR_MODULE_UNUSED: str = "solar_module_unused"
 DEFAULT_UNUSED_MODULE_SUGGESTION_SECONDS: float = 86400.0
 DEFAULT_WEB_ENABLED: bool = True
 DEFAULT_WEB_SCAN_INTERVAL: int = int(RECOMMENDED_WEB_SCAN_INTERVAL)
+# Read-only controller time programs (Navigator 10 web supplement): the
+# weekly programs are shown as calendars and level sensors when the option is
+# on. Off by default — it needs a web PIN and a Navigator 10 family device.
+CONF_WEB_TIME_PROGRAMS: str = "web_time_programs"
+DEFAULT_WEB_TIME_PROGRAMS: bool = False
 # A web supplement that keeps failing is retried ever more slowly, up to this
 # multiple of the configured interval. A Navigator that is switched off should
 # not be probed every 30 seconds forever, and each probe pays a connect timeout.
