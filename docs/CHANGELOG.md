@@ -36,6 +36,10 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Tariff units and heat cost.** Tariff sensors priced per MWh (EUR/MWh or €/MWh) are now accepted alongside €/kWh, EUR/kWh and ct/kWh. With a tariff configured, new sensors show the electricity cost of the season and the heat cost per produced kilowatt hour for the month and the season, withheld while costs are unreliable.
 
+### 🐛 Bugfixes
+
+- **HeatpumpMonitor export.** The `export_heatpump_monitor` service reads the heating and hot-water performance factors from the energy statistics totals again. On a Smart-profile entry it stopped with an attribute error instead of returning the snapshot.
+
 ## [0.42.1] - 2026-12-26
 
 Give each heating curve time to take effect before suggesting another adjustment.
