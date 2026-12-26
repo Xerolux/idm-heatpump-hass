@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from custom_components.idm_heatpump import energy_statistics as module
+from custom_components.idm_heatpump.energy_ledger import DayRecord
 from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
 from custom_components.idm_heatpump.energy_statistics_entities import energy_statistics_entities
 
 
 def test_snapshot_integration_and_cop():
-    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
     start = datetime(2026, 1, 1, tzinfo=UTC)
     stats.process_snapshot(
         {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0},
@@ -83,7 +84,9 @@ async def test_persisted_totals_are_validated_and_restored() -> None:
 
 
 def test_periods_roll_over_and_costs_follow_energy() -> None:
-    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.4, co2_g_per_kwh=500)
+    stats = EnergyStatistics(
+        SimpleNamespace(), "entry", 30, price_per_kwh=0.4, co2_g_per_kwh=500, min_period_energy_kwh=0.0
+    )
     start = datetime(2026, 1, 31, 12, 0, tzinfo=UTC)
     stats.process_snapshot({"power_consumption_hp": 2, "thermal_power_flow_sensor": 4}, now=start)
     stats.process_snapshot(
@@ -190,7 +193,7 @@ def test_energy_entities_require_sources_and_publish_all_metrics() -> None:
 
 
 def test_per_mode_cop_attribution_follows_the_operating_mode() -> None:
-    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
     start = datetime(2026, 1, 1, tzinfo=UTC)
     # One minute heating (COP 4), one minute hot water (COP 2), one minute
     # defrost: the defrost interval must not feed either per-mode bucket.
@@ -430,3 +433,313 @@ def test_navigator_17_thermal_power_creates_the_energy_entities_and_stays_polled
 
     coordinator.data = {"thermal_power_total": 9.0}
     assert energy_statistics_entities(coordinator) == []
+
+
+# ---------------------------------------------------------------------------
+# Day-by-day energy ledger behind the period figures
+# ---------------------------------------------------------------------------
+
+
+def _day_of(stats: EnergyStatistics, moment: datetime) -> date:
+    """Local calendar day the ledger files an interval ending at ``moment`` under."""
+    return stats.ledger.today(moment)
+
+
+def test_interval_ledger_buckets_domain_standby_and_costs() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    heating = {"power_consumption_hp": 1.0, "thermal_power_flow_sensor": 4.0, "hp_operating_mode": 1}
+    dhw = {**heating, "hp_operating_mode": 4}
+    off = {**heating, "hp_operating_mode": 0}
+    stats.process_snapshot(heating, now=start)
+    stats.process_snapshot(heating, now=start + timedelta(minutes=1))
+    stats.process_snapshot(dhw, now=start + timedelta(minutes=2))
+    stats.process_snapshot(dhw, now=start + timedelta(minutes=3))
+    day = _day_of(stats, start)
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.electrical_kwh == pytest.approx(3.0 / 60.0)
+    assert totals.heating_electrical_kwh == pytest.approx(1.0 / 60.0)
+    assert totals.dhw_electrical_kwh == pytest.approx(1.0 / 60.0)
+    assert totals.standby_electrical_kwh == 0.0
+    assert totals.cost_eur == pytest.approx(3.0 / 60.0 * 0.3)
+    assert totals.unpriced_kwh == 0.0
+
+    stats.process_snapshot(heating, now=start + timedelta(minutes=4))
+    stats.process_snapshot(off, now=start + timedelta(minutes=5))
+    stats.process_snapshot(off, now=start + timedelta(minutes=6))
+    stats.process_snapshot(off, now=start + timedelta(minutes=7))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    # Standby needs the raw mode Off at both ends: the intervals that end on
+    # a mode switch carry no standby, the two full Off intervals do.
+    assert totals.standby_electrical_kwh == pytest.approx(2.0 / 60.0)
+    assert totals.electrical_kwh == pytest.approx(7.0 / 60.0)
+    assert totals.heating_electrical_kwh == pytest.approx(1.0 / 60.0)
+    assert stats.total_standby_electrical_kwh == pytest.approx(2.0 / 60.0)
+
+
+def test_heater_counter_intervals_jumps_and_gaps() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    plain = {"power_consumption_hp": 1.0, "thermal_power_flow_sensor": 4.0}
+    stats.process_snapshot(plain, now=start)
+    stats.process_snapshot(plain, now=start + timedelta(minutes=1))
+    # Without the heater register no interval carries a heater reading.
+    assert stats.heater_energy_supported is False
+
+    day = _day_of(stats, start)
+    stats.process_snapshot({**plain, "energy_electric_heater": 5.0}, now=start + timedelta(minutes=2))
+    assert stats.heater_energy_supported is False  # the first reading only reconciles
+    stats.process_snapshot({**plain, "energy_electric_heater": 5.4}, now=start + timedelta(minutes=3))
+    assert stats.heater_energy_supported is True
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.heater_kwh == pytest.approx(0.4)
+    assert totals.heater_hours == pytest.approx(1.0 / 60.0)
+
+    # A 94.6 kWh jump within one interval is a counter artefact.
+    stats.process_snapshot({**plain, "energy_electric_heater": 100.0}, now=start + timedelta(minutes=4))
+    stats.process_snapshot({**plain, "energy_electric_heater": 100.2}, now=start + timedelta(minutes=5))
+    # A counter that restarts at zero loses only the pre-reset interval.
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.0}, now=start + timedelta(minutes=6))
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.1}, now=start + timedelta(minutes=7))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.heater_kwh == pytest.approx(0.4 + 0.2 + 0.1)
+    assert totals.heater_hours == pytest.approx(3.0 / 60.0)
+
+    # An unusable sample resets the last heater reading like every other field.
+    stats.process_snapshot(
+        {**plain, "power_consumption_hp": -1.0, "energy_electric_heater": 0.5}, now=start + timedelta(minutes=8)
+    )
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.5}, now=start + timedelta(minutes=9))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.heater_kwh == pytest.approx(0.4 + 0.2 + 0.1)
+
+    # A communication gap longer than three poll intervals is not integrated.
+    stats.process_snapshot({**plain, "energy_electric_heater": 0.9}, now=start + timedelta(minutes=14))
+    stats.process_snapshot({**plain, "energy_electric_heater": 1.0}, now=start + timedelta(minutes=15))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    # Only the post-gap difference from the reconciled reading counts.
+    assert totals.heater_kwh == pytest.approx(0.4 + 0.2 + 0.1 + 0.1)
+    assert totals.heater_hours == pytest.approx(4.0 / 60.0)
+
+
+def test_interval_carnot_prefers_the_heat_source_and_skips_standby() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    sample = {
+        "power_consumption_hp": 1.0,
+        "thermal_power_flow_sensor": 4.0,
+        "hp_flow_temp": 35.0,
+        "heat_source_inlet_temp": 10.0,
+        "outdoor_temp": 2.0,
+    }
+    # Thermal energy of one 60 s interval, and the ideal demand behind it.
+    interval_thermal = 4.0 / 60.0
+    brine_ideal = interval_thermal / ((35.0 + 273.15) / 25.0)
+    outdoor_ideal = interval_thermal / ((35.0 + 273.15) / 33.0)
+    stats.process_snapshot(sample, now=start)
+    stats.process_snapshot(sample, now=start + timedelta(minutes=1))
+    day = _day_of(stats, start)
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.carnot_ideal_kwh == pytest.approx(brine_ideal)
+
+    # Without the brine inlet the outdoor temperature stands in; each
+    # interval is judged by the temperatures at its end.
+    without_source = {key: value for key, value in sample.items() if key != "heat_source_inlet_temp"}
+    stats.process_snapshot(without_source, now=start + timedelta(minutes=2))
+    stats.process_snapshot(without_source, now=start + timedelta(minutes=3))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.carnot_ideal_kwh == pytest.approx(brine_ideal + 2.0 * outdoor_ideal)
+
+    # Standby intervals and lifts below 2 K carry no ideal demand. The
+    # interval ending on the first Off sample is not standby (the preceding
+    # sample carried no mode value), so it still records brine ideal demand.
+    off = {**sample, "hp_operating_mode": 0}
+    stats.process_snapshot(off, now=start + timedelta(minutes=4))
+    stats.process_snapshot(off, now=start + timedelta(minutes=5))
+    small_lift = {**sample, "hp_flow_temp": 11.5}
+    stats.process_snapshot(small_lift, now=start + timedelta(minutes=6))
+    stats.process_snapshot(small_lift, now=start + timedelta(minutes=7))
+    # An implausible outdoor reading is ignored but the brine source remains.
+    implausible = {**sample, "outdoor_temp": 60.0}
+    stats.process_snapshot(implausible, now=start + timedelta(minutes=8))
+    stats.process_snapshot(implausible, now=start + timedelta(minutes=9))
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.carnot_ideal_kwh == pytest.approx(4.0 * brine_ideal + 2.0 * outdoor_ideal)
+
+
+def test_ledger_files_intervals_after_a_day_rollover() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime(2026, 1, 1, 23, 59, tzinfo=UTC)
+    sample = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0}
+    stats.process_snapshot(sample, now=start)
+    end = start + timedelta(minutes=2)
+    stats.process_snapshot(sample, now=end)
+    start_day = _day_of(stats, start)
+    end_day = _day_of(stats, end)
+    everything = stats.ledger.totals(min(start_day, end_day), max(start_day, end_day) + timedelta(days=1))
+    assert everything.electrical_kwh == pytest.approx(4.0 / 60.0)
+    # The interval is assigned whole to the local day of its end.
+    assert stats.ledger.totals(end_day, end_day + timedelta(days=1)).electrical_kwh == pytest.approx(4.0 / 60.0)
+    if start_day != end_day:
+        assert stats.ledger.totals(start_day, start_day + timedelta(days=1)).electrical_kwh == 0.0
+
+
+async def test_standby_total_persists_and_restores() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    start = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    off = {"power_consumption_hp": 0.05, "thermal_power_flow_sensor": 0.0, "hp_operating_mode": 0}
+    stats.process_snapshot(off, now=start)
+    stats.process_snapshot(off, now=start + timedelta(minutes=1))
+    assert stats.total_standby_electrical_kwh == pytest.approx(0.05 / 60.0)
+    assert stats.standby_kwh_total == pytest.approx(0.05 / 60.0)
+    await stats.async_save()
+    assert stats._store.data["total_standby_electrical_kwh"] == pytest.approx(0.05 / 60.0)
+
+    restored = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    restored._store.data = stats._store.data
+    await restored.async_load()
+    assert restored.total_standby_electrical_kwh == pytest.approx(0.05 / 60.0)
+
+    # Older stores without the key start the accumulator at zero.
+    legacy = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    legacy._store.data = {"total_electrical_kwh": 5.0}
+    await legacy.async_load()
+    assert legacy.total_standby_electrical_kwh == 0.0
+
+
+def test_mwh_tariff_units_are_priced_and_unusable_sensors_stay_unpriced() -> None:
+    price = SimpleNamespace(state="80", attributes={"unit_of_measurement": "EUR/MWh"})
+    hass = SimpleNamespace(states=SimpleNamespace(get=lambda _: price))
+    stats = EnergyStatistics(hass, "entry", 30, price_source="sensor.tariff", min_period_energy_kwh=0.0)
+    assert stats._current_price() == pytest.approx(0.08)
+    price.attributes["unit_of_measurement"] = "€/MWh"
+    assert stats._current_price() == pytest.approx(0.08)
+
+    start = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    sample = {"power_consumption_hp": 1.0, "thermal_power_flow_sensor": 4.0}
+    stats.process_snapshot(sample, now=start)
+    stats.process_snapshot(sample, now=start + timedelta(minutes=1))
+    # 1/60 kWh at 0.08 €/kWh
+    assert stats.total_cost_eur == pytest.approx(0.08 / 60.0)
+
+    price.state = "unavailable"
+    stats.process_snapshot(sample, now=start + timedelta(minutes=2))
+    assert stats.unpriced_energy_kwh == pytest.approx(1.0 / 60.0)
+    day = _day_of(stats, start)
+    totals = stats.ledger.totals(day, day + timedelta(days=1))
+    assert totals.cost_eur == pytest.approx(0.08 / 60.0)
+    assert totals.unpriced_kwh == pytest.approx(1.0 / 60.0)
+
+
+def test_min_period_energy_guard_applies_to_period_cops_not_totals() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)  # default minimum: 0.5 kWh
+    start = datetime(2026, 12, 1, 12, tzinfo=UTC)
+    sample = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 6.0, "hp_operating_mode": 1}
+    stats.process_snapshot(sample, now=start)
+    stats.process_snapshot(sample, now=start + timedelta(minutes=1))
+    # 1/30 kWh of electricity is below the default minimum.
+    assert stats.today_cop is None
+    assert stats.month_cop is None
+    assert stats.heating_cop_today is None
+    assert stats.season_cop is None
+    # The lifetime totals keep the old rule.
+    assert stats.total_cop == 3.0
+    assert stats.heating_cop_total == 3.0
+
+    stats.min_period_energy_kwh = 0.0
+    assert stats.today_cop == 3.0
+    assert stats.month_cop == 3.0
+    assert stats.heating_cop_today == 3.0
+    assert stats.season_cop == 3.0
+
+
+def test_period_properties_without_history() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    assert stats.yesterday_cop is None
+    assert stats.heating_cop_yesterday is None
+    assert stats.dhw_cop_yesterday is None
+    assert stats.season_cop is None
+    assert stats.heating_cop_season is None
+    assert stats.dhw_cop_season is None
+    assert stats.previous_season_cop is None
+    assert stats.previous_heating_cop is None
+    assert stats.previous_dhw_cop is None
+    assert stats.standby_kwh_total == 0.0
+    assert stats.standby_kwh_week == 0.0
+    assert stats.standby_hours_week == 0.0
+    assert stats.standby_power_week_w is None
+    assert stats.heater_share_month_percent is None
+    assert stats.heater_share_season_percent is None
+    assert stats.season_cost_eur is None
+    assert stats.season_unpriced_kwh == 0.0
+    assert stats.heat_cost_month_per_kwh is None
+    assert stats.heat_cost_season_per_kwh is None
+    assert stats.yesterday_totals.days == 0
+    assert stats.season_totals.days == 0
+    assert stats.heater_energy_supported is False
+    assert stats.season_start == stats.ledger.season_start()
+
+
+def test_period_properties_with_history() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.30)
+    today = stats.ledger.today()
+    yesterday = today - timedelta(days=1)
+    stats.ledger._days = {
+        # The rolling week counts complete days before today, so the standby
+        # day sits on yesterday.
+        yesterday: DayRecord(
+            electrical_kwh=10.0,
+            thermal_kwh=40.0,
+            standby_electrical_kwh=1.0,
+            standby_hours=24.0,
+            hours=24.0,
+        ),
+        today: DayRecord(
+            electrical_kwh=5.0,
+            thermal_kwh=20.0,
+            heating_electrical_kwh=3.0,
+            heating_thermal_kwh=15.0,
+            dhw_electrical_kwh=2.0,
+            dhw_thermal_kwh=5.0,
+            heater_kwh=2.0,
+            heater_hours=4.0,
+            cost_eur=1.5,
+            unpriced_kwh=0.0,
+            hours=24.0,
+        ),
+    }
+    assert stats.yesterday_cop == 4.0
+    assert stats.yesterday_totals.electrical_kwh == pytest.approx(10.0)
+    assert stats.heating_cop_yesterday is None
+    assert stats.dhw_cop_yesterday is None
+
+    season = stats.season_totals
+    # Yesterday sits outside the season when today is its first day, and
+    # outside the calendar month when today is the first of the month.
+    in_season_yesterday = yesterday >= stats.ledger.season_start()
+    in_month_yesterday = yesterday >= today.replace(day=1)
+    season_electrical = 15.0 if in_season_yesterday else 5.0
+    season_thermal = 60.0 if in_season_yesterday else 20.0
+    month_electrical = 15.0 if in_month_yesterday else 5.0
+    month_thermal = 60.0 if in_month_yesterday else 20.0
+    assert season.electrical_kwh == pytest.approx(season_electrical)
+    assert stats.season_cop == pytest.approx(round(season_thermal / season_electrical, 2))
+    assert stats.heating_cop_season == 5.0
+    assert stats.dhw_cop_season == 2.5
+    assert stats.standby_kwh_week == pytest.approx(1.0)
+    assert stats.standby_hours_week == pytest.approx(24.0)
+    assert stats.standby_power_week_w == pytest.approx(round(1.0 / 24.0 * 1000.0, 1))
+    assert stats.heater_share_month_percent == pytest.approx(round(2.0 / month_electrical * 100.0, 1))
+    assert stats.heater_share_season_percent == pytest.approx(round(2.0 / season_electrical * 100.0, 1))
+    assert stats.season_cost_eur == pytest.approx(1.5)
+    assert stats.season_unpriced_kwh == 0.0
+    assert stats.heat_cost_month_per_kwh == pytest.approx(round(1.5 / month_thermal, 3))
+    assert stats.heat_cost_season_per_kwh == pytest.approx(round(1.5 / season_thermal, 3))
+    assert stats.season_start == stats.ledger.season_start()
+
+    # A day inside the completed season before this one.
+    previous_day = stats.ledger.season_start() - timedelta(days=1)
+    stats.ledger._days[previous_day] = DayRecord(electrical_kwh=8.0, thermal_kwh=32.0, hours=24.0)
+    assert stats.previous_season_cop == 4.0
+    assert stats.previous_heating_cop is None
+    assert stats.previous_dhw_cop is None
