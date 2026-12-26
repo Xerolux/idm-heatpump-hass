@@ -76,6 +76,7 @@ if TYPE_CHECKING:
 from .controller_stats_reference import LIFETIME_ENERGY_COUNTER_REGISTERS
 from .energy_statistics import EnergyStatistics
 from .operation_analysis import OperationAnalysis
+from .plant_events import PlantEventTracker
 
 if TYPE_CHECKING:
     from .polling_plan import EntityAwarePollingManager
@@ -351,6 +352,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._device_info_cache: tuple[tuple[Any, ...], Any] | None = None
         self._hierarchy_device_ids: dict[tuple[str, str], str] = {}
         self._operation_analysis: OperationAnalysis | None = None
+        self._plant_events: PlantEventTracker | None = None
         self._energy_statistics: EnergyStatistics | None = None
         self.analysis_history: AnalysisHistory | None = None
         self._entity_aware_polling_manager: EntityAwarePollingManager | None = None
@@ -590,6 +592,25 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def operation_analysis(self) -> OperationAnalysis | None:
         return self._operation_analysis
+
+    def attach_plant_events(self, tracker: PlantEventTracker) -> None:
+        """Attach the bus-event tracker before the first refresh."""
+        self._plant_events = tracker
+
+    def _publish_plant_events(self, data: Mapping[str, Any]) -> None:
+        """Fire plant events for the edges between the previous and this snapshot.
+
+        Called while ``self.data`` still is the previous complete snapshot.
+        """
+        if self._plant_events is None:
+            return
+        try:
+            self._plant_events.process(self.data, data, self._unused_registers)
+        except Exception:
+            _LOGGER.warning(
+                "Could not publish IDM plant events; normal polling continues",
+                exc_info=True,
+            )
 
     def attach_energy_statistics(self, statistics: EnergyStatistics) -> None:
         """Attach persistent energy statistics before the first refresh."""
@@ -1474,6 +1495,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 new_unused_registers.add(reg_name)
         self._unused_registers = new_unused_registers
         self._evaluate_unused_solar_suggestion()
+        self._publish_plant_events(data)
 
         if self._operation_analysis is not None:
             try:
@@ -1885,6 +1907,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._unused_registers = {
                 reg_name for reg_name, value in new_data.items() if self.is_register_unused(reg_name, value)
             }
+            self._publish_plant_events(new_data)
             self.data = new_data
         self.async_update_listeners()
 

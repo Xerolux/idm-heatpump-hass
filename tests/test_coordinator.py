@@ -31,6 +31,11 @@ from custom_components.idm_heatpump.coordinator import (
     _repair_issue_for_error,
     navigator_family,
 )
+from custom_components.idm_heatpump.plant_events import (
+    COMPRESSOR_STARTED,
+    EVENT_IDM_HEATPUMP_EVENT,
+    PlantEventTracker,
+)
 from custom_components.idm_heatpump.web_data import (
     IdmWebAuthenticationFailed,
     IdmWebSensorValue,
@@ -80,6 +85,15 @@ def _make_coordinator(mock_hass, mock_config_entry, client=None, **kwargs):
     # the quiet behaviour itself is covered with the period set explicitly.
     coord._quiet_outage_period = 0.0
     return coord, client
+
+
+def _plant_event_registers() -> dict[str, RegisterDef]:
+    return {
+        f"compressor_status_{index}": RegisterDef(
+            address=1099 + index, datatype=DataType.UCHAR, name=f"compressor_status_{index}", binary=True
+        )
+        for index in range(1, 5)
+    }
 
 
 def test_energy_statistics_keep_power_registers_when_raw_entities_are_disabled(
@@ -4750,3 +4764,37 @@ class TestWebNotPresentFallback:
             await task1
             await coord.async_shutdown()
             assert task3.done()
+
+
+def test_plant_events_fire_between_two_snapshots(mock_hass, mock_config_entry):
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    coordinator.data = {"compressor_status_1": 0, "hp_sum_alarm": 0}
+    coordinator._publish_plant_events({"compressor_status_1": 1, "hp_sum_alarm": 0})
+    assert mock_hass.bus.async_fire.call_count == 1
+    assert mock_hass.bus.async_fire.call_args.args[0] == EVENT_IDM_HEATPUMP_EVENT
+    assert mock_hass.bus.async_fire.call_args.args[1]["type"] == COMPRESSOR_STARTED
+
+
+def test_plant_event_failure_never_stops_polling(mock_hass, mock_config_entry):
+    coordinator, _client = _make_coordinator(mock_hass, mock_config_entry)
+    tracker = MagicMock()
+    tracker.process.side_effect = RuntimeError("boom")
+    coordinator.attach_plant_events(tracker)
+    coordinator.data = {}
+    coordinator._unused_registers = set()
+    coordinator._publish_plant_events({"hp_operating_mode": 1})  # must not raise
+    tracker.process.assert_called_once()
+
+
+def test_first_snapshot_publishes_no_plant_event(mock_hass, mock_config_entry):
+    coordinator, _client = _make_coordinator(
+        mock_hass, mock_config_entry, registers=list(_plant_event_registers().values())
+    )
+    coordinator.attach_plant_events(PlantEventTracker(mock_hass, mock_config_entry.entry_id, coordinator.get_register))
+    coordinator.data = None
+    coordinator._unused_registers = set()
+    coordinator._publish_plant_events({"compressor_status_1": 1})
+    mock_hass.bus.async_fire.assert_not_called()
