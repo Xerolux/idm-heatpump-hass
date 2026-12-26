@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -826,3 +826,320 @@ def test_dhw_runtime_is_split_at_local_midnight(monkeypatch) -> None:
     analysis.process_snapshot(_snapshot(mode=4), set(), now=before_midnight + timedelta(seconds=10))
     assert store.delayed is not None
     assert store.delayed["daily_dhw"] == {"2026-11-16": 5.0, "2026-11-17": 5.0}
+
+
+def _library_registers() -> dict[str, Any]:
+    """The real Navigator 10 register map, as a field plant answers it."""
+    from idm_heatpump import MODEL_NAVIGATOR_10, IdmModelInfo, build_register_map
+
+    return build_register_map(
+        model_info=IdmModelInfo(
+            model_name=MODEL_NAVIGATOR_10,
+            active_heating_circuits=["A"],
+            zone_modules=0,
+            has_solar=False,
+            has_isc=False,
+            has_pv=False,
+            has_cascade=False,
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_completed_run_appends_a_cycle_record(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    start = datetime(2026, 7, 20, 8, 0, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(), set(), now=start)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=1))
+    stop = start + timedelta(minutes=11)
+    analysis.process_snapshot(_snapshot(), set(), now=stop)
+
+    records = analysis.cycle_records()
+    assert len(records) == 1
+    assert records[0].ended == stop
+    assert records[0].duration_seconds == 600.0
+    assert analysis.completed_cycle_durations == [600.0]
+
+
+@pytest.mark.asyncio
+async def test_a_defrost_born_run_appends_neither_record_nor_duration(monkeypatch) -> None:
+    """The #757 replay: only the heating run before the defrost becomes a record."""
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    start = datetime(2026, 11, 27, 15, 37, tzinfo=UTC)
+    defrost = start + timedelta(minutes=96)
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=start)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=1))
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=defrost)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=8), set(), now=defrost + timedelta(seconds=63))
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=defrost + timedelta(minutes=6, seconds=7))
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=defrost + timedelta(minutes=9, seconds=21))
+
+    assert [record.duration_seconds for record in analysis.cycle_records()] == [95 * 60]
+    assert analysis.cycle_records()[0].ended == defrost
+    assert analysis.completed_cycle_durations == [95 * 60]
+
+
+@pytest.mark.asyncio
+async def test_new_figures_survive_save_load_and_a_restart_creates_no_event(monkeypatch) -> None:
+    analysis, store = _analysis(monkeypatch)
+    await analysis.async_load()
+    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(), set(), now=start)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=1))
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=start + timedelta(minutes=5))
+    analysis.process_snapshot(_snapshot(), set(), now=start + timedelta(minutes=15))
+    assert store.delayed is not None
+
+    restarted, _store = _analysis(monkeypatch, loaded=store.delayed)
+    await restarted.async_load()
+    assert restarted.total_compressor_starts == analysis.total_compressor_starts
+    assert restarted.cycle_records() == analysis.cycle_records()
+    assert restarted.compressor_starts_season(start) == analysis.compressor_starts_season(start)
+    assert restarted.defrost_seconds_today(start + timedelta(minutes=15)) == analysis.defrost_seconds_today(
+        start + timedelta(minutes=15)
+    )
+    # The first snapshot after the restart only reconciles.
+    restarted.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=start + timedelta(minutes=20))
+    assert restarted.total_compressor_starts == analysis.total_compressor_starts
+
+
+@pytest.mark.asyncio
+async def test_cycle_records_are_pruned_to_the_retention_window_and_cap(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    old = (now - timedelta(days=36)).timestamp()
+    keep = [(now - timedelta(days=1)).timestamp(), 300.0]
+    analysis.completed_cycle_records = [[old, 300.0], keep] + [[now.timestamp(), 300.0]] * 2000
+
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+
+    assert all(record[0] >= (now - timedelta(days=35)).timestamp() for record in analysis.completed_cycle_records)
+    assert len(analysis.completed_cycle_records) == 2000
+    assert analysis.completed_cycle_records[-1] == [now.timestamp(), 300.0]
+
+
+@pytest.mark.asyncio
+async def test_monthly_starts_are_pruned_to_25_months(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    analysis._monthly_compressor_starts = {f"2024-{month:02d}": month for month in range(1, 13)}
+    analysis._monthly_compressor_starts.update({f"2025-{month:02d}": month for month in range(1, 13)})
+    analysis._monthly_compressor_starts["2026-01"] = 1
+    analysis._monthly_compressor_starts["2026-11"] = 7
+
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+
+    assert len(analysis._monthly_compressor_starts) == 25
+    assert "2024-01" not in analysis._monthly_compressor_starts
+    assert "2024-12" in analysis._monthly_compressor_starts
+    assert analysis._monthly_compressor_starts["2026-11"] == 7
+
+
+@pytest.mark.asyncio
+async def test_daily_defrost_is_pruned_to_35_days(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    analysis._daily_defrost = {
+        (now - timedelta(days=36)).date().isoformat(): 60.0,
+        (now - timedelta(days=1)).date().isoformat(): 120.0,
+    }
+
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+
+    assert set(analysis._daily_defrost) == {(now - timedelta(days=1)).date().isoformat()}
+
+
+def test_season_start_and_season_starts_follow_the_season_month(monkeypatch) -> None:
+    analysis = OperationAnalysis(
+        object(),
+        "entry",
+        _registers().get,
+        short_cycle_minutes=15,
+        expected_poll_interval=10,
+        season_start_month=10,
+    )
+    analysis._monthly_compressor_starts = {
+        "2025-10": 3,
+        "2025-11": 4,
+        "2025-12": 5,
+        "2026-01": 6,
+        "2026-08": 1,
+        "2026-09": 2,
+        "2026-10": 7,
+        "2026-11": 8,
+        "2026-12": 9,
+    }
+
+    december = datetime(2026, 12, 15, tzinfo=UTC)
+    assert analysis.season_start(december) == date(2026, 10, 1)
+    assert analysis.compressor_starts_season(december) == 24
+
+    september = datetime(2026, 9, 15, tzinfo=UTC)
+    assert analysis.season_start(september) == date(2025, 10, 1)
+    assert analysis.compressor_starts_season(september) == 21
+
+
+def test_cycling_limits_and_season_month_are_clamped(monkeypatch) -> None:
+    analysis = OperationAnalysis(
+        object(),
+        "entry",
+        _registers().get,
+        short_cycle_minutes=15,
+        expected_poll_interval=10,
+        cycling_starts_per_hour=0,
+        cycling_critical_run_minutes=99,
+        cycling_starts_per_day=-5,
+        season_start_month=13,
+    )
+
+    assert analysis.cycling_starts_per_hour == 1
+    assert analysis.cycling_critical_run_minutes == 30
+    assert analysis.cycling_starts_per_day == 0
+    assert analysis.season_start_month == 12
+
+
+def test_defrost_seconds_today_and_yesterday_split_at_local_midnight(monkeypatch) -> None:
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, _store = _analysis(monkeypatch)
+    # Local midnight is 23:00 UTC: the defrost starts 23:59:55 local and ends
+    # shortly after local midnight, so its seconds split across two days.
+    before_midnight = datetime(2026, 11, 16, 22, 59, 45, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=before_midnight)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=before_midnight + timedelta(seconds=10))
+    during = before_midnight + timedelta(seconds=20)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=during)
+    after = before_midnight + timedelta(seconds=30)
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=after)
+
+    assert analysis.defrost_seconds_today(now=after) == 15.0
+    assert analysis.defrost_seconds_yesterday(now=after) == 5.0
+    assert analysis.mode_durations["defrost"] == 20.0
+    assert analysis._daily_defrost == {"2026-11-16": 5.0, "2026-11-17": 15.0}
+
+
+@pytest.mark.asyncio
+async def test_old_stores_without_the_new_keys_load_unchanged(monkeypatch) -> None:
+    loaded = {
+        "total_compressor_starts": 5,
+        "compressor_on": False,
+        "compressor_start_events": [],
+        "defrost_start_events": [],
+    }
+    analysis, store = _analysis(monkeypatch, loaded=loaded)
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+
+    await analysis.async_load()
+
+    assert analysis.completed_cycle_records == []
+    assert analysis.cycle_records() == []
+    assert analysis.compressor_starts_season(now) == 0
+    assert analysis.defrost_seconds_today(now) == 0.0
+    assert analysis.defrost_seconds_yesterday(now) == 0.0
+
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+    await analysis.async_save()
+    assert store.saved is not None
+    assert store.saved["completed_cycle_records"] == []
+    assert store.saved["monthly_compressor_starts"] == {}
+    assert store.saved["daily_defrost"] == {}
+
+
+@pytest.mark.asyncio
+async def test_absent_compressors_reading_255_do_not_count_as_running(monkeypatch) -> None:
+    """With unused-register filtering off, an absent compressor keeps answering 255."""
+    registers = _library_registers()
+    fake_store = FakeStore()
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: fake_store)
+    analysis = OperationAnalysis(object(), "entry", registers.get, short_cycle_minutes=15, expected_poll_interval=10)
+    await analysis.async_load()
+    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+
+    def snapshot(compressor: int) -> dict[str, Any]:
+        return {
+            "compressor_status_1": compressor,
+            "compressor_status_2": 255,
+            "compressor_status_3": 255,
+            "compressor_status_4": 255,
+            "hp_operating_mode": 1,
+        }
+
+    analysis.process_snapshot(snapshot(0), set(), now=start)
+    analysis.process_snapshot(snapshot(1), set(), now=start + timedelta(minutes=1))
+    assert analysis.total_compressor_starts == 1
+
+    analysis.process_snapshot(snapshot(0), set(), now=start + timedelta(minutes=11))
+    assert analysis.completed_cycle_durations == [600.0]
+    assert len(analysis.cycle_records()) == 1
+
+
+@pytest.mark.asyncio
+async def test_only_sentinel_compressors_leave_the_state_undecided(monkeypatch) -> None:
+    """A compressor register at its sentinel is neither on nor off."""
+    registers = _library_registers()
+    fake_store = FakeStore()
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: fake_store)
+    analysis = OperationAnalysis(object(), "entry", registers.get, short_cycle_minutes=15, expected_poll_interval=10)
+    await analysis.async_load()
+    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    data = {
+        "compressor_status_1": 255,
+        "compressor_status_2": 255,
+        "compressor_status_3": 255,
+        "compressor_status_4": 255,
+        "hp_operating_mode": 1,
+    }
+
+    analysis.process_snapshot(data, set(), now=start)
+    analysis.process_snapshot(data, set(), now=start + timedelta(seconds=10))
+
+    assert analysis.compressor_reconciled is False
+    assert analysis.total_compressor_starts == 0
+    assert analysis.current_cycle_minutes() is None
+
+
+@pytest.mark.asyncio
+async def test_sentinel_alarm_and_dhw_demand_are_ignored(monkeypatch) -> None:
+    """255 from an absent alarm or demand register invents neither state."""
+    registers = _library_registers()
+    fake_store = FakeStore()
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: fake_store)
+    analysis = OperationAnalysis(object(), "entry", registers.get, short_cycle_minutes=15, expected_poll_interval=10)
+    await analysis.async_load()
+    start = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+
+    analysis.process_snapshot(
+        {**_snapshot(mode=1), "hp_sum_alarm": 0, "dhw_demand": 255, "dhw_temp_top": 46.0, "dhw_charge_off_temp": 50.0},
+        set(),
+        now=start,
+    )
+    # An absent alarm and demand keep answering the sentinel; neither may
+    # raise an alarm edge nor anchor a hot-water charge.
+    analysis.process_snapshot(
+        {
+            **_snapshot(mode=1),
+            "hp_sum_alarm": 255,
+            "dhw_demand": 255,
+            "dhw_temp_top": 51.0,
+            "dhw_charge_off_temp": 50.0,
+        },
+        set(),
+        now=start + timedelta(seconds=10),
+    )
+    analysis.process_snapshot(
+        {**_snapshot(mode=1), "hp_sum_alarm": 255, "dhw_demand": 0, "dhw_temp_top": 51.0, "dhw_charge_off_temp": 50.0},
+        set(),
+        now=start + timedelta(seconds=20),
+    )
+
+    assert analysis.total_alarm_starts == 0
+    assert analysis.alarm_start_events == []
+    # No charge was ever anchored, so none could complete against the switch-off temperature.
+    assert analysis.last_dhw_charge_reached_target is None
+    assert analysis.last_dhw_charge_ended is None
+    assert analysis.dhw_charge_minutes(start + timedelta(seconds=20)) == 0.0
