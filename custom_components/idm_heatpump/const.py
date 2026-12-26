@@ -147,6 +147,12 @@ CONF_ENERGY_PRICE: str = "energy_price_per_kwh"
 CONF_DYNAMIC_PRICE_ENTITY: str = "dynamic_price_entity"
 CONF_ENERGY_ELECTRIC_POWER_SOURCE: str = "energy_electric_power_source"
 CONF_ADVISOR_PV_FORECAST_ENTITY: str = "advisor_pv_forecast_entity"
+# Outdoor design temperature of the local heating-load standard; the advisor
+# reads the design heat load and the oversize factor at this point.
+CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: str = "advisor_design_outdoor_temp"
+# Rated electrical power of the installed heat pump in kW; 0 keeps the
+# oversize factor off.
+CONF_ADVISOR_RATED_POWER_KW: str = "advisor_rated_power_kw"
 #: Read-only HA temperature sensors standing in for circuits without a wired
 #: room sensor; consumed by the predictive advisor only (#504 follow-up).
 CONF_ADVISOR_ROOM_TEMP_ENTITIES: str = "advisor_room_temp_entities"
@@ -159,6 +165,13 @@ CONF_SEASON_START_MONTH: str = "season_start_month"
 # A performance figure is only shown once the period holds at least this
 # much electricity; below it the ratio would be noise. 0 disables the check.
 CONF_ENERGY_MIN_PERIOD_KWH: str = "energy_min_period_kwh"
+# The reference heater the season figures are compared against: an estimate
+# from the season's heat, the fuel price and the boiler efficiency, never a
+# measurement. An empty fuel keeps the comparison off.
+CONF_REFERENCE_HEATER_FUEL: str = "reference_heater_fuel"
+CONF_REFERENCE_HEATER_PRICE: str = "reference_heater_price"
+CONF_REFERENCE_HEATER_EFFICIENCY: str = "reference_heater_efficiency"
+REFERENCE_HEATER_FUELS: tuple[str, ...] = ("gas", "oil")
 CONF_COMFORT_SCHEDULE: str = "comfort_schedule"
 CONF_COMFORT_SCHEDULE_EXCLUSIVE: str = "comfort_schedule_exclusive_control"
 CONF_COMFORT_SCHEDULE_CIRCUIT: str = "comfort_schedule_circuit"
@@ -326,6 +339,12 @@ DEFAULT_ENERGY_PRICE: float = 0.30
 DEFAULT_ENERGY_CO2_FACTOR: float = 350.0
 DEFAULT_SEASON_START_MONTH: int = 10
 DEFAULT_ENERGY_MIN_PERIOD_KWH: float = 0.5
+DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP: float = -12.0
+# 0 disables the advisor oversize factor.
+DEFAULT_ADVISOR_RATED_POWER_KW: float = 0.0
+DEFAULT_REFERENCE_HEATER_FUEL: str = ""
+DEFAULT_REFERENCE_HEATER_PRICE: float = 0.0
+DEFAULT_REFERENCE_HEATER_EFFICIENCY: float = 90.0
 DEFAULT_COMFORT_SCHEDULE: bool = False
 DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE: bool = False
 DEFAULT_COMFORT_SCHEDULE_CIRCUIT: str = "a"

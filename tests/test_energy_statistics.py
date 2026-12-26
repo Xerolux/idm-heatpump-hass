@@ -14,6 +14,7 @@ from custom_components.idm_heatpump import energy_statistics as module
 from custom_components.idm_heatpump.energy_ledger import DayRecord
 from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
 from custom_components.idm_heatpump.energy_statistics_entities import energy_statistics_entities
+from custom_components.idm_heatpump.reference_heater import ReferenceHeaterConfig
 
 
 def test_snapshot_integration_and_cop():
@@ -750,6 +751,171 @@ def test_period_properties_with_history(monkeypatch: pytest.MonkeyPatch) -> None
     assert stats.previous_season_cop == 4.0
     assert stats.previous_heating_cop is None
     assert stats.previous_dhw_cop is None
+
+
+# ---------------------------------------------------------------------------
+# Seasonal figures: Carnot factor, degree days, reference heater
+# ---------------------------------------------------------------------------
+
+
+def test_seasonal_carnot_and_degree_day_properties_without_history() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    assert stats.carnot_factor_season is None
+    assert stats.previous_season_carnot_factor is None
+    assert stats.degree_days_season.degree_days is None
+    assert stats.degree_days_season.counted_days == 0
+    assert stats.degree_days_season.heat_kwh == 0.0
+    assert stats.previous_season_degree_days.degree_days is None
+    assert stats.reference_heater is None
+    assert stats.reference_heater_cost_season is None
+    assert stats.reference_heater_savings_season is None
+    assert stats.reference_heater_co2_savings_kg is None
+    assert stats.reference_heater_details is None
+
+
+def test_seasonal_carnot_and_degree_day_properties_with_history() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    season_day = today
+    previous_day = stats.ledger.season_start() - timedelta(days=1)
+    stats.ledger._days = {
+        season_day: DayRecord(
+            electrical_kwh=10.0,
+            thermal_kwh=40.0,
+            heating_thermal_kwh=15.0,
+            hours=24.0,
+            # Ideal demand 3 kWh of the 10 kWh used -> factor 30 %.
+            carnot_ideal_kwh=3.0,
+            carnot_electrical_kwh=10.0,
+            carnot_thermal_kwh=40.0,
+            # Outdoor mean 0 °C over 18 observed hours -> 20 degree days.
+            outdoor_hours=18.0,
+            outdoor_temp_hours=0.0,
+        ),
+        previous_day: DayRecord(
+            electrical_kwh=5.0,
+            thermal_kwh=20.0,
+            hours=24.0,
+            carnot_ideal_kwh=1.0,
+            carnot_electrical_kwh=5.0,
+            carnot_thermal_kwh=20.0,
+            outdoor_hours=24.0,
+            outdoor_temp_hours=10.0 * 24.0,
+        ),
+    }
+    assert stats.carnot_factor_season == 30.0
+    assert stats.previous_season_carnot_factor == 20.0
+    degree_days = stats.degree_days_season
+    assert degree_days.degree_days == pytest.approx(20.0)
+    assert degree_days.counted_days == 1
+    assert degree_days.heat_kwh == pytest.approx(15.0)
+    assert degree_days.heat_per_degree_day == pytest.approx(0.75)
+    previous_degree_days = stats.previous_season_degree_days
+    # A 10 °C mean is below the 15 °C heating limit: 10 degree days.
+    assert previous_degree_days.degree_days == pytest.approx(10.0)
+    assert previous_degree_days.counted_days == 1
+    # The previous season's heating heat stays at zero, so no specific heat.
+    assert previous_degree_days.heat_per_degree_day is None
+
+
+def test_reference_heater_properties_with_a_valid_gas_config() -> None:
+    stats = EnergyStatistics(
+        SimpleNamespace(),
+        "entry",
+        30,
+        price_per_kwh=0.30,
+        co2_g_per_kwh=350.0,
+        reference_heater=ReferenceHeaterConfig(fuel="gas", price=0.08, efficiency_percent=80),
+    )
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(
+            electrical_kwh=40.0,
+            thermal_kwh=100.0,
+            cost_eur=8.0,
+            hours=24.0,
+        ),
+    }
+    # 100 kWh heat at 80 % efficiency: 125 kWh fuel, 10.00 EUR, 25.25 kg CO2.
+    assert stats.reference_heater_cost_season == pytest.approx(10.0)
+    assert stats.reference_heater_savings_season == pytest.approx(2.0)
+    assert stats.reference_heater_co2_savings_kg == pytest.approx(25.25 - 14.0)
+    assert stats.reference_heater_details == {
+        "fuel": "gas",
+        "fuel_price": 0.08,
+        "fuel_price_unit": "€/kWh",
+        "efficiency_percent": 80.0,
+        "heat_input_kwh": 125.0,
+        "reference_co2_kg": 25.25,
+        "estimate": True,
+    }
+
+
+def test_reference_heater_properties_price_oil_per_litre() -> None:
+    stats = EnergyStatistics(
+        SimpleNamespace(),
+        "entry",
+        30,
+        reference_heater=ReferenceHeaterConfig(fuel="oil", price=1.10, efficiency_percent=100),
+    )
+    today = stats.ledger.today()
+    stats.ledger._days = {today: DayRecord(electrical_kwh=40.0, thermal_kwh=106.0, cost_eur=8.0, hours=24.0)}
+    estimate = stats.reference_heater_cost_season
+    assert estimate is not None
+    assert estimate == pytest.approx(106.0 / 10.6 * 1.10)
+    details = stats.reference_heater_details
+    assert details is not None
+    assert details["fuel_price_unit"] == "€/l"
+
+
+def test_reference_heater_savings_needs_a_reliable_season_cost() -> None:
+    stats = EnergyStatistics(
+        SimpleNamespace(),
+        "entry",
+        30,
+        reference_heater=ReferenceHeaterConfig(fuel="gas", price=0.10, efficiency_percent=100),
+    )
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(
+            electrical_kwh=40.0,
+            thermal_kwh=100.0,
+            cost_eur=10.0,
+            # 10 kWh of 40 unpriced: the season cost is not reliable.
+            unpriced_kwh=5.0,
+            hours=24.0,
+        ),
+    }
+    assert stats.season_cost_eur is None
+    # The estimate itself and its CO2 comparison stay available.
+    assert stats.reference_heater_cost_season == pytest.approx(10.0)
+    assert stats.reference_heater_co2_savings_kg is not None
+    assert stats.reference_heater_savings_season is None
+
+
+def test_reference_heater_properties_without_a_valid_config() -> None:
+    stats = EnergyStatistics(
+        SimpleNamespace(),
+        "entry",
+        30,
+        reference_heater=ReferenceHeaterConfig(fuel="wood", price=0.10, efficiency_percent=90),
+    )
+    today = stats.ledger.today()
+    stats.ledger._days = {today: DayRecord(electrical_kwh=40.0, thermal_kwh=100.0, hours=24.0)}
+    assert stats.reference_heater_cost_season is None
+    assert stats.reference_heater_savings_season is None
+    assert stats.reference_heater_co2_savings_kg is None
+    assert stats.reference_heater_details is None
+
+    # No season heat: the estimate stays None even with a valid config.
+    stats_valid = EnergyStatistics(
+        SimpleNamespace(),
+        "entry",
+        30,
+        reference_heater=ReferenceHeaterConfig(fuel="gas", price=0.10, efficiency_percent=90),
+    )
+    assert stats_valid.reference_heater_cost_season is None
+    assert stats_valid.reference_heater_details is None
 
 
 # ---------------------------------------------------------------------------
