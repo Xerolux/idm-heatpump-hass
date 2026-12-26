@@ -158,10 +158,10 @@ Aus diesen Aufzeichnungen entstehen weitere nur lesende Figuren (alle auf
 dem **iDM Analytics**-Gerät):
 
 - **Kürzeste Verdichterpause heute** — die kürzeste beobachtete
-  Verdichter-Abseitszeit des Tages, von einem Stopp bis zum nächsten Start,
-  in Minuten. Auch das Ende eines Laufs zählt, der während einer Abtauung
-  startet, sodass eine Abtauung die echte Pause nicht verdeckt. Standardmäßig
-  deaktiviert.
+  Stillstandszeit des Verdichters an diesem Tag, von einem Stopp bis zum
+  nächsten Start, in Minuten. Auch das Ende eines Laufs zählt, der während
+  einer Abtauung startet, sodass eine Abtauung die echte Pause nicht
+  verdeckt. Standardmäßig deaktiviert.
 - **Kurze Verdichtertakte heute** — heute beendete Läufe unterhalb der Grenze
   `short_cycle_minutes`. Standardmäßig deaktiviert.
 - **Kritische Verdichtertakte 24 h** — Läufe der letzten 24 Stunden, kürzer

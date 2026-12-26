@@ -213,6 +213,9 @@ class OperationAnalysis:
         self._alarm_reconciled = False
         self._last_mode: int | None = None
         self._last_sample_at: datetime | None = None
+        # Every processed snapshot, with or without a valid operating mode;
+        # the cycling assessment caches under it.
+        self._last_processed_at: datetime | None = None
         self._compressor_reconciled = False
         self._defrost_reconciled = False
         self._mode_reconciled = False
@@ -463,6 +466,7 @@ class OperationAnalysis:
         cycle duration. The defrost itself is counted by the defrost trackers.
         """
         observed_at = (now or _utcnow()).astimezone(UTC)
+        self._last_processed_at = observed_at
         changed = False
 
         alarm_register = self._register_getter("hp_sum_alarm")
@@ -881,13 +885,16 @@ class OperationAnalysis:
 
         The marker's ``is_on`` and attributes each read the assessment, so the
         entity path (``now=None``) computes it once per recorder update and
-        caches it under the last sample time, the event counts, the option
-        values and the query time until one of them changes. An explicitly
-        passed ``now`` carries its own moment in the key and recomputes.
+        caches it under the time of the last processed snapshot, the event
+        counts, the option values and the query time until one of them
+        changes. The processed time is used rather than the last mode sample:
+        a plant whose operating mode never answers keeps no mode sample, and
+        its assessment must still follow the snapshots. An explicitly passed
+        ``now`` carries its own moment in the key and recomputes.
         """
         current = (now or _utcnow()).astimezone(UTC)
         key = (
-            self._last_sample_at,
+            self._last_processed_at,
             len(self.compressor_start_events),
             len(self.compressor_stop_events),
             len(self.completed_cycle_records),

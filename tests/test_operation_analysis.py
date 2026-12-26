@@ -434,7 +434,8 @@ async def test_cycle_records_without_the_accounting_gate_are_not_restored(monkey
     """Records from a store without the #757 accounting version restore none."""
     loaded = {
         "cycle_accounting": 1,
-        "completed_cycle_records": [[datetime(2026, 12, 1, 8, tzinfo=UTC).timestamp(), 300.0]],
+        # Recent, so the real-clock pruning on reload is not what keeps it out.
+        "completed_cycle_records": [[(module._utcnow() - timedelta(hours=1)).timestamp(), 300.0]],
         "completed_cycle_durations": [300.0],
     }
     analysis, _store = _analysis(monkeypatch, loaded=loaded)
@@ -949,6 +950,32 @@ def test_conspicuous_cycling_is_computed_once_per_recorder_update(monkeypatch) -
     analysis.process_snapshot(_snapshot(), set(), now=start + timedelta(minutes=11))
     analysis.conspicuous_cycling()
     assert calls == 2
+
+
+def test_conspicuous_cycling_recomputes_on_every_snapshot_without_a_mode(monkeypatch) -> None:
+    """A plant whose operating mode never answers still gets a fresh assessment per snapshot.
+
+    Without a valid mode no sample time is kept and no edge is counted, so the
+    rolling windows would otherwise keep the first assessment until the next
+    compressor edge.
+    """
+    analysis, _store = _analysis(monkeypatch)
+    calls = 0
+    real_assess = module.assess_cycling
+
+    def counting_assess(*args: Any, **kwargs: Any):
+        nonlocal calls
+        calls += 1
+        return real_assess(*args, **kwargs)
+
+    monkeypatch.setattr(module, "assess_cycling", counting_assess)
+    start = module._utcnow()
+    for index in range(3):
+        moment = start + timedelta(minutes=10 * index)
+        monkeypatch.setattr(module, "_utcnow", lambda moment=moment: moment)
+        analysis.process_snapshot({**_snapshot(), "hp_operating_mode": None}, set(), now=moment)
+        analysis.conspicuous_cycling()
+    assert calls == 3
 
 
 @pytest.mark.asyncio
