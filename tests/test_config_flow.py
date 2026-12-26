@@ -4213,7 +4213,8 @@ class TestEnergyPeriodOptions:
             CONF_SETUP_LEVEL,
         )
 
-        for bad_month in (0, 13):
+        # Out of range, not a number at all, and missing numerically (None).
+        for bad_month in (0, 13, "autumn", None):
             flow = self._options_flow()
             await flow.async_step_init()
             await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "advanced"})
@@ -4226,8 +4227,9 @@ class TestEnergyPeriodOptions:
                 }
             )
             assert result["errors"] == {CONF_SEASON_START_MONTH: "invalid_season_start_month"}
-            # The rejected value must not land in the options.
-            assert flow._options.get(CONF_SEASON_START_MONTH) != bad_month
+            # The form comes back and the rejected value has not landed in the options.
+            assert result["type"] == "form"
+            assert CONF_SEASON_START_MONTH not in flow._options
 
     async def test_options_step_schema_rejects_out_of_range_period_values(self):
         """The plain options step validates both period fields server-side."""

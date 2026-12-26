@@ -2140,9 +2140,14 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
                 except (TypeError, ValueError):
                     season_month = 0
                 if not 1 <= season_month <= 12:
+                    # The rejected number stays visible for correction; a value
+                    # that is no number at all (0 by then) must not prefill
+                    # the selector, whose default is built with int().
                     return self.async_show_form(
                         step_id="guided_detail",
-                        data_schema=_build_guided_field_schema({**self._options, **user_input}, keys),
+                        data_schema=_build_guided_field_schema(
+                            {**self._options, **user_input, CONF_SEASON_START_MONTH: season_month}, keys
+                        ),
                         errors={CONF_SEASON_START_MONTH: "invalid_season_start_month"},
                     )
             if feature == "ai_advisor":
