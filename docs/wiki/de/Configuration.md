@@ -936,6 +936,8 @@ Für ältere Bridge-Versionen bis 0.0.5. Seit 0.0.6 läuft die Beobachtung in de
 
 ## iDM Predictive Advisor
 
+[Acht Ansichten mit Beispieldaten ansehen](Predictive-Advisor#screenshots)
+
 Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter.
 
 Unter **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren → Predictive Advisor · Beobachtung und Simulation** Beobachten oder Simulieren wählen und `PROGNOSE` eingeben. Entitäts-IDs eintragen. Erforderlich ist stündliches Wetter in °C mit Bewölkung. Ergänzend lassen sich Einspeisung, PV-Erzeugung, Batterieentladung, AC THOR und der separate bivalente Heizstab (positive W oder kW), Ladestand (%), Verdichterlaufzeit (min), eine binäre Störmeldung und ein Warmwasserbereiter mit Ist- und Solltemperatur in °C angeben. Leistungswerte älter als 15 Minuten gelten als fehlend. Der dynamische Tarif der Integration unterstützt EUR/kWh und ct/kWh. Ein PV-Prognosesensor kann im Attribut `watts` ISO-Zeitstempel mit Zeitzone auf Watt abbilden.

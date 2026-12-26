@@ -12,6 +12,45 @@ recommendations — it never changes anything on the heat pump by itself.
 The advisor is part of the [Smart Energy and Comfort](Smart-Energy-and-Comfort)
 profile. It works entirely locally; no data leaves your Home Assistant.
 
+## Screenshots
+
+Open **iDM Predictive Advisor** in the Home Assistant sidebar after enabling [Observe or Simulate](Configuration#idm-predictive-advisor). Both modes are read-only. The captures use **example data** from the 0.42.0 interface. Select an image for full resolution.
+
+<div class="advisor-shots advisor-lead">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-overview.png"><img src="../images/advisor-en-overview.png" alt="Predictive Advisor · Simulate on desktop" width="900" loading="lazy"></a><figcaption><strong>Simulate on desktop</strong> A 1.6 kW load for 15 minutes would use 0.4 kWh. The advisor sends no command.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-mobile.png"><img src="../images/advisor-en-mobile.png" alt="Predictive Advisor · Observe on mobile" width="320" loading="lazy"></a><figcaption><strong>Observe on mobile</strong> The phone shows current readings and the reason for the suggestion.</figcaption></figure>
+</div>
+
+<details>
+<summary>Daily plan, solar power and comfort</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-plan.png"><img src="../images/advisor-en-plan.png" alt="Predictive Advisor · 24-hour plan and current readings" width="900" loading="lazy"></a><figcaption><strong>24-hour plan and current readings</strong> The suggested hot water window starts at 11:15. The water is 4 °C below target. No start is scheduled.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-energy.png"><img src="../images/advisor-en-energy.png" alt="Predictive Advisor · Battery reserve and room comfort" width="900" loading="lazy"></a><figcaption><strong>Battery reserve and room comfort</strong> Compare spare solar power and overnight demand. The estimated 4.5 hours of comfort depend on the observed cooling rate.</figcaption></figure>
+</div>
+
+</details>
+
+<details>
+<summary>Seven-day outlook and accuracy</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-forecast.png"><img src="../images/advisor-en-forecast.png" alt="Predictive Advisor · Outlook for one, three or seven days" width="900" loading="lazy"></a><figcaption><strong>Outlook for one, three or seven days</strong> The bars show heat demand. The separate electricity estimate excludes hot water and the heater.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-accuracy.png"><img src="../images/advisor-en-accuracy.png" alt="Predictive Advisor · Forecast versus actual use" width="900" loading="lazy"></a><figcaption><strong>Forecast versus actual use</strong> Read each row from left to right. On 15 March the forecast was 11 kWh, actual use was 11.3 kWh and the difference was +0.3 kWh.</figcaption></figure>
+</div>
+
+</details>
+
+<details>
+<summary>Grid signals and weekly report</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-grid.png"><img src="../images/advisor-en-grid.png" alt="Predictive Advisor · SG Ready and EEBUS events" width="900" loading="lazy"></a><figcaption><strong>SG Ready and EEBUS events</strong> Two SG Ready transitions appear separately from the 4,200 W bridge limit and its release. The advisor only records these events.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-en-week.png"><img src="../images/advisor-en-week.png" alt="Predictive Advisor · Seven-day report" width="900" loading="lazy"></a><figcaption><strong>Seven-day report</strong> The example shows 35 starts and 14 virtual windows. The euro amount is an estimate. It does not measure savings.</figcaption></figure>
+</div>
+
+</details>
+
 ## Enable, disable and what it needs
 
 - **Where**: integration → *Configure* → *Presentation and additional

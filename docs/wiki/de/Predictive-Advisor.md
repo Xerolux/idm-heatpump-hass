@@ -12,6 +12,45 @@ Empfehlungen — er verändert niemals selbst etwas an der Wärmepumpe.
 Der Advisor ist Teil des Profils [Smart Energy and Comfort](../Smart-Energy-and-Comfort).
 Er arbeitet vollständig lokal; keine Daten verlassen Ihr Home Assistant.
 
+## Screenshots
+
+Öffnen Sie nach dem Aktivieren von [Beobachten oder Simulieren](Configuration#idm-predictive-advisor) den **iDM Predictive Advisor** in der Seitenleiste von Home Assistant. Beide Betriebsarten bleiben rein lesend. Die Aufnahmen zeigen **Beispieldaten** in der Oberfläche von 0.42.0. Ein Klick öffnet das Bild in voller Größe.
+
+<div class="advisor-shots advisor-lead">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-overview.png"><img src="../../images/advisor-de-overview.png" alt="Predictive Advisor · Simulieren am Desktop" width="900" loading="lazy"></a><figcaption><strong>Simulieren am Desktop</strong> Eine zusätzliche Last von 1,6 kW würde in 15 Minuten 0,4 kWh verbrauchen. Der Advisor sendet keinen Befehl.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-mobile.png"><img src="../../images/advisor-de-mobile.png" alt="Predictive Advisor · Beobachten am Handy" width="320" loading="lazy"></a><figcaption><strong>Beobachten am Handy</strong> Das Handy zeigt Messwerte und den Grund für die Empfehlung.</figcaption></figure>
+</div>
+
+<details>
+<summary>Tagesplan, PV-Strom und Komfort</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-plan.png"><img src="../../images/advisor-de-plan.png" alt="Predictive Advisor · 24-Stunden-Plan und aktuelle Messwerte" width="900" loading="lazy"></a><figcaption><strong>24-Stunden-Plan und aktuelle Messwerte</strong> Das vorgeschlagene Warmwasserfenster beginnt um 11:15 Uhr. Dem Wasser fehlen 4 °C zum Soll. Es wird kein Start programmiert.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-energy.png"><img src="../../images/advisor-de-energy.png" alt="Predictive Advisor · Akku und Raumkomfort" width="900" loading="lazy"></a><figcaption><strong>Akku und Raumkomfort</strong> Vergleichen Sie Überschuss und Nachtbedarf. Die geschätzten 4,5 Stunden bis zur Komfortgrenze hängen von der beobachteten Abkühlung ab.</figcaption></figure>
+</div>
+
+</details>
+
+<details>
+<summary>Sieben-Tage-Ausblick und Prognosecheck</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-forecast.png"><img src="../../images/advisor-de-forecast.png" alt="Predictive Advisor · Ausblick für einen, drei oder sieben Tage" width="900" loading="lazy"></a><figcaption><strong>Ausblick für einen, drei oder sieben Tage</strong> Die Balken zeigen den Wärmebedarf. Der separat geschätzte Heizstrom enthält weder Warmwasser noch Heizstab.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-accuracy.png"><img src="../../images/advisor-de-accuracy.png" alt="Predictive Advisor · Prognose und Messwert" width="900" loading="lazy"></a><figcaption><strong>Prognose und Messwert</strong> Lesen Sie jede Zeile von links nach rechts. Am 15. März lag die Prognose bei 11 kWh Heizstrom, der Messwert bei 11,3 kWh und die Abweichung bei +0,3 kWh.</figcaption></figure>
+</div>
+
+</details>
+
+<details>
+<summary>Netzsignale und Wochenbericht</summary>
+
+<div class="advisor-shots">
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-grid.png"><img src="../../images/advisor-de-grid.png" alt="Predictive Advisor · SG Ready und EEBUS im Verlauf" width="900" loading="lazy"></a><figcaption><strong>SG Ready und EEBUS im Verlauf</strong> Zwei SG-Ready-Wechsel stehen getrennt von der 4.200-W-Begrenzung der Bridge und ihrer Freigabe. Der Advisor protokolliert diese Ereignisse nur.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/advisor-de-week.png"><img src="../../images/advisor-de-week.png" alt="Predictive Advisor · Wochenbericht" width="900" loading="lazy"></a><figcaption><strong>Wochenbericht</strong> Im Beispiel gab es 35 Starts und 14 virtuelle Zeitfenster. Der Eurobetrag ist eine Schätzung. Er belegt keine Ersparnis.</figcaption></figure>
+</div>
+
+</details>
+
 ## Aktivieren, deaktivieren und Voraussetzungen
 
 - **Wo**: Integration → *Konfigurieren* → *Darstellung und zusätzliche
