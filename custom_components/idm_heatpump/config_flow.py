@@ -269,6 +269,7 @@ from .const import (
     MIN_ROOM_TEMP_FORWARDING_OFFSET,
     MIN_WRITE_COOLDOWN,
     MODEL_OVERRIDE_OPTIONS,
+    REFERENCE_HEATER_FUEL_NONE,
     REFERENCE_HEATER_FUELS,
     REGISTER_ADDRESS_CONNECTION_PROBE,
     REGISTER_COUNT_CONNECTION_PROBE,
@@ -1086,7 +1087,7 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                             default=str(options.get(CONF_REFERENCE_HEATER_FUEL, DEFAULT_REFERENCE_HEATER_FUEL)),
                         ): SelectSelector(
                             SelectSelectorConfig(
-                                options=["", *REFERENCE_HEATER_FUELS],
+                                options=[REFERENCE_HEATER_FUEL_NONE, *REFERENCE_HEATER_FUELS],
                                 mode=SelectSelectorMode.DROPDOWN,
                                 translation_key="reference_heater_fuel",
                             )

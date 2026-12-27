@@ -125,7 +125,7 @@ for what the figures cover.
 
 Three more options configure the **reference heater estimate** — what a gas or
 oil heater would have cost over the same season. **Reference heater fuel**
-(`reference_heater_fuel`, empty / gas / oil; empty keeps the comparison off),
+(`reference_heater_fuel`, off / gas / oil; *Off* keeps the comparison off),
 **Fuel price** (`reference_heater_price`, 0–5, EUR per kWh for gas or per
 litre for oil, default 0) and **Boiler efficiency**
 (`reference_heater_efficiency`, 50–110 %, default 90). The result is an

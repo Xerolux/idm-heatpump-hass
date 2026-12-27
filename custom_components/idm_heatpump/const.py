@@ -167,10 +167,12 @@ CONF_SEASON_START_MONTH: str = "season_start_month"
 CONF_ENERGY_MIN_PERIOD_KWH: str = "energy_min_period_kwh"
 # The reference heater the season figures are compared against: an estimate
 # from the season's heat, the fuel price and the boiler efficiency, never a
-# measurement. An empty fuel keeps the comparison off.
+# measurement. The explicit ``none`` value keeps the comparison off; the
+# selector needs a non-empty key for hassfest's translation validation.
 CONF_REFERENCE_HEATER_FUEL: str = "reference_heater_fuel"
 CONF_REFERENCE_HEATER_PRICE: str = "reference_heater_price"
 CONF_REFERENCE_HEATER_EFFICIENCY: str = "reference_heater_efficiency"
+REFERENCE_HEATER_FUEL_NONE: str = "none"
 REFERENCE_HEATER_FUELS: tuple[str, ...] = ("gas", "oil")
 CONF_COMFORT_SCHEDULE: str = "comfort_schedule"
 CONF_COMFORT_SCHEDULE_EXCLUSIVE: str = "comfort_schedule_exclusive_control"
@@ -342,7 +344,7 @@ DEFAULT_ENERGY_MIN_PERIOD_KWH: float = 0.5
 DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP: float = -12.0
 # 0 disables the advisor oversize factor.
 DEFAULT_ADVISOR_RATED_POWER_KW: float = 0.0
-DEFAULT_REFERENCE_HEATER_FUEL: str = ""
+DEFAULT_REFERENCE_HEATER_FUEL: str = REFERENCE_HEATER_FUEL_NONE
 DEFAULT_REFERENCE_HEATER_PRICE: float = 0.0
 DEFAULT_REFERENCE_HEATER_EFFICIENCY: float = 90.0
 DEFAULT_COMFORT_SCHEDULE: bool = False

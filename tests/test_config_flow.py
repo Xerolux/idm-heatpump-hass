@@ -134,6 +134,7 @@ from custom_components.idm_heatpump.const import (
     DEFAULT_WRITE_COOLDOWN,
     MODEL_OVERRIDE_AUTO,
     MODEL_OVERRIDE_NAVIGATOR_10,
+    REFERENCE_HEATER_FUEL_NONE,
     REFERENCE_HEATER_FUELS,
 )
 from custom_components.idm_heatpump.web_data import IdmWebAuthenticationFailed, IdmWebSupplement
@@ -4451,10 +4452,11 @@ class TestSeasonalFiguresOptions:
         defaults = flow_module._default_options()
         assert defaults[CONF_ADVISOR_DESIGN_OUTDOOR_TEMP] == DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP == -12.0
         assert defaults[CONF_ADVISOR_RATED_POWER_KW] == DEFAULT_ADVISOR_RATED_POWER_KW == 0.0
-        assert defaults[CONF_REFERENCE_HEATER_FUEL] == DEFAULT_REFERENCE_HEATER_FUEL == ""
+        assert defaults[CONF_REFERENCE_HEATER_FUEL] == DEFAULT_REFERENCE_HEATER_FUEL == "none"
         assert defaults[CONF_REFERENCE_HEATER_PRICE] == DEFAULT_REFERENCE_HEATER_PRICE == 0.0
         assert defaults[CONF_REFERENCE_HEATER_EFFICIENCY] == DEFAULT_REFERENCE_HEATER_EFFICIENCY == 90.0
         assert REFERENCE_HEATER_FUELS == ("gas", "oil")
+        assert REFERENCE_HEATER_FUEL_NONE not in REFERENCE_HEATER_FUELS
 
     def test_options_schema_offers_the_five_fields(self):
         schema = _build_options_schema({})

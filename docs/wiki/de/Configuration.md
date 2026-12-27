@@ -134,8 +134,8 @@ viel Strom integriert hat. Was die Werte umfassen, steht unter
 
 Drei weitere Optionen konfigurieren die **Referenz-Heizungsschätzung** — was
 eine Gas- oder Ölheizung über dieselbe Saison gekostet hätte.
-**Referenz-Heizung Brennstoff** (`reference_heater_fuel`, leer / Gas / Öl;
-leer hält den Vergleich aus), **Brennstoffpreis** (`reference_heater_price`,
+**Referenz-Heizung Brennstoff** (`reference_heater_fuel`, Aus / Gas / Öl;
+„Aus“ hält den Vergleich aus), **Brennstoffpreis** (`reference_heater_price`,
 0–5, EUR je kWh bei Gas bzw. je Liter bei Öl, Standard 0) und
 **Kesselwirkungsgrad** (`reference_heater_efficiency`, 50–110 %, Standard 90).
 Das Ergebnis ist eine Schätzung aus der Saisonwärme, dem Preis und dem
