@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Öffne in Home Assistant die Einstellungen und dann Geräte und Dienste. Füge
+
+00:00:04.000 --> 00:00:09.000
+die Integration IDM Heatpump hinzu.
+
+00:00:09.000 --> 00:00:13.000
+Trage die Adresse deiner Wärmepumpe ein. Für Modbus sind Port
+
+00:00:13.000 --> 00:00:16.000
+fünfhundertzwei und Geräteadresse eins üblich. Vergleiche beide Werte mit
+
+00:00:16.000 --> 00:00:20.000
+deinem Regler.
+
+00:00:20.000 --> 00:00:25.000
+Prüfe die erkannten Heizkreise. Möchtest du zunächst nur Messwerte sehen?
+
+00:00:25.000 --> 00:00:30.000
+Dann aktiviere vor dem Speichern den Schreibschutz.
+
+00:00:30.000 --> 00:00:34.000
+Öffne am Eintrag das Zahnrad. Hier siehst du den Status von Schreibschutz,
+
+00:00:34.000 --> 00:00:39.000
+Webzugriff und künstlicher Intelligenz.
+
+00:00:39.000 --> 00:00:43.000
+Unter Anlage und Sicherheit bleibt Heizkreis A ausgewählt. Für Kalender
+
+00:00:43.000 --> 00:00:46.000
+brauchst du Webzugriff, die Zeitprogramme des Reglers und zusätzlich den
+
+00:00:46.000 --> 00:00:50.000
+Kalenderschalter.
+
+00:00:50.000 --> 00:00:53.000
+Unter Energie wählst du den Strompreis und die Solarprognose. Für den
+
+00:00:53.000 --> 00:00:57.000
+Vergleich der Heizkosten trägst du auch die Daten der bisherigen Heizung
+
+00:00:57.000 --> 00:01:00.000
+ein.
+
+00:01:00.000 --> 00:01:04.000
+Wähle für jeden Raum den passenden Sensor. Prüfe den Zeitraum und die
+
+00:01:04.000 --> 00:01:07.000
+Korrekturwerte, bevor du die Weiterleitung einschaltest. Sie schreibt an den
+
+00:01:07.000 --> 00:01:11.000
+Regler.
+
+00:01:11.000 --> 00:01:16.000
+Der Berater gibt Empfehlungen. Wenn du den Optimierer nutzen möchtest, wähle
+
+00:01:16.000 --> 00:01:21.000
+einen Wetterdienst aus. Die Simulation verändert nichts an deiner Anlage.
+
+00:01:21.000 --> 00:01:25.000
+Unter Externe Schnittstellen sind Lesen und Steuern getrennt. Gib Schlüssel
+
+00:01:25.000 --> 00:01:30.000
+niemals weiter, auch nicht auf einem Bildschirmfoto.
+
+00:01:30.000 --> 00:01:34.000
+Um nur einen Zugang zu entfernen, wähle Zugriff widerrufen und markiere
+
+00:01:34.000 --> 00:01:38.000
+ausschließlich den zugehörigen Schlüssel.
+
+00:01:38.000 --> 00:01:41.000
+Hat sich die Adresse geändert? Öffne über die drei Punkte die
+
+00:01:41.000 --> 00:01:45.000
+Neukonfiguration. Dort kannst du auch die Verbindung testen, ohne etwas zu
+
+00:01:45.000 --> 00:01:48.000
+speichern.

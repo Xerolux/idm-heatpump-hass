@@ -1,5 +1,7 @@
 # Installation & Einrichtung
 
+**[Video und bebilderte Anleitung](Configuration-Walkthrough)** · Sieh dir den Rundgang in 1:48 Minuten an oder öffne die 44 Screenshots mit allen aufklappbaren Abschnitten.
+
 ## Voraussetzungen
 
 - **Home Assistant** 2026.11.0 oder neuer

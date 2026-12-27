@@ -8,6 +8,8 @@
 > **Die vollständige Dokumentation** der IDM-Heatpump-Integration.
 > Von der Installation bis zur Fehlerbehebung — mit allen Funktionen, Entitäten und Aktionen.
 
+**[Video und bebilderte Anleitung](Configuration-Walkthrough)** · Sieh dir den Rundgang in 1:48 Minuten an oder öffne die 44 Screenshots mit allen aufklappbaren Abschnitten.
+
 > **Für Modbus-Betrieb:** Modbus TCP muss auf dem IDM
 > Navigator/Regler unter **Gebäudeleittechnik → Modbus TCP → Ein**
 > aktiviert sein. Siehe

@@ -51,6 +51,8 @@ Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gült
 
 **Versionshinweis.** [0.44.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.0) verkürzt die Einrichtung und ordnet die Optionen in fünf Bereiche. Um bestehende Kalender wieder einzublenden, aktiviere unter **Konfigurieren → Anlage & Sicherheit** sowohl die Zeitprogramme des Reglers als auch die Zeitprogramm-Kalender. Die Stufensensoren funktionieren auch bei ausgeschalteten Kalendern.
 
+**[Video und bebilderte Anleitung](https://xerolux.github.io/idm-heatpump-hass/docs/de/configuration-walkthrough/)** · 1:48 Minuten mit deutschem Kommentar und 44 Screenshots zu Einrichtung, Optionen und Diagnose.
+
 **[iDM Predictive Advisor · Beobachten und Simulieren](docs/wiki/de/Configuration.md#idm-predictive-advisor)** · Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter. Beobachten bleibt beim Update aktiv, falls bereits gewählt. Simulieren ergänzt rein virtuelle Entscheidungen, Tages- und Wochenberichte sowie einen Prognosevergleich. Automatik ist gesperrt.
 
 Die Desktopansicht zeigt **Beispieldaten**. Der Advisor berechnet, wie sich PV-Überschuss für Warmwasser nutzen ließe. Er schaltet die Wärmepumpe nicht ein.

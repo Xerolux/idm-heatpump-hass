@@ -418,6 +418,10 @@ html[data-theme="light"] .article-content pre.mermaid svg { filter: invert(0.92)
 .copy-code { position: absolute; top: 9px; right: 9px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: rgba(255,255,255,.06); color: rgba(255,255,255,.6); font-size: 8px; cursor: pointer; }
 .copy-code:hover { color: var(--lime); }
 .article-content img { display: block; max-width: 100%; height: auto; margin: 25px auto; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.article-content .flow-video { display:block; width:100%; aspect-ratio:16/9; border-radius:14px; background:#0b293e; margin:24px 0 16px; }
+.article-content .flow-shot a { display:block; cursor:zoom-in; }
+.article-content figure.flow-shot { margin:20px 0 32px; }
+.article-content .flow-shot img { margin:16px auto; border-radius:10px; box-shadow:none; }
 .article-content .advisor-shots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:18px 0; align-items:start; }
 .article-content .advisor-lead { grid-template-columns: minmax(0,3fr) minmax(0,1fr); }
 .article-content .advisor-shots figure { margin:0; min-width:0; }
