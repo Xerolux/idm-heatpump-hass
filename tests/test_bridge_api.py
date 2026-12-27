@@ -146,16 +146,17 @@ async def test_control_options_independent_rotation():
 
 @pytest.fixture
 def limit_lab():
-    device = SimpleNamespace(value=-1.0, writes=[])
+    device = SimpleNamespace(value=-1.0, writes=[], restoring=[])
 
     async def read(reg):
         assert reg.address == 4108
         return device.value
 
-    async def write(reg, value, *, confirm):
+    async def write(reg, value, *, confirm, restoring=False):
         assert reg.address == 4108 and not confirm
         device.value = value
         device.writes.append(value)
+        device.restoring.append(restoring)
 
     reg = SimpleNamespace(address=4108, unit="kW", writable=True)
     coordinator = SimpleNamespace(
@@ -164,6 +165,7 @@ def limit_lab():
         get_register=lambda name: reg if name == "power_limit_hp" else None,
         async_write_locked=write,
         update_interval=10,
+        write_protection=False,
     )
     read_key, control_key = token_urlsafe(32), token_urlsafe(32)
     options = {
@@ -401,6 +403,9 @@ async def test_manual_writes_cannot_replace_bridge_ownership(limit_lab):
     await issue(lab, "4200")
     c = lab.manager.coordinator
     c.config_entry = lab.entry
+    # The unbound coordinator method runs the write-protection refusal first;
+    # this namespace stands in for a coordinator with the option off.
+    c._refuse_write = lambda restoring: None
     c.async_write_locked = AsyncMock()
     from homeassistant.exceptions import HomeAssistantError
     from idm_heatpump import DataType, RegisterDef
@@ -480,3 +485,45 @@ async def test_manual_release_cannot_override_automatic_lease(limit_lab):
     fresh.protected_until = 0
     await fresh.expire()
     assert lab.device.writes == [4.2, -1]
+
+
+@pytest.mark.asyncio
+async def test_write_protection_refuses_a_new_limit_but_releases_the_lease(limit_lab):
+    """With the plant write protection on, control writes are refused before
+    any state changes and the release of an owned limit still reaches 4108."""
+    lab = limit_lab
+    lab.manager.coordinator.write_protection = True
+
+    with pytest.raises(web.HTTPForbidden):
+        await issue(lab, "4200")
+    assert lab.device.writes == []
+    assert lab.manager.expected is None
+
+    # An owned limit (leased before the option was switched on) can still be
+    # ended; its release is a restoration write.
+    lab.manager.expected = 4200
+    lab.manager.releasing = True
+    lab.device.value = 4.2
+    assert (await issue(lab, "release")).status == 200
+    assert lab.device.writes == [-1.0]
+    assert lab.device.restoring == [True]
+
+
+@pytest.mark.asyncio
+async def test_write_protection_recovery_starts_without_the_control_listener(limit_lab):
+    """Recovery releases a saved lease under write protection; no new control."""
+    lab = limit_lab
+    await issue(lab, "4200")
+    lab.manager.timer.cancel()
+    fresh = BridgeLimit(lab.manager.hass, lab.entry)
+    fresh.store = lab.manager.store
+    fresh.coordinator.write_protection = True
+    lab.device.value = None
+    await fresh.start(control=False)
+    assert fresh.expected == 4200 and fresh.timer
+    fresh.timer.cancel()
+    fresh.timer = None
+    lab.device.value = 4.2
+    await fresh.expire()
+    assert lab.device.writes == [4.2, -1]
+    assert lab.device.restoring == [False, True]

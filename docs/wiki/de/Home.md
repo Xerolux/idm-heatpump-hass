@@ -66,6 +66,7 @@ Die aktuelle Funktionsübersicht umfasst:
 | Lokaler Anlagenbericht (main) | [generate_plant_report](Services#generate-plant-report) fasst Energie- und Betriebsdaten ohne Telemetrieversand zusammen. Siehe auch [Automationsvorlagen](Automation-Blueprints). |
 | Weitere UI-Sprachen | Einrichtung, Optionen, Aktionen, Reparaturen und Fehlertexte zusätzlich auf Spanisch, Italienisch, Rumänisch, Tschechisch und Polnisch; Entitätsnamen übersetzt auf Deutsch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Tschechisch und Rumänisch |
 | Installateur-Checkliste | [Druckbare Vorbereitung](Installer-Checklist) für Modbus TCP, Netzwerk, GLT/PV und Web-Zugang |
+| Anlagenschreibschutz | Eine Option lehnt jeden Schreibzugriff auf die Anlage ab — Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben — während Messwerte weiterlaufen; siehe [Steuerung durch den Netzbetreiber](Grid-Operator-Control) |
 
 Ab dieser Integrationslinie ist **Home Assistant 2026.11.0 oder neuer** erforderlich.
 Details und Änderungen zwischen einzelnen Versionen stehen im [Changelog](Changelog).

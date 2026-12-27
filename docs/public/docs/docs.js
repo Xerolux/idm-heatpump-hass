@@ -93,6 +93,7 @@ const PAGES = [
   { slug: 'predictive-advisor', file: 'Predictive-Advisor.md', group: 'automation', de: 'Predictive Advisor', en: 'Predictive Advisor' },
   { slug: 'local-ollama', file: 'Local-Ollama.md', group: 'automation', de: 'Lokale Ollama-Einrichtung', en: 'Local Ollama setup' },
   { slug: 'smart-energy-and-comfort', file: 'Smart-Energy-and-Comfort.md', group: 'automation', de: 'Smart Energy & Comfort', en: 'Smart Energy & Comfort' },
+  { slug: 'grid-operator-control', file: 'Grid-Operator-Control.md', group: 'automation', de: 'Steuerung durch den Netzbetreiber', en: 'Grid-operator control' },
   { slug: 'telemetry', file: 'Telemetry.md', group: 'operation', de: 'Freiwillige Anlagentelemetrie', en: 'Optional plant telemetry' },
   { slug: 'heat-pump-models', file: 'Heat-Pump-Models.md', group: 'operation', de: 'IDM-Wärmepumpen-Modelle', en: 'IDM heat pump models' },
   { slug: 'protocol-capabilities', file: 'Protocol-Capabilities.md', group: 'operation', de: 'Protokollfähigkeiten', en: 'Protocol capabilities' },

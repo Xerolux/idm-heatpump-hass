@@ -168,7 +168,50 @@ class ComfortScheduler:
         async with self._eval_lock:
             await self._async_evaluate_locked(now)
 
+    async def async_restore_under_protection(self) -> None:
+        """Give back one setpoint a comfort window raised before protection was on.
+
+        While the plant write protection is on the schedule loop never runs,
+        so the record of a window that raised a room setpoint earlier would
+        never be worked off and the raised value would stay in the controller
+        until the option is switched off again. This runs exactly that one
+        restoration, as a restoration (``restoring=True``), and nothing else:
+        no window is started or changed under protection.
+
+        The record is cleared only after the write succeeded, so a refused or
+        failed restoration is retried on the next setup instead of being lost.
+        A register the owner changed meanwhile — it no longer holds the value
+        the schedule wrote — is left alone, as the loop would leave it.
+        """
+        async with self._eval_lock:
+            await self.async_load()
+            if not self._active or self._previous is None or self._active_target is None:
+                return
+            register = self._coordinator.get_register(self.register_name)
+            current = self._current_value()
+            step = getattr(register, "step", None) if register is not None else None
+            tolerance = max(
+                0.05, (float(step) * 0.55) if (step is not None and isinstance(step, (int, float))) else 0.05
+            )
+            if register is not None and current is not None and abs(current - self._active_target) <= tolerance:
+                await async_write_translated(
+                    self._coordinator,
+                    register,
+                    self._previous,
+                    action_label="restore scheduled comfort temperature for",
+                    restoring=True,
+                )
+            self._previous = None
+            self._active = False
+            self._active_target = None
+            await self._save_state()
+
     async def _async_evaluate_locked(self, now: datetime | None) -> None:
+        if getattr(self._coordinator, "write_protection", False) is True:
+            # No new comfort target is ever written under protection; the one
+            # restoration a pending record needs goes through
+            # ``async_restore_under_protection``.
+            return
         if getattr(self._coordinator, "last_update_success", True) is False:
             return
         register = self._coordinator.get_register(self.register_name)

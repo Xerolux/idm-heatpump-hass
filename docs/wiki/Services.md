@@ -10,6 +10,20 @@ There are several ways to write values to the heat pump in this integration:
 3. **Direct Modbus access (advanced / alternative):**
    If an entity for a specific register is missing or you want to target registers directly, you can use the `idm_heatpump.write_register` service to write values directly to any Modbus register. An overview of registers can be found at [Modbus Registers](Modbus-Register). **Warning: Use at your own risk.**
 
+### Plant write protection
+
+With the [plant write protection](Configuration#plant-write-protection)
+switched on, all three ways are refused with the message *The plant write
+protection is switched on; this integration does not write to the heat pump.*
+The control entities, `write_register`, `set_system_mode`,
+`set_external_climate`, `set_external_power`, `set_controller_clock`,
+`acknowledge_errors` and `start_dhw_boost` refuse before anything reaches the
+heat pump, on Modbus and web-only entries alike. Home Assistant shows the
+failed action; an automation that calls one of them stops with this error.
+`cancel_dhw_boost` keeps working, so a boost started earlier still restores
+its saved state. The read-only services, the reports and the exports are not
+affected.
+
 ### Where to find writable controls in Home Assistant
 
 On the IDM device page, writable values appear as `number`, `select` and

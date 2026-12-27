@@ -159,6 +159,11 @@ Every object carries the direction IDM gave it in the example project:
   register through the normal write path, including its safety checks,
   write cooldown and EEPROM protection.
 
+With the [plant write protection](Configuration#plant-write-protection)
+switched on, the bridge only serves: register values still go out to the bus,
+writable objects are no longer registered for incoming telegrams, and a
+telegram that still reaches the bridge is dropped before the write path.
+
 KNX controls can emit intermediate values while a dial is turned or an arrow
 is tapped. The bridge therefore keeps the newest value per register for a
 one-second quiet period and writes only that final value. If the normal write

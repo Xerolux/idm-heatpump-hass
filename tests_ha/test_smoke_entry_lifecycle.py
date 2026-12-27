@@ -244,6 +244,64 @@ async def test_connection_entities_register_as_diagnostics(smoke_hass, patched_c
     await smoke_hass.async_block_till_done()
 
 
+async def test_write_protected_entry_loads_and_never_writes(
+    smoke_hass, patched_client, fake_client, smoke_entry
+) -> None:
+    """A protected entry loads on a real HA, reports the diagnostic and writes nothing.
+
+    The write protection is a safety option: no setup or poll path may reach a
+    plant write while it is on, the diagnostic binary sensor must report it,
+    and unloading must leave no task behind.
+    """
+    from homeassistant.config_entries import ConfigEntry
+
+    from custom_components.idm_heatpump.const import DOMAIN
+
+    protected = ConfigEntry(
+        version=1,
+        minor_version=3,
+        domain=DOMAIN,
+        entry_id="idm_write_protected_entry",
+        title="IDM Protected",
+        data={"host": "192.0.2.1", "port": 502, "slave_id": 1, "name": "IDM Protected"},
+        source="user",
+        unique_id=None,
+        options={"write_protection": True},
+        discovery_keys={},
+        subentries_data={},
+    )
+    await smoke_hass.config_entries.async_add(protected)
+    await smoke_hass.async_block_till_done()
+    assert protected.state is ConfigEntryState.LOADED
+    assert protected.runtime_data.coordinator.write_protection is True
+    # Setup and the first poll performed no plant write at all.
+    assert fake_client.write_register.await_count == 0
+
+    registry = er.async_get(smoke_hass)
+    unique_id = f"{protected.entry_id}_write_protection_active"
+    registry_entry = next(
+        (e for e in er.async_entries_for_config_entry(registry, protected.entry_id) if e.unique_id == unique_id),
+        None,
+    )
+    assert registry_entry is not None, f"{unique_id} was not registered"
+    assert registry_entry.entity_category is er.EntityCategory.DIAGNOSTIC
+    entity_id = registry_entry.entity_id
+    state = smoke_hass.states.get(entity_id)
+    assert state is not None and state.state == "on"
+    assert state.attributes["background_writers_running"] is False
+    assert state.attributes["restores_own_changes"] is True
+
+    await smoke_hass.config_entries.async_reload(protected.entry_id)
+    await smoke_hass.async_block_till_done()
+    assert protected.state is ConfigEntryState.LOADED
+    assert fake_client.write_register.await_count == 0
+
+    assert await smoke_hass.config_entries.async_unload(protected.entry_id)
+    await smoke_hass.async_block_till_done()
+    pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+    assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
+
+
 async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smoke_entry) -> None:
     """The one-time what's-new notice must reach the Repairs roll-up card.
 

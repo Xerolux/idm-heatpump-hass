@@ -523,6 +523,13 @@ class KnxBridge:
         definition = self._coordinator.get_register(obj.register)
         if definition is None or not definition.writable:
             return
+        if getattr(self._coordinator, "write_protection", False) is True:
+            # The plant write protection refuses every write. Setup starts the
+            # bridge without its bus listener under protection, so a telegram
+            # should not arrive at all; this keeps the guarantee with the
+            # bridge itself and spawns no worker that could only be refused.
+            _LOGGER.debug("Ignoring KNX telegram for %s: the plant write protection is on", destination)
+            return
 
         raw = data.get("value")
         if raw is None:

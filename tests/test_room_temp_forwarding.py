@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 from idm_heatpump import DataType, IdmConnectionError, IdmDeviceError, RegisterDef, get_register
 from idm_heatpump.transport import IdmModbusTransport
 
@@ -1671,3 +1672,90 @@ class TestRoomForwardingEntities:
         await switch.async_turn_off()
         await switch.async_turn_on()
         assert switch.async_write_ha_state.call_count == 2
+
+
+class TestForwardingControlsUnderWriteProtection:
+    """Turning forwarding on needs a write, so the protection refuses it.
+
+    The switch must not report "on" while nothing is forwarded, and the
+    message must name the write protection rather than blame the source
+    sensor. Turning off writes nothing and stays allowed.
+    """
+
+    def _forwarder(self, hass, coord, **config_kwargs):
+        return RoomTempForwarder(
+            hass,
+            coord,
+            RoomTempForwardingConfig(
+                entities={"a": ["sensor.one", "sensor.two"]}, interval=300, tolerance=0.2, **config_kwargs
+            ),
+            persist_key="idm_heatpump.room_forwarding.protected",
+        )
+
+    @staticmethod
+    def _protected_coordinator():
+        from unittest.mock import AsyncMock
+
+        coord, _reg = _make_coordinator()
+        coord.write_protection = True
+        coord.async_write_register = AsyncMock(
+            side_effect=HomeAssistantError(translation_domain="idm_heatpump", translation_key="write_protection_active")
+        )
+        return coord
+
+    async def test_master_switch_cannot_be_turned_on_under_protection(self):
+        coord = self._protected_coordinator()
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = self._forwarder(hass, coord)
+        forwarder._master_enabled = False
+
+        with pytest.raises(HomeAssistantError) as info:
+            await forwarder.async_set_master_enabled(True)
+
+        assert info.value.translation_key == "write_protection_active"
+        assert forwarder.master_enabled is False
+        coord.async_write_register.assert_not_awaited()
+
+    async def test_master_switch_can_still_be_turned_off_under_protection(self):
+        coord = self._protected_coordinator()
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = self._forwarder(hass, coord)
+
+        await forwarder.async_set_master_enabled(False)
+
+        assert forwarder.master_enabled is False
+        coord.async_write_register.assert_not_awaited()
+
+    async def test_a_source_cannot_be_included_again_under_protection(self):
+        coord = self._protected_coordinator()
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = self._forwarder(hass, coord)
+        forwarder._disabled_sources.add(("a", "sensor.two"))
+
+        with pytest.raises(HomeAssistantError) as info:
+            await forwarder.async_set_source_enabled("a", "sensor.two", True)
+
+        assert info.value.translation_key == "write_protection_active"
+        assert forwarder.source_enabled("a", "sensor.two") is False
+        coord.async_write_register.assert_not_awaited()
+
+    async def test_a_source_can_still_be_excluded_under_protection(self):
+        coord = self._protected_coordinator()
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = self._forwarder(hass, coord)
+
+        await forwarder.async_set_source_enabled("a", "sensor.two", False)
+
+        assert forwarder.source_enabled("a", "sensor.two") is False
+        coord.async_write_register.assert_not_awaited()
+
+    async def test_switches_work_as_before_without_protection(self):
+        coord, _reg = _make_coordinator()
+        hass = _multi_source_hass({"sensor.one": "21.5"})
+        forwarder = self._forwarder(hass, coord)
+        forwarder._master_enabled = False
+
+        await forwarder.async_set_master_enabled(True)
+
+        assert forwarder.master_enabled is True
+        coord.async_write_register.assert_awaited()

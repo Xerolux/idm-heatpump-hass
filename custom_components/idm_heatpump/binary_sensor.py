@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .binary_semantics import binary_value_is_on
 from .calculated_sensors import IdmPvSurplusBinarySensor, pv_surplus_binary_entities
+from .connection_entities import IdmWriteProtectionBinarySensor, connection_binary_sensor_entities
 from .const import (
     CONF_FEATURE_PROFILE,
     CONF_HEALTH_MONITOR,
@@ -65,11 +66,15 @@ async def async_setup_entry(
         | IdmAdvisorOptimizationBinarySensor
         | IdmAdvisorAnomalyBinarySensor
         | IdmFirmwareObservedBinarySensor
+        | IdmWriteProtectionBinarySensor
     ] = [
         IdmBinarySensor(coordinator, desc_info["register"], desc_info["description"])
         for desc_info in sort_entity_descriptions(coordinator.binary_sensor_descriptions)
         if should_add_entity(coordinator, desc_info["register"])
     ]
+    # Diagnostic for every entry: whether this integration refuses every
+    # plant write (the write-protection option).
+    entities += connection_binary_sensor_entities(coordinator)
     # Base-profile diagnostic: only depends on source registers existing,
     # so it self-gates on installations with PV inputs and stays independent
     # of the Smart feature profile.

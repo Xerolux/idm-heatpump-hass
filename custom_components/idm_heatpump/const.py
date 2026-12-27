@@ -33,6 +33,10 @@ CONF_DIFFERENTIAL_CIRCUITS: str = "differential_circuits"
 CONF_ZONE_COUNT: str = "zone_count"
 CONF_ZONE_ROOMS: str = "zone_rooms"
 CONF_HIDE_UNUSED: str = "hide_unused_registers"
+# Refuse every write to the plant from this integration (control entities,
+# services, the controller clock, all automatic forwarders). Restorations of
+# changes the integration started earlier stay possible.
+CONF_WRITE_PROTECTION: str = "write_protection"
 CONF_DEVICE_HIERARCHY: str = "device_hierarchy"
 CONF_SHORT_CYCLE_MINUTES: str = "short_cycle_minutes"
 # Conspicuous-cycling limits behind the problem binary sensor (Smart profile).
@@ -223,6 +227,7 @@ SCAN_INTERVAL_MIN: int = 5
 SCAN_INTERVAL_MAX: int = 300
 SCAN_INTERVAL_SUGGESTION_STEP: int = 5
 DEFAULT_HIDE_UNUSED: bool = True
+DEFAULT_WRITE_PROTECTION: bool = False
 DEFAULT_DEVICE_HIERARCHY: bool = True
 DEFAULT_SHORT_CYCLE_MINUTES: int = 15
 DEFAULT_CYCLING_STARTS_PER_HOUR: int = 3

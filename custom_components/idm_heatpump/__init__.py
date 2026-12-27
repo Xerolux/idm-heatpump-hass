@@ -114,6 +114,7 @@ from .const import (
     CONF_WEB_SCAN_INTERVAL,
     CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
+    CONF_WRITE_PROTECTION,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
     CONNECTION_MODE_AUTO,
@@ -179,6 +180,7 @@ from .const import (
     DEFAULT_WEB_SCAN_INTERVAL,
     DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
+    DEFAULT_WRITE_PROTECTION,
     DOMAIN,
     FEATURE_PROFILE_SMART,
     MAX_WEB_BACKOFF_FACTOR,
@@ -657,6 +659,7 @@ async def _async_setup_web_only_entry(
         web_variant=getattr(web_supplement, "web_variant", None) or stored_web_variant,
         web_differential_circuits=_web_detected_differential_circuits(web_supplement),
         device_hierarchy_enabled=device_hierarchy_enabled,
+        write_protection=bool(entry.options.get(CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION)),
     )
     # Metadata-only register map: register-keyed consumers (the unused filter,
     # calculated sensors, the KNX bridge) resolve names against the real map
@@ -728,8 +731,12 @@ async def _async_setup_web_only_entry(
             # bridge; bus commands route through the same register-named web
             # writes (system mode, hot-water setpoint, circuit mode/setpoint,
             # acknowledge). Commands for registers without a web mapping are
-            # rejected by the coordinator's write path.
-            knx_receive = bool(entry.options.get(CONF_KNX_RECEIVE, DEFAULT_KNX_RECEIVE))
+            # rejected by the coordinator's write path. Write protection: the
+            # receive path is not subscribed, serving values to the bus keeps
+            # working.
+            knx_receive = bool(entry.options.get(CONF_KNX_RECEIVE, DEFAULT_KNX_RECEIVE)) and not bool(
+                entry.options.get(CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION)
+            )
             groups = tuple(str(group) for group in (entry.options.get(CONF_KNX_GROUPS) or OBJECT_GROUPS))
             overrides = entry.options.get(CONF_KNX_OVERRIDES) or {}
             bridge = KnxBridge(
@@ -921,6 +928,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
     write_cooldown = float(entry.options.get(CONF_WRITE_COOLDOWN, DEFAULT_WRITE_COOLDOWN))
     eeprom_write_interval = float(entry.options.get(CONF_EEPROM_WRITE_INTERVAL, DEFAULT_EEPROM_WRITE_INTERVAL))
     smart_features_enabled = entry.options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART
+    # The plant write protection refuses every write this integration would
+    # otherwise make; the coordinator refuses them at the write path and the
+    # setup below never starts an automatic writer.
+    write_protection = bool(entry.options.get(CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION))
 
     # The connection mode decides which data paths this entry may use. An
     # explicit selection wins; ``auto`` keeps the historical behaviour,
@@ -1143,6 +1154,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             device_hierarchy_enabled=device_hierarchy_enabled,
             polling_jitter_percent=polling_jitter,
             write_cooldown_seconds=write_cooldown,
+            write_protection=write_protection,
         )
         coordinator.setup_registers(
             circuits,
@@ -1322,6 +1334,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
             entry.async_on_unload(time_program_observer.release)
         for scheduler in comfort_schedulers:
+            if write_protection:
+                # Write protection: the scheduler objects exist for the
+                # runtime data, but their evaluating/writing loop never
+                # starts. A setpoint a comfort window raised before the
+                # protection was switched on is still given back — the one
+                # write the protection allows — so the controller does not
+                # keep a scheduled value until the option is switched off.
+                try:
+                    await scheduler.async_restore_under_protection()
+                except Exception as err:  # noqa: BLE001 - a failed restoration is retried on the next setup; setup must not fail
+                    _LOGGER.warning(
+                        "IDM comfort schedule for heating circuit %s could not give back its setpoint "
+                        "under the write protection (%s); it is retried on the next reload",
+                        scheduler._circuit,
+                        type(err).__name__,
+                    )
+                continue
             scheduler.start()
 
         from .const import CONF_FIRMWARE_CHECK, CONF_TELEMETRY
@@ -1401,7 +1430,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 name=f"{DOMAIN}_web_poll_{entry.entry_id}",
             )
 
-        if room_temp_forwarder is not None:
+        if room_temp_forwarder is not None and not write_protection:
+            # Write protection: the forwarder object stays (the runtime
+            # switches render its restored state), but its GLT write loop
+            # never starts.
             entry.runtime_data.room_temp_forwarding_task = _create_entry_background_task(
                 hass,
                 entry,
@@ -1409,7 +1441,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 name=f"{DOMAIN}_room_temp_{entry.entry_id}",
             )
 
-        if humidity_forwarding_enabled and humidity_forwarding_entity:
+        if humidity_forwarding_enabled and humidity_forwarding_entity and not write_protection:
+            # Write protection: the humidity forwarder never starts.
             humidity_forwarder = HumidityForwarder(
                 hass,
                 coordinator,
@@ -1426,7 +1459,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 name=f"{DOMAIN}_humidity_{entry.entry_id}",
             )
 
-        if storage_temp_forwarding_enabled and isinstance(storage_temp_forwarding_entities, dict):
+        if (
+            storage_temp_forwarding_enabled
+            and isinstance(storage_temp_forwarding_entities, dict)
+            and not write_protection
+        ):
+            # Write protection: the storage-temperature forwarder never starts.
             storage_forwarding_entities: dict[str, str | list[str]] = {
                 str(key): str(entity_id)
                 for key, entity_id in storage_temp_forwarding_entities.items()
@@ -1451,7 +1489,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     storage_forwarder.async_run(),
                     name=f"{DOMAIN}_storage_temp_{entry.entry_id}",
                 )
-        if external_power_forwarding_enabled and isinstance(external_power_forwarding_entities, dict):
+        if (
+            external_power_forwarding_enabled
+            and isinstance(external_power_forwarding_entities, dict)
+            and not write_protection
+        ):
+            # Write protection: the external power (PV/house/battery) forwarder never starts.
             forwarding_entities = {
                 str(name): str(entity_id)
                 for name, entity_id in external_power_forwarding_entities.items()
@@ -1517,7 +1560,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     ),
                 )
                 entry.runtime_data.energy_manager = energy_manager
-                energy_manager.start()
+                # Write protection: the manager object stays reachable for the
+                # teardown, but its DHW-boost automation never starts.
+                if not write_protection:
+                    energy_manager.start()
 
         if knx_bridge_enabled and (knx_send or knx_receive):
             bridge = KnxBridge(
@@ -1526,7 +1572,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 KnxBridgeConfig(
                     base_address=knx_base_address,
                     send_enabled=knx_send,
-                    receive_enabled=knx_receive,
+                    # Write protection: serving register values to the bus is
+                    # read-only and keeps working, but bus commands must not
+                    # reach the plant, so the receive path is not subscribed.
+                    receive_enabled=knx_receive and not write_protection,
                     respond_to_read=knx_respond_to_read,
                     groups=knx_groups,
                     overrides=dict(knx_overrides) if isinstance(knx_overrides, Mapping) else {},
@@ -1555,7 +1604,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         from .bridge_api import BridgeLimit
 
         manager = BridgeLimit(hass, entry)
-        await manager.start()
+        # Write protection: the command listener stays off (no new limit can
+        # be leased), while the recovery below still releases a limit this
+        # integration leased earlier — that release is a restoration write.
+        await manager.start(control=not write_protection)
         entry.runtime_data.bridge_limit = manager
         from .advisor_simulation import selected
 

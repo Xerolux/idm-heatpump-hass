@@ -1053,6 +1053,9 @@
       "web_siphon_heating": {
         "name": "Încălzire sifon (Web)"
       },
+      "write_protection_active": {
+        "name": "Protecție la scriere a instalației"
+      },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
       }

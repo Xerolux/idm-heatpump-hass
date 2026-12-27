@@ -57,6 +57,15 @@ werden seine Entitäten mit denselben IDs neu angelegt. Die Gerätshierarchie
 ist optional: Analyse, Health Monitor, Komfort und Diagnose bekommen eigene
 Gruppen, wenn sie aktiviert ist.
 
+Der [Anlagenschreibschutz](Configuration#anlagenschreibschutz) hält jeden Teil
+dieses Profils an, der schreibt: Solange er eingeschaltet ist, werden die
+Weitergabe von Raumtemperaturen, Luftfeuchte und externer Leistung, die
+Komfort-Zeitpläne und die PV-Überschuss-Automation nicht gestartet. Die
+Energie-Statistiken, die Taktfiguren, die Berater und der Health Monitor
+laufen weiter, weil sie nur lesen. Ein Raumsollwert, den ein Komfortfenster
+vor dem Einschalten angehoben hat, wird beim nächsten Setup zurückgegeben; ein
+neues Komfortfenster startet nicht.
+
 ## Persistente Energie-Statistiken
 
 Sind die erforderlichen IDM-Leistungsregister verfügbar, ergänzt Smart

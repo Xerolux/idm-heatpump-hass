@@ -414,6 +414,7 @@ Assistant. Typical reasons and their messages:
 
 | Message | Cause | What to do |
 | --- | --- | --- |
+| "The plant write protection is switched on; this integration does not write to the heat pump." | The [plant write protection](Configuration#plant-write-protection) option — every write is refused, by design | Switch the option off in the integration options if you want to write again |
 | "was written too recently" | EEPROM write protection | Wait for the EEPROM write interval (60 s by default) |
 | "already has a write in progress" | EEPROM write protection: a second write to the same register while the previous one is still running (idm-heatpump-api 2.17.0) | Try again a moment later; the first write finishes on its own |
 | "cannot be written yet" | The **Write cooldown** option | Wait the reported time or lower the cooldown |

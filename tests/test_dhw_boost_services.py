@@ -311,3 +311,39 @@ class TestStartHandlerValueCoercion:
         assert not isinstance(exc_info.value, ServiceValidationError)
         assert "int()" in str(exc_info.value)
         assert manager.start_calls == []
+
+
+class TestWriteProtection:
+    """A protected entry refuses the boost start and keeps the cancel working.
+
+    The refusal itself lives in ``DhwBoostManager.async_start`` (real-manager
+    coverage in ``tests/test_dhw_boost.py``); here the service layer must
+    surface it translated and must not block the cancel.
+    """
+
+    async def test_start_surfaces_the_write_protection_error(self, _patch_manager_factory):
+        entry = _make_entry(coordinator=_make_coordinator())
+        entry.options = {"feature_profile": "smart"}
+        hass = _make_hass([entry])
+        manager: _CapturingManager = await module._get_manager(hass, _make_call())
+        manager.start_error = DhwBoostError(
+            "The plant write protection is switched on",
+            translation_key="write_protection_active",
+        )
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await module._handle_start(hass, _make_call())
+
+        assert exc_info.value.translation_key == "write_protection_active"
+        assert exc_info.value.translation_domain == module.DOMAIN
+        assert manager.start_calls  # the manager was asked and refused
+
+    async def test_cancel_is_not_blocked_on_a_protected_entry(self, _patch_manager_factory):
+        entry = _make_entry(coordinator=_make_coordinator())
+        entry.options = {"feature_profile": "smart"}
+        hass = _make_hass([entry])
+        manager: _CapturingManager = await module._get_manager(hass, _make_call())
+
+        await module._handle_cancel(hass, _make_call())
+
+        assert manager.cancel_calls == [True]

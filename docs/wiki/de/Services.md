@@ -8,6 +8,10 @@ In dieser Integration gibt es mehrere Möglichkeiten, Werte in die Wärmepumpe z
 3. **Direkter Modbus-Zugriff (fortgeschritten / Alternative):**
    Wenn für ein bestimmtes Register keine Entität existiert oder du Register direkt ansprechen willst, kannst du mit der Aktion `idm_heatpump.write_register` Werte direkt in beliebige Modbus-Register schreiben. Eine Registerübersicht findest du unter [Modbus-Register](Modbus-Register). **Warnung:** Verwendung auf eigene Gefahr.
 
+### Anlagenschreibschutz
+
+Ist der [Anlagenschreibschutz](Configuration#anlagenschreibschutz) eingeschaltet, werden alle drei Wege mit der Meldung *Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt nicht in die Wärmepumpe.* abgelehnt. Die Steuer-Entitäten, `write_register`, `set_system_mode`, `set_external_climate`, `set_external_power`, `set_controller_clock`, `acknowledge_errors` und `start_dhw_boost` verweigern, bevor etwas die Wärmepumpe erreicht – bei Modbus- wie bei reinen Web-Einträgen. Home Assistant zeigt die fehlgeschlagene Aktion; eine Automation, die eine davon aufruft, bricht mit dieser Meldung ab. `cancel_dhw_boost` funktioniert weiter, damit ein früher gestarteter Boost seinen gesicherten Zustand noch zurückgibt. Die schreibgeschützten Aktionen, Berichte und Exporte sind nicht betroffen.
+
 ### Wo du schreibbare Steuerelemente in Home Assistant findest
 
 Auf der IDM-Geräteseite erscheinen schreibbare Werte als `number`-, `select`- und

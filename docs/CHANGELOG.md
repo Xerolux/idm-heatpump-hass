@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling. The controller's weekly time programs are shown in Home Assistant, strictly read-only.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling. The controller's weekly time programs are shown in Home Assistant, strictly read-only — and one option can hold the whole integration to read-only.
 
 ### ⚠️ Upgrade notes
 
@@ -30,9 +30,16 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Off by default and rollback safe.** The time-program option needs a Navigator 10 family controller with web access and the stored local web PIN. Disabling it removes the time-program calendars and level sensors again; nothing else changes and nothing is ever written to the controller.
 
+- **New option worth knowing: plant write protection.** It ships off by default, so nothing changes on upgrade. Switched on, it refuses every write to the heat pump and stops the automatic writers until it is switched off again; the entry reloads once when you change it. Rolling back while it is on re-enables every writer.
+
 ### ✨ New
 
 - **Plant events and device triggers.** `idm_heatpump_event` fires when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The automation editor lists them as device triggers of the main device.
+- **Plant write protection.** One option turns the integration into an observer: control entities, the write services, the controller clock and every automatic forwarder refuse with a translated error, while readings, advisers and the KNX bus serving continue. A boost, a leased limit or a scheduled setpoint started earlier can still be given back; a diagnostic sensor shows the state.
+
+### 💼 Maintenance
+
+- **Grid-operator control guide.** A bilingual wiki page explains the controller's three utility mechanisms (utility-lock time program, lock input, register 4108), how to monitor them without writing, what the integration deliberately does not offer, and the unverified contractual side — the stale example that set the power-limit number by hand is replaced with the sanctioned paths.
 
 - **Period figures.** A day-by-day ledger (740 days, about two heating seasons) behind the statistics reports COP for yesterday and the heating season, with recorded energies, days, season start and the previous season's figure as attributes. A twelve-month season begins with the configurable season start month (default October), and a minimum-energy option keeps short periods from showing noise.
 

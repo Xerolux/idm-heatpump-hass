@@ -488,6 +488,13 @@ async def _handle_set_controller_clock(hass: HomeAssistant, call: ServiceCall) -
     settings item) - there is no Modbus register for the clock.
     """
     coordinator = await _get_coordinator(hass, call)
+    if coordinator.write_protection:
+        # The clock is a plant write like any other; the write protection
+        # refuses it before the web client is even looked up.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="write_protection_active",
+        )
     supplement = coordinator.web_supplement
     if supplement is None or supplement.web_variant not in ("nav10", "nav20"):
         raise ServiceValidationError(

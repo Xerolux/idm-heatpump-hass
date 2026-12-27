@@ -95,6 +95,8 @@ class FakeCoordinator:
             self.data["demand_onetime_dhw"] = 0
         self.fail_write_name = None
         self.fail_write_once = False
+        self.write_restoring: list[bool] = []
+        self.write_protection = False
         self._listener = None
         self.dhw_boost_manager = None
 
@@ -104,8 +106,9 @@ class FakeCoordinator:
     def attach_dhw_boost_manager(self, manager):
         self.dhw_boost_manager = manager
 
-    async def async_write_register(self, register, value):
+    async def async_write_register(self, register, value, *, restoring=False):
         self.events.append(("write", register.name, value))
+        self.write_restoring.append(restoring)
         if self.fail_write_name == register.name:
             self.fail_write_name = None if self.fail_write_once else register.name
             raise RuntimeError("write failed")
@@ -613,7 +616,7 @@ def _active_manager(write_error):
     """A running boost whose next enforcement write raises ``write_error``."""
     coordinator = FakeCoordinator()
 
-    async def _raise(register, value):
+    async def _raise(register, value, *, restoring=False):
         raise write_error
 
     coordinator.async_write_register = _raise
@@ -830,7 +833,7 @@ async def test_paced_onetime_withdrawal_retries_without_rewriting_the_setpoint(m
     await manager.async_start()
     write = coordinator.async_write_register
 
-    async def paced(register, value):
+    async def paced(register, value, *, restoring=False):
         if register.name == "demand_onetime_dhw":
             raise ValueError("EEPROM-sensitive register was written too recently (try again in 2s)")
         await write(register, value)
@@ -964,7 +967,7 @@ async def test_onetime_boost_cancel_waits_for_eeprom_then_logs_setpoint_write(mo
     write = coordinator.async_write_register
     remaining = iter([42.2, 10.4])
 
-    async def paced(register, value):
+    async def paced(register, value, *, restoring=False):
         seconds = next(remaining, None) if register.name == "dhw_setpoint" else None
         if seconds is not None:
             raise ValueError(
@@ -1003,7 +1006,7 @@ async def test_early_cancel_resumes_only_unfinished_writes(monkeypatch, paced_re
     cooldown = HomeAssistantError()
     cooldown.translation_key = "write_cooldown_active"
 
-    async def paced(register, value):
+    async def paced(register, value, *, restoring=False):
         if register.name == paced_register:
             raise cooldown
         await write(register, value)
@@ -1103,7 +1106,7 @@ async def test_new_request_survives_restart_during_setpoint_cooldown(monkeypatch
     await manager.async_start()
     write = coordinator.async_write_register
 
-    async def paced(register, value):
+    async def paced(register, value, *, restoring=False):
         raise ValueError("EEPROM register written too recently; try again in 10s")
 
     coordinator.async_write_register = paced
@@ -1133,7 +1136,7 @@ async def test_watchdog_cancellation_leaves_inflight_restoration_running(monkeyp
     finish_write = asyncio.Event()
     write = coordinator.async_write_register
 
-    async def delayed(register, value):
+    async def delayed(register, value, *, restoring=False):
         inside_write.set()
         await finish_write.wait()
         await write(register, value)
@@ -1153,3 +1156,85 @@ async def test_watchdog_cancellation_leaves_inflight_restoration_running(monkeyp
     with pytest.raises(asyncio.CancelledError):
         await watchdog
     assert not store.saved[-1]["active"]
+
+
+async def test_start_writes_without_the_restoring_flag(monkeypatch) -> None:
+    manager, coordinator, _store = await _manager(monkeypatch)
+
+    await manager.async_start(target_temperature=60, timeout_minutes=30)
+
+    assert coordinator.write_restoring == [False, False]
+    await manager.async_shutdown()
+
+
+async def test_cancel_restores_with_the_restoring_flag(monkeypatch) -> None:
+    manager, coordinator, _store = await _manager(monkeypatch)
+    await manager.async_start(target_temperature=59, timeout_minutes=30)
+    coordinator.write_restoring.clear()
+
+    await manager.async_cancel()
+
+    # The restore writes (setpoint, system mode) are end-of-boost restorations.
+    assert coordinator.write_restoring == [True, True]
+
+
+async def test_unload_restores_with_the_restoring_flag(monkeypatch) -> None:
+    manager, coordinator, _store = await _manager(monkeypatch)
+    await manager.async_start(target_temperature=59, timeout_minutes=30)
+    coordinator.write_restoring.clear()
+
+    await manager.async_shutdown()
+
+    assert manager.active is False
+    assert coordinator.write_restoring == [True, True]
+
+
+async def test_write_protected_start_refuses_before_any_write(monkeypatch) -> None:
+    manager, coordinator, _store = await _manager(monkeypatch)
+    coordinator.write_protection = True
+
+    with _raises_boost_error("write_protection_active"):
+        await manager.async_start(target_temperature=60, timeout_minutes=30)
+
+    assert not manager.active
+    assert coordinator.write_restoring == []
+    assert not any(event[0] == "write" for event in coordinator.events)
+
+
+async def test_write_protected_cancel_still_ends_a_running_boost(monkeypatch) -> None:
+    """A boost started before the option was switched on can always be ended."""
+    store = FakeStore(
+        loaded={
+            "active": True,
+            "status": "active",
+            "target_temperature": 60,
+            "timeout_minutes": 30,
+            "started_at": datetime.now(UTC).isoformat(),
+            "deadline": (datetime.now(UTC) + timedelta(minutes=20)).isoformat(),
+            "previous_mode": 1,
+            "previous_setpoint": 48,
+            "preserve_system_mode": False,
+            "uses_onetime_demand": False,
+        }
+    )
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: store)
+    coordinator = FakeCoordinator()
+    coordinator.write_protection = True
+    coordinator.data["system_mode"] = 4
+    coordinator.data["dhw_setpoint"] = 60
+    # Keep the startup recovery from completing (one pacing-style write
+    # failure) so the boost is still running when the user cancels it.
+    coordinator.fail_write_name = "dhw_setpoint"
+    coordinator.fail_write_once = True
+    manager = DhwBoostManager(coordinator)
+    await manager.async_setup()
+    assert manager.active is True
+    coordinator.write_restoring.clear()
+
+    await manager.async_cancel()
+
+    assert manager.active is False
+    assert manager.last_reason == "manual_cancel"
+    assert coordinator.data["system_mode"] == 1
+    assert coordinator.data["dhw_setpoint"] == 48
+    assert coordinator.write_restoring == [True, True]

@@ -1012,7 +1012,8 @@ class TestBinarySensorAsyncSetupEntry:
         added = []
         async_add = MagicMock(side_effect=lambda e: added.extend(e))
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added) == 1
+        # The fault register plus the always-present write-protection diagnostic.
+        assert len(added) == 2
 
     async def test_skips_missing_entities_when_hide_unused_enabled(self):
         from custom_components.idm_heatpump.binary_sensor import async_setup_entry
@@ -1029,7 +1030,8 @@ class TestBinarySensorAsyncSetupEntry:
         added = []
         async_add = MagicMock(side_effect=lambda e: added.extend(e))
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert added == []
+        # Only the always-present write-protection diagnostic remains.
+        assert _unique_ids(added) == ["test_entry_write_protection_active"]
 
     async def test_empty_descriptions(self):
         from custom_components.idm_heatpump.binary_sensor import async_setup_entry
@@ -1044,7 +1046,8 @@ class TestBinarySensorAsyncSetupEntry:
         added = []
         async_add = MagicMock(side_effect=lambda e: added.extend(e))
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added) == 0
+        # The always-present write-protection diagnostic.
+        assert len(added) == 1
 
     async def test_adds_pv_surplus_operation_entity(self):
         """Issue #353: the derived PV surplus binary sensor joins the platform."""
@@ -1061,9 +1064,8 @@ class TestBinarySensorAsyncSetupEntry:
         async_add = MagicMock(side_effect=lambda e: added.extend(e))
         await async_setup_entry(MagicMock(), entry, async_add)
 
-        assert len(added) == 1
-        assert added[0].is_on is True
-        assert added[0]._attr_unique_id == "test_entry_calculated_pv_surplus_operation"
+        surplus = next(e for e in added if e._attr_unique_id == "test_entry_calculated_pv_surplus_operation")
+        assert surplus.is_on is True
 
     async def test_sorts_entities_into_functional_blocks(self):
         from custom_components.idm_heatpump.binary_sensor import async_setup_entry
@@ -1092,6 +1094,8 @@ class TestBinarySensorAsyncSetupEntry:
             "test_entry_failure_eheating",
             "test_entry_hotwater_station_flow_switch",
             "test_entry_pv_surplus",
+            # The write-protection diagnostic joins every entry, last.
+            "test_entry_write_protection_active",
         ]
 
 
@@ -2706,9 +2710,9 @@ class TestBinarySensorHealthMonitorSetup:
         added: list = []
         await async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
 
-        assert added
-        assert all(isinstance(entity, IdmHealthBinarySensor) for entity in added)
-        assert len(added) == len({entity._attr_unique_id for entity in added})
+        health = [entity for entity in added if isinstance(entity, IdmHealthBinarySensor)]
+        assert health
+        assert len(health) == len({entity._attr_unique_id for entity in health})
 
     async def test_health_monitor_off_adds_no_health_entities(self):
         from custom_components.idm_heatpump.binary_sensor import async_setup_entry

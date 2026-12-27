@@ -277,6 +277,10 @@ def classify_write_error(err: Exception) -> str:
     message = _error_chain_text(err)
     # Local guards first: these never reach the wire, so reporting them as a
     # controller rejection sends the user looking in the wrong place.
+    if getattr(err, "translation_key", None) == "write_protection_active":
+        # The plant write protection refused on purpose; this is no register,
+        # sensor or connection problem.
+        return "write_protection_active"
     if "eeprom" in message and any(
         marker in message for marker in ("too recently", "write cycle", "write in progress")
     ):
@@ -336,6 +340,7 @@ def friendly_write_error(translation_key: str, register_name: str) -> str:
         "write_eeprom_blocked": "the EEPROM write protection is still blocking this register",
         "write_rejected_by_device": "the heat pump answered the write with a Modbus exception",
         "write_cooldown_active": "the integration's write cooldown is still active for this register",
+        "write_protection_active": "the plant write protection is switched on",
     }
     return messages.get(translation_key, f"register {register_name} rejected the value")
 

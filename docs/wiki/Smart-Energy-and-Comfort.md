@@ -53,6 +53,14 @@ re-enabling it recreates its entities with the same IDs. Device hierarchy is
 optional: Analytics, Health Monitor, Comfort and Diagnostics have distinct
 groups when it is enabled.
 
+The [plant write protection](Configuration#plant-write-protection) stops every
+part of this profile that writes: while it is switched on, the forwarding of
+room temperatures, humidity and external power, the comfort schedules and the
+PV surplus automation are not started. The energy statistics, the cycling
+figures, the advisers and the health monitor keep running, because they only
+read. A room setpoint that a comfort window raised before the protection was
+switched on is given back at the next setup; no new comfort window starts.
+
 ## Persistent energy statistics
 
 When the required IDM power registers are available, Smart adds total, daily

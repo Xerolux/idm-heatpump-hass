@@ -33,6 +33,7 @@ from typing import Any
 
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -46,6 +47,7 @@ from .const import (
     CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH,
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_DAY,
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH,
+    DOMAIN,
     MAX_ROOM_TEMP_FORWARDING_OFFSET,
     MIN_ROOM_TEMP_FORWARDING_OFFSET,
     ROOM_TEMP_FORWARDING_AVERAGING_DECIMALS,
@@ -715,7 +717,15 @@ class RoomTempForwarder:
         return (circuit, source) not in self._disabled_sources
 
     async def async_set_master_enabled(self, enabled: bool) -> None:
-        """Turn forwarding on or off without reloading the config entry."""
+        """Turn forwarding on or off without reloading the config entry.
+
+        Turning on resumes with a write, so the plant write protection refuses
+        it before the state changes: the switch then stays off instead of
+        showing on while nothing is forwarded. Turning off writes nothing and
+        is allowed under protection.
+        """
+        if enabled and not self._write_allowed():
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="write_protection_active")
         self._master_enabled = bool(enabled)
         await self._async_save_controls()
         if enabled:
@@ -729,16 +739,28 @@ class RoomTempForwarder:
         switch positions without waiting out the interval; switching the
         last source off therefore writes the "no value" sentinel right away
         instead of leaving a stale average in the controller.
+
+        Including a source again needs that write, so the plant write
+        protection refuses it before the state changes. Excluding one keeps
+        the persisted choice and skips the re-forward, which would only be
+        refused.
         """
         if source not in self._sources.get(circuit, []):
             return
+        reforward = self._forwarding_active() and self._write_allowed()
+        if enabled and not self._write_allowed():
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="write_protection_active")
         if enabled:
             self._disabled_sources.discard((circuit, source))
         else:
             self._disabled_sources.add((circuit, source))
         await self._async_save_controls()
-        if self._forwarding_active():
+        if reforward:
             await self.async_forward_circuit(circuit)
+
+    def _write_allowed(self) -> bool:
+        """Whether the coordinator currently accepts a forwarding write."""
+        return getattr(self._coordinator, "write_protection", False) is not True
 
     async def async_load_controls(self) -> None:
         """Load the persisted switch states once; defaults keep it simple."""

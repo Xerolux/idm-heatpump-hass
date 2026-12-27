@@ -302,6 +302,49 @@ The scan interval determines how often registers are polled.
 | 30 seconds | Balanced |
 | 60 seconds | For quieter systems |
 
+### Plant write protection
+
+**Plant write protection** (option *Plant write protection*, off by default)
+turns this integration into an observer. When it is switched on, the
+integration refuses every write to the heat pump:
+
+- Control entities (numbers, selects, switches, climate and water-heater
+  targets, action buttons) refuse with the translated error
+  *The plant write protection is switched on; this integration does not write
+  to the heat pump.*
+- The actions `write_register`, `set_system_mode`, `set_external_climate`,
+  `set_external_power`, `start_dhw_boost`, `set_controller_clock` and
+  `acknowledge_errors` refuse the same way before any transport call.
+- The automatic forwarders (room temperature, humidity, storage temperature,
+  external power), the comfort schedules, the PV energy manager and the
+  KNX receive path are not started. Read-only parts keep working: the KNX
+  bridge still serves register values to the bus, and the forwarding runtime
+  switches render their restored state.
+- Web-only controls (mode select, hot-water setpoint, acknowledge,
+  heating-circuit setpoints) refuse like the Modbus paths.
+- The experimental bridge control cannot lease a new power limit while the
+  protection is on; a limit the integration leased earlier is still released.
+
+Restorations stay allowed: a domestic-hot-water boost that was started before
+the option was switched on can still be cancelled and restores its saved
+previous state, a leased bridge limit is still released by the recovery, and a
+room setpoint that a comfort window raised before the option was switched on is
+given back at the next setup (a restoration that fails is retried on the next
+reload; a setpoint you changed meanwhile is left alone). No new comfort window
+is started under the protection. Readings, calculated sensors, the advisers and
+the diagnostics are unaffected.
+
+The forwarding runtime switches behave accordingly: turning one on is refused
+with the protection's message and the switch stays off, turning one off still
+works.
+
+The option sits in the plant section of the options (guided: *Plant*, detail
+level advanced). Saving it reloads the config entry like every option, so the
+refusal and the writer shutdown apply at once. The diagnostic binary sensor
+[`write_protection_active`](Entities#connection-state) reports the state.
+See also [grid-operator control](Grid-Operator-Control#guaranteeing-that-home-assistant-never-writes)
+for why this option matters.
+
 ### Web Supplement Data
 
 The integration can optionally read additional local Navigator web data through

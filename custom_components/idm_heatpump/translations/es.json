@@ -1053,6 +1053,9 @@
       "web_siphon_heating": {
         "name": "Calefacción de sifón (Web)"
       },
+      "write_protection_active": {
+        "name": "Protección de escritura de la instalación"
+      },
       "zone_room_relay": {
         "name": "Zone {zone} room {room} relay"
       }

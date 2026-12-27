@@ -365,35 +365,41 @@ automation:
 
 ## Temporäre Leistungsbegrenzung
 
-Die Register der Leistungsbegrenzung sind modellabhängig und standardmäßig deaktiviert.
-Aktiviere und automatisiere sie erst, nachdem du die Unterstützung für dein genaues Modell
-und deine Firmware bestätigt hast.
+Die eigene Leistungsgrenze der Wärmepumpe ist keine Home-Assistant-Zahl zum
+Setzen: Die Integration reserviert Register 4108 (`power_limit_hp`) für ihren
+experimentellen verleasten Bridge-Pfad, und jeder manuelle Schreibzugriff dorthin
+— ein `number.set_value`-Aufruf eingeschlossen — wird mit einer übersetzten
+Fehlermeldung abgelehnt. Ein `binary_sensor.grid_limit_active` existiert
+ebenfalls nicht; die EVU-Sperre wird über `evu_lock` gelesen und die
+SG-Ready-Stufe über `smart_grid_status`.
+
+Automatisieren lässt sich ohne jeden Schreibzugriff die Beobachtung: festhalten,
+wie oft die EVU-Sperre greift, während die Anlage laufen soll.
 
 ```yaml
 automation:
-  - alias: "Heat pump: temporary power limit"
+  - alias: "Netz: EVU-Sperre im Heizbetrieb protokollieren"
     trigger:
       - platform: state
-        entity_id: binary_sensor.grid_limit_active
+        entity_id: binary_sensor.idm_heatpump_web_ew_evu_lock_contact
         to: "on"
     action:
-      - service: number.set_value
-        target:
-          entity_id: number.idm_heatpump_power_limit_hp
+      - service: notify.persistent_notification
         data:
-          value: 3.5
-  - alias: "Heat pump: clear temporary power limit"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.grid_limit_active
-        to: "off"
-    action:
-      - service: number.set_value
-        target:
-          entity_id: number.idm_heatpump_power_limit_hp
-        data:
-          value: -1
+          title: "EVU-Sperre aktiv"
+          message: "SG-Ready-Stufe: {{ states('sensor.idm_heatpump_smart_grid_status') }}"
 ```
+
+Die Grenze befristet zu senken ist die experimentelle verleaste
+Bridge-Steuerung — Opt-in, schlüsselgeschützt, nach jedem Schreiben
+zurückgelesen und ohne Verlängerung nach fünf Minuten automatisch
+freigegeben. Siehe
+[Konfiguration → Eine Leistungsgrenze steuern](Configuration#eine-leistungsgrenze-steuern)
+für Einrichtung und Protokoll und
+[Steuerung durch den Netzbetreiber](Grid-Operator-Control) für die drei
+Mechanismen des Reglers, ihre Grenzen und wie sich garantieren lässt, dass
+Home Assistant überhaupt nie schreibt
+([Anlagenschreibschutz](Configuration#anlagenschreibschutz)).
 
 ---
 

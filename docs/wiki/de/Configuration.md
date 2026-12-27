@@ -330,6 +330,54 @@ Das Abfrageintervall legt fest, wie oft Register abgefragt werden.
 | 30 Sekunden | Ausgewogen |
 | 60 Sekunden | Für ruhigere Systeme |
 
+### Anlagenschreibschutz
+
+**Anlagenschreibschutz** (Option *Anlagenschreibschutz*, standardmäßig aus)
+macht diese Integration zum Beobachter. Ist er eingeschaltet, lehnt die
+Integration jeden Schreibzugriff auf die Wärmepumpe ab:
+
+- Steuer-Entitäten (Zahlen, Auswahlen, Schalter, Klima- und
+  Warmwasser-Sollwerte, Aktionsknöpfe) lehnen mit der übersetzten Meldung ab
+  (*Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt
+  nicht in die Wärmepumpe.*).
+- Die Dienste `write_register`, `set_system_mode`, `set_external_climate`,
+  `set_external_power`, `start_dhw_boost`, `set_controller_clock` und
+  `acknowledge_errors` lehnen ebenso ab, bevor überhaupt ein Transportaufruf
+  entsteht.
+- Die automatischen Weitergaben (Raumtemperatur, Feuchte,
+  Speichertemperatur, externe Leistung), die Komfortzeitpläne, der
+  PV-Energiemanager und der KNX-Empfangspfad werden nicht gestartet.
+  Nur-Lese-Teile funktionieren weiter: Die KNX-Bridge stellt
+  Registerwerte weiter auf den Bus, und die Laufzeit-Schalter der Weitergabe
+  zeigen ihren gesicherten Zustand.
+- Web-only-Steuerungen (Modus-Auswahl, Warmwasser-Sollwert, Quittierung,
+  Heizkreis-Sollwerte) lehnen wie die Modbus-Wege ab.
+- Die experimentelle Bridge-Steuerung kann bei eingeschaltetem Schutz keine
+  neue Leistungsgrenze leasen; eine früher verleaste Grenze wird trotzdem
+  freigegeben.
+
+Wiederherstellungen bleiben erlaubt: Eine Warmwasser-Aufladung, die vor dem
+Einschalten der Option gestartet wurde, lässt sich weiterhin abbrechen und
+stellt ihren gesicherten früheren Zustand wieder her, eine verleaste
+Bridge-Grenze gibt die Wiederherstellung weiterhin frei, und ein
+Raum-Sollwert, den ein Komfortzeitfenster vor dem Einschalten der Option
+angehoben hat, wird beim nächsten Setup zurückgegeben (eine Wiederherstellung,
+die scheitert, wird beim nächsten Neuladen erneut versucht; ein Sollwert, den
+du inzwischen geändert hast, bleibt unangetastet). Unter dem Schreibschutz wird
+kein neues Komfortzeitfenster gestartet. Messwerte, berechnete Sensoren,
+Berater und Diagnose sind nicht betroffen.
+
+Die Laufzeit-Schalter der Weitergaben verhalten sich entsprechend: Einschalten
+wird mit der Meldung des Schreibschutzes abgelehnt und der Schalter bleibt aus,
+Ausschalten funktioniert weiterhin.
+
+Die Option steht im Anlagen-Block der Optionen (geführter Modus: *Anlage*,
+Detailstufe erweitert). Beim Speichern wird der Konfigurationseintrag wie bei
+jeder Option neu geladen, sodass Ablehnung und Abschalten der Schreiber
+sofort gelten. Der Diagnose-Binärsensor
+[`write_protection_active`](Entities#verbindungsstatus) zeigt den Zustand.
+Siehe auch [Steuerung durch den Netzbetreiber](Grid-Operator-Control#garantieren-dass-home-assistant-nie-schreibt).
+
 ### Web-Supplement-Daten
 
 Die Integration kann optional zusätzliche lokale Navigator-Webdaten über
