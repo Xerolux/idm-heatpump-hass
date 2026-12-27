@@ -60,6 +60,8 @@ automation:
 
 Die Integration feuert `idm_heatpump_event`, wenn ein Verdichter startet oder stoppt, eine Abtauung startet oder endet, die Betriebsart wechselt, die Sammelstörung auftritt oder behoben wird oder der Controller eine neue interne Meldung meldet. Die erste Abfrage nach einem Neuladen feuert nie ein Ereignis. Nach fehlgeschlagenen Abfragen meldet die nächste erfolgreiche Abfrage die Änderungen seit dem letzten vollständigen Schnappschuss.
 
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/plant-events-de.png"><img src="../../images/plant-events-de.png" alt="Automations-Editor mit dem Geräte-Trigger „Verdichter gestartet“ im Sobald-Bereich" width="900" loading="lazy"></a><figcaption><strong>„Verdichter gestartet“ als Geräte-Trigger</strong> Der Automations-Editor bietet die Anlagen-Trigger des Geräts im Sobald-Bereich an; die Beispielwerte stammen von einer Demo-Anlage.</figcaption></figure>
+
 `compressor_started` feuert, wenn ein vorher ausgeschalteter Verdichter jetzt läuft; bei einer Kaskade ist das Abmelden eines Verdichters kein Start. `compressors_on` listet jeden Verdichter, der jetzt läuft (nach einem Stopp leer). Ein nicht initialisierter Verdichter liest sich als nicht vorhanden und zählt nie. Ein Verdichter-Neustart innerhalb einer Abtauung gehört zum Abtau-Ereignis und ist kein Verdichterstart.
 
 Betriebsart-Ereignisse gibt es nur für die einzelnen dokumentierten Werte des Registers 1090 (`standby`, `heating`, `cooling`, `dhw`, `defrost`); undokumentierte Werte und Kombinationen feuern kein Betriebsart-Ereignis.

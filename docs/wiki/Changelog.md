@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.43.0 — 2026-12-27
+
+Automations react to plant events with the values of the change. The energy statistics report yesterday, the season with degree days and a reference heater, standby and the backup heater; the cycle analysis names conspicuous cycling. The controller's weekly time programs appear read-only, and one option holds the whole integration to read-only.
+
 ## v0.42.1 — 2026-12-26
 
 The [Predictive Advisor](Predictive-Advisor) withdraws old heating curve tips after a change. Each circuit starts fresh once on upgrade and waits at least seven days with new readings. The 24-hour plan shows progress and the earliest review time. Restarting Home Assistant preserves progress.

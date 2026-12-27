@@ -49,7 +49,7 @@
 
 Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gültiger lokaler PIN kann `auto` bei einem Modbus-Ausfall auf den Webzugriff wechseln. Im reinen Webbetrieb entfallen direkte Registerzugriffe und der einmalige Warmwasser-Boost.
 
-**Versionshinweis.** [0.42.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.42.0) enthält die experimentelle Bridge-Schnittstelle. Beim Update von der Beta bleiben bereits erteilte Freigaben erhalten.
+**Versionshinweis.** [0.43.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.43.0) ergänzt automationsfähige Anlagenereignisse, Zeitraum- und Saisonkennzahlen, die Wochen-Zeitprogramme des Reglers und einen optionalen Anlagenschreibschutz. Jede neue Option erscheint deaktiviert, sofern ihre Hinweise nichts anderes sagen.
 
 **[iDM Predictive Advisor · Beobachten und Simulieren](docs/wiki/de/Configuration.md#idm-predictive-advisor)** · Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter. Beobachten bleibt beim Update aktiv, falls bereits gewählt. Simulieren ergänzt rein virtuelle Entscheidungen, Tages- und Wochenberichte sowie einen Prognosevergleich. Automatik ist gesperrt.
 

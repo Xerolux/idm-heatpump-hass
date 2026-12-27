@@ -16,9 +16,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.43.0] - 2026-12-27
 
-Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling. The controller's weekly time programs are shown in Home Assistant, strictly read-only — and one option can hold the whole integration to read-only.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods — yesterday, the season with degree days and a reference heater, standby and the backup heater — and the cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling, while the adviser's learned models become readable figures. The controller's weekly time programs are shown in Home Assistant, strictly read-only — and one option can hold the whole integration to read-only.
 
 ### ⚠️ Upgrade notes
 

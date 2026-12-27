@@ -60,6 +60,8 @@ automation:
 
 The integration fires `idm_heatpump_event` when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The first poll after a reload never fires an event. After failed polls, the next successful poll reports the changes since the last complete snapshot.
 
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/plant-events-en.png"><img src="../images/plant-events-en.png" alt="Automation editor with the Compressor started device trigger in the When area" width="900" loading="lazy"></a><figcaption><strong>Compressor started as a device trigger</strong> The automation editor offers the plant's triggers for its device in the When area; the example values come from a demo plant.</figcaption></figure>
+
 `compressor_started` fires when a compressor that was off is running now; on a cascade plant staging a compressor out is no start. `compressors_on` lists every compressor that is running now (empty after a stop). A compressor that was not initialized reads as absent and never counts. A compressor restart inside a defrost belongs to the defrost event and is no compressor start.
 
 Operating-mode events exist only for the single documented values of register 1090 (`standby`, `heating`, `cooling`, `dhw`, `defrost`); undocumented values and combinations fire no mode event.

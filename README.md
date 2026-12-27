@@ -53,7 +53,7 @@
 
 Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local PIN, `auto` can fall back to web access. Web-only operation excludes raw register writes and one-shot DHW boost.
 
-**Release availability.** [0.42.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.42.0) includes the experimental bridge interface. Upgrading from the beta preserves permissions you already granted.
+**Release availability.** [0.43.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.43.0) adds automation-ready plant events, period and seasonal energy figures, the controller's weekly time programs and an optional plant write protection. Every new option ships off by default unless its notes say otherwise.
 
 **[iDM Predictive Advisor · Observe and Simulate](docs/wiki/Configuration.md#idm-predictive-advisor)** · An **early, read-only experiment** since 0.41.0. Off by default. Upgrades keep your previous choice. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run. Existing observations stay in Observe. Simulate adds virtual decisions. Both modes provide daily and weekly reports and forecast comparisons. Automatic operation is unavailable.
 
