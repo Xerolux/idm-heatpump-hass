@@ -27,10 +27,12 @@ nicht.
 
 **Zeitprogramme des Reglers** in den Integrationsoptionen aktivieren
 (Optionsfluss, Feature-Abschnitt „Web“; oder das Web-Feature des geführten
-Flusses). Die Option ist standardmäßig aus. Nach einem Neuladen liest die
-Integration den Einstellungsbaum einmal und erzeugt die Entitäten für jedes
-gefundene Programm; beim Abschalten werden die Entitäten wieder entfernt (nach
-dem nächsten Neuladen).
+Flusses), zusammen mit **Web-Zugriff** und einer hinterlegten Web-PIN. Die
+Option ist standardmäßig aus. Der erste Leseversuch läuft beim ersten
+Minuten-Takt nach dem Setup — also nach etwa einer Minute —; aus diesem einen
+Leselauf werden der Kalender und der Stufen-Sensor jedes gefundenen Programms
+erzeugt. Bis dahin existieren die Entitäten nicht; beim Abschalten werden sie
+wieder entfernt (nach dem nächsten Neuladen).
 
 ## Entitäten
 
@@ -50,9 +52,9 @@ Die Stufenbedeutungen folgen dem Wörterbuch des Reglers:
 
 Jeder Programmwert ist ein Zeichen pro Halbstunde: Ein Tag hat 48 Slots, eine
 Woche 336. Der Kalender rendert jede Folge gleicher Halbstunden-Slots als
-einen Termin; der Sensor zeigt die Stufe des Slots, der *jetzt* enthält, und
-stellt `level`, `next_level`, `next_change`, `program`, `param`, `weekly`,
-`slot_minutes`, `stale`, `source` (`controller`) und `write_actions`
+einen Termin; der Sensor zeigt die Stufe des Slots, in dem die aktuelle Zeit
+liegt, und stellt `level`, `next_level`, `next_change`, `program`, `param`,
+`weekly`, `slot_minutes`, `stale`, `source` (`controller`) und `write_actions`
 (`False`) als Attribute bereit.
 
 ## Aktualisierungsverhalten
@@ -64,8 +66,12 @@ stellt `level`, `next_level`, `next_change`, `program`, `param`, `weekly`,
 - Wenn es seit zwei Stunden keinen erfolgreichen Leselauf gab, markieren sich
   die Sensoren selbst als `stale`, zeigen aber weiterhin die letzten bekannten
   Stufen. Ein fehlgeschlagener Leselauf löscht nie die vorherigen Programme;
-  der Fehler wird erfasst (nur Klassenname) und beim nächsten Minütlichen-Tick
-  erneut versucht.
+  der Fehler wird erfasst — als Klassenname oder als übersetzter Schlüssel,
+  wenn der Regler den Grund benennt (noch keine Web-Sitzung, kein Navigator 10)
+  — und beim nächsten Minuten-Takt erneut versucht. Aus einem Web-Fehler werden
+  niemals Meldungen oder Ausnahme-Ketten protokolliert, nur Klassennamen: Die
+  WebSocket-URL des Reglers trägt die PIN (siehe
+  [Fehlerbehebung](Troubleshooting#debug-protokollierung)).
 - Ein Programm, das der Regler nicht bedienen will, wird für die Lebensdauer
   des Beobachters gemerkt und nicht erneut angefragt.
 
@@ -78,8 +84,12 @@ stellt `level`, `next_level`, `next_change`, `program`, `param`, `weekly`,
 - Programme werden über ihre Regler-Namen gefunden
   (`N2_HC_A_PROGRAM`, `N2_HOTWATER_PROGRAM`, `N2_CIRCULATION_PROGRAM`,
   `N2_EVU_PROGRAM`). IDs gehören zu einer Firmware, darum wird nichts über die
-  ID zugeordnet; nach einem Firmware-Wechsel können die Namen abweichen und
-  die Entitäten verschwinden, bis eine Firmware diese Namen wieder führt.
+  ID zugeordnet; nach einem Firmware-Wechsel kann ein Name abweichen, und die
+  Entität dieses Programms meldet dann *nicht verfügbar*, bis der Regler den
+  Namen wieder bedient.
+- Programme werden in der Zeitzone von Home Assistant dargestellt, nach
+  Wanduhr und Halbstunden-Slots; das setzt voraus, dass die Uhr des Reglers
+  damit übereinstimmt.
 - Angezeigt wird genau das, was der Regler meldet — die Integration prüft die
   Programme nicht gegen eigene Pläne, und Stufe 3 bleibt *sonstige*, bis eine
   Firmware sie dokumentiert.

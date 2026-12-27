@@ -45,6 +45,24 @@ LEVEL_KEYS: Final[dict[str, dict[int, str]]] = {
 
 _OTHER_LEVEL_KEY: Final = "other"
 
+#: Home Assistant translation keys of the calendar entities, per program kind.
+#: One shared table: the calendar platform, the level sensors and the
+#: observer's label lookup all read it from here.
+CALENDAR_ENTITY_KEYS: Final[dict[str, str]] = {
+    KIND_HEATING: "web_time_program_calendar_hc",
+    KIND_HOT_WATER: "web_time_program_calendar_hot_water",
+    KIND_CIRCULATION: "web_time_program_calendar_circulation",
+    KIND_GRID_LOCK: "web_time_program_calendar_grid_lock",
+}
+
+#: Home Assistant translation keys of the level sensors, per program kind.
+LEVEL_SENSOR_ENTITY_KEYS: Final[dict[str, str]] = {
+    KIND_HEATING: "web_time_program_level_hc",
+    KIND_HOT_WATER: "web_time_program_level_hot_water",
+    KIND_CIRCULATION: "web_time_program_level_circulation",
+    KIND_GRID_LOCK: "web_time_program_level_grid_lock",
+}
+
 #: Display order of the program kinds (heating circuits by circuit letter).
 _KIND_ORDER: Final[dict[str, int]] = {
     KIND_HEATING: 0,
@@ -96,8 +114,23 @@ def program_kind(name: str) -> tuple[str, str | None] | None:
 
 
 def find_time_program_items(tree: IdmWebSettingsTree) -> list[IdmWebSettingItem]:
-    """Return the settings-tree items that name a time program, in tree order."""
-    return [item for item in tree.items() if item.name is not None and program_kind(item.name) is not None]
+    """Return the settings-tree items that name a time program, in tree order.
+
+    An item listed on two pages (a summary page and its section page) is
+    returned once, so one batch of entities never carries a duplicate
+    unique ID.
+    """
+    items: list[IdmWebSettingItem] = []
+    seen: set[tuple[str, str]] = set()
+    for item in tree.items():
+        if item.name is None or program_kind(item.name) is None:
+            continue
+        key = (item.name, item.setting_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(item)
+    return items
 
 
 def _day_strings(type_: str, value: Any) -> tuple[tuple[str, ...], bool] | None:
@@ -214,7 +247,10 @@ def program_events(
     (``datetime.combine`` keeps the wall-clock slots, so a DST switch moves
     the absolute times but not the display). Events are kept whole, never
     truncated: they are kept when they end after ``start`` and start before
-    ``end_date_time``.
+    ``end_date_time``. A block that covers only the hour a spring-forward
+    switch vanishes collapses to zero length in absolute time and is
+    skipped — the instants are compared, not the wall-clock values, because
+    same-zone datetimes compare naively.
     """
     zone = dt_util.get_default_time_zone()
     local_start = dt_util.as_local(start).date()
@@ -226,6 +262,8 @@ def program_events(
         for start_slot, end_slot, level in day_blocks(program.days[day.weekday()]):
             event_start = midnight + timedelta(minutes=start_slot * _SLOT_MINUTES)
             event_end = midnight + timedelta(minutes=end_slot * _SLOT_MINUTES)
+            if event_end.timestamp() <= event_start.timestamp():
+                continue
             if event_end > start and event_start < end_date_time:
                 events.append((event_start, event_end, level))
         day += timedelta(days=1)

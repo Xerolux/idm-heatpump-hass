@@ -20,7 +20,7 @@ from idm_heatpump import (
 from custom_components.idm_heatpump.calendar import IdmTimeProgramCalendar
 from custom_components.idm_heatpump.calendar import async_setup_entry as calendar_setup
 from custom_components.idm_heatpump.coordinator import IdmCoordinator
-from custom_components.idm_heatpump.sensor import IdmTimeProgramLevelSensor, time_program_level_sensor_entities
+from custom_components.idm_heatpump.sensor import IdmTimeProgramLevelSensor, register_time_program_level_sensor_factory
 from custom_components.idm_heatpump.time_programs import parse_time_program
 from custom_components.idm_heatpump.web_time_programs import TimeProgramObserver
 
@@ -75,6 +75,9 @@ async def _observer(*, labels: dict[str, str] | None = None) -> TimeProgramObser
     coordinator = MagicMock(spec=IdmCoordinator)
     coordinator.async_web_settings_tree = AsyncMock(return_value=_tree())
     coordinator.async_web_setting_parameter = AsyncMock(side_effect=lambda setting_id: PARAMS[setting_id])
+    # The entities are CoordinatorEntities; keep their availability honest
+    # (the spec mock does not carry the instance attribute on its own).
+    coordinator.last_update_success = True
     hass = MagicMock()
     hass.config.language = "en"
     translation.async_get_translations.return_value = labels or {}
@@ -131,6 +134,16 @@ class TestCalendarEntity:
         events = await entity.async_get_events(MagicMock(), T0, T0 + timedelta(hours=1))
         assert events == []
 
+    async def test_unavailable_when_the_program_is_no_longer_found(self, _default_zone):
+        # A firmware that renames the program leaves the calendar available=no
+        # instead of a silent entity that answers no events.
+        observer = await _observer()
+        entity = IdmTimeProgramCalendar(observer, "N2_HC_A_PROGRAM")
+        assert entity.available is True
+
+        observer.programs = ()
+        assert entity.available is False
+
     async def test_get_events_are_bounded_and_capped(self, _default_zone):
         observer = await _observer()
         entity = IdmTimeProgramCalendar(observer, "N2_HC_A_PROGRAM")
@@ -146,7 +159,7 @@ class TestCalendarEntity:
             end=datetime(2026, 3, 2, 22, 0, tzinfo=BERLIN),
             summary="normal",
             description="N2_HC_A_PROGRAM (HKA06) · normal",
-            uid="hc_a",
+            uid="hc_a-20260302-12",
         )
 
         capped = await entity.async_get_events(MagicMock(), start, start + timedelta(days=62))
@@ -223,16 +236,93 @@ class TestCalendarFactory:
         add_entities.assert_not_called()
 
 
-class TestLevelSensors:
-    async def test_state_options_and_attributes_per_kind(self, _default_zone, monkeypatch):
-        observer = await _observer()
+class TestLateLevelSensorFactory:
+    """The level sensors join through a deferred factory on the observer.
+
+    At platform setup the observer has usually read nothing (its first read
+    runs on the first per-minute tick), so the sensor platform registers a
+    factory and the entities appear after the first successful refresh.
+    """
+
+    def _empty_observer(self) -> tuple[TimeProgramObserver, MagicMock]:
+        coordinator = MagicMock(spec=IdmCoordinator)
+        coordinator.async_web_settings_tree = AsyncMock(return_value=_tree())
+        coordinator.async_web_setting_parameter = AsyncMock(side_effect=lambda setting_id: PARAMS[setting_id])
+        hass = MagicMock()
+        hass.config.language = "en"
+        translation.async_get_translations.return_value = {}
         entry = MagicMock()
         entry.entry_id = "tp_entry"
         entry.options = {"web_time_programs": True}
+        observer = TimeProgramObserver(hass, entry, coordinator)
         entry.runtime_data.time_program_observer = observer
+        return observer, entry
+
+    async def test_level_sensors_appear_after_the_first_successful_refresh(self, _default_zone):
+        observer, entry = self._empty_observer()
+        add_entities = MagicMock()
+
+        register_time_program_level_sensor_factory(entry, MagicMock(), add_entities)
+        # Nothing has been read yet: the setup batch is empty.
+        add_entities.assert_not_called()
+
+        assert await observer.async_refresh(T0) is True
+        add_entities.assert_called_once()
+        added = add_entities.call_args[0][0]
+        assert {entity._attr_unique_id for entity in added} == {
+            "tp_entry_web_time_program_level_hc_a",
+            "tp_entry_web_time_program_level_hot_water",
+            "tp_entry_web_time_program_level_circulation",
+            "tp_entry_web_time_program_level_grid_lock",
+        }
+
+        # A later refresh with the same programs adds nothing new.
+        assert await observer.async_refresh(T0 + timedelta(minutes=10, seconds=1)) is True
+        add_entities.assert_called_once()
+
+    async def test_the_factory_registers_nothing_without_the_option(self):
+        observer, entry = self._empty_observer()
+        entry.options = {}
+        register_time_program_level_sensor_factory(entry, MagicMock(), MagicMock())
+
+        assert await observer.async_refresh(T0) is True
+        assert observer.programs  # the read succeeded …
+        # … but no factory was registered, so nothing was added.
+
+    async def test_a_freshly_registered_factory_only_adds_unknown_programs(self, _default_zone):
+        observer, entry = self._empty_observer()
+        assert await observer.async_refresh(T0) is True
+        add_entities = MagicMock()
+
+        register_time_program_level_sensor_factory(entry, MagicMock(), add_entities)
+
+        added = add_entities.call_args[0][0]
+        assert len(added) == 4
+
+
+def _factory_sensors(observer: TimeProgramObserver, entry: MagicMock) -> list[IdmTimeProgramLevelSensor]:
+    """Register the level-sensor factory and return the entities it added."""
+    add_entities = MagicMock()
+    register_time_program_level_sensor_factory(entry, MagicMock(), add_entities)
+    if not add_entities.call_args:
+        return []
+    return list(add_entities.call_args[0][0])
+
+
+def _level_entry(observer: TimeProgramObserver) -> MagicMock:
+    entry = MagicMock()
+    entry.entry_id = "tp_entry"
+    entry.options = {"web_time_programs": True}
+    entry.runtime_data.time_program_observer = observer
+    return entry
+
+
+class TestLevelSensors:
+    async def test_state_options_and_attributes_per_kind(self, _default_zone, monkeypatch):
+        observer = await _observer()
         _freeze_now(monkeypatch, 7)
 
-        sensors = time_program_level_sensor_entities(entry, MagicMock())
+        sensors = _factory_sensors(observer, _level_entry(observer))
         assert {sensor._attr_unique_id for sensor in sensors} == {
             "tp_entry_web_time_program_level_hc_a",
             "tp_entry_web_time_program_level_hot_water",
@@ -266,18 +356,15 @@ class TestLevelSensors:
         assert attributes["weekly"] is True
         assert attributes["slot_minutes"] == 30
         assert attributes["stale"] is False
+        assert attributes["last_error"] is None
         assert attributes["source"] == "controller"
         assert attributes["write_actions"] is False
 
     async def test_a_constant_program_has_no_next_change(self, _default_zone):
         observer = await _observer()
-        entry = MagicMock()
-        entry.entry_id = "tp_entry"
-        entry.options = {"web_time_programs": True}
-        entry.runtime_data.time_program_observer = observer
         grid_lock = next(
             sensor
-            for sensor in time_program_level_sensor_entities(entry, MagicMock())
+            for sensor in _factory_sensors(observer, _level_entry(observer))
             if sensor._attr_unique_id == "tp_entry_web_time_program_level_grid_lock"
         )
         attributes = grid_lock.extra_state_attributes
@@ -286,16 +373,22 @@ class TestLevelSensors:
 
     async def test_available_after_the_first_read_and_while_stale(self, _default_zone):
         observer = await _observer()
-        entry = MagicMock()
-        entry.entry_id = "tp_entry"
-        entry.options = {"web_time_programs": True}
-        entry.runtime_data.time_program_observer = observer
-        sensor = time_program_level_sensor_entities(entry, MagicMock())[0]
+        sensor = _factory_sensors(observer, _level_entry(observer))[0]
         assert sensor.available is True
 
         observer.last_success = T0 - timedelta(hours=3)
         assert sensor.available is True
         assert sensor.extra_state_attributes["stale"] is True
+
+    async def test_unavailable_when_the_program_is_no_longer_found(self, _default_zone):
+        # A firmware that renames the program must not leave a sensor behind
+        # that keeps reporting a level it can no longer read.
+        observer = await _observer()
+        sensor = _factory_sensors(observer, _level_entry(observer))[0]
+        assert sensor.available is True
+
+        observer.programs = ()
+        assert sensor.available is False
 
     async def test_unavailable_before_the_first_read(self, _default_zone):
         observer = TimeProgramObserver(MagicMock(), MagicMock(), MagicMock(spec=IdmCoordinator))
@@ -304,14 +397,18 @@ class TestLevelSensors:
         assert sensor.available is False
 
         observer.last_success = T0
+        observer.programs = (program,)
         assert sensor.available is True
 
     def test_factory_requires_option_and_observer(self):
+        add_entities = MagicMock()
         entry = MagicMock()
         entry.options = {}
         entry.runtime_data.time_program_observer = None
-        assert time_program_level_sensor_entities(entry, MagicMock()) == []
+        register_time_program_level_sensor_factory(entry, MagicMock(), add_entities)
 
-        entry.options = {"web_time_programs": False}
+        entry.options = {"web_time_programs": True}
         entry.runtime_data.time_program_observer = None
-        assert time_program_level_sensor_entities(entry, MagicMock()) == []
+        register_time_program_level_sensor_factory(entry, MagicMock(), add_entities)
+
+        add_entities.assert_not_called()

@@ -159,6 +159,26 @@ def friendly_communication_error(issue_id: str, host: str, port: int | None, err
     )
 
 
+def web_error_chain_names(err: BaseException) -> str:
+    """Return the class names of a web error and its chained causes.
+
+    The web clients connect with the authentication code in the request URL,
+    so a rejected handshake arrives as a web error raised from an HTTP or
+    WebSocket error whose message prints that URL. Web error paths therefore
+    never log ``exc_info`` or an exception message; this renders only the
+    class names, joined with ``->`` along the ``__cause__``/``__context__``
+    chain.
+    """
+    names = [type(err).__name__]
+    seen = {id(err)}
+    link = err.__cause__ or err.__context__
+    while link is not None and id(link) not in seen and len(names) < 8:
+        names.append(type(link).__name__)
+        seen.add(id(link))
+        link = link.__cause__ or link.__context__
+    return " -> ".join(names)
+
+
 def classify_web_error(err: Exception) -> str:
     """Map local Navigator web errors to repair issue IDs."""
     message = _error_chain_text(err)

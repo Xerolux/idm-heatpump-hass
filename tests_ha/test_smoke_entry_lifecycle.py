@@ -997,12 +997,15 @@ async def test_plant_events_are_device_triggers_on_real_ha(smoke_hass, patched_c
 async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_client) -> None:
     """The read-only controller time programs render in a genuine Home Assistant.
 
-    The observer is fed with the measured Navigator 10 answers and injected
-    into the loaded entry; the calendar platform and the sensor platform then
-    build their entities from it, and the calendar service serves the blocks.
+    The entry is set up the way every real entry is: the platforms run once
+    while the observer has read nothing yet. Only the coordinator's two read
+    accessors answer with the measured Navigator 10 values. One refresh of
+    the setup-created observer must then make the calendars and the level
+    sensors appear — without forwarding any platform a second time, which is
+    what an installation never does.
     """
     from datetime import timedelta
-    from unittest.mock import AsyncMock, MagicMock
+    from unittest.mock import AsyncMock, MagicMock, patch
 
     from homeassistant.components.calendar.const import SERVICE_GET_EVENTS
     from homeassistant.const import Platform
@@ -1016,7 +1019,6 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
 
     from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS, DOMAIN
     from custom_components.idm_heatpump.coordinator import IdmCoordinator
-    from custom_components.idm_heatpump.web_time_programs import TimeProgramObserver
 
     # The calendar component registers HTTP views; a mock keeps it installable
     # in the bare test instance (no HTTP server is started here). Marking the
@@ -1051,21 +1053,14 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
             value="0" * 48,
         ),
     }
-    coordinator = MagicMock(spec=IdmCoordinator)
-    coordinator.async_web_settings_tree = AsyncMock(return_value=tree)
-    coordinator.async_web_setting_parameter = AsyncMock(side_effect=lambda setting_id: params[setting_id])
-    # The entities are CoordinatorEntities; keep their availability check honest.
-    coordinator.last_update_success = True
-
+    # The entry's web path needs a PIN; the host points at a closed local port
+    # so the setup supplement read fails fast, offline.
     entry = ConfigEntry(
         version=1,
         minor_version=3,
         domain=DOMAIN,
         entry_id="idm_time_program_entry",
         title="IDM Time Programs",
-        # A web PIN turns on the entry's web path (coordinator.web_enabled),
-        # which the web-entity platforms gate on. web_host points at a closed
-        # local port so the setup supplement read fails fast, offline.
         data={
             "host": "192.0.2.1",
             "port": 502,
@@ -1084,25 +1079,42 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
     await smoke_hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
 
-    observer = TimeProgramObserver(smoke_hass, entry, coordinator)
-    assert await observer.async_refresh() is True
-    # Swap the setup-created observer (whose first read failed without a web
-    # session) for the one fed with the measured answers.
-    entry.runtime_data.time_program_observer = observer
+    coordinator = entry.runtime_data.coordinator
+    assert isinstance(coordinator, IdmCoordinator)
+    # Nothing has been read at setup: no calendar, no level sensor yet.
+    registry = er.async_get(smoke_hass)
 
-    await smoke_hass.config_entries.async_unload_platforms(entry, [Platform.CALENDAR, Platform.SENSOR])
-    await smoke_hass.config_entries.async_forward_entry_setups(entry, [Platform.CALENDAR, Platform.SENSOR])
+    def registered_keys() -> set[str]:
+        return {
+            entity.unique_id.removeprefix(entry.entry_id + "_")
+            for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        }
+
+    assert "web_time_program_calendar_hc_a" not in registered_keys()
+    assert "web_time_program_level_hc_a" not in registered_keys()
+
+    # The real observer now reads the measured answers through the real
+    # coordinator; only its two accessors are answered.
+    with (
+        patch.object(IdmCoordinator, "async_web_settings_tree", AsyncMock(return_value=tree)),
+        patch.object(
+            IdmCoordinator, "async_web_setting_parameter", AsyncMock(side_effect=lambda setting_id: params[setting_id])
+        ),
+    ):
+        observer = entry.runtime_data.time_program_observer
+        assert observer is not None
+        assert await observer.async_refresh() is True
     await smoke_hass.async_block_till_done()
 
-    registry = er.async_get(smoke_hass)
-    keys = {
-        entity.unique_id.removeprefix(entry.entry_id + "_")
-        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
-    }
+    keys = registered_keys()
     assert "web_time_program_calendar_hc_a" in keys
     assert "web_time_program_calendar_grid_lock" in keys
     assert "web_time_program_level_hc_a" in keys
     assert "web_time_program_level_grid_lock" in keys
+    # Setup forwarded the calendar platform once; nothing was forwarded again
+    # for this test — the entities came from the observer's factories alone.
+    forwarded = entry.runtime_data.loaded_platforms
+    assert Platform.CALENDAR in forwarded
 
     calendar_entity_id = next(
         entity.entity_id

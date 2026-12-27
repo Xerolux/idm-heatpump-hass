@@ -667,6 +667,12 @@ async def _async_setup_web_only_entry(
     coordinator.data = {}
 
     optional_platforms = await _async_optional_platforms(hass)
+    # The web-only entry reaches the same local Navigator interface, so the
+    # read-only time programs are offered here too; the calendar platform is
+    # forwarded only when the observer exists.
+    time_program_observer: TimeProgramObserver | None = None
+    if entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True and web_pin_configured(web_pin):
+        time_program_observer = TimeProgramObserver(hass, entry, coordinator)
     platforms_to_load = (
         Platform.SENSOR,
         Platform.BINARY_SENSOR,
@@ -675,16 +681,22 @@ async def _async_setup_web_only_entry(
         Platform.BUTTON,
         Platform.CLIMATE,
         Platform.WATER_HEATER,
-        # The calendar platform belongs to the Modbus-path time-program
-        # option; the web-only entry runs no observer, so it never forwards it.
-        *(platform for platform in optional_platforms if platform is not Platform.CALENDAR),
+        *(
+            platform
+            for platform in optional_platforms
+            if platform is not Platform.CALENDAR or time_program_observer is not None
+        ),
     )
 
     entry.runtime_data = IdmHeatpumpData(
         coordinator=coordinator,
         client=client,
         loaded_platforms=platforms_to_load,
+        time_program_observer=time_program_observer,
     )
+    if time_program_observer is not None:
+        entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
+        entry.async_on_unload(time_program_observer.release)
 
     from .const import CONF_FIRMWARE_CHECK, CONF_TELEMETRY
 
@@ -1264,9 +1276,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             comfort_scheduler = comfort_schedulers[0] if comfort_schedulers else None
 
         # Controller time programs (read-only, Navigator 10 web): the
-        # observer is created before the platforms are forwarded — the
-        # calendar platform builds its entities from it during setup. A
-        # failed first read only logs; the per-minute tick keeps retrying.
+        # observer is created before the platforms are forwarded. Its first
+        # read runs on the first per-minute tick — the web client pool that
+        # the read needs is filled by the web poll loop, which starts after
+        # the platforms — and the calendar and level-sensor platforms add
+        # their entities through the observer's factories once it succeeds.
         time_program_observer: TimeProgramObserver | None = None
         if (
             entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True
@@ -1274,14 +1288,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             and web_pin_configured(web_pin)
         ):
             time_program_observer = TimeProgramObserver(hass, entry, coordinator)
-            entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
-            try:
-                async with asyncio.timeout(20.0):
-                    await time_program_observer.async_refresh()
-            except TimeoutError:
-                _LOGGER.info("IDM time-program initial read timed out; the observer keeps retrying")
-            except Exception:
-                _LOGGER.info("IDM time-program initial read failed; the observer keeps retrying", exc_info=True)
 
         # Optional platforms (the Assist agent's conversation platform) join
         # only when their host component could actually be loaded. The
@@ -1309,6 +1315,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             loaded_platforms=(),
             time_program_observer=time_program_observer,
         )
+        if time_program_observer is not None:
+            # After ``runtime_data`` exists: the shared per-minute scheduler
+            # rides on it, and telemetry or firmware checks must reuse this
+            # one instead of creating a second timer.
+            entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
+            entry.async_on_unload(time_program_observer.release)
         for scheduler in comfort_schedulers:
             scheduler.start()
 

@@ -18,10 +18,11 @@ import asyncio
 import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Any, Final
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from idm_heatpump import (
@@ -32,8 +33,10 @@ from idm_heatpump import (
 
 from .const import DOMAIN
 from .coordinator import IdmCoordinator
+from .error_messages import web_error_chain_names
 from .time_programs import (
     LEVEL_KEYS,
+    LEVEL_SENSOR_ENTITY_KEYS,
     TimeProgram,
     find_time_program_items,
     parse_time_program,
@@ -51,15 +54,6 @@ _STALE_AFTER = timedelta(hours=2)
 _REFRESH_TIMEOUT = 30.0
 #: A failing refresh is logged at info at most once per hour.
 _ERROR_INFO_INTERVAL = timedelta(hours=1)
-
-#: Translation keys of the level sensors, per program kind: the state labels
-#: (``entity.sensor.<key>.state.<level>``) are the observer's level labels.
-_LEVEL_LABEL_ENTITY_KEYS: Final = {
-    "heating": "web_time_program_level_hc",
-    "hot_water": "web_time_program_level_hot_water",
-    "circulation": "web_time_program_level_circulation",
-    "grid_lock": "web_time_program_level_grid_lock",
-}
 
 
 class TimeProgramObserver:
@@ -79,13 +73,19 @@ class TimeProgramObserver:
         self._last_error_info_log: datetime | None = None
         self._listeners: set[Callable[[], None]] = set()
         self._calendar_factory: Callable[[tuple[TimeProgram, ...]], None] | None = None
+        self._level_sensor_factory: Callable[[tuple[TimeProgram, ...]], None] | None = None
+        self._refresh_task: asyncio.Task[None] | None = None
+        self._unloaded = False
+        self._warned_error_keys: set[str] = set()
         self._level_labels: dict[str, str] | None = None
         self._labels_language: str | None = None
         #: The programs of the last successful read, ordered by kind.
         self.programs: tuple[TimeProgram, ...] = ()
         #: Local time of the last successful read, ``None`` before the first.
         self.last_success: datetime | None = None
-        #: Class name of the last failure — never a message with plant data.
+        #: Class name of the last failure, or the translated error key when
+        #: the controller reports a structural reason (no web session, not a
+        #: Navigator 10) — never a message with plant data.
         self.last_error: str | None = None
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -106,6 +106,31 @@ class TimeProgramObserver:
         """Register the calendar platform's idempotent per-slug entity factory."""
         self._calendar_factory = factory
 
+    def set_level_sensor_factory(self, factory: Callable[[tuple[TimeProgram, ...]], None] | None) -> None:
+        """Register the sensor platform's idempotent per-slug entity factory.
+
+        The level sensors join the same way the calendars do: the platform
+        registers this factory during setup — usually before the observer has
+        read anything — and the entities appear after the first successful
+        refresh.
+        """
+        self._level_sensor_factory = factory
+
+    def release(self) -> None:
+        """Stop observing: cancel a running refresh and detach the factories.
+
+        Registered as an entry-unload remover, so unload never waits on a
+        refresh that is stuck on a hung socket, and a refresh that finishes
+        after the unload is a no-op that touches no entity platform.
+        """
+        self._unloaded = True
+        self._calendar_factory = None
+        self._level_sensor_factory = None
+        task = self._refresh_task
+        self._refresh_task = None
+        if task is not None and not task.done():
+            task.cancel()
+
     def is_stale(self, now: datetime | None = None) -> bool:
         """True before the first success or when the last one is older than two hours."""
         if self.last_success is None:
@@ -123,9 +148,17 @@ class TimeProgramObserver:
 
     async def async_tick(self, now: datetime) -> None:
         """Shared-timer callback: start a refresh on the entry when one is due."""
-        if self._refreshing or not self._refresh_due(now):
+        if self._unloaded or self._refreshing or not self._refresh_due(now):
             return
-        self.entry.async_create_task(self._hass, self.async_refresh(now), name=f"{DOMAIN}_time_programs")
+        # The handle is kept so :meth:`release` can cancel a refresh that is
+        # still running at entry unload; HA waits for foreground tasks there.
+        self._refresh_task = self.entry.async_create_task(
+            self._hass, self._refresh_and_discard(now), name=f"{DOMAIN}_time_programs"
+        )
+
+    async def _refresh_and_discard(self, now: datetime) -> None:
+        """Run one refresh as a task; its result is recorded on the observer."""
+        await self.async_refresh(now)
 
     def _refresh_due(self, now: datetime) -> bool:
         if self._tree_read_at is None or self._params_read_at is None:
@@ -136,25 +169,19 @@ class TimeProgramObserver:
         """Read the tree and the program parameters once; ``False`` on failure.
 
         A refresh that cannot complete keeps the previous programs and only
-        records the exception class name. Never starts twice concurrently.
+        records the exception class name (or the translated error key of a
+        structural reason). Never starts twice concurrently, and a refresh
+        that outlives the entry is a no-op.
         """
         moment = now or dt_util.now()
-        if self._refreshing:
+        if self._unloaded or self._refreshing:
             return False
         self._refreshing = True
         try:
             async with asyncio.timeout(_REFRESH_TIMEOUT):
                 programs = await self._async_read(moment)
-        except Exception as err:
-            self.last_error = type(err).__name__
-            if self._last_error_info_log is None or moment - self._last_error_info_log >= _ERROR_INFO_INTERVAL:
-                self._last_error_info_log = moment
-                _LOGGER.info(
-                    "Time-program read failed (%s); keeping the previously read programs",
-                    type(err).__name__,
-                )
-            else:
-                _LOGGER.debug("Time-program read failed", exc_info=True)
+        except Exception as err:  # noqa: BLE001 - a read must never break the shared timer; the failure is recorded
+            self._record_error(moment, err)
             return False
         finally:
             self._refreshing = False
@@ -163,10 +190,46 @@ class TimeProgramObserver:
         self.last_error = None
         await self._async_refresh_labels()
         for listener in tuple(self._listeners):
-            listener()
+            try:
+                listener()
+            except Exception as listener_err:  # noqa: BLE001 - one listener must not skip the rest
+                _LOGGER.debug("A time-program listener failed (%s)", type(listener_err).__name__)
         if self._calendar_factory is not None and self.programs:
             self._calendar_factory(self.programs)
+        if self._level_sensor_factory is not None and self.programs:
+            self._level_sensor_factory(self.programs)
         return True
+
+    def _record_error(self, moment: datetime, err: Exception) -> None:
+        """Record a failed refresh without ever formatting a web error message.
+
+        The web clients connect with the authentication code in the request
+        URL, so an exception chain can carry it: only class names (or the
+        translated key of a structural reason) are ever recorded or logged.
+        """
+        key = getattr(err, "translation_key", None)
+        if isinstance(key, str) and key:
+            # Structural reason from the coordinator (no web session yet, or
+            # the controller is not a Navigator 10): named, and warned once,
+            # so a wrong model is not a silent hourly info line.
+            self.last_error = key
+            if key not in self._warned_error_keys:
+                self._warned_error_keys.add(key)
+                _LOGGER.warning(
+                    "The time programs are not available through the web interface (%s); "
+                    "the entities keep showing the last successful read",
+                    key,
+                )
+        else:
+            self.last_error = type(err).__name__
+        if self._last_error_info_log is None or moment - self._last_error_info_log >= _ERROR_INFO_INTERVAL:
+            self._last_error_info_log = moment
+            _LOGGER.info(
+                "Time-program read failed (%s); keeping the previously read programs",
+                self.last_error,
+            )
+        else:
+            _LOGGER.debug("Time-program read failed (%s)", web_error_chain_names(err))
 
     async def _async_read(self, moment: datetime) -> list[TimeProgram]:
         """Read what is due and parse the fresh parameters; raises on failure."""
@@ -223,8 +286,6 @@ class TimeProgramObserver:
         if self._level_labels is not None and language == self._labels_language:
             return
         try:
-            from homeassistant.helpers.translation import async_get_translations
-
             translations = await async_get_translations(self._hass, language, "entity", integrations=[DOMAIN])
         except Exception:  # noqa: BLE001 - labels are optional; the keys fall back
             _LOGGER.debug("Time-program level labels are unavailable; falling back to the level keys")
@@ -232,7 +293,7 @@ class TimeProgramObserver:
         keys = sorted({key for mapping in LEVEL_KEYS.values() for key in mapping.values()} | {"other"})
         labels: dict[str, str] = {}
         for key in keys:
-            for entity_key in sorted(set(_LEVEL_LABEL_ENTITY_KEYS.values())):
+            for entity_key in sorted(set(LEVEL_SENSOR_ENTITY_KEYS.values())):
                 # Home Assistant prefixes entity translations with
                 # ``component.<domain>.``; accept the bare shape too.
                 for path in (

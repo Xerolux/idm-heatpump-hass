@@ -129,6 +129,20 @@ class TestFindTimeProgramItems:
     def test_an_empty_tree_has_no_programs(self):
         assert find_time_program_items(IdmWebSettingsTree()) == []
 
+    def test_a_program_listed_on_two_pages_is_deduplicated(self):
+        hc_page = IdmWebSettingPage(
+            "6742", "N2_HEATING_CIRCUIT_A", (IdmWebSettingItem("6952", "N2_HC_A_PROGRAM", "hparam", 6),)
+        )
+        summary_page = IdmWebSettingPage(
+            "1", "N2_SUMMARY", (IdmWebSettingItem("6952", "N2_HC_A_PROGRAM", "hparam", 6),)
+        )
+        tree = IdmWebSettingsTree(pages=(hc_page, summary_page))
+
+        items = find_time_program_items(tree)
+
+        # The same parameter on two pages must not produce duplicate entities.
+        assert [(item.name, item.setting_id) for item in items] == [("N2_HC_A_PROGRAM", "6952")]
+
 
 class TestParseTimeProgram:
     def test_the_measured_ttw_heating_program_parses(self):
@@ -292,6 +306,27 @@ class TestProgramEvents:
         # offset before the transition), 06:00 is CEST.
         assert events[1][0].utcoffset() == timedelta(hours=1)
         assert events[1][1].utcoffset() == timedelta(hours=2)
+
+    def test_a_block_inside_the_spring_forward_gap_is_skipped(self, _default_zone):
+        # 2027-03-28, Europe/Berlin: 02:00 CET becomes 03:00 CEST. A block
+        # that covers only the vanished wall-clock hour collapses to zero
+        # length (its 02:00 start resolves to the same absolute instant as
+        # its 03:00 end) and must not reach the calendar.
+        day = "0000" + "11" + "0" * 42
+        program = parse_time_program("N2_HC_A_PROGRAM", "6952", "HKA06", "ttw", ",".join([day] * 7))
+        assert program is not None
+        start = datetime(2027, 3, 28, 0, 0, tzinfo=BERLIN)
+        end = datetime(2027, 3, 29, 0, 0, tzinfo=BERLIN)
+
+        events = program_events(program, start.astimezone(UTC), end.astimezone(UTC))
+
+        # Absolute instants: a naive comparison treats the vanished hour as
+        # an ordinary hour because both datetimes share one zone object.
+        assert all(event_end.timestamp() > event_start.timestamp() for event_start, event_end, _level in events)
+        # The level-1 block inside the gap is gone; the day around it remains.
+        assert [level for _s, _e, level in events] == [0, 0]
+        assert events[0][0] == datetime(2027, 3, 28, 0, 0, tzinfo=BERLIN)
+        assert events[1][1] == datetime(2027, 3, 29, 0, 0, tzinfo=BERLIN)
 
 
 class TestLevelKey:

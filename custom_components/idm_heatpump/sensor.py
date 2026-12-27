@@ -104,6 +104,7 @@ from .time_programs import (
     KIND_GRID_LOCK,
     KIND_HEATING,
     KIND_HOT_WATER,
+    LEVEL_SENSOR_ENTITY_KEYS,
     TimeProgram,
     level_at,
     level_key,
@@ -664,13 +665,16 @@ async def async_setup_entry(
                     ),
                 )
             )
-    entities += differential_temperature_entities(coordinator)
+        entities += differential_temperature_entities(coordinator)
     if getattr(coordinator, "web_enabled", False) is True:
         entities += [IdmWebSensor(coordinator, definition) for definition in _web_sensor_definitions(coordinator)]
         entities += web_demand_reason_sensor_entities(coordinator)
         entities += web_status_sensor_entities(coordinator)
         entities += web_system_sensor_entities(coordinator)
-        entities += time_program_level_sensor_entities(entry, coordinator)
+        # The time-program level sensors join through the observer's factory:
+        # usually nothing has been read at this point, and the entities
+        # appear after the observer's first successful refresh.
+        register_time_program_level_sensor_factory(entry, coordinator, async_add_entities)
     entities.append(IdmApiVersionSensor(coordinator, versions))
     entities += connection_sensor_entities(coordinator)
     entities += firmware_sensor_entities(hass, entry, coordinator)
@@ -696,12 +700,9 @@ async def async_setup_entry(
 
 
 #: Translation keys of the controller time-program level sensors, per kind.
-_LEVEL_SENSOR_KEYS: dict[str, str] = {
-    KIND_HEATING: "web_time_program_level_hc",
-    KIND_HOT_WATER: "web_time_program_level_hot_water",
-    KIND_CIRCULATION: "web_time_program_level_circulation",
-    KIND_GRID_LOCK: "web_time_program_level_grid_lock",
-}
+#: The kind-to-key table lives once in ``time_programs`` and is shared with
+#: the calendar platform and the observer.
+_LEVEL_SENSOR_KEYS = LEVEL_SENSOR_ENTITY_KEYS
 
 #: Reported level options per program kind; "other" covers unconfirmed levels.
 _LEVEL_SENSOR_OPTIONS: dict[str, list[str]] = {
@@ -712,18 +713,56 @@ _LEVEL_SENSOR_OPTIONS: dict[str, list[str]] = {
 }
 
 
-def time_program_level_sensor_entities(
-    entry: ConfigEntry, coordinator: IdmCoordinator
-) -> list[IdmTimeProgramLevelSensor]:
-    """Create the read-only controller time-program level sensors.
+class _LevelSensorFactory:
+    """Add one level-sensor entity per program slug, exactly once.
 
-    Nothing without the option and a running observer; the sensors are
-    created from the programs the observer has already read.
+    At sensor-platform setup the observer has usually read nothing yet (its
+    first read runs on the first per-minute tick), so the platform registers
+    this factory on the observer and the entities appear after the first
+    successful refresh.
+    """
+
+    def __init__(
+        self,
+        observer: TimeProgramObserver,
+        coordinator: IdmCoordinator,
+        async_add_entities: AddEntitiesCallback,
+    ) -> None:
+        self._observer = observer
+        self._coordinator = coordinator
+        self._async_add_entities = async_add_entities
+        self._known: set[str] = set()
+
+    def add_programs(self, programs: tuple[TimeProgram, ...]) -> None:
+        """Add level sensors for programs whose slug was not added yet."""
+        new_programs = [program for program in programs if program.slug not in self._known]
+        if not new_programs:
+            return
+        for program in programs:
+            self._known.add(program.slug)
+        self._async_add_entities(
+            [IdmTimeProgramLevelSensor(self._coordinator, self._observer, program) for program in new_programs]
+        )
+
+
+def register_time_program_level_sensor_factory(
+    entry: ConfigEntry,
+    coordinator: IdmCoordinator,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Wire the deferred level-sensor factory onto the time-program observer.
+
+    Programs the observer has already read are added at once; programs a
+    later successful read discovers join through the observer's factory.
+    The factories are released when the observer is released at entry
+    unload, so no entity is added to an unloaded platform.
     """
     observer: TimeProgramObserver | None = getattr(entry.runtime_data, "time_program_observer", None)
     if observer is None or entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is not True:
-        return []
-    return [IdmTimeProgramLevelSensor(coordinator, observer, program) for program in observer.programs]
+        return
+    factory = _LevelSensorFactory(observer, coordinator, async_add_entities)
+    observer.set_level_sensor_factory(factory.add_programs)
+    factory.add_programs(observer.programs)
 
 
 class IdmTimeProgramLevelSensor(IdmCoordinatorEntityBase, SensorEntity):
@@ -778,8 +817,12 @@ class IdmTimeProgramLevelSensor(IdmCoordinatorEntityBase, SensorEntity):
 
     @property
     def available(self) -> bool:
-        """Levels exist after the first successful read; a stale read stays shown."""
-        return super().available and self._observer.last_success is not None
+        """Levels exist after the first successful read; a stale read stays shown.
+
+        When the controller no longer serves this program (a firmware renamed
+        it), the sensor becomes unavailable instead of showing a stale level.
+        """
+        return super().available and self._observer.last_success is not None and self._program() is not None
 
     @property
     def native_value(self) -> str | None:
@@ -804,6 +847,7 @@ class IdmTimeProgramLevelSensor(IdmCoordinatorEntityBase, SensorEntity):
             "weekly": program.weekly,
             "slot_minutes": 30,
             "stale": self._observer.is_stale(now),
+            "last_error": self._observer.last_error,
             "source": "controller",
             "write_actions": False,
         }

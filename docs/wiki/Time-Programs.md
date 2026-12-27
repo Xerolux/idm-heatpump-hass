@@ -24,10 +24,12 @@ for the tree and `setting/detail` for the values); there is no write path.
 ## Switching it on
 
 Enable **Controller time programs** in the integration options (options flow,
-feature section "Web"; or the guided flow's web feature). The option is off by
-default. After a reload the integration reads the settings tree once and
-creates the entities for every program it finds; disabling the option removes
-the entities again (after the next reload).
+feature section "Web"; or the guided flow's web feature), together with **web
+access** and a stored web PIN. The option is off by default. The first read
+runs on the first per-minute tick after setup — within about a minute — and
+the calendar and the level sensor of every program it finds are created from
+that one read. Until then the entities do not exist; disabling the option
+removes them again (after the next reload).
 
 ## Entities
 
@@ -60,8 +62,13 @@ event; the sensor shows the level of the slot that contains *now* and exposes
   session.
 - If no successful read has happened for two hours, the sensors mark
   themselves `stale` but keep showing the last known levels. A failed read
-  never deletes the previous programs; the failure is recorded (class name
-  only) and retried on the next per-minute tick.
+  never deletes the previous programs; the failure is recorded — the class
+  name, or the translated key when the controller names the reason (no web
+  session yet, not a Navigator 10) — and retried on the next per-minute tick.
+  Nothing from a web error other than class names is ever logged: the
+  controller's WebSocket URL carries the PIN, so the integration does not log
+  exception chains or messages on this path (see
+  [Troubleshooting](Troubleshooting#debug-logging)).
 - A program the controller refuses to serve is latched for the observer's
   lifetime and is not asked again.
 
@@ -73,8 +80,10 @@ event; the sensor shows the level of the slot that contains *now* and exposes
 - Programs are discovered by their controller names
   (`N2_HC_A_PROGRAM`, `N2_HOTWATER_PROGRAM`, `N2_CIRCULATION_PROGRAM`,
   `N2_EVU_PROGRAM`). IDs belong to one firmware, so nothing is matched by ID;
-  after a firmware change the names can differ and the entities may disappear
-  until a firmware where these names exist again.
+  after a firmware change a name can differ, and the entity of that program
+  then reports *unavailable* until the controller serves the name again.
+- Programs are rendered in Home Assistant's time zone, wall-clock by half-hour
+  slots; that assumes the controller's clock agrees with it.
 - The programs shown are exactly what the controller reports — the integration
   does not validate them against its own schedule ideas, and level 3 stays
   *other* until a firmware documents it.

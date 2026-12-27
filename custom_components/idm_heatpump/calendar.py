@@ -21,10 +21,8 @@ from homeassistant.util import dt as dt_util
 
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .time_programs import (
-    KIND_CIRCULATION,
-    KIND_GRID_LOCK,
+    CALENDAR_ENTITY_KEYS,
     KIND_HEATING,
-    KIND_HOT_WATER,
     TimeProgram,
     level_key,
     program_events,
@@ -37,12 +35,7 @@ _MAX_WINDOW_DAYS: Final = 62
 #: One-minute probe window behind ``event``.
 _NOW_WINDOW: Final = timedelta(minutes=1)
 
-_CALENDAR_KEYS: Final[dict[str, str]] = {
-    KIND_HEATING: "web_time_program_calendar_hc",
-    KIND_HOT_WATER: "web_time_program_calendar_hot_water",
-    KIND_CIRCULATION: "web_time_program_calendar_circulation",
-    KIND_GRID_LOCK: "web_time_program_calendar_grid_lock",
-}
+_CALENDAR_KEYS = CALENDAR_ENTITY_KEYS
 
 
 async def async_setup_entry(
@@ -111,6 +104,16 @@ class IdmTimeProgramCalendar(IdmCoordinatorEntityBase, CalendarEntity):
             None,
         )
 
+    @property
+    def available(self) -> bool:
+        """False once the controller no longer serves this program's name.
+
+        A firmware that renames a program must not leave a silent calendar
+        behind that answers no events; the entity reports unavailable until
+        the name exists again.
+        """
+        return super().available and self._program() is not None
+
     def _calendar_event(self, event: tuple[datetime, datetime, int]) -> CalendarEvent:
         """Render one parsed block as a calendar event."""
         start, end, level = event
@@ -118,7 +121,11 @@ class IdmTimeProgramCalendar(IdmCoordinatorEntityBase, CalendarEntity):
         key = level_key(program, level) if program is not None else "other"
         summary = self._observer.level_labels().get(key, key)
         description = f"{self._program_name} ({program.param if program else None}) · {key}"
-        return CalendarEvent(start=start, end=end, summary=summary, description=description, uid=self._slug())
+        # One uid per day and start slot: two events of one calendar must
+        # never share a uid.
+        start_slot = start.hour * 2 + (1 if start.minute >= 30 else 0)
+        uid = f"{self._slug()}-{start:%Y%m%d}-{start_slot}"
+        return CalendarEvent(start=start, end=end, summary=summary, description=description, uid=uid)
 
     def _slug(self) -> str:
         program = self._program()
