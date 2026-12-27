@@ -120,7 +120,8 @@ class TestLibraryIllegalAddressFilter:
         assert filt.filter(record) is True
 
 
-_PIN = "123456"
+#: An intentional fake from the sensitive-data allowlist, never a real PIN.
+_PIN = "135791"
 #: What aiohttp prints when a controller rejects the WebSocket upgrade: the
 #: request URL carries the web PIN as ``auth_code``.
 _HANDSHAKE_MESSAGE = f"403, message='Invalid response status', url='ws://192.0.2.1:61220/?auth_code={_PIN}'"
@@ -152,11 +153,11 @@ class TestWebPinRedactionFilter:
     @pytest.mark.parametrize(
         "message",
         [
-            "url='ws://192.0.2.1:61220/?auth_code=123456'",
-            "auth_code=12345678",
+            "url='ws://192.0.2.1:61220/?auth_code=135791'",
+            "auth_code=9876543",
             "auth_code=%31%32%33'",
             "auth_code=abc-def&other=1",
-            "url=http://192.0.2.1/?auth_code=123456&x=1",
+            "url=http://192.0.2.1/?auth_code=135791&x=1",
         ],
     )
     def test_masks_every_url_encoded_shape(self, message: str) -> None:
@@ -164,7 +165,8 @@ class TestWebPinRedactionFilter:
         _WebPinRedactionFilter().filter(record)
         rendered = record.getMessage()
         assert "**REDACTED**" in rendered
-        assert "12345" not in rendered
+        assert "135791" not in rendered
+        assert "9876543" not in rendered
         assert "%31%32" not in rendered
         assert "abc-def" not in rendered
         # A following parameter survives the redaction.
