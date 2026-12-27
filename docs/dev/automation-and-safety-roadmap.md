@@ -32,11 +32,11 @@ Recorded here so that a later session does not ask again:
 
 | # | Work package | Outcome | Status |
 |---|---|---|---|
-| 1 | Plant events and device triggers | Automations start on compressor, defrost, operating-mode, fault and message changes, with a payload | in progress |
-| 2 | Advisor and health-check additions | Seasonal and per-mode figures, further checks in the health report | pending |
+| 1 | Plant events and device triggers | Automations start on compressor, defrost, operating-mode, fault and message changes, with a payload | done |
+| 2 | Advisor and health-check additions | Seasonal and per-mode figures, further checks in the health report | in progress (period, standby, backup-heater and cycling figures merged; seasonal figures follow) |
 | 3 | Controller time programs, read-only | Calendar and active-level entities for the controller's weekly programs | done |
-| 4 | Write-protection option | One option that refuses every write to the plant | implemented on `feat/write-protection` |
-| 5 | Grid-operator control guide | Bilingual guide page; stale wiki example replaced | implemented on `feat/write-protection` |
+| 4 | Write-protection option | One option that refuses every write to the plant | done |
+| 5 | Grid-operator control guide | Bilingual guide page; stale wiki example replaced | done |
 
 ## 2. Plant events and device triggers
 
@@ -214,8 +214,10 @@ number directly is replaced by the sanctioned path. No new write feature.
   until a plant shows them.
 - Device triggers for optional sub-devices need their own device-to-entry
   mapping; the first version targets the main device.
-- The write-protection option must be tested against a persisted boost and
-  an active lease so that neither is left running.
+- The write-protection option is pinned by unit tests for a persisted boost, an
+  active lease and a scheduled setpoint: each is still given back while every
+  other write is refused. The read-only live check (a refused service write)
+  belongs to the release round.
 - The advisor additions depend on history: the year-over-year comparison
   needs two seasons, and the cooling figure stays absent on plants without
   cooling energy.

@@ -426,6 +426,7 @@ Assistant verlassen. Typische Ursachen und ihre Meldungen:
 
 | Meldung | Ursache | Was du tun solltest |
 | --- | --- | --- |
+| „Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt nicht in die Wärmepumpe.“ | Die Option [Anlagenschreibschutz](Configuration#anlagenschreibschutz) — jeder Schreibzugriff wird abgelehnt, absichtlich | Schalte die Option in den Integrationsoptionen aus, wenn du wieder schreiben willst |
 | „wurde zu kurz zuvor geschrieben“ | EEPROM-Schreibschutz | Warte das EEPROM-Schreibintervall ab (standardmäßig 60 s) |
 | „läuft bereits ein Schreibvorgang“ | EEPROM-Schreibschutz: ein zweiter Schreibvorgang auf dasselbe Register, während der vorherige noch läuft (idm-heatpump-api 2.17.0) | Versuche es einen Moment später erneut; der erste Schreibvorgang endet von selbst |
 | „kann noch nicht geschrieben werden“ | Die Option **Schreib-Cooldown** | Warte die angegebene Zeit ab oder verringere den Cooldown |

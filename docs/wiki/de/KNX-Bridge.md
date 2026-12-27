@@ -162,6 +162,12 @@ Jedes Objekt trägt die Richtung, die IDM ihm im Beispielprojekt gegeben hat:
   inklusive der Sicherheitsprüfungen, des Schreib-Cooldowns und des
   EEPROM-Schutzes.
 
+Ist der [Anlagenschreibschutz](Configuration#anlagenschreibschutz)
+eingeschaltet, dient die Bridge nur noch dem Lesen: Registerwerte gehen weiter
+auf den Bus, beschreibbare Objekte werden nicht mehr für eingehende Telegramme
+registriert, und ein Telegramm, das die Bridge trotzdem erreicht, wird vor
+dem Schreibpfad verworfen.
+
 KNX-Bedienelemente können Zwischenwerte aussenden, während ein Drehregler
 gedreht oder ein Pfeil angetippt wird. Die Bridge behält deshalb den neuesten
 Wert je Register für eine eine Sekunde lange Ruhephase und schreibt nur
