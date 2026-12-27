@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.0 — 2026-12-27
+
+Der Schreibschutz lässt sich direkt bei der Einrichtung aktivieren. Fünf [Konfigurationsbereiche](Configuration) ersetzen die bisherigen Stufen. Aktiviere unter **Anlage & Sicherheit** zusätzlich zu den Zeitprogrammen die Zeitprogramm-Kalender, um bestehende Kalender wieder einzublenden. EEBUS-Schlüssel lassen sich unter **Externe Schnittstellen** einzeln widerrufen. Getestet mit API 2.28.1.
+
 ## v0.43.0 — 2026-12-27
 
 Automationen reagieren auf Anlagenereignisse mit den Werten der Änderung. Die Energie-Statistiken berichten gestern, die Saison mit Gradtagszahlen und einer Referenz-Heizung, Standby und den Heizstab; die Taktanalyse nennt auffälliges Takten. Die Wochen-Zeitprogramme des Reglers erscheinen nur lesend, und eine Option hält die gesamte Integration schreibgeschützt.

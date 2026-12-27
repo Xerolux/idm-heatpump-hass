@@ -49,7 +49,7 @@
 
 Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gültiger lokaler PIN kann `auto` bei einem Modbus-Ausfall auf den Webzugriff wechseln. Im reinen Webbetrieb entfallen direkte Registerzugriffe und der einmalige Warmwasser-Boost.
 
-**Versionshinweis.** [0.43.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.43.0) ergänzt automationsfähige Anlagenereignisse, Zeitraum- und Saisonkennzahlen, die Wochen-Zeitprogramme des Reglers und einen optionalen Anlagenschreibschutz. Jede neue Option erscheint deaktiviert, sofern ihre Hinweise nichts anderes sagen.
+**Versionshinweis.** [0.44.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.0) verkürzt die Einrichtung und ordnet die Optionen in fünf Bereiche. Um bestehende Kalender wieder einzublenden, aktiviere unter **Konfigurieren → Anlage & Sicherheit** sowohl die Zeitprogramme des Reglers als auch die Zeitprogramm-Kalender. Die Stufensensoren funktionieren auch bei ausgeschalteten Kalendern.
 
 **[iDM Predictive Advisor · Beobachten und Simulieren](docs/wiki/de/Configuration.md#idm-predictive-advisor)** · Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter. Beobachten bleibt beim Update aktiv, falls bereits gewählt. Simulieren ergänzt rein virtuelle Entscheidungen, Tages- und Wochenberichte sowie einen Prognosevergleich. Automatik ist gesperrt.
 
@@ -253,7 +253,7 @@ Maintainer sollten vor einem stabilen Release den
 - Lokale Netzwerk-PIN für Webdaten, Web-Fallback und unterstützte WebSocket-Steuerungen
 - Python 3.14+ (wird von Home Assistant bereitgestellt)
 - `modbus-connection>=4.12.7` · `tmodbus[async-serial]>=1.1.0` (direkter Modbus-Socket)
-- `idm-heatpump-api[web]==2.28.0` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
+- `idm-heatpump-api[web]==2.28.1` (Gerätelogik: Registermetadaten, Batching, Decoding, Modellerkennung, Schreibschutz)
 
 ---
 
@@ -314,7 +314,7 @@ Home Assistant
 - **Datentypen**: FLOAT (IEEE 754, zwei Register), UCHAR, INT8, INT16, UINT16, BOOL, BITFLAG
 - **EEPROM-Schutz** begrenzt wiederholte Schreibzugriffe auf empfindliche Einstellungen.
 - **Direkter lokaler Transport**: FC03-/FC04-Lesezugriffe und FC16-Schreibzugriffe laufen über die HA-kompatiblen Anforderungen `modbus-connection>=4.12.7` und `tmodbus[async-serial]>=1.1.0`; `4.12.7` ist die Version der Verbindungsbibliothek, nicht die IDM-Integrationsversion
-- **API-Grenze**: `idm-heatpump-api[web]==2.28.0` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz.
+- **API-Grenze**: `idm-heatpump-api[web]==2.28.1` liefert Registermetadaten, Batching, Encoding/Decoding, Modellerkennung und Schreibschutz.
 - **Auto-Recovery**: Retry-/Backoff-Strategie der API plus bedarfsgesteuerter Reconnect der tmodbus-Verbindung
 - **Bibliotheksbasiert**: Alle Registerdefinitionen stammen aus [`idm-heatpump-api`](https://github.com/Xerolux/idm-heatpump-api) und bleiben so über alle Werkzeuge hinweg konsistent
 - **Navigator-10-Unterstützung**: Trennwärmetauscher-Sensoren, Durchflussüberwachung (Sieb-Erkennung), Grundwassertemperaturen, Booster-A/B-Diagnose

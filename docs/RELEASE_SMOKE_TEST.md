@@ -67,7 +67,7 @@ installation test.
    assert manifest["requirements"] == [
        "modbus-connection>=4.12.7",
        "tmodbus[async-serial]>=1.1.0",
-       "idm-heatpump-api[web]==2.28.0",
+       "idm-heatpump-api[web]==2.28.1",
    ]
    assert manifest["version"] == os.environ["RELEASE_VERSION"]
    print("artifact metadata ok")

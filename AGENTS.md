@@ -7,13 +7,13 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.43.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.44.0` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
 - **Python**: 3.14+ (Home Assistant 2026.11 requires `>=3.14.2`)
 - **Direct Modbus Runtime**: `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-- **Device Logic**: `idm-heatpump-api[web]==2.28.0` (owns its own exception hierarchy; pymodbus is no longer a dependency)
+- **Device Logic**: `idm-heatpump-api[web]==2.28.1` (owns its own exception hierarchy; pymodbus is no longer a dependency)
 - **Completed audit**: `docs/dev/code-audit-2026-09.md` — the September 2026 full-read audit.
   Every work package shipped (D5 was attempted and closed as won't-fix); the document stays as
   the historical record of what was reviewed and why each change was made. The 0.20.0 web-first
@@ -320,7 +320,7 @@ Home Assistant
     ├── IdmCoordinator (DataUpdateCoordinator) [coordinator.py]
     │       │
     │       ├── IdmModbusConnectionClient (modbus_client.py)
-    │       │       ├── idm-heatpump-api 2.28.0 (device logic)
+    │       │       ├── idm-heatpump-api 2.28.1 (device logic)
     │       │       ├── SharedModbusUnitTransport (HA shared connection)
     │       │       └── ModbusConnectionTransport (modbus-connection + tmodbus socket, fallback/probe)
     │       │
@@ -432,7 +432,7 @@ mypy). Recreate it and check through it with:
 py -3.14 -m venv test_ha
 test_ha/Scripts/python -m pip install homeassistant==2026.11.0 \
     "modbus-connection>=4.12.7" "tmodbus[async-serial]>=1.1.0" \
-    "idm-heatpump-api[web]==2.28.0" mypy
+    "idm-heatpump-api[web]==2.28.1" mypy
 test_ha/Scripts/python -m mypy custom_components/idm_heatpump/
 ```
 
@@ -601,7 +601,7 @@ generated blocks are out of date. Heating circuits and zone rooms deliberately s
   same. Tag the API repository with the PEP 440 version (`v2.0.0b1`).
 - **The manifest pins the exact published API version** in PEP 440 form,
   because that is what pip resolves. The manifest currently pins
-  `idm-heatpump-api[web]==2.28.0`.
+  `idm-heatpump-api[web]==2.28.1`.
 
 #### Release notes
 
@@ -620,13 +620,12 @@ generated blocks are out of date. Heating circuits and zone rooms deliberately s
 The config flow (defined in `config_flow.py`) has these steps:
 
 1. **user**: Menu choosing between `manual` entry and a network `scan`
-2. **manual**: Integration name, host, port, slave ID, optional web PIN, Modbus proxy / web host. On a successful connection test the flow also reads the plant topology read-only (`detect_model`) and shows it on the review step; the detected heating circuits, zone count and cascade presence prefill every setup profile
+2. **manual**: Integration name, host, port, slave ID, optional web PIN, Modbus proxy / web host. On a successful connection test the flow also reads the plant topology read-only (`detect_model`) and shows it on the review step; the detected heating circuits, zone count and cascade presence prefill the setup review
 3. **scan / scan_results**: Optional subnet scan (`network_scan.py`): TCP probe of port 502 on every host (no Modbus bytes), reverse-DNS names in the result list; the picked IP prefills the manual step
-4. **options**: Connection mode (auto / modbus+web / web-only / modbus-only), scan interval, hide unused registers, heating circuits, zone count, cascade, web settings, room temperature forwarding, Modbus timeout/retries
-5. **zones**: Room count per zone (up to `MAX_ZONE_COUNT` zones × `MAX_ROOM_COUNT` rooms)
-6. **modbus_failed**: Fallback step offering web-only mode when Modbus connection fails but a web PIN is configured
-7. **reconfigure**: Update connection settings without removing the integration
-8. **options_flow**: Re-run options after setup
+4. **setup_review**: Confirm detection and optional write protection. Ask for a model only when needed.
+5. **modbus_failed**: Offer web-only operation when a web PIN is available.
+6. **reconfigure**: Edit the connection or model, run diagnostics or open the shared configuration areas.
+7. **options_flow**: Plant and safety, energy and tariffs, sensors and forwarding, advice and AI, external interfaces. Explicit revocation manages bridge keys.
 
 ---
 
