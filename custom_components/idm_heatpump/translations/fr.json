@@ -476,7 +476,7 @@
           "knx_overrides": "Group address overrides"
         },
         "data_description": {
-          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
           "knx_groups": "Only objects from the selected groups are published and registered.",
           "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
         }
@@ -1364,7 +1364,7 @@
           "knx_overrides": "Group address overrides"
         },
         "data_description": {
-          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
           "knx_groups": "Only objects from the selected groups are published and registered.",
           "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
         }

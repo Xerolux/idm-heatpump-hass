@@ -385,7 +385,12 @@ async def test_area_sources_and_validation() -> None:
     await flow.async_step_init()
     assert (await flow.async_step_energy({"season_start_month": 13}))["errors"]
     assert (await flow.async_step_plant({"comfort": {"comfort_schedule_windows": "invalid"}}))["errors"]
-    assert (await flow.async_step_sensors({"knx": {"knx_base_address": "bad"}}))["errors"]
+    with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+        await flow.async_step_sensors()
+        placeholders = show.call_args.kwargs["description_placeholders"]
+        assert placeholders["generator_url"].endswith("/docs/knx-generator/")
+        assert (await flow.async_step_sensors({"knx": {"knx_base_address": "bad"}}))["errors"]
+        assert show.call_args.kwargs["description_placeholders"] == placeholders
     assert (await flow.async_step_advice({"building": {"weather_preheat_advisory": True}}))["errors"]
     saved = await flow.async_step_sensors(
         {

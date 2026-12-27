@@ -511,7 +511,7 @@
           "knx_overrides": "Abweichende Gruppenadressen"
         },
         "data_description": {
-          "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+          "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator]({generator_url}).",
           "knx_groups": "Nur Objekte der ausgewählten Gruppen werden gesendet und registriert.",
           "knx_overrides": "Eine `Register = Adresse` pro Zeile, zum Beispiel `outdoor_temp = 1/2/3`. Zeilen mit # werden ignoriert. Leer lassen, um alle Adressen aus der Basisadresse abzuleiten."
         }
@@ -1372,7 +1372,7 @@
               "knx_respond_to_read": "Eine KNX-Leseanfrage mit dem aktuellen Wert beantworten, damit ein Taster oder eine Visualisierung nach einem Neustart eine Antwort bekommt statt leer zu bleiben.",
               "knx_resend_interval": "Alle Werte nach so vielen Sekunden erneut senden, für Visualisierungen ohne eigenen Zwischenspeicher. 0 sendet nur bei Änderung.",
               "knx_tolerance": "Zahlenwerte erst wieder senden, wenn sie sich um mindestens diesen Betrag ändern.",
-              "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+              "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator]({generator_url}).",
               "knx_groups": "Nur Objekte der ausgewählten Gruppen werden gesendet und registriert.",
               "knx_overrides": "Eine `Register = Adresse` pro Zeile, zum Beispiel `outdoor_temp = 1/2/3`. Zeilen mit # werden ignoriert. Leer lassen, um alle Adressen aus der Basisadresse abzuleiten."
             }
@@ -2063,7 +2063,7 @@
           "knx_overrides": "Abweichende Gruppenadressen"
         },
         "data_description": {
-          "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+          "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator]({generator_url}).",
           "knx_groups": "Nur Objekte der ausgewählten Gruppen werden gesendet und registriert.",
           "knx_overrides": "Eine `Register = Adresse` pro Zeile, zum Beispiel `outdoor_temp = 1/2/3`. Zeilen mit # werden ignoriert. Leer lassen, um alle Adressen aus der Basisadresse abzuleiten."
         }
@@ -2905,7 +2905,7 @@
               "knx_respond_to_read": "Eine KNX-Leseanfrage mit dem aktuellen Wert beantworten, damit ein Taster oder eine Visualisierung nach einem Neustart eine Antwort bekommt statt leer zu bleiben.",
               "knx_resend_interval": "Alle Werte nach so vielen Sekunden erneut senden, für Visualisierungen ohne eigenen Zwischenspeicher. 0 sendet nur bei Änderung.",
               "knx_tolerance": "Zahlenwerte erst wieder senden, wenn sie sich um mindestens diesen Betrag ändern.",
-              "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
+              "knx_base_address": "Dreistufig (8/0/0), zweistufig (8/0) oder frei (16384). Die passende ETS-Importdatei erzeugt der [Gruppenadressen-Generator]({generator_url}).",
               "knx_groups": "Nur Objekte der ausgewählten Gruppen werden gesendet und registriert.",
               "knx_overrides": "Eine `Register = Adresse` pro Zeile, zum Beispiel `outdoor_temp = 1/2/3`. Zeilen mit # werden ignoriert. Leer lassen, um alle Adressen aus der Basisadresse abzuleiten."
             }

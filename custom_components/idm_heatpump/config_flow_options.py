@@ -1259,7 +1259,12 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
             schema = self.add_suggested_values_to_schema(
                 schema, {k: v for k, v in user_input.items() if not isinstance(v, dict)}
             )
-        return self.async_show_form(step_id=area, data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id=area,
+            data_schema=schema,
+            description_placeholders={"generator_url": _KNX_GENERATOR_URL} if area == "sensors" else None,
+            errors=errors,
+        )
 
     @property
     def _bridge_entry(self) -> config_entries.ConfigEntry:

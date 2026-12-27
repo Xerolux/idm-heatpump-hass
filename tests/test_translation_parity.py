@@ -156,5 +156,4 @@ def test_setup_dialog_labels_and_knx_field_help(translations: dict) -> None:
     for section in ("config", "options"):
         for key, text in _flatten(translations[section]).items():
             if key.endswith(".data_description.knx_base_address"):
-                assert "/docs/knx-generator/" in text
-                assert "{generator_url}" not in text
+                assert "{generator_url}" in text
