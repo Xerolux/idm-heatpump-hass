@@ -95,7 +95,7 @@ bleiben bis zur ausdrücklichen Aktivierung ausgeschaltet.
 
 | Funktion | Was du damit machen kannst | Geräteschreibvorgänge |
 |---------|-----------------|---------------|
-| Standard-/Erweitert-/Experten-Einrichtung | Wähle den Detaillierungsgrad der Konfiguration; alle drei Modi bieten dieselben Funktionen | Das Auswählen eines Modus schreibt keine Register |
+| [Konfiguration](Configuration) | Fünf Bereiche mit aufklappbaren Details | Je nach aktivierter Funktion |
 | Smart- oder Vanilla-Profil | Behalte die Kern-Regler-Entitäten oder ergänze mit Smart die Energie- und Betriebsanalyse | Die Analyse ist nur lesend; Boost-Steuerungen schreiben bei Nutzung |
 | Persistente Energiestatistik | Verfolge elektrische und thermische Energie, COP, geschätzte Kosten, CO₂ und PV-Nutzung | Keine |
 | PV-Überschuss-Warmwasser-Manager | Starte einen begrenzten Warmwasser-Boost anhand ausgewählter HA-Leistungssensoren und optionaler Batteriesensoren | Optional; standardmäßig aus, Bestätigung der exklusiven Steuerung erforderlich |

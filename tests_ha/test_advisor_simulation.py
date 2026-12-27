@@ -11,10 +11,11 @@ async def test_live_opt(smoke_hass, patched_client, smoke_entry):
     assert smoke_entry.state is ConfigEntryState.LOADED
     assert smoke_entry.runtime_data.optimizer is None
     r = await entries.options.async_init(smoke_entry.entry_id)
-    r = await entries.options.async_configure(r["flow_id"], {"next_step_id": "optimizer"})
-    assert r["step_id"] == "optimizer"
+    r = await entries.options.async_configure(r["flow_id"], {"next_step_id": "advice"})
+    assert r["step_id"] == "advice"
     r = await entries.options.async_configure(
-        r["flow_id"], {"mode": "simulate", "ack": "PROGNOSE", "weather": "weather.test"}
+        r["flow_id"],
+        r["data_schema"]({"mode": "simulate", "optimizer": {"ack": "PROGNOSE", "weather": "weather.test"}}),
     )
     assert r["type"] == "create_entry"
     await h.async_block_till_done()

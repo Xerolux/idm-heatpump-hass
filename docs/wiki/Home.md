@@ -94,7 +94,7 @@ explicitly enabled.
 
 | Feature | What you can do | Device writes |
 |---------|-----------------|---------------|
-| Standard / Advanced / Expert setup | Choose the amount of configuration detail; all three modes offer the same functions | Selecting a mode does not write registers |
+| [Configuration](Configuration) | Five areas with expandable settings | Depends on the enabled feature |
 | Smart or Vanilla profile | Keep the core controller entities, or add energy and operating analysis with Smart | Analysis is read-only; boost controls write when used |
 | Persistent energy statistics | Track electrical and thermal energy, COP, estimated costs, CO₂ and PV use | None |
 | PV surplus DHW manager | Start a bounded hot-water boost using selected HA power and optional battery sensors | Optional; off by default, exclusive-control confirmation required |

@@ -21,23 +21,15 @@ a failed shared claim falls back to a private socket. See
 
 ## Options
 
-After entering the connection details, choose a guided setup depth:
+Open **Configure** or **Reconfigure → Features**. The menu shows write protection, web access and AI status. Choose one area and save its form. Expand individual sections for details.
 
-| Depth | What the wizard asks |
-|-------|---------------------|
-| Standard | Feature selection, required sensors and safe defaults |
-| Advanced | The same features plus common intervals, thresholds and tuning |
-| Expert | The same features plus every available transport and forwarding setting |
+- **Plant & safety** controls write protection, heating circuits, polling and web time programs. Keep circuit A selected. The calendar has a separate switch.
+- **Energy, PV & tariffs** groups price and forecast sources, season start, reference fuel, price and efficiency. Expand the PV and power sections for automatic hot water and forwarding.
+- **Sensors & forwarding** contains room sources, offsets, season dates, humidity, storage sensors and KNX.
+- **Advice & AI** groups predictive advice, room sources, AI, health monitoring and Smart Energy Optimizer observation. Expand provider settings for consent and limits.
+- **External interfaces** manages EEBUS read and control keys separately. Use **Revoke access** and select the keys to remove.
 
-Advanced room forwarding exposes the season boundaries and an offset for each configured circuit. Select the PV forecast sensor under the predictive adviser. The web access switch appears once. Register writes routed through web-only mode respect the same cooldown.
-
-Each depth offers the same set of functions. Select only the functions you want
-to change; each selected function opens a short page for its switch and any
-needed sensor, circuit or group mapping. A final confirmation saves the
-configuration and reloads the entry. Settings from a deeper mode remain saved
-when you later choose a simpler mode. You can switch depth at any time through
-Reconfigure (in the row's ⋮ menu) > Features. Reconfigure > Connection changes
-the host, web access and Modbus proxy. Existing options remain in place if
+Use **Reconfigure → Connection** for the endpoint and PIN. Connection diagnostics leave the settings unchanged.
 their function was not selected in the wizard.
 
 When newly enabling beta features, an additional acknowledgement page appears
@@ -53,8 +45,7 @@ control** in the Navigator, Home Assistant can display storage and reference
 temperatures, their signed difference and the circuit status. This is useful
 for installations such as a wood-stove circuit connected to a storage tank.
 
-1. In initial setup, select **Plant** in the guided feature selection. For an
-   existing entry, use **Configure → Plant** or **Reconfigure → Features → Plant**.
+1. Open **Configure → Plant & safety**.
 2. Keep the circuit selected under **Heating circuits**, then also select it
    under **Differential-temperature controlled circuits**. The advanced options
    form offers the same selection beside the installed heating circuits.
@@ -186,9 +177,7 @@ requirement; writing SoC alone is not sufficient
 ([#493](https://github.com/Xerolux/idm-heatpump-hass/issues/493)).
 
 The saved mapping also supplies the optional PV estimate and automatic DHW
-manager. They can read an existing mapping while forwarding is off. The
-current guided wizard shows the mapping page only when forwarding is enabled;
-it does not yet provide a separate source-selection page for read-only use.
+manager. Both can read the mapping with forwarding off. Edit it under **Energy, PV & tariffs → External power forwarding**.
 See [external power setup](Installation-and-Setup#automatic-external-power-forwarding-from-home-assistant)
 for controller preparation and field mappings.
 For a battery-connected SolarEdge inverter with additional inverters, see the
@@ -207,11 +196,7 @@ down, 10 W or 50 W — clears it within seconds**. There is no wattage
 threshold; a constant substitute of any size therefore cannot keep the
 message away.
 
-For an affected plant, open **Settings → Devices & services → IDM Heatpump →
-Configure**, or **Reconfigure → Features**. In the guided feature settings,
-enable external power forwarding and open its sensor mapping page. Enable
-**PV zero-power workaround** and save the remaining wizard steps.
-The same checkbox is available during initial setup. It is **off by default**.
+For an affected plant, enable **PV zero-power workaround** under **Energy, PV & tariffs → External power forwarding**. It is off by default.
 
 With the workaround on, a valid PV-production source that rounds to the
 register's 10 W resolution — anything below 5 W, positive like a dusk value
@@ -284,12 +269,7 @@ sensor turns on:
 | `cycling_critical_run_minutes` | A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling | 6 (1–30) |
 | `cycling_starts_per_day` | More compressor starts within 24 hours than this mark conspicuous cycling; 0 switches this limit off | 0 (off; 0–100 in steps of 5) |
 
-Both rolling limits are advanced fields of the guided **Health monitor**
-category; the daily limit is an expert field. The guided flow offers the
-cycling limits only while the health monitor is switched on — answering "no"
-skips the category's detail step. If you keep the health monitor off, set the
-limits in the regular options flow instead. The figures and the marker are
-described in
+Set cycling limits under **Advice & AI → Health & cycling**. See
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#cycling-figures-and-conspicuous-cycling).
 
 ### Predictive Advisor
@@ -357,7 +337,7 @@ The forwarding runtime switches behave accordingly: turning one on is refused
 with the protection's message and the switch stays off, turning one off still
 works.
 
-Select **Configure → Write protection** directly or open **Plant** at any guided level. Saving it reloads the config entry like every option, so the
+Select **Configure → Plant & safety → Write protection**. Saving reloads the entry, so the
 refusal and the writer shutdown apply at once. The diagnostic binary sensor
 [`write_protection_active`](Entities#connection-state) reports the state.
 See also [grid-operator control](Grid-Operator-Control#guaranteeing-that-home-assistant-never-writes)
@@ -672,8 +652,7 @@ icon is hidden — use the Reconfigure menu in that case.
 2. Click **IDM Heatpump**
 3. Open the three-dot menu (⋮) of your entry's row and click **Reconfigure**
 4. Choose the action you need:
-   - **Features** opens Standard, Advanced or Expert setup to change selected
-     feature settings without changing unselected categories.
+   - **Features** opens the same five configuration areas.
    - **Change connection settings** updates host, port, slave ID, local web PIN,
      and proxy settings after validating them.
    - **Heat pump model** picks the series and then the model from the IDM
@@ -693,8 +672,7 @@ flowchart TD
     wofallback -- "retry Modbus" --> conn
     ctest -- "ok" --> applied["Entry reloaded with the new settings"]
     webonly --> applied
-    choice -- "Configure features" --> guided["Guided feature editor — the same steps<br/>as setup, without touching the connection"]
-    guided --> applied
+    choice -- "Features" --> areas["Choose an area and save"] --> applied
     choice -- "Test current connection" --> diag["Read-only diagnostics: DNS/TCP,<br/>a known IDM register, optional web endpoint.<br/>Nothing is saved or written"]
     diag --> result{"Result"}
     result -- "ok" --> okmsg["Success confirmed"]
@@ -900,7 +878,7 @@ Both permissions are **off by default** and independent. Available from 0.39.0. 
 
 ### Read power and prices
 
-In the integration options select **Experimental · EEBUS read access**. Use HTTPS even for setup. Copy the entry ID and new read key into the trusted client's private configuration. Saving keeps the current key unless you explicitly select replacement. Saving disabled revokes it. Home Assistant stores only the key hash.
+Under **External interfaces** select **Experimental · EEBUS read access**. Use HTTPS even for setup. Copy the entry ID and new read key into the trusted client's private configuration. Saving keeps the current key unless you explicitly select replacement. Use **Revoke access** to remove the read key. Home Assistant stores only the key hash.
 
 Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allowed only on loopback. Paths start with `/api/idm_heatpump/bridge/v1/{entry_id}`.
 
@@ -912,7 +890,7 @@ Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allow
 **Anyone with the control key on the permitted host can stop the compressor by limiting power.** The [field observation](Findings-and-Documentation) shows why restart can be delayed. Verify independent metering and manual recovery before a supervised trial. Coverage of auxiliary heating remains unverified. This experimental interface offers no guarantee of grid compliance or physical enforcement.
 
 1. Use a trusted private network, a dedicated bridge host with a fixed address and direct Home Assistant HTTPS with a trusted certificate. Keep the port private. Restrict it by firewall. Do not configure access over plain HTTP, through a reverse proxy or from an untrusted browser. Protect the separate Modbus network too. TLS ends at Home Assistant.
-2. Select **Experimental · EEBUS power limit (4108)** in integration options. Enter the private client IP and the default permitted ceiling in whole watts (1000–20000, input bounds only). Record the new control key privately. Enable explicitly and save. Select replacement explicitly to rotate this key. Saving disabled revokes access. An automatic lease keeps its remaining term. The read key is independent.
+2. Select **Experimental · EEBUS power limit (4108)** under **External interfaces**. Enter the private client IP and the default permitted ceiling in whole watts (1000–20000, input bounds only). Record the new control key privately. Enable explicitly and save. Select replacement explicitly to rotate this key. Use **Revoke access** to remove the control key. An automatic lease keeps its remaining term. The read key is independent.
 3. Use a separate key file with owner-only permissions or the [interactive client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py). Never put keys in URLs, shell arguments, logs, screenshots or support files. Never substitute a network PIN, service code or HA token. Disable header logging. A compromised client can renew indefinitely. Revoke its key and verify the actual register locally.
 4. To check the connection without a write, run `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` with your own origin and entry ID. Enter the control key at the hidden prompt. Status shows the allowed ceiling, not the current meter reading. Replace `status` with the exact watt value to request it or `release` to relinquish it.
 
@@ -957,7 +935,7 @@ For older bridge versions through 0.0.5. Since 0.0.6 observation runs in the int
 
 An **early, read-only experiment** since 0.41.0. Off by default. Upgrades keep your previous choice. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run.
 
-In **Settings → Devices & services → IDM Heatpump → Configure → Predictive Advisor · Observation and simulation**, choose Observe or Simulate and type `PROGNOSE`. Enter entity IDs. Hourly weather in °C with cloud coverage is required. Optional inputs are grid export, PV generation, battery discharge, AC THOR and the separate bivalent heater (positive W or kW), battery charge (%), compressor runtime (min), a fault binary sensor and a water heater with current and target temperatures in °C. Power readings older than 15 minutes count as missing. Select the integration's dynamic tariff in EUR/kWh or ct/kWh. A PV forecast sensor can supply a `watts` mapping from ISO timestamps with offsets to watts.
+In **Settings → Devices & services → IDM Heatpump → Configure → Advice & AI → Smart Energy Optimizer**, choose Observe or Simulate and type `PROGNOSE`. Enter entity IDs. Hourly weather in °C with cloud coverage is required. Optional inputs are grid export, PV generation, battery discharge, AC THOR and the separate bivalent heater (positive W or kW), battery charge (%), compressor runtime (min), a fault binary sensor and a water heater with current and target temperatures in °C. Power readings older than 15 minutes count as missing. Select the integration's dynamic tariff in EUR/kWh or ct/kWh. A PV forecast sensor can supply a `watts` mapping from ISO timestamps with offsets to watts.
 
 When the Predictive Advisor is active, the panel uses its existing 24-hour plan, hot water window and recommendations. After a heating curve change the plan shows [observation progress](Predictive-Advisor) and the earliest review time per circuit. It checks live readings every 15 minutes. Consent to observation is independent and never toggles the advisor. Only when the advisor is off, the fallback ranking combines temperature, sunshine or predicted PV, and price when all hours have comparable data. It learns average export less battery discharge for each local hour after eight observations. The best hour is a candidate for heating, never a command. Missing inputs, an unknown or active power limit, utility lock, faults, heater use, short runtime or battery discharge can prevent a recommendation. By default, a warm water opportunity needs at least 1 kW of current PV and export, 30% charge and a 2 °C gap. No savings are inferred.
 

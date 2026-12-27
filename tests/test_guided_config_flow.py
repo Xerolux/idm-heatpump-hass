@@ -1,4 +1,4 @@
-"""The three guided setup depths keep feature access and saved options intact."""
+"""Configuration areas and backwards compatibility of the earlier step handlers."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _markers(schema: vol.Schema) -> dict[str, vol.Marker]:
 
 def test_all_setup_levels_offer_the_same_functions() -> None:
     schema = _build_setup_review_schema({})
-    assert "profile" in schema.schema
+    assert "profile" not in schema.schema and "write_protection" in schema.schema
     assert _GUIDED_LEVELS == ("standard", "advanced", "expert")
     for language in ("strings", "translations/en", "translations/de"):
         data = json.loads(Path(f"custom_components/idm_heatpump/{language}.json").read_text(encoding="utf-8"))
@@ -127,20 +127,14 @@ async def test_health_only_reconfigure_skips_unchanged_knx() -> None:
         patch.object(flow, "async_update_and_abort", return_value={"type": "abort"}) as update,
     ):
         result = await flow.async_step_features()
-        assert result["step_id"] == "guided_mode"
-        result = await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "standard"})
-        assert result["step_id"] == "guided_choose"
-        result = await flow.async_step_guided_choose({"selected_features": ["health"]})
-        assert result["step_id"] == "guided_toggle"
-        result = await flow.async_step_guided_toggle({CONF_HEALTH_MONITOR: True})
-        assert result["step_id"] == "guided_review"
-        result = await flow.async_step_guided_review({"save_configuration": True})
+        assert result["step_id"] == "features"
+        result = await flow.async_step_advice({"health": {CONF_HEALTH_MONITOR: True}})
         assert result["step_id"] == "feature_notice"
         result = await flow.async_step_feature_notice({"confirm_new_features": True})
     assert result["type"] == "abort"
     assert update.call_args.kwargs["options"][CONF_KNX_BRIDGE] is True
     assert update.call_args.kwargs["options"][CONF_HEALTH_MONITOR] is True
-    assert update.call_args.kwargs["options"][CONF_SETUP_LEVEL] == "standard"
+    assert CONF_SETUP_LEVEL not in update.call_args.kwargs["options"]
 
 
 async def test_switching_levels_keeps_hidden_values_and_disabled_sensor_mapping() -> None:
@@ -164,17 +158,11 @@ async def test_switching_levels_keeps_hidden_values_and_disabled_sensor_mapping(
     assert result["data"][CONF_STORAGE_TEMP_FORWARDING_ENTITIES] == {"dhw_top": "sensor.tank"}
 
 
-async def test_initial_setup_guides_to_summary_then_feature_notice() -> None:
+async def test_setup_finishes_with_write_protection() -> None:
     flow = IdmHeatpumpConfigFlow()
-    flow._data = {"name": "IDM", "host": "192.168.1.100"}
-    result = await flow.async_step_setup_review({"profile": "advanced"})
-    assert result["step_id"] == "guided_choose"
-    result = await flow.async_step_guided_choose({"selected_features": []})
-    assert result["step_id"] == "guided_review"
-    rejected = await flow.async_step_guided_review({"save_configuration": False})
-    assert rejected["errors"] == {"base": "guided_review_required"}
-    result = await flow.async_step_guided_review({"save_configuration": True})
-    assert result["step_id"] == "feature_notice"
+    flow._data = {"name": "IDM"}
+    result = await flow.async_step_setup_review({"write_protection": True})
+    assert result["options"]["write_protection"] is True
 
 
 async def test_plant_zones_are_configured_and_cleared() -> None:
@@ -373,3 +361,80 @@ async def test_complete_form_checks_model_settings():
         {"ai_unverified_text": True, "ai_provider": "ollama", "ai_url": "ftp://invalid"}
     )
     assert result["step_id"] == "options" and result["errors"]["base"]
+
+
+async def test_area_menu_validates_and_preserves_unrelated_options() -> None:
+    flow = _options_flow({"bridge_key_hash": "unchanged", "room_temp_forwarding_entities": {"a": "sensor.room"}})
+    menu = await flow.async_step_init()
+    assert menu["menu_options"] == ["plant", "energy", "sensors", "advice", "interfaces"]
+    for step in menu["menu_options"]:
+        assert (await getattr(flow, f"async_step_{step}")())["step_id"] == step
+    assert (await flow.async_step_revoke())["step_id"] == "revoke"
+    invalid = await flow.async_step_plant({"heating_circuits": ["b"], "write_protection": True})
+    assert invalid["errors"] == {"heating_circuits": "circuit_a_required"}
+    assert "write_protection" not in flow._options
+    result = await flow.async_step_plant({"scan_interval": 25, "equipment": {"zone_count": 2, "zone_0_rooms": 3}})
+    assert result["data"]["scan_interval"] == 25
+    assert result["data"][CONF_ZONE_ROOMS] == {0: 3, 1: 1}
+    assert result["data"]["bridge_key_hash"] == "unchanged"
+    assert result["data"]["room_temp_forwarding_entities"] == {"a": "sensor.room"}
+
+
+async def test_area_sources_and_validation() -> None:
+    flow = _options_flow({"heating_circuits": ["a"], "ai_openai_key": "stored"})
+    await flow.async_step_init()
+    assert (await flow.async_step_energy({"season_start_month": 13}))["errors"]
+    assert (await flow.async_step_plant({"comfort": {"comfort_schedule_windows": "invalid"}}))["errors"]
+    assert (await flow.async_step_sensors({"knx": {"knx_base_address": "bad"}}))["errors"]
+    assert (await flow.async_step_advice({"building": {"weather_preheat_advisory": True}}))["errors"]
+    saved = await flow.async_step_sensors(
+        {
+            "rooms": {
+                "room_temp_forwarding_a": "sensor.room",
+                "room_temp_forwarding_offset_a": 1.5,
+                "room_temp_forwarding_season_start_month": 10,
+            }
+        }
+    )
+    assert saved["data"]["room_temp_forwarding_offsets"] == {"a": 1.5}
+    assert saved["data"]["room_temp_forwarding_season_start_day"] == 1
+    assert saved["data"]["room_temp_forwarding_entities"] == {"a": ["sensor.room"]}
+    assert (await flow.async_step_sensors({"rooms": {}}))["data"]["room_temp_forwarding_offsets"] == {}
+    assert (await flow.async_step_advice({"ai_advisor": True, "provider": {"ai_openai_key": ""}}))[
+        "step_id"
+    ] == "feature_notice"
+    assert flow._options["ai_openai_key"] == "stored"
+
+
+def test_every_area_control_has_bilingual_labels_and_a_single_location() -> None:
+    from custom_components.idm_heatpump.config_flow_options import _AREAS, _area_schema
+
+    options = {"heating_circuits": list("abcdefg"), "zone_count": 10}
+    for path in ("strings", "translations/en", "translations/de"):
+        catalog = json.loads(Path(f"custom_components/idm_heatpump/{path}.json").read_text(encoding="utf-8"))
+        for flow_name in ("config", "options"):
+            steps = catalog[flow_name]["step"]
+            seen = set()
+            for area, groups in _AREAS.items():
+                step = steps[area]
+                for marker, field in _area_schema(area, options).schema.items():
+                    key = str(marker.schema)
+                    if key in groups:
+                        group = step["sections"][key]
+                        assert group["name"]
+                        nested = field.schema
+                        if isinstance(nested, vol.Schema):
+                            nested = nested.schema
+                        keys = {str(k.schema) for k in nested}
+                        assert keys <= group["data"].keys()
+                    else:
+                        assert step["data"][key]
+                        keys = {key}
+                    assert not seen.intersection(keys)
+                    seen.update(keys)
+            assert {
+                "web_extra_data",
+                "advisor_pv_forecast_entity",
+                "zone_9_rooms",
+                "room_temp_forwarding_offset_g",
+            } <= seen

@@ -10,7 +10,7 @@
       },
       "manual": {
         "title": "Set up IDM Navigator Heat Pump",
-        "description": "[Need help? Open the documentation]({wiki_url})\n\nEnter the Modbus connection details of your IDM heat pump. By default, the assistant configures **Modbus and local Navigator web access together**, so enter the Local network code as the web PIN. If you deliberately want Modbus only, explicitly disable web access.\n\nWhen using a Modbus proxy, enable “Use a Modbus proxy” and enter the heat pump’s direct IP address or hostname as the web address.",
+        "description": "[Setup help]({wiki_url})\n\nEnter the Modbus endpoint. For optional web access enable Web and enter the local network code as PIN. With a Modbus proxy, use the direct controller address for web access.",
         "data": {
           "name": "Name",
           "host": "Modbus IP / Hostname",
@@ -26,7 +26,7 @@
           "host": "IP address or hostname used for Modbus TCP. If you use a Modbus proxy, enter the proxy address here.",
           "port": "Modbus TCP port of the controller. Default is `502`.",
           "slave_id": "Modbus slave ID. Default is `1`. Only change this if multiple devices share the same bus.",
-          "setup_web_access": "Default: enabled. Explicitly disable this only when you want Modbus without additional local Navigator web data.",
+          "setup_web_access": "Optional. Enable to test the local Navigator web interface with your PIN.",
           "web_pin": "Enter the Local network code configured on the Navigator display. Do not enter a cloud/app password or a two-factor code. Leave empty for Modbus-only operation; `0` disables local web access on the controller.",
           "modbus_proxy": "Enable this when the Modbus address above is a proxy and not the heat pump itself.",
           "web_host": "Only needed when using a Modbus proxy. Enter the original IP address or hostname of the heat pump, for example `192.0.2.103`."
@@ -84,7 +84,7 @@
           "host": "IP address or hostname used for Modbus TCP. If you use a Modbus proxy, enter the proxy address here.",
           "port": "Modbus TCP port. Default is `502`.",
           "slave_id": "Modbus slave ID. Default is `1`.",
-          "setup_web_access": "Default: enabled. Explicitly disable this only when you want Modbus without additional local Navigator web data.",
+          "setup_web_access": "Enable to verify local web access. Disabling removes the stored web PIN on save.",
           "web_pin": "Local network code configured on the Navigator display. Cloud/app passwords and two-factor codes do not work here. Leave empty for Modbus-only operation; `0` disables local web access on the controller.",
           "modbus_proxy": "Enable this when the Modbus address above is a proxy and not the heat pump itself.",
           "web_host": "Only needed when using a Modbus proxy. Enter the original IP address or hostname of the heat pump, for example `192.0.2.103`.",
@@ -478,26 +478,28 @@
       },
       "web_only_options": {
         "title": "Web data settings – {name}",
-        "description": "Web-Only mode is active. Configure how often the integration reads sensor data from the Navigator web interface. Modbus-based entities (heating circuits, zones, writable controls) are not available in this mode.",
+        "description": "Select the polling interval and write protection for web-only operation.",
         "data": {
-          "web_scan_interval": "Web supplement interval"
+          "web_scan_interval": "Web supplement interval",
+          "write_protection": "Plant write protection"
         },
         "data_description": {
-          "web_scan_interval": "How often to read web data. Default: 30 seconds. Shorter intervals mean more network traffic."
+          "web_scan_interval": "How often to read web data. Default: 30 seconds. Shorter intervals mean more network traffic.",
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended."
         }
       },
       "setup_review": {
         "title": "IDM system detected",
-        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong.\n\nThen pick your heat pump series and a profile, or Custom for every option.",
+        "description": "**{host}:{port}** · ID {slave_id}  \nNavigator {navigator} · Software {software}  \nWeb · {web}  \n{plant}\n\nOverride the detected Navigator only if incorrect. Find PV, room sensors, AI and KNX under Configure after setup.",
         "data": {
-          "profile": "Configuration profile",
           "model_override": "Confirm Navigator model",
-          "plant_model_family": "Heat pump series"
+          "plant_model_family": "Heat pump series",
+          "write_protection": "Plant write protection"
         },
         "data_description": {
-          "profile": "All three levels offer every function. Standard uses safe defaults, Advanced adds common adjustments, and Expert exposes all parameters. Existing values remain saved when you change levels.",
           "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
-          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended."
         }
       },
       "knx_bridge": {
@@ -544,7 +546,7 @@
       },
       "feature_notice": {
         "title": "Confirm new beta features",
-        "description": "You are enabling new beta functions. Read-only analytics and advice add Home Assistant entities. External power forwarding writes selected sensor values to IDM GLT registers; automatic PV hot-water charging and the comfort schedule can change heat-pump settings. Enable those controls only when Home Assistant is the sole controller for the affected function. Continue only if you understand these effects.",
+        "description": "You are enabling a beta feature or a write function. Advice is read-only. Sensor forwarding and KNX reception can write values to the controller. Automatic hot water and comfort schedules can change settings. Use a single controller for each function.",
         "data": {
           "confirm_new_features": "Yes, I understand and want to enable these functions"
         }
@@ -1054,23 +1056,528 @@
         "data_description": {
           "plant_model_other": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only."
         }
+      },
+      "features": {
+        "title": "Configuration",
+        "description": "Write protection {lock} · Web {web} · AI {ai}",
+        "menu_options": {
+          "plant": "Plant & safety",
+          "energy": "Energy, PV & tariffs",
+          "sensors": "Sensors & forwarding",
+          "advice": "Advice & AI",
+          "interfaces": "External interfaces"
+        }
+      },
+      "plant": {
+        "title": "Plant & safety",
+        "data": {
+          "write_protection": "Plant write protection",
+          "heating_circuits": "Heating circuits",
+          "scan_interval": "Scan interval",
+          "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
+          "web_time_program_calendars": "Time-program calendars"
+        },
+        "data_description": {
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended.",
+          "heating_circuits": "Select all heating circuits that are installed and active in your system. Circuit A is always active.",
+          "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
+          "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Read the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) and show the current level and the next change as level sensors. Navigator 10 with web access; nothing is written to the controller. The calendars need their own switch.",
+          "web_time_program_calendars": "Show the read-only calendars of the controller's weekly programs in the Home Assistant calendar panel. Needs the controller time programs switched on; switching it off removes the calendars again while the level sensors stay."
+        },
+        "sections": {
+          "equipment": {
+            "name": "Equipment, zones & circuits",
+            "data": {
+              "feature_profile": "Feature profile",
+              "zone_count": "Number of zone modules",
+              "differential_circuits": "Differential-temperature controlled circuits",
+              "hide_unused_registers": "Hide unused sensors",
+              "enable_cascade": "Read a cascade installation",
+              "solar_thermal": "Read a solar thermal system",
+              "device_hierarchy": "Group entities by system area",
+              "zone_0_rooms": "Zone 1 – Rooms",
+              "zone_1_rooms": "Zone 2 – Rooms",
+              "zone_2_rooms": "Zone 3 – Rooms",
+              "zone_3_rooms": "Zone 4 – Rooms",
+              "zone_4_rooms": "Zone 5 – Rooms",
+              "zone_5_rooms": "Zone 6 – Rooms",
+              "zone_6_rooms": "Zone 7 – Rooms",
+              "zone_7_rooms": "Zone 8 – Rooms",
+              "zone_8_rooms": "Zone 9 – Rooms",
+              "zone_9_rooms": "Zone 10 – Rooms"
+            },
+            "data_description": {
+              "feature_profile": "Choose Vanilla for the core IDM integration only. Choose iDM Smart Energy & Comfort for the optional local analytics, cycle diagnostics and safe DHW boost controls. Existing external sensor forwarding remains separately configurable. Changing the profile reloads the integration and may remove or recreate optional entities.",
+              "zone_count": "Set the number of installed modules and enter their room counts below. Only the first selected number of modules is saved.",
+              "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
+              "hide_unused_registers": "Does not create entities for unused or unsupported registers when the latest poll returns sentinel values such as −1.0, 255, 65535 or −32768. Normal 0 values stay visible.",
+              "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
+              "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
+              "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
+              "zone_0_rooms": "Number of active room sensors in Zone 1 (1–8).",
+              "zone_1_rooms": "Number of active room sensors in Zone 2 (1–8).",
+              "zone_2_rooms": "Number of active room sensors in Zone 3 (1–8).",
+              "zone_3_rooms": "Number of active room sensors in Zone 4 (1–8).",
+              "zone_4_rooms": "Number of active room sensors in Zone 5 (1–8).",
+              "zone_5_rooms": "Number of active room sensors in Zone 6 (1–8).",
+              "zone_6_rooms": "Number of active room sensors in Zone 7 (1–8).",
+              "zone_7_rooms": "Number of active room sensors in Zone 8 (1–8).",
+              "zone_8_rooms": "Number of active room sensors in Zone 9 (1–8).",
+              "zone_9_rooms": "Number of active room sensors in Zone 10 (1–8)."
+            }
+          },
+          "transport": {
+            "name": "Connection & polling",
+            "data": {
+              "connection_mode": "Connection mode",
+              "modbus_timeout": "Response timeout",
+              "modbus_retries": "Retries",
+              "communication_diagnostics": "Extended communication diagnostics",
+              "modbus_message_spacing": "Pause between requests (seconds)",
+              "modbus_connect_delay": "Pause after connect (seconds)",
+              "polling_jitter": "Polling jitter (%)",
+              "write_cooldown": "Per-register write cooldown (seconds)",
+              "eeprom_write_interval": "EEPROM write protection (seconds)",
+              "web_scan_interval": "Web data polling interval"
+            },
+            "data_description": {
+              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+              "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
+              "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
+              "communication_diagnostics": "Creates additional diagnostic entities for the last successful poll, poll duration, consecutive failures, and active registers. Total polls and failures are shown as attributes. No additional Modbus registers are read. Default: disabled.",
+              "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
+              "modbus_connect_delay": "Pause after the connection is established, before the first request is sent. Applies to the first connect and to every reconnect, not to individual requests. Default 0 seconds: disabled. Helps with gateways that need a moment after connecting before they answer reliably.",
+              "polling_jitter": "Adds a random delay from 0 up to the selected percentage of the scan interval before every Modbus poll. Example: a 10-second scan interval with 20% adds 0–2 seconds. This spreads simultaneous requests from multiple systems. Default 0%: disabled.",
+              "write_cooldown": "Minimum time between writes to the same register address. A repeat attempt is completely rejected before transmission and Home Assistant shows the remaining wait. Other registers remain writable. Default: 5 seconds. 0 fully disables this general protection; 1–600 enforces it. Change at your own risk; separate EEPROM protection remains active.",
+              "eeprom_write_interval": "Minimum time between writes to the same EEPROM register (for example, a heating/cooling limit). The 60-second default protects the EEPROM's limited write cycles. This protection applies additionally and independently of the general write cooldown. LOWERING IT IS AT YOUR OWN RISK and accelerates EEPROM wear.",
+              "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds."
+            }
+          },
+          "comfort": {
+            "name": "Comfort schedule",
+            "data": {
+              "comfort_schedule": "Enable heating comfort schedule",
+              "comfort_schedule_exclusive_control": "Confirm Home Assistant is the only heating controller",
+              "comfort_schedule_circuit": "Scheduled heating circuit",
+              "comfort_schedule_start": "Comfort start time (HH:MM)",
+              "comfort_schedule_end": "Comfort end time (HH:MM)",
+              "comfort_schedule_target": "Scheduled room temperature",
+              "comfort_schedule_windows": "Additional comfort windows"
+            },
+            "data_description": {
+              "comfort_schedule": "Applies one daily comfort window to one heating circuit. Disabled by default.",
+              "comfort_schedule_exclusive_control": "The schedule stays disabled unless confirmed. Do not enable it while another system controls the heating circuit.",
+              "comfort_schedule_circuit": "Only the selected circuit is changed.",
+              "comfort_schedule_start": "Local start time. Use 24-hour HH:MM notation.",
+              "comfort_schedule_end": "Local end time. Use 24-hour HH:MM notation. Equal start and end disables the window.",
+              "comfort_schedule_target": "Target used during the comfort window.",
+              "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control."
+            }
+          }
+        }
+      },
+      "energy": {
+        "title": "Energy, PV & tariffs",
+        "data": {
+          "dynamic_price_entity": "Dynamic electricity price sensor",
+          "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
+          "season_start_month": "Season start month",
+          "reference_heater_fuel": "Reference heater fuel",
+          "reference_heater_price": "Fuel price",
+          "reference_heater_efficiency": "Boiler efficiency"
+        },
+        "data_description": {
+          "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
+          "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "reference_heater_fuel": "The fossil heater the season figures are compared against: natural gas or heating oil. Choose *Off* to keep the reference heater estimate off.",
+          "reference_heater_price": "The price of the selected fuel: EUR per kWh for gas or EUR per litre for oil. The comparison is an estimate from the season's heat, this price and the boiler efficiency — never a measurement.",
+          "reference_heater_efficiency": "The boiler efficiency of the reference heater in percent (50-110). The comparison is an estimate from the season's heat, the fuel price and this efficiency — never a measurement."
+        },
+        "sections": {
+          "costs": {
+            "name": "Costs & minimum energy",
+            "data": {
+              "energy_price_per_kwh": "Electricity price",
+              "energy_co2_g_per_kwh": "CO₂ factor",
+              "energy_min_period_kwh": "Minimum energy per period"
+            },
+            "data_description": {
+              "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
+              "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+              "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check."
+            }
+          },
+          "surplus": {
+            "name": "PV surplus hot water",
+            "data": {
+              "energy_manager": "Enable automatic PV surplus DHW charging",
+              "energy_manager_exclusive_control": "Confirm Home Assistant is the only DHW controller",
+              "energy_manager_min_surplus_kw": "Minimum PV surplus",
+              "energy_manager_min_battery_soc": "Minimum battery state of charge",
+              "energy_manager_dhw_target": "Automatic DHW target temperature",
+              "energy_manager_dhw_timeout": "Automatic DHW boost duration",
+              "energy_manager_cooldown": "Automation cooldown"
+            },
+            "data_description": {
+              "energy_manager": "Starts the safe DHW boost automatically when the explicitly selected PV surplus (or PV production minus house consumption) is available. External power forwarding must be configured with the source entities. Disabled by default.",
+              "energy_manager_exclusive_control": "The automatic DHW boost stays disabled unless this is confirmed. Do not enable it while Smartfox, openWB or another system controls DHW.",
+              "energy_manager_min_surplus_kw": "The surplus must remain above this threshold when evaluated. No write is made when a source is missing, unavailable or has an invalid unit.",
+              "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
+              "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
+              "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
+              "energy_manager_cooldown": "Full waiting time after an automatic boost ends. Saved across reloads and restarts. Does not limit the Navigator's own PV heating-buffer charging triggered by forwarded power values."
+            }
+          },
+          "power": {
+            "name": "External power forwarding",
+            "data": {
+              "external_power_forwarding": "Automatic external power forwarding",
+              "external_power_forwarding_pv_surplus": "PV surplus sensor",
+              "external_power_forwarding_pv_production": "PV production sensor",
+              "external_power_forwarding_house_consumption": "House consumption sensor",
+              "external_power_forwarding_battery_discharge": "W or kW. Required when a battery is used: IDM expects register 84 (battery charge/discharge) to be written together with the battery SoC; mapping SoC alone can make the controller's battery display flicker (#493). Select invert when the source uses the openWB convention (negative means discharge).",
+              "external_power_forwarding_battery_soc": "Percent from 0 to 100, including fractional values. Rounded to an integer for the GLT register. When a battery is used, also map the charge/discharge sensor: IDM requires register 84 together with this SoC register 86 (#493). Clear this field to stop forwarding and remove the optional HA battery condition; no fallback is written. The read sentinel -1 is not sent.",
+              "external_power_forwarding_electric_heater_power": "Electric heater power sensor",
+              "external_power_forwarding_grid_power": "Bidirectional grid power sensor",
+              "external_power_pv_zero_workaround": "PV zero-power workaround",
+              "external_power_battery_sign": "Battery sign convention",
+              "external_power_grid_sign": "Grid meter sign convention"
+            },
+            "data_description": {
+              "external_power_forwarding": "Enables selection of existing Home Assistant sensors and cyclic writes to the IDM GLT power registers.",
+              "external_power_forwarding_pv_surplus": "W or kW; written to IDM pv_surplus (registers 74–75).",
+              "external_power_forwarding_pv_production": "W or kW; written to IDM pv_production (registers 78–79).",
+              "external_power_forwarding_house_consumption": "W or kW; written to IDM house_consumption (registers 82–83).",
+              "external_power_forwarding_battery_discharge": "W or kW. Required when a battery is used: IDM expects register 84 (battery charge/discharge) to be written together with the battery SoC; mapping SoC alone can make the controller's battery display flicker (#493). Select invert when the source uses the openWB convention (negative means discharge).",
+              "external_power_forwarding_battery_soc": "Percent from 0 to 100, including fractional values. Rounded to an integer for the GLT register. When a battery is used, also map the charge/discharge sensor: IDM requires register 84 together with this SoC register 86 (#493). Clear this field to stop forwarding and remove the optional HA battery condition; no fallback is written. The read sentinel -1 is not sent.",
+              "external_power_forwarding_electric_heater_power": "W or kW; written to IDM electric_heater_power (registers 76–77).",
+              "external_power_forwarding_grid_power": "W or kW from a bidirectional grid-connection meter. The integration normalizes the sign and derives pv_surplus (registers 74–75); together with the PV production sensor it also derives house_consumption (registers 82–83), including mapped battery flow. Explicit surplus and house-consumption sensors take precedence.",
+              "external_power_pv_zero_workaround": "Off by default. Valid PV production that rounds to the register's zero resolution (below 5 W) is sent to IDM as an alternating 10/20 W heartbeat whose value changes every minute. The Navigator latches message 20300 when the register stays unchanged for about ten minutes whatever its level, and any change clears it — a constant substitute cannot help. Live values of 5 W and up are unchanged; unavailable sources are skipped. PV surplus and the HA source sensor remain unchanged. IDM sees artificial production at night (average 15 W).",
+              "external_power_battery_sign": "As-is means the source already uses the IDM convention. Invert changes the battery value's sign.",
+              "external_power_grid_sign": "Positive = grid import (negative = export) or positive = export (negative = grid import). The derived pv_surplus always reports positive for export/surplus and negative for grid import."
+            }
+          }
+        }
+      },
+      "sensors": {
+        "title": "Sensors & forwarding",
+        "data": {
+          "room_temp_forwarding": "Forward external room temperatures",
+          "humidity_forwarding": "Forward external humidity",
+          "storage_temp_forwarding": "Forward external storage temperatures"
+        },
+        "data_description": {
+          "room_temp_forwarding": "Writes selected Home Assistant temperature sensors to the active heating circuits.",
+          "humidity_forwarding": "Writes a selected Home Assistant humidity sensor to the global GLT humidity register.",
+          "storage_temp_forwarding": "Writes selected Home Assistant temperature sensors to the GLT heat/cold/DHW storage registers."
+        },
+        "sections": {
+          "rooms": {
+            "name": "Room sensors, season & offsets",
+            "data": {
+              "room_temp_forwarding_season_start_month": "Season start (month)",
+              "room_temp_forwarding_season_start_day": "Season start (day)",
+              "room_temp_forwarding_season_end_month": "Season end (month)",
+              "room_temp_forwarding_season_end_day": "Season end (day)",
+              "room_temp_forwarding_offset_a": "Heating circuit A offset",
+              "room_temp_forwarding_offset_b": "Heating circuit B offset",
+              "room_temp_forwarding_offset_c": "Heating circuit C offset",
+              "room_temp_forwarding_offset_d": "Heating circuit D offset",
+              "room_temp_forwarding_offset_e": "Heating circuit E offset",
+              "room_temp_forwarding_offset_f": "Heating circuit F offset",
+              "room_temp_forwarding_offset_g": "Heating circuit G offset",
+              "room_temp_forwarding_a": "Heating circuit A temperature sensor",
+              "room_temp_forwarding_b": "Heating circuit B temperature sensor",
+              "room_temp_forwarding_c": "Heating circuit C temperature sensor",
+              "room_temp_forwarding_d": "Heating circuit D temperature sensor",
+              "room_temp_forwarding_e": "Heating circuit E temperature sensor",
+              "room_temp_forwarding_f": "Heating circuit F temperature sensor",
+              "room_temp_forwarding_g": "Heating circuit G temperature sensor"
+            },
+            "data_description": {
+              "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
+              "room_temp_forwarding_season_end_month": "A window that crosses the year end (for example October to April) is supported.",
+              "room_temp_forwarding_offset_a": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_b": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_c": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_a": "Forward this sensor to hc_a_ext_room_temp.",
+              "room_temp_forwarding_b": "Forward this sensor to hc_b_ext_room_temp.",
+              "room_temp_forwarding_c": "Forward this sensor to hc_c_ext_room_temp.",
+              "room_temp_forwarding_d": "Forward this sensor to hc_d_ext_room_temp.",
+              "room_temp_forwarding_e": "Forward this sensor to hc_e_ext_room_temp.",
+              "room_temp_forwarding_f": "Forward this sensor to hc_f_ext_room_temp.",
+              "room_temp_forwarding_g": "Forward this sensor to hc_g_ext_room_temp."
+            }
+          },
+          "sources": {
+            "name": "Humidity & storage sensors",
+            "data": {
+              "humidity_forwarding_entity": "Humidity sensor",
+              "storage_temp_forwarding_heat_storage": "Heat storage temperature sensor",
+              "storage_temp_forwarding_cold_storage": "Cold storage temperature sensor",
+              "storage_temp_forwarding_dhw_bottom": "DHW storage bottom temperature sensor",
+              "storage_temp_forwarding_dhw_top": "DHW storage top temperature sensor"
+            },
+            "data_description": {
+              "humidity_forwarding_entity": "Forward this sensor to ext_humidity.",
+              "storage_temp_forwarding_heat_storage": "Forward this sensor to glt_heat_storage_temp.",
+              "storage_temp_forwarding_cold_storage": "Forward this sensor to glt_cold_storage_temp.",
+              "storage_temp_forwarding_dhw_bottom": "Forward this sensor to glt_dhw_temp_bottom.",
+              "storage_temp_forwarding_dhw_top": "Forward this sensor to glt_dhw_temp_top."
+            }
+          },
+          "timing": {
+            "name": "Intervals & tolerances",
+            "data": {
+              "room_temp_forwarding_interval": "Forwarding interval",
+              "room_temp_forwarding_tolerance": "Change tolerance",
+              "humidity_forwarding_interval": "Forwarding interval",
+              "humidity_forwarding_tolerance": "Change tolerance",
+              "storage_temp_forwarding_interval": "Forwarding interval",
+              "storage_temp_forwarding_tolerance": "Change tolerance"
+            },
+            "data_description": {
+              "room_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
+              "room_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
+              "humidity_forwarding_interval": "How often the selected humidity is checked; state changes are also forwarded immediately.",
+              "humidity_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
+              "storage_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
+              "storage_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount."
+            }
+          },
+          "knx": {
+            "name": "KNX bridge",
+            "data": {
+              "knx_bridge": "Enable KNX bridge",
+              "knx_send": "Send values to KNX",
+              "knx_receive": "Accept commands from KNX",
+              "knx_respond_to_read": "Answer read requests",
+              "knx_resend_interval": "Full resend interval",
+              "knx_tolerance": "Change tolerance",
+              "knx_base_address": "Base group address",
+              "knx_groups": "Object groups",
+              "knx_overrides": "Group address overrides"
+            },
+            "data_description": {
+              "knx_bridge": "Mirrors the IDM KNX communication objects onto the bus, so a KNX installation reaches the heat pump without a separate BAOS gateway.",
+              "knx_send": "Send a telegram whenever a value changes.",
+              "knx_receive": "Write values received on a writable object into the heat pump. Only objects IDM marks as writable are registered.",
+              "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
+              "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
+              "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
+              "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
+              "knx_groups": "Only objects from the selected groups are published and registered.",
+              "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
+            }
+          }
+        }
+      },
+      "advice": {
+        "title": "Advice & AI",
+        "data": {
+          "predictive_advisor": "Enable predictive advisor",
+          "ai_advisor": "Experimental AI adviser (read-only)",
+          "ai_provider": "Report provider (experimental)",
+          "ai_model": "Installed local model",
+          "ai_language": "Report language",
+          "advisor_room_temp_a": "Heating circuit A room temperature sensor (advisor source)",
+          "advisor_room_temp_b": "Heating circuit B room temperature sensor (advisor source)",
+          "advisor_room_temp_c": "Heating circuit C room temperature sensor (advisor source)",
+          "advisor_room_temp_d": "Heating circuit D room temperature sensor (advisor source)",
+          "advisor_room_temp_e": "Heating circuit E room temperature sensor (advisor source)",
+          "advisor_room_temp_f": "Heating circuit F room temperature sensor (advisor source)",
+          "advisor_room_temp_g": "Heating circuit G room temperature sensor (advisor source)",
+          "mode": "Smart Energy Optimizer"
+        },
+        "data_description": {
+          "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
+          "ai_language": "Language of the generated reports (de or en).",
+          "advisor_room_temp_a": "Use this sensor as circuit A's room temperature for advisor models and recommendations instead of the hc_a_room_temp register.",
+          "advisor_room_temp_b": "Use this sensor as circuit B's room temperature for advisor models and recommendations instead of the hc_b_room_temp register.",
+          "advisor_room_temp_c": "Use this sensor as circuit C's room temperature for advisor models and recommendations instead of the hc_c_room_temp register.",
+          "advisor_room_temp_d": "Use this sensor as circuit D's room temperature for advisor models and recommendations instead of the hc_d_room_temp register.",
+          "advisor_room_temp_e": "Use this sensor as circuit E's room temperature for advisor models and recommendations instead of the hc_e_room_temp register.",
+          "advisor_room_temp_f": "Use this sensor as circuit F's room temperature for advisor models and recommendations instead of the hc_f_room_temp register.",
+          "advisor_room_temp_g": "Use this sensor as circuit G's room temperature for advisor models and recommendations instead of the hc_g_room_temp register.",
+          "mode": "To enable or switch modes, expand the observation settings and confirm with PROGNOSE. You can turn it off at any time."
+        },
+        "sections": {
+          "building": {
+            "name": "Weather & building",
+            "data": {
+              "advisor_design_outdoor_temp": "Design outdoor temperature",
+              "advisor_rated_power_kw": "Rated heating capacity",
+              "heating_curve_assistant": "Enable heating curve assistant",
+              "weather_preheat_advisory": "Enable weather preheat advisory",
+              "weather_entity": "Weather entity",
+              "weather_preheat_threshold": "Preheat temperature threshold"
+            },
+            "data_description": {
+              "advisor_design_outdoor_temp": "The outdoor design temperature of your local heating-load standard (in Germany commonly -12 °C). The advisor reads the design heat load and the oversize factor at this point.",
+              "advisor_rated_power_kw": "The rated heating capacity (not the electrical draw) of the installed heat pump in kW, compared with the learned design heat load for the oversize factor. 0 keeps the oversize factor off.",
+              "heating_curve_assistant": "Adds a read-only recommendation when a heating circuit flow temperature consistently misses or exceeds its calculated setpoint.",
+              "weather_preheat_advisory": "Uses the selected weather entity's hourly forecast for the next six hours. The advice is unavailable if the provider has no valid forecast; no heat-pump setting is changed.",
+              "weather_entity": "Weather entity used for the advisory.",
+              "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint."
+            }
+          },
+          "health": {
+            "name": "Health & cycling",
+            "data": {
+              "health_monitor": "Enable iDM Health Monitor",
+              "short_cycle_minutes": "Short compressor-cycle threshold",
+              "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+              "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+            },
+            "data_description": {
+              "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
+              "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
+              "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+              "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+            }
+          },
+          "reports": {
+            "name": "Reports & local learning",
+            "data": {
+              "ai_learning": "Learn local operating baselines",
+              "ai_notifications": "Notify about new measured health flags",
+              "ai_interval_hours": "Automatic report interval (hours; 0 = manual, 24 = daily, 168 = weekly)",
+              "ai_schedule_report": "Automatically generated report type",
+              "ai_storage_mib": "Maximum AI data storage (MiB)"
+            },
+            "data_description": {
+              "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
+              "ai_notifications": "Notify when new measured health flags appear.",
+              "ai_interval_hours": "Hours between automatically generated reports; 0 means reports are only generated on demand.",
+              "ai_schedule_report": "Which report is generated automatically when the interval elapses.",
+              "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB."
+            }
+          },
+          "provider": {
+            "name": "Provider, consent & cloud budget",
+            "data": {
+              "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
+              "ai_url": "Local Ollama base URL",
+              "ai_task_entity": "Home Assistant AI Task entity",
+              "ai_cloud_consent": "Allow sending selected operating data to the chosen AI provider (HA AI Task / cloud)",
+              "ai_cloud_model": "Cloud model ID (required for cloud reports)",
+              "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
+              "ai_openai_key": "OpenAI API key (blank: keep; -: delete)",
+              "ai_zai_key": "Z.ai API key (blank: keep; -: delete)"
+            },
+            "data_description": {
+              "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
+              "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
+              "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
+              "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
+              "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
+              "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
+              "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
+              "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it."
+            }
+          },
+          "optimizer": {
+            "name": "Smart Energy Optimizer · observation",
+            "data": {
+              "ack": "Confirmation",
+              "weather": "Weather in °C",
+              "export": "Grid export",
+              "pv": "PV generation",
+              "soc": "Battery percentage",
+              "thor": "AC THOR",
+              "heater": "Bivalent heater",
+              "dhw": "Water heater",
+              "fault": "General fault",
+              "runtime": "Compressor run time in minutes",
+              "battery": "Battery discharge",
+              "solar": "PV forecast (watts attribute)",
+              "house": "House load incl. EV, excl. heat pump and battery (W/kW)",
+              "ev": "Wallbox (W/kW)",
+              "load": "Other load (W/kW)",
+              "wind": "Wind (m/s or km/h)",
+              "sun": "Irradiance (W/m²)",
+              "reserve": "Minimum battery reserve (%)",
+              "threshold": "Minimum solar export (W)",
+              "min_run": "Minimum runtime (min)",
+              "gap": "Hot water gap (K)",
+              "comfort": "Room tolerance below normal target (K)",
+              "feed": "Feed-in tariff (€/kWh)",
+              "capacity": "Usable battery capacity (kWh, 0 unknown)",
+              "draw": "Additional simulated load (W, 0 estimate)",
+              "feed_known": "Use confirmed feed-in tariff",
+              "alerts": "Local HA notifications only",
+              "retire": "Revoke legacy bridge forecast access"
+            },
+            "description": "Early experiment, off by default. Forecasts can be wrong. Observe logs every 15 minutes for 14 days. Simulate adds virtual scenarios. Neither mode controls devices. No automatic transition. Type PROGNOSE to enable and enter entity IDs. Weather is required. Missing data can prevent recommendations. See the admin sidebar for local reports."
+          }
+        }
+      },
+      "interfaces": {
+        "title": "External interfaces",
+        "description": "EEBUS · Read access {read} · Control {control}",
+        "menu_options": {
+          "bridge_api": "Experimental · EEBUS read access",
+          "bridge_control": "Experimental · EEBUS power limit (4108)",
+          "revoke": "Revoke access"
+        }
+      },
+      "revoke": {
+        "title": "Revoke access",
+        "description": "Only selected keys will be removed.",
+        "data": {
+          "read": "Revoke read key",
+          "control": "Revoke control key"
+        }
+      },
+      "bridge_api": {
+        "title": "Experimental · EEBUS read access",
+        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Entry ID: `{entry_id}`. New key: `{bridge_key}`. To remove a key, choose Revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
+        "data": {
+          "replace_key": "Replace existing key with the displayed key",
+          "enable": "Enable read access",
+          "rotation": "Allow key rotation (local reads, control only over mutual TLS)",
+          "standstill": "Minimum off time in minutes for estimate (0 disables)",
+          "diagnostics": "Show EEBUS diagnostics",
+          "forecast_consent": "I understand the uncertainty and allow read-only forecasting",
+          "weather": "Weather in °C",
+          "export": "Grid export",
+          "pv": "PV generation",
+          "soc": "Battery percentage",
+          "thor": "AC THOR",
+          "heater": "Bivalent heater",
+          "dhw": "Water heater",
+          "fault": "General fault",
+          "runtime": "Compressor run time in minutes",
+          "battery": "Battery discharge"
+        }
+      },
+      "bridge_control": {
+        "title": "Experimental · EEBUS power limit (4108)",
+        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Enabling sets the displayed key. An existing key stays valid unless you select replacement. To remove a key, choose Revoke access. Entry ID `{entry_id}` · New control key `{control_key}`.",
+        "data": {
+          "replace_key": "Replace existing key with the displayed key",
+          "enable": "I authorize control for this endpoint",
+          "client_ip": "Private IP address of the bridge",
+          "limit_w": "Maximum watts",
+          "min_w": "Minimum watts (0 allows only the maximum)",
+          "tls_port": "Dedicated mTLS port (0 disables)"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the heat pump. Check the IP address and port, and enable Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein) on the Navigator. If Modbus is not available, you can continue with web data only (enter your local Navigator PIN first).",
-      "host_not_found": "The hostname could not be resolved. Check for typing errors, try the heat pump's IP address, and verify local DNS/mDNS.",
-      "modbus_connection_refused": "The device actively refused the connection. On the Navigator, set Building management system (Gebäudeleittechnik) → Modbus TCP to On (Ein) and use port 502. If the menu is missing or locked, ask your heating installer or iDM service to enable it. Restart the controller if required, then retry.",
-      "modbus_timeout": "The connection attempt timed out. Check that the IP belongs to the heat pump, the device is powered on, and no VLAN, route, or firewall blocks port 502.",
-      "modbus_unreachable": "The Modbus TCP endpoint is not reachable. Check the IP/hostname and network, use port 502, and verify Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein) on the Navigator.",
-      "modbus_no_response": "The TCP connection was opened, but no valid IDM register response was received. Check slave ID 1 and that Building management system (Gebäudeleittechnik) → Modbus TCP is On (Ein) on the Navigator. Restart the controller after enabling Modbus.",
-      "host_required": "Please enter a valid IP address or hostname.",
-      "invalid_web_pin": "The local Navigator web interface rejected this PIN. Please enter the correct PIN or leave the field empty to use Modbus only.",
-      "invalid_web_pin_web_only": "The local Navigator web interface rejected this PIN. Choose Retry to correct the IP/port/slave and try Modbus again, or enter the correct PIN to use web data only.",
-      "name_required": "Please enter a name for the device.",
-      "web_pin_required": "Enter the local Navigator web PIN to continue in web-only mode.",
-      "web_cannot_connect": "The local Navigator web interface could not be read. Check the original heat pump address and network access, or clear the web PIN to continue with Modbus only.",
-      "web_host_required": "Enter the original heat pump IP/hostname for web access, or disable the Modbus proxy option.",
-      "web_pin_required_or_disable": "Enter the local Navigator web PIN, or explicitly disable “Use local Navigator web access” for Modbus-only operation.",
+      "bridge_client_ip": "Enter the fixed private IP address of the bridge.",
       "invalid_knx_base_address": "Not a usable base group address. Use three-level (8/0/0), two-level (8/0) or free notation, and leave room for 999 addresses above it.",
       "invalid_knx_overrides": "Could not read the override list. Use one `register = address` per line with a known IDM register name, and do not assign one address twice.",
       "no_knx_groups": "Select at least one object group.",
@@ -1091,6 +1598,28 @@
       "ai_cloud_budget_unavailable": "The request budget could not be safely loaded or saved. No cloud request was sent.",
       "ai_cloud_daily_limit_reached": "The cloud request limit for this UTC day has been reached.",
       "ai_task_entity_required": "Select an existing ai_task entity that supports data generation.",
+      "bridge_range": "Minimum exceeds maximum",
+      "optimizer_ack": "Type PROGNOSE to enable.",
+      "optimizer_source": "Check weather and entity IDs.",
+      "optimizer_mode_invalid": "Choose Off, Observe or Simulate.",
+      "optimizer_range": "Check the numeric limits.",
+      "circuit_a_required": "Include heating circuit A.",
+      "use_revoke": "Choose Revoke access to remove this key.",
+      "bridge_port": "Enter a valid TLS port or 0.",
+      "cannot_connect": "Failed to connect to the heat pump. Check the IP address and port, and enable Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein) on the Navigator. If Modbus is not available, you can continue with web data only (enter your local Navigator PIN first).",
+      "host_not_found": "The hostname could not be resolved. Check for typing errors, try the heat pump's IP address, and verify local DNS/mDNS.",
+      "modbus_connection_refused": "The device actively refused the connection. On the Navigator, set Building management system (Gebäudeleittechnik) → Modbus TCP to On (Ein) and use port 502. If the menu is missing or locked, ask your heating installer or iDM service to enable it. Restart the controller if required, then retry.",
+      "modbus_timeout": "The connection attempt timed out. Check that the IP belongs to the heat pump, the device is powered on, and no VLAN, route, or firewall blocks port 502.",
+      "modbus_unreachable": "The Modbus TCP endpoint is not reachable. Check the IP/hostname and network, use port 502, and verify Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein) on the Navigator.",
+      "modbus_no_response": "The TCP connection was opened, but no valid IDM register response was received. Check slave ID 1 and that Building management system (Gebäudeleittechnik) → Modbus TCP is On (Ein) on the Navigator. Restart the controller after enabling Modbus.",
+      "host_required": "Please enter a valid IP address or hostname.",
+      "invalid_web_pin": "The local Navigator web interface rejected this PIN. Please enter the correct PIN or leave the field empty to use Modbus only.",
+      "invalid_web_pin_web_only": "The local Navigator web interface rejected this PIN. Choose Retry to correct the IP/port/slave and try Modbus again, or enter the correct PIN to use web data only.",
+      "name_required": "Please enter a name for the device.",
+      "web_pin_required": "Enter the local Navigator web PIN to continue in web-only mode.",
+      "web_cannot_connect": "The local Navigator web interface could not be read. Check the original heat pump address and network access, or clear the web PIN to continue with Modbus only.",
+      "web_host_required": "Enter the original heat pump IP/hostname for web access, or disable the Modbus proxy option.",
+      "web_pin_required_or_disable": "Enter the local Navigator web PIN, or explicitly disable “Use local Navigator web access” for Modbus-only operation.",
       "invalid_subnet": "Not a valid IPv4 subnet, or too large (at most /22). Use a notation like `192.168.1.0/24`.",
       "no_candidates": "No device with an open Modbus TCP port was found. Check that the heat pump is reachable and Modbus TCP is enabled, verify the subnet — or enter the address manually.",
       "telemetry_myidm_required": "Enter the myIDM ID of the IDM plant.",
@@ -1104,12 +1633,14 @@
   "options": {
     "step": {
       "init": {
+        "title": "Configuration",
+        "description": "Write protection {lock} · Web {web} · AI {ai}",
         "menu_options": {
-          "configuration": "Configure system",
-          "bridge_api": "Experimental · EEBUS read access",
-          "write_protection": "Write protection",
-          "bridge_control": "Experimental · EEBUS power limit (4108)",
-          "optimizer": "Predictive Advisor · Live observations (experimental)"
+          "plant": "Plant & safety",
+          "energy": "Energy, PV & tariffs",
+          "sensors": "Sensors & forwarding",
+          "advice": "Advice & AI",
+          "interfaces": "External interfaces"
         }
       },
       "write_protection": {
@@ -1123,7 +1654,7 @@
       },
       "bridge_control": {
         "title": "Experimental · EEBUS power limit (4108)",
-        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Saving disabled revokes it. Entry ID `{entry_id}` · New control key `{control_key}`.",
+        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Enabling sets the displayed key. An existing key stays valid unless you select replacement. To remove a key, choose Revoke access. Entry ID `{entry_id}` · New control key `{control_key}`.",
         "data": {
           "replace_key": "Replace existing key with the displayed key",
           "enable": "I authorize control for this endpoint",
@@ -1135,7 +1666,7 @@
       },
       "bridge_api": {
         "title": "Experimental · EEBUS read access",
-        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
+        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Entry ID: `{entry_id}`. New key: `{bridge_key}`. To remove a key, choose Revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
         "data": {
           "replace_key": "Replace existing key with the displayed key",
           "enable": "Enable read access",
@@ -1559,7 +2090,7 @@
       },
       "feature_notice": {
         "title": "Confirm new beta features",
-        "description": "You are enabling new beta functions. Read-only analytics and advice add Home Assistant entities. External power forwarding writes selected sensor values to IDM GLT registers; automatic PV hot-water charging and the comfort schedule can change heat-pump settings. Enable those controls only when Home Assistant is the sole controller for the affected function. Continue only if you understand these effects.",
+        "description": "You are enabling a beta feature or a write function. Advice is read-only. Sensor forwarding and KNX reception can write values to the controller. Automatic hot water and comfort schedules can change settings. Use a single controller for each function.",
         "data": {
           "confirm_new_features": "Yes, I understand and want to enable these functions"
         }
@@ -2061,6 +2592,479 @@
           "feed_known": "Use confirmed feed-in tariff",
           "alerts": "Local HA notifications only"
         }
+      },
+      "plant": {
+        "title": "Plant & safety",
+        "data": {
+          "write_protection": "Plant write protection",
+          "heating_circuits": "Heating circuits",
+          "scan_interval": "Scan interval",
+          "web_extra_data": "Read additional Navigator web data",
+          "web_time_programs": "Controller time programs",
+          "web_time_program_calendars": "Time-program calendars"
+        },
+        "data_description": {
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended.",
+          "heating_circuits": "Select all heating circuits that are installed and active in your system. Circuit A is always active.",
+          "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
+          "web_extra_data": "Supplements Modbus data with information from the local Navigator web interface, such as messages. A valid local web PIN must be stored in the connection settings; no cloud service is used.",
+          "web_time_programs": "Read the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) and show the current level and the next change as level sensors. Navigator 10 with web access; nothing is written to the controller. The calendars need their own switch.",
+          "web_time_program_calendars": "Show the read-only calendars of the controller's weekly programs in the Home Assistant calendar panel. Needs the controller time programs switched on; switching it off removes the calendars again while the level sensors stay."
+        },
+        "sections": {
+          "equipment": {
+            "name": "Equipment, zones & circuits",
+            "data": {
+              "feature_profile": "Feature profile",
+              "zone_count": "Number of zone modules",
+              "differential_circuits": "Differential-temperature controlled circuits",
+              "hide_unused_registers": "Hide unused sensors",
+              "enable_cascade": "Read a cascade installation",
+              "solar_thermal": "Read a solar thermal system",
+              "device_hierarchy": "Group entities by system area",
+              "zone_0_rooms": "Zone 1 – Rooms",
+              "zone_1_rooms": "Zone 2 – Rooms",
+              "zone_2_rooms": "Zone 3 – Rooms",
+              "zone_3_rooms": "Zone 4 – Rooms",
+              "zone_4_rooms": "Zone 5 – Rooms",
+              "zone_5_rooms": "Zone 6 – Rooms",
+              "zone_6_rooms": "Zone 7 – Rooms",
+              "zone_7_rooms": "Zone 8 – Rooms",
+              "zone_8_rooms": "Zone 9 – Rooms",
+              "zone_9_rooms": "Zone 10 – Rooms"
+            },
+            "data_description": {
+              "feature_profile": "Choose Vanilla for the core IDM integration only. Choose iDM Smart Energy & Comfort for the optional local analytics, cycle diagnostics and safe DHW boost controls. Existing external sensor forwarding remains separately configurable. Changing the profile reloads the integration and may remove or recreate optional entities.",
+              "zone_count": "Set the number of installed modules and enter their room counts below. Only the first selected number of modules is saved.",
+              "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
+              "hide_unused_registers": "Does not create entities for unused or unsupported registers when the latest poll returns sentinel values such as −1.0, 255, 65535 or −32768. Normal 0 values stay visible.",
+              "enable_cascade": "Reads additional registers for a cascade of multiple heat pumps. Leave this disabled for a single heat pump to avoid unnecessary or unsupported register requests.",
+              "solar_thermal": "Reads the solar-thermal registers (collector, charging and solar return temperatures) and groups them under the Solaranlage device. Disable when the plant has no collectors: the solar registers leave the poll and the empty group disappears after a reload. Re-enabling restores the entities with their previous IDs.",
+              "device_hierarchy": "Assigns entities to child devices for heating circuits, zone modules, rooms, domestic hot water, diagnostics, and other detected system areas, making the device view easier to navigate. Entity IDs, readings, and control remain unchanged. When disabled, all entities remain directly under the heat pump.",
+              "zone_0_rooms": "Number of active room sensors in Zone 1 (1–8).",
+              "zone_1_rooms": "Number of active room sensors in Zone 2 (1–8).",
+              "zone_2_rooms": "Number of active room sensors in Zone 3 (1–8).",
+              "zone_3_rooms": "Number of active room sensors in Zone 4 (1–8).",
+              "zone_4_rooms": "Number of active room sensors in Zone 5 (1–8).",
+              "zone_5_rooms": "Number of active room sensors in Zone 6 (1–8).",
+              "zone_6_rooms": "Number of active room sensors in Zone 7 (1–8).",
+              "zone_7_rooms": "Number of active room sensors in Zone 8 (1–8).",
+              "zone_8_rooms": "Number of active room sensors in Zone 9 (1–8).",
+              "zone_9_rooms": "Number of active room sensors in Zone 10 (1–8)."
+            }
+          },
+          "transport": {
+            "name": "Connection & polling",
+            "data": {
+              "connection_mode": "Connection mode",
+              "modbus_timeout": "Response timeout",
+              "modbus_retries": "Retries",
+              "communication_diagnostics": "Extended communication diagnostics",
+              "modbus_message_spacing": "Pause between requests (seconds)",
+              "modbus_connect_delay": "Pause after connect (seconds)",
+              "polling_jitter": "Polling jitter (%)",
+              "write_cooldown": "Per-register write cooldown (seconds)",
+              "eeprom_write_interval": "EEPROM write protection (seconds)",
+              "web_scan_interval": "Web data polling interval"
+            },
+            "data_description": {
+              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+              "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
+              "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
+              "communication_diagnostics": "Creates additional diagnostic entities for the last successful poll, poll duration, consecutive failures, and active registers. Total polls and failures are shown as attributes. No additional Modbus registers are read. Default: disabled.",
+              "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
+              "modbus_connect_delay": "Pause after the connection is established, before the first request is sent. Applies to the first connect and to every reconnect, not to individual requests. Default 0 seconds: disabled. Helps with gateways that need a moment after connecting before they answer reliably.",
+              "polling_jitter": "Adds a random delay from 0 up to the selected percentage of the scan interval before every Modbus poll. Example: a 10-second scan interval with 20% adds 0–2 seconds. This spreads simultaneous requests from multiple systems. Default 0%: disabled.",
+              "write_cooldown": "Minimum time between writes to the same register address. A repeat attempt is completely rejected before transmission and Home Assistant shows the remaining wait. Other registers remain writable. Default: 5 seconds. 0 fully disables this general protection; 1–600 enforces it. Change at your own risk; separate EEPROM protection remains active.",
+              "eeprom_write_interval": "Minimum time between writes to the same EEPROM register (for example, a heating/cooling limit). The 60-second default protects the EEPROM's limited write cycles. This protection applies additionally and independently of the general write cooldown. LOWERING IT IS AT YOUR OWN RISK and accelerates EEPROM wear.",
+              "web_scan_interval": "Time between reads of the local Navigator web interface. This setting applies only when additional web data is enabled. Shorter intervals provide updates sooner but increase network traffic. Default: 30 seconds."
+            }
+          },
+          "comfort": {
+            "name": "Comfort schedule",
+            "data": {
+              "comfort_schedule": "Enable heating comfort schedule",
+              "comfort_schedule_exclusive_control": "Confirm Home Assistant is the only heating controller",
+              "comfort_schedule_circuit": "Scheduled heating circuit",
+              "comfort_schedule_start": "Comfort start time (HH:MM)",
+              "comfort_schedule_end": "Comfort end time (HH:MM)",
+              "comfort_schedule_target": "Scheduled room temperature",
+              "comfort_schedule_windows": "Additional comfort windows"
+            },
+            "data_description": {
+              "comfort_schedule": "Applies one daily comfort window to one heating circuit. Disabled by default.",
+              "comfort_schedule_exclusive_control": "The schedule stays disabled unless confirmed. Do not enable it while another system controls the heating circuit.",
+              "comfort_schedule_circuit": "Only the selected circuit is changed.",
+              "comfort_schedule_start": "Local start time. Use 24-hour HH:MM notation.",
+              "comfort_schedule_end": "Local end time. Use 24-hour HH:MM notation. Equal start and end disables the window.",
+              "comfort_schedule_target": "Target used during the comfort window.",
+              "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control."
+            }
+          }
+        }
+      },
+      "energy": {
+        "title": "Energy, PV & tariffs",
+        "data": {
+          "dynamic_price_entity": "Dynamic electricity price sensor",
+          "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
+          "season_start_month": "Season start month",
+          "reference_heater_fuel": "Reference heater fuel",
+          "reference_heater_price": "Fuel price",
+          "reference_heater_efficiency": "Boiler efficiency"
+        },
+        "data_description": {
+          "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
+          "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
+          "season_start_month": "Month in which the heating season begins (1 = January … 12 = December). The season figures cover twelve months from this date; October is the usual start of the heating period.",
+          "reference_heater_fuel": "The fossil heater the season figures are compared against: natural gas or heating oil. Choose *Off* to keep the reference heater estimate off.",
+          "reference_heater_price": "The price of the selected fuel: EUR per kWh for gas or EUR per litre for oil. The comparison is an estimate from the season's heat, this price and the boiler efficiency — never a measurement.",
+          "reference_heater_efficiency": "The boiler efficiency of the reference heater in percent (50-110). The comparison is an estimate from the season's heat, the fuel price and this efficiency — never a measurement."
+        },
+        "sections": {
+          "costs": {
+            "name": "Costs & minimum energy",
+            "data": {
+              "energy_price_per_kwh": "Electricity price",
+              "energy_co2_g_per_kwh": "CO₂ factor",
+              "energy_min_period_kwh": "Minimum energy per period"
+            },
+            "data_description": {
+              "energy_price_per_kwh": "Used for optional cost sensors. This is a fixed local estimate and does not fetch tariff data.",
+              "energy_co2_g_per_kwh": "Used for optional CO₂ sensors. Enter the emission factor of your electricity mix.",
+              "energy_min_period_kwh": "A performance factor is only shown once the period holds at least this much electricity; below it the figure would be noise. 0 disables the check."
+            }
+          },
+          "surplus": {
+            "name": "PV surplus hot water",
+            "data": {
+              "energy_manager": "Enable automatic PV surplus DHW charging",
+              "energy_manager_exclusive_control": "Confirm Home Assistant is the only DHW controller",
+              "energy_manager_min_surplus_kw": "Minimum PV surplus",
+              "energy_manager_min_battery_soc": "Minimum battery state of charge",
+              "energy_manager_dhw_target": "Automatic DHW target temperature",
+              "energy_manager_dhw_timeout": "Automatic DHW boost duration",
+              "energy_manager_cooldown": "Automation cooldown"
+            },
+            "data_description": {
+              "energy_manager": "Starts the safe DHW boost automatically when the explicitly selected PV surplus (or PV production minus house consumption) is available. External power forwarding must be configured with the source entities. Disabled by default.",
+              "energy_manager_exclusive_control": "The automatic DHW boost stays disabled unless this is confirmed. Do not enable it while Smartfox, openWB or another system controls DHW.",
+              "energy_manager_min_surplus_kw": "The surplus must remain above this threshold when evaluated. No write is made when a source is missing, unavailable or has an invalid unit.",
+              "energy_manager_min_battery_soc": "Prevents automatic charging from using a battery below this state of charge. Leave the battery source empty in the external power mapping to disable this additional condition.",
+              "energy_manager_dhw_target": "Automatic boost raises only the DHW setpoint and leaves the system mode unchanged. Starts at least 5 °C below target in Automatic or Hot-water-only mode; restores the previous setpoint.",
+              "energy_manager_dhw_timeout": "Maximum time for one automatic DHW boost before the previous state is restored.",
+              "energy_manager_cooldown": "Full waiting time after an automatic boost ends. Saved across reloads and restarts. Does not limit the Navigator's own PV heating-buffer charging triggered by forwarded power values."
+            }
+          },
+          "power": {
+            "name": "External power forwarding",
+            "data": {
+              "external_power_forwarding": "Automatic external power forwarding",
+              "external_power_forwarding_pv_surplus": "PV surplus sensor",
+              "external_power_forwarding_pv_production": "PV production sensor",
+              "external_power_forwarding_house_consumption": "House consumption sensor",
+              "external_power_forwarding_battery_discharge": "W or kW. Required when a battery is used: IDM expects register 84 (battery charge/discharge) to be written together with the battery SoC; mapping SoC alone can make the controller's battery display flicker (#493). Select invert when the source uses the openWB convention (negative means discharge).",
+              "external_power_forwarding_battery_soc": "Percent from 0 to 100, including fractional values. Rounded to an integer for the GLT register. When a battery is used, also map the charge/discharge sensor: IDM requires register 84 together with this SoC register 86 (#493). Clear this field to stop forwarding and remove the optional HA battery condition; no fallback is written. The read sentinel -1 is not sent.",
+              "external_power_forwarding_electric_heater_power": "Electric heater power sensor",
+              "external_power_forwarding_grid_power": "Bidirectional grid power sensor",
+              "external_power_pv_zero_workaround": "PV zero-power workaround",
+              "external_power_battery_sign": "Battery sign convention",
+              "external_power_grid_sign": "Grid meter sign convention"
+            },
+            "data_description": {
+              "external_power_forwarding": "Enables selection of existing Home Assistant sensors and cyclic writes to the IDM GLT power registers.",
+              "external_power_forwarding_pv_surplus": "W or kW; written to IDM pv_surplus (registers 74–75).",
+              "external_power_forwarding_pv_production": "W or kW; written to IDM pv_production (registers 78–79).",
+              "external_power_forwarding_house_consumption": "W or kW; written to IDM house_consumption (registers 82–83).",
+              "external_power_forwarding_battery_discharge": "W or kW. Required when a battery is used: IDM expects register 84 (battery charge/discharge) to be written together with the battery SoC; mapping SoC alone can make the controller's battery display flicker (#493). Select invert when the source uses the openWB convention (negative means discharge).",
+              "external_power_forwarding_battery_soc": "Percent from 0 to 100, including fractional values. Rounded to an integer for the GLT register. When a battery is used, also map the charge/discharge sensor: IDM requires register 84 together with this SoC register 86 (#493). Clear this field to stop forwarding and remove the optional HA battery condition; no fallback is written. The read sentinel -1 is not sent.",
+              "external_power_forwarding_electric_heater_power": "W or kW; written to IDM electric_heater_power (registers 76–77).",
+              "external_power_forwarding_grid_power": "W or kW from a bidirectional grid-connection meter. The integration normalizes the sign and derives pv_surplus (registers 74–75); together with the PV production sensor it also derives house_consumption (registers 82–83), including mapped battery flow. Explicit surplus and house-consumption sensors take precedence.",
+              "external_power_pv_zero_workaround": "Off by default. Valid PV production that rounds to the register's zero resolution (below 5 W) is sent to IDM as an alternating 10/20 W heartbeat whose value changes every minute. The Navigator latches message 20300 when the register stays unchanged for about ten minutes whatever its level, and any change clears it — a constant substitute cannot help. Live values of 5 W and up are unchanged; unavailable sources are skipped. PV surplus and the HA source sensor remain unchanged. IDM sees artificial production at night (average 15 W).",
+              "external_power_battery_sign": "As-is means the source already uses the IDM convention. Invert changes the battery value's sign.",
+              "external_power_grid_sign": "Positive = grid import (negative = export) or positive = export (negative = grid import). The derived pv_surplus always reports positive for export/surplus and negative for grid import."
+            }
+          }
+        }
+      },
+      "sensors": {
+        "title": "Sensors & forwarding",
+        "data": {
+          "room_temp_forwarding": "Forward external room temperatures",
+          "humidity_forwarding": "Forward external humidity",
+          "storage_temp_forwarding": "Forward external storage temperatures"
+        },
+        "data_description": {
+          "room_temp_forwarding": "Writes selected Home Assistant temperature sensors to the active heating circuits.",
+          "humidity_forwarding": "Writes a selected Home Assistant humidity sensor to the global GLT humidity register.",
+          "storage_temp_forwarding": "Writes selected Home Assistant temperature sensors to the GLT heat/cold/DHW storage registers."
+        },
+        "sections": {
+          "rooms": {
+            "name": "Room sensors, season & offsets",
+            "data": {
+              "room_temp_forwarding_season_start_month": "Season start (month)",
+              "room_temp_forwarding_season_start_day": "Season start (day)",
+              "room_temp_forwarding_season_end_month": "Season end (month)",
+              "room_temp_forwarding_season_end_day": "Season end (day)",
+              "room_temp_forwarding_offset_a": "Heating circuit A offset",
+              "room_temp_forwarding_offset_b": "Heating circuit B offset",
+              "room_temp_forwarding_offset_c": "Heating circuit C offset",
+              "room_temp_forwarding_offset_d": "Heating circuit D offset",
+              "room_temp_forwarding_offset_e": "Heating circuit E offset",
+              "room_temp_forwarding_offset_f": "Heating circuit F offset",
+              "room_temp_forwarding_offset_g": "Heating circuit G offset",
+              "room_temp_forwarding_a": "Heating circuit A temperature sensor",
+              "room_temp_forwarding_b": "Heating circuit B temperature sensor",
+              "room_temp_forwarding_c": "Heating circuit C temperature sensor",
+              "room_temp_forwarding_d": "Heating circuit D temperature sensor",
+              "room_temp_forwarding_e": "Heating circuit E temperature sensor",
+              "room_temp_forwarding_f": "Heating circuit F temperature sensor",
+              "room_temp_forwarding_g": "Heating circuit G temperature sensor"
+            },
+            "data_description": {
+              "room_temp_forwarding_season_start_month": "Forwarding only runs between season start and season end. Leave all four fields empty for year-round forwarding; a half-filled border completes to the first of the month, a start without an end runs to 31 December and an end without a start from 1 January.",
+              "room_temp_forwarding_season_end_month": "A window that crosses the year end (for example October to April) is supported.",
+              "room_temp_forwarding_offset_a": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_b": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_c": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_d": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_e": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_f": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
+              "room_temp_forwarding_a": "Forward this sensor to hc_a_ext_room_temp.",
+              "room_temp_forwarding_b": "Forward this sensor to hc_b_ext_room_temp.",
+              "room_temp_forwarding_c": "Forward this sensor to hc_c_ext_room_temp.",
+              "room_temp_forwarding_d": "Forward this sensor to hc_d_ext_room_temp.",
+              "room_temp_forwarding_e": "Forward this sensor to hc_e_ext_room_temp.",
+              "room_temp_forwarding_f": "Forward this sensor to hc_f_ext_room_temp.",
+              "room_temp_forwarding_g": "Forward this sensor to hc_g_ext_room_temp."
+            }
+          },
+          "sources": {
+            "name": "Humidity & storage sensors",
+            "data": {
+              "humidity_forwarding_entity": "Humidity sensor",
+              "storage_temp_forwarding_heat_storage": "Heat storage temperature sensor",
+              "storage_temp_forwarding_cold_storage": "Cold storage temperature sensor",
+              "storage_temp_forwarding_dhw_bottom": "DHW storage bottom temperature sensor",
+              "storage_temp_forwarding_dhw_top": "DHW storage top temperature sensor"
+            },
+            "data_description": {
+              "humidity_forwarding_entity": "Forward this sensor to ext_humidity.",
+              "storage_temp_forwarding_heat_storage": "Forward this sensor to glt_heat_storage_temp.",
+              "storage_temp_forwarding_cold_storage": "Forward this sensor to glt_cold_storage_temp.",
+              "storage_temp_forwarding_dhw_bottom": "Forward this sensor to glt_dhw_temp_bottom.",
+              "storage_temp_forwarding_dhw_top": "Forward this sensor to glt_dhw_temp_top."
+            }
+          },
+          "timing": {
+            "name": "Intervals & tolerances",
+            "data": {
+              "room_temp_forwarding_interval": "Forwarding interval",
+              "room_temp_forwarding_tolerance": "Change tolerance",
+              "humidity_forwarding_interval": "Forwarding interval",
+              "humidity_forwarding_tolerance": "Change tolerance",
+              "storage_temp_forwarding_interval": "Forwarding interval",
+              "storage_temp_forwarding_tolerance": "Change tolerance"
+            },
+            "data_description": {
+              "room_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
+              "room_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
+              "humidity_forwarding_interval": "How often the selected humidity is checked; state changes are also forwarded immediately.",
+              "humidity_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
+              "storage_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
+              "storage_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount."
+            }
+          },
+          "knx": {
+            "name": "KNX bridge",
+            "data": {
+              "knx_bridge": "Enable KNX bridge",
+              "knx_send": "Send values to KNX",
+              "knx_receive": "Accept commands from KNX",
+              "knx_respond_to_read": "Answer read requests",
+              "knx_resend_interval": "Full resend interval",
+              "knx_tolerance": "Change tolerance",
+              "knx_base_address": "Base group address",
+              "knx_groups": "Object groups",
+              "knx_overrides": "Group address overrides"
+            },
+            "data_description": {
+              "knx_bridge": "Mirrors the IDM KNX communication objects onto the bus, so a KNX installation reaches the heat pump without a separate BAOS gateway.",
+              "knx_send": "Send a telegram whenever a value changes.",
+              "knx_receive": "Write values received on a writable object into the heat pump. Only objects IDM marks as writable are registered.",
+              "knx_respond_to_read": "Reply to a KNX read request with the current value, so a push-button or visualisation asking after a restart gets an answer instead of staying blank.",
+              "knx_resend_interval": "Send every value again after this many seconds, for visualisations without their own cache. 0 sends only on change.",
+              "knx_tolerance": "Only send a numeric value again once it moved by at least this much.",
+              "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
+              "knx_groups": "Only objects from the selected groups are published and registered.",
+              "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
+            }
+          }
+        }
+      },
+      "advice": {
+        "title": "Advice & AI",
+        "data": {
+          "predictive_advisor": "Enable predictive advisor",
+          "ai_advisor": "Experimental AI adviser (read-only)",
+          "ai_provider": "Report provider (experimental)",
+          "ai_model": "Installed local model",
+          "ai_language": "Report language",
+          "advisor_room_temp_a": "Heating circuit A room temperature sensor (advisor source)",
+          "advisor_room_temp_b": "Heating circuit B room temperature sensor (advisor source)",
+          "advisor_room_temp_c": "Heating circuit C room temperature sensor (advisor source)",
+          "advisor_room_temp_d": "Heating circuit D room temperature sensor (advisor source)",
+          "advisor_room_temp_e": "Heating circuit E room temperature sensor (advisor source)",
+          "advisor_room_temp_f": "Heating circuit F room temperature sensor (advisor source)",
+          "advisor_room_temp_g": "Heating circuit G room temperature sensor (advisor source)",
+          "mode": "Smart Energy Optimizer"
+        },
+        "data_description": {
+          "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
+          "ai_advisor": "Off by default. Measured-data reports do not need a model. Optional AI-selected highlights require separate opt-in. No plant control or voice exposure.",
+          "ai_provider": "Which provider selects optional highlights: a local model, a Home Assistant AI Task entity or a direct cloud request.",
+          "ai_model": "Model name requested from the local Ollama instance to select highlights.",
+          "ai_language": "Language of the generated reports (de or en).",
+          "advisor_room_temp_a": "Use this sensor as circuit A's room temperature for advisor models and recommendations instead of the hc_a_room_temp register.",
+          "advisor_room_temp_b": "Use this sensor as circuit B's room temperature for advisor models and recommendations instead of the hc_b_room_temp register.",
+          "advisor_room_temp_c": "Use this sensor as circuit C's room temperature for advisor models and recommendations instead of the hc_c_room_temp register.",
+          "advisor_room_temp_d": "Use this sensor as circuit D's room temperature for advisor models and recommendations instead of the hc_d_room_temp register.",
+          "advisor_room_temp_e": "Use this sensor as circuit E's room temperature for advisor models and recommendations instead of the hc_e_room_temp register.",
+          "advisor_room_temp_f": "Use this sensor as circuit F's room temperature for advisor models and recommendations instead of the hc_f_room_temp register.",
+          "advisor_room_temp_g": "Use this sensor as circuit G's room temperature for advisor models and recommendations instead of the hc_g_room_temp register.",
+          "mode": "To enable or switch modes, expand the observation settings and confirm with PROGNOSE. You can turn it off at any time."
+        },
+        "sections": {
+          "building": {
+            "name": "Weather & building",
+            "data": {
+              "advisor_design_outdoor_temp": "Design outdoor temperature",
+              "advisor_rated_power_kw": "Rated heating capacity",
+              "heating_curve_assistant": "Enable heating curve assistant",
+              "weather_preheat_advisory": "Enable weather preheat advisory",
+              "weather_entity": "Weather entity",
+              "weather_preheat_threshold": "Preheat temperature threshold"
+            },
+            "data_description": {
+              "advisor_design_outdoor_temp": "The outdoor design temperature of your local heating-load standard (in Germany commonly -12 °C). The advisor reads the design heat load and the oversize factor at this point.",
+              "advisor_rated_power_kw": "The rated heating capacity (not the electrical draw) of the installed heat pump in kW, compared with the learned design heat load for the oversize factor. 0 keeps the oversize factor off.",
+              "heating_curve_assistant": "Adds a read-only recommendation when a heating circuit flow temperature consistently misses or exceeds its calculated setpoint.",
+              "weather_preheat_advisory": "Uses the selected weather entity's hourly forecast for the next six hours. The advice is unavailable if the provider has no valid forecast; no heat-pump setting is changed.",
+              "weather_entity": "Weather entity used for the advisory.",
+              "weather_preheat_threshold": "Below this temperature, the advisory recommends preheating. It does not change any setpoint."
+            }
+          },
+          "health": {
+            "name": "Health & cycling",
+            "data": {
+              "health_monitor": "Enable iDM Health Monitor",
+              "short_cycle_minutes": "Short compressor-cycle threshold",
+              "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
+              "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+            },
+            "data_description": {
+              "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
+              "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
+              "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
+              "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+            }
+          },
+          "reports": {
+            "name": "Reports & local learning",
+            "data": {
+              "ai_learning": "Learn local operating baselines",
+              "ai_notifications": "Notify about new measured health flags",
+              "ai_interval_hours": "Automatic report interval (hours; 0 = manual, 24 = daily, 168 = weekly)",
+              "ai_schedule_report": "Automatically generated report type",
+              "ai_storage_mib": "Maximum AI data storage (MiB)"
+            },
+            "data_description": {
+              "ai_learning": "Continuously learn local operating baselines used by the deterministic analyses.",
+              "ai_notifications": "Notify when new measured health flags appear.",
+              "ai_interval_hours": "Hours between automatically generated reports; 0 means reports are only generated on demand.",
+              "ai_schedule_report": "Which report is generated automatically when the interval elapses.",
+              "ai_storage_mib": "Upper bound for locally stored AI history data, in MiB."
+            }
+          },
+          "provider": {
+            "name": "Provider, consent & cloud budget",
+            "data": {
+              "ai_unverified_text": "Enable AI-selected highlights (otherwise no model calls)",
+              "ai_url": "Local Ollama base URL",
+              "ai_task_entity": "Home Assistant AI Task entity",
+              "ai_cloud_consent": "Allow sending selected operating data to the chosen AI provider (HA AI Task / cloud)",
+              "ai_cloud_model": "Cloud model ID (required for cloud reports)",
+              "ai_cloud_daily_limit": "Maximum HA AI tasks / direct cloud requests per UTC day",
+              "ai_openai_key": "OpenAI API key (blank: keep; -: delete)",
+              "ai_zai_key": "Z.ai API key (blank: keep; -: delete)"
+            },
+            "data_description": {
+              "ai_unverified_text": "A model can prioritize report topics, but the integration writes all measurements and text.",
+              "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
+              "ai_task_entity": "Home Assistant AI Task entity used to select highlights.",
+              "ai_cloud_consent": "Explicit consent to send the redacted report payload to the configured cloud provider. Off by default.",
+              "ai_cloud_model": "Model ID used for direct cloud requests (provider-specific spelling).",
+              "ai_cloud_daily_limit": "Maximum number of AI-Task and direct cloud requests per UTC day; 0 blocks them entirely.",
+              "ai_openai_key": "Optional OpenAI API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it.",
+              "ai_zai_key": "Optional Z.ai API key for direct cloud requests. Leave blank to keep the stored key; a single dash removes it."
+            }
+          },
+          "optimizer": {
+            "name": "Smart Energy Optimizer · observation",
+            "data": {
+              "ack": "Confirmation",
+              "weather": "Weather in °C",
+              "export": "Grid export",
+              "pv": "PV generation",
+              "soc": "Battery percentage",
+              "thor": "AC THOR",
+              "heater": "Bivalent heater",
+              "dhw": "Water heater",
+              "fault": "General fault",
+              "runtime": "Compressor run time in minutes",
+              "battery": "Battery discharge",
+              "solar": "PV forecast (watts attribute)",
+              "house": "House load incl. EV, excl. heat pump and battery (W/kW)",
+              "ev": "Wallbox (W/kW)",
+              "load": "Other load (W/kW)",
+              "wind": "Wind (m/s or km/h)",
+              "sun": "Irradiance (W/m²)",
+              "reserve": "Minimum battery reserve (%)",
+              "threshold": "Minimum solar export (W)",
+              "min_run": "Minimum runtime (min)",
+              "gap": "Hot water gap (K)",
+              "comfort": "Room tolerance below normal target (K)",
+              "feed": "Feed-in tariff (€/kWh)",
+              "capacity": "Usable battery capacity (kWh, 0 unknown)",
+              "draw": "Additional simulated load (W, 0 estimate)",
+              "feed_known": "Use confirmed feed-in tariff",
+              "alerts": "Local HA notifications only",
+              "retire": "Revoke legacy bridge forecast access"
+            },
+            "description": "Early experiment, off by default. Forecasts can be wrong. Observe logs every 15 minutes for 14 days. Simulate adds virtual scenarios. Neither mode controls devices. No automatic transition. Type PROGNOSE to enable and enter entity IDs. Weather is required. Missing data can prevent recommendations. See the admin sidebar for local reports."
+          }
+        }
+      },
+      "interfaces": {
+        "title": "External interfaces",
+        "description": "EEBUS · Read access {read} · Control {control}",
+        "menu_options": {
+          "bridge_api": "Experimental · EEBUS read access",
+          "bridge_control": "Experimental · EEBUS power limit (4108)",
+          "revoke": "Revoke access"
+        }
+      },
+      "revoke": {
+        "title": "Revoke access",
+        "description": "Only selected keys will be removed.",
+        "data": {
+          "read": "Revoke read key",
+          "control": "Revoke control key"
+        }
       }
     },
     "error": {
@@ -2089,7 +3093,10 @@
       "optimizer_ack": "Type PROGNOSE to enable.",
       "optimizer_source": "Check weather and entity IDs.",
       "optimizer_mode_invalid": "Choose Off, Observe or Simulate.",
-      "optimizer_range": "Check the numeric limits."
+      "optimizer_range": "Check the numeric limits.",
+      "circuit_a_required": "Include heating circuit A.",
+      "use_revoke": "Choose Revoke access to remove this key.",
+      "bridge_port": "Enter a valid TLS port or 0."
     }
   },
   "entity": {
@@ -3852,17 +4859,6 @@
         "web_only": "Continue with web data only (limited)"
       }
     },
-    "setup_profile": {
-      "options": {
-        "standard": "Standard",
-        "advanced": "Advanced",
-        "expert": "Expert",
-        "recommended": "Finish with defaults",
-        "reliable_network": "Finish with slow network settings",
-        "multiple_clients": "Finish with shared gateway settings",
-        "custom": "Full options form"
-      }
-    },
     "knx_object_group": {
       "options": {
         "system": "System",
@@ -3958,6 +4954,12 @@
         "off": "Off",
         "observe": "Observe",
         "simulate": "Simulate"
+      }
+    },
+    "ai_language": {
+      "options": {
+        "de": "German",
+        "en": "English"
       }
     }
   },

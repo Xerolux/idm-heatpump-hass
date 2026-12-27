@@ -156,7 +156,7 @@ def configure(options: dict[str, Any], values: dict[str, Any]) -> dict[str, str]
         for key in ("optimizer_sources", "optimizer_mode", "optimizer_settings"):
             options.pop(key, None)
         return {}
-    if values.get("ack") != "PROGNOSE":
+    if (mode != sim.selected(options) or values.get("retire")) and values.get("ack") != "PROGNOSE":
         return {"base": "optimizer_ack"}
     sources = forecast_config({**values, "enable": True, "forecast_consent": True})
     if "weather" not in sources or any(values.get(k) and k not in sources for k in FORECAST_SOURCES):

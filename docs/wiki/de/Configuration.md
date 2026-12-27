@@ -22,27 +22,15 @@ Socket zurück. Siehe [Verbindungsdiagnose](#versionspaarung-von-integration-und
 
 ## Optionen
 
-Nach der Eingabe der Verbindungsdaten wählst du eine Tiefe der geführten
-Einrichtung:
+Öffne **Konfigurieren** oder **Neu konfigurieren → Funktionen**. Das Menü zeigt den Status von Schreibschutz, Webzugriff und KI. Wähle einen Bereich und speichere das Formular. Weitere Einstellungen kannst du abschnittsweise aufklappen.
 
-| Tiefe | Was der Assistent abfragt |
-|-------|---------------------|
-| Standard | Funktionsauswahl, benötigte Sensoren und sichere Standardwerte |
-| Erweitert | Dieselben Funktionen plus übliche Intervalle, Schwellenwerte und Feineinstellungen |
-| Experte | Dieselben Funktionen plus alle verfügbaren Transport- und Weiterleitungseinstellungen |
+- **Anlage & Sicherheit** enthält Schreibschutz, Heizkreise, Abfrageintervall und Web-Zeitprogramme. Lass Heizkreis A ausgewählt. Der Kalender hat einen eigenen Schalter.
+- **Energie, PV & Tarife** bündelt Tarif, Prognose, Saisonstart sowie Brennstoff, Preis und Wirkungsgrad der Referenzheizung. Für automatisches Warmwasser und Leistungsweiterleitung öffnest du die jeweiligen Abschnitte.
+- **Sensoren & Weiterleitungen** enthält Raumquellen, Korrekturwerte, Saisonfenster, Luftfeuchte, Speichersensoren und KNX.
+- **Berater & KI** umfasst Prognosen, Raumquellen, KI, Anlagenzustand und die Beobachtung im Smart Energy Optimizer. Einwilligung und Budget findest du beim Anbieter.
+- **Externe Schnittstellen** verwaltet Lese- und Steuerschlüssel für EEBUS getrennt. Wähle unter **Zugriff widerrufen** die zu entfernenden Schlüssel aus.
 
-Unter **Erweitert** bietet die Raumtemperaturweiterleitung Saisonstart, Saisonende und einen Offset je Heizkreis. Wähle den PV-Prognosesensor beim vorausschauenden Berater. Der Webzugriff wird nur einmal abgefragt. Für Registerschreibvorgänge im reinen Webbetrieb gilt dieselbe Wartezeit.
-
-Jede Tiefe bietet denselben Funktionsumfang. Wähle nur die Funktionen aus, die
-du ändern möchtest; jede ausgewählte Funktion öffnet eine kurze Seite für ihren
-Schalter sowie die gegebenenfalls benötigten Sensor-, Heizkreis- oder
-Gruppenzuordnungen. Eine abschließende Bestätigung speichert die Konfiguration
-und lädt den Eintrag neu. Einstellungen aus einem tieferen Modus bleiben
-gespeichert, wenn du später einen einfacheren Modus wählst. Du kannst die Tiefe
-jederzeit über Neu konfigurieren (Drei-Punkte-Menü ⋮ der Eintragszeile) >
-Funktionen wechseln. Neu konfigurieren > Verbindung ändert Host, Web-Zugriff
-und Modbus-Proxy. Bestehende Optionen bleiben unverändert, wenn ihre Funktion
-im Assistenten nicht ausgewählt war.
+Adresse und PIN änderst du unter **Neu konfigurieren → Verbindung**. Die Verbindungsdiagnose lässt die Einstellungen unverändert.
 
 Wenn Beta-Funktionen neu aktiviert werden, erscheint vor dem Speichern eine
 zusätzliche Bestätigungsseite. Sie ist getrennt von der Bestätigung der
@@ -58,9 +46,7 @@ Wenn das Heizsystem eines Kreises im Navigator bereits auf
 Referenztemperatur, ihre vorzeichenbehaftete Differenz und den Kreisstatus
 anzeigen. Das ist beispielsweise für einen Holzofenkreis mit Speicher sinnvoll.
 
-1. Wähle bei der Ersteinrichtung **Anlage** in der geführten Funktionsauswahl.
-   Für einen bestehenden Eintrag nutze **Konfigurieren → Anlage** oder
-   **Neu konfigurieren → Funktionen → Anlage**.
+1. Öffne **Konfigurieren → Anlage & Sicherheit**.
 2. Lass den Kreis unter **Heizkreise** ausgewählt und wähle ihn zusätzlich unter
    **Differenztemperaturgeregelte Heizkreise**. Im erweiterten Optionsformular
    steht dieselbe Auswahl neben den installierten Heizkreisen.
@@ -201,9 +187,7 @@ schreiben reicht nicht
 
 Die gespeicherte Zuordnung versorgt auch die optionale PV-Schätzung und den
 automatischen Warmwasser-Manager. Sie können eine bestehende Zuordnung lesen,
-während die Weiterleitung aus ist. Der aktuelle geführte Assistent zeigt die
-Zuordnungsseite nur, wenn die Weiterleitung aktiviert ist; eine separate
-Seite zur Quellenauswahl nur für den Lesezugriff gibt es noch nicht. Siehe
+während die Weiterleitung aus ist. Lege die Quellen unter **Energie, PV & Tarife → Externe Leistungsweiterleitung** fest. Siehe
 [Einrichtung der externen Leistungsweiterleitung](Installation-and-Setup#automatische-externe-leistungsweiterleitung-von-home-assistant)
 zur Vorbereitung des Reglers und zu den Feldzuordnungen.
 Für einen SolarEdge-Wechselrichter mit Batterie und weitere Wechselrichter siehe
@@ -222,12 +206,7 @@ alle), während **jede Wertänderung — hoch oder runter, 10 W oder 50 W — si
 in Sekunden löscht**. Es gibt keinen Watt-Schwellwert; eine konstante
 Ersatzleistung beliebiger Größe hält die Meldung daher nicht fern.
 
-Öffne bei einer betroffenen Anlage **Einstellungen → Geräte & Dienste → IDM
-Heatpump → Konfigurieren** oder **Neu konfigurieren → Funktionen**. Aktiviere
-in den geführten Funktionseinstellungen die externe Leistungsweiterleitung
-und öffne deren Sensorzuordnung. Schalte **PV-Nullleistungs-Workaround** ein
-und speichere die restlichen Schritte des Assistenten. Das gleiche Feld ist
-bei der Ersteinrichtung vorhanden. Es ist **standardmäßig ausgeschaltet**.
+Aktiviere unter **Energie, PV & Tarife → Externe Leistungsweiterleitung** bei Bedarf den **PV-Nullleistungs-Workaround**. Er ist standardmäßig aus.
 
 Ist der Workaround aktiv, wird eine gültige PV-Produktionsquelle, die auf die
 10-W-Auflösung des Registers rundet — alles unter 5 W, positiv wie ein
@@ -310,13 +289,7 @@ Takten**-Problembinärsensor einschaltet:
 | `cycling_critical_run_minutes` | Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten | 6 (1–30) |
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
 
-Beide rollierenden Grenzen sind erweiterte Felder der geführten Kategorie
-**Health Monitor**; die Tagesgrenze ist ein Expertenfeld. Im geführten
-Ablauf erscheinen die Taktgrenzen nur, solange der Health Monitor
-eingeschaltet wird — die Antwort „Nein“ überspringt den Detail-Schritt der
-Kategorie. Bleibt der Health Monitor aus, lassen sich die Grenzen im
-regulären Optionsdialog setzen. Die Figuren und der
-Markierer sind unter
+Die Taktgrenzen findest du unter **Berater & KI → Anlagenzustand & Taktung**. Die Kennzahlen sind unter
 [Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
 beschrieben.
 
@@ -390,7 +363,7 @@ Die Laufzeit-Schalter der Weitergaben verhalten sich entsprechend: Einschalten
 wird mit der Meldung des Schreibschutzes abgelehnt und der Schalter bleibt aus,
 Ausschalten funktioniert weiterhin.
 
-Wähle direkt **Konfigurieren → Schreibschutz** oder öffne **Anlage** in einer beliebigen Stufe. Beim Speichern wird der Konfigurationseintrag wie bei
+Wähle **Konfigurieren → Anlage & Sicherheit → Schreibschutz**. Beim Speichern wird der Eintrag wie bei
 jeder Option neu geladen, sodass Ablehnung und Abschalten der Schreiber
 sofort gelten. Der Diagnose-Binärsensor
 [`write_protection_active`](Entities#verbindungsstatus) zeigt den Zustand.
@@ -735,9 +708,7 @@ konfigurieren**.
 3. Öffne das Drei-Punkte-Menü (⋮) deiner Eintragszeile und klicke auf
    **Neu konfigurieren**
 4. Wähle die benötigte Aktion:
-   - **Funktionen** öffnet die Standard-, Erweitert- oder Experte-Einrichtung,
-     um Einstellungen ausgewählter Funktionen zu ändern, ohne nicht
-     ausgewählte Kategorien anzutasten.
+   - **Funktionen** öffnet die fünf Bereiche der Konfiguration.
    - **Verbindungseinstellungen ändern** aktualisiert nach Prüfung Host, Port,
      Slave-ID, lokalen Web-PIN und Proxy-Einstellungen.
    - **Wärmepumpen-Modell** wählt zunächst die Baureihe und dann das Modell aus
@@ -759,8 +730,7 @@ flowchart TD
     wofallback -- "Modbus erneut versuchen" --> conn
     ctest -- "ok" --> applied["Eintrag mit den neuen<br/>Einstellungen neu geladen"]
     webonly --> applied
-    choice -- "Funktionen konfigurieren" --> guided["Geführter Funktions-Editor — dieselben Schritte<br/>wie bei der Einrichtung, ohne die Verbindung anzutasten"]
-    guided --> applied
+    choice -- "Funktionen" --> areas["Bereich wählen und speichern"] --> applied
     choice -- "Aktuelle Verbindung testen" --> diag["Schreibgeschützte Diagnose: DNS/TCP,<br/>ein bekanntes IDM-Register, optionaler Web-Endpunkt.<br/>Es wird nichts gespeichert oder geschrieben"]
     diag --> result{"Ergebnis"}
     result -- "ok" --> okmsg["Erfolg bestätigt"]
@@ -989,7 +959,7 @@ Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Ver
 
 ### Leistung und Preise lesen
 
-In den Integrationsoptionen **Experimentell · EEBUS lesen** wählen. Bereits zum Einrichten HTTPS nutzen. Anlagen-ID und neuen Leseschlüssel in die private Konfiguration des vertrauenswürdigen Clients übernehmen. Beim Speichern bleibt der Schlüssel erhalten, außer du wählst ausdrücklich den Austausch. Deaktiviert speichern widerruft ihn. Home Assistant speichert nur den Hash des Schlüssels.
+Unter **Externe Schnittstellen → Experimentell · EEBUS lesen** wählen. Bereits zum Einrichten HTTPS nutzen. Anlagen-ID und neuen Leseschlüssel in die private Konfiguration des vertrauenswürdigen Clients übernehmen. Beim Speichern bleibt der Schlüssel erhalten, außer du wählst ausdrücklich den Austausch. Zum Entfernen **Zugriff widerrufen** wählen. Home Assistant speichert nur den Hash des Schlüssels.
 
 Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüfung senden. HTTP ist nur über Loopback erlaubt. Alle Pfade beginnen mit `/api/idm_heatpump/bridge/v1/{entry_id}`.
 
@@ -1001,7 +971,7 @@ Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüf
 **Wer den Steuerschlüssel auf dem zugelassenen Gerät nutzt, kann durch die Begrenzung den Verdichter zum Stillstand bringen.** Der [Hardwaretest](Findings-and-Documentation) zeigt, warum sich der Wiederanlauf verzögern kann. Vor einem beaufsichtigten Versuch separate Leistungsmessung und manuelle Freigabe klären. Ob der Heizstab erfasst wird, ist offen. Die experimentelle Schnittstelle garantiert weder die tatsächliche Leistungsbegrenzung noch die Erfüllung von Netzbetreibervorgaben.
 
 1. Ein vertrauenswürdiges privates Netz, ein eigenes Bridge-Gerät mit fester Adresse und direktes HTTPS zu Home Assistant mit gültigem Zertifikat verwenden. Port intern halten und per Firewall einschränken. Keinen Zugriff über unverschlüsseltes HTTP, Reverse Proxy oder einen fremden Browser einrichten. Auch das Modbus-Netz absichern. TLS endet bei Home Assistant.
-2. In den Integrationsoptionen **Experimentell · EEBUS Leistungsgrenze (4108)** öffnen. Private Client-IP und die übliche erlaubte Grenze in ganzen Watt eintragen (1000–20000, reine Eingabegrenzen). Neuen Steuerschlüssel sicher übernehmen. Ausdrücklich aktivieren und speichern. Wähle den Austausch ausdrücklich aus, um den Schlüssel zu wechseln. Deaktiviertes Speichern widerruft ihn. Die Restlaufzeit einer automatischen Begrenzung bleibt erhalten. Der Leseschlüssel bleibt unabhängig.
+2. Unter **Externe Schnittstellen → Experimentell · EEBUS Leistungsgrenze (4108)** öffnen. Private Client-IP und die übliche erlaubte Grenze in ganzen Watt eintragen (1000–20000, reine Eingabegrenzen). Neuen Steuerschlüssel sicher übernehmen. Ausdrücklich aktivieren und speichern. Wähle den Austausch ausdrücklich aus, um den Schlüssel zu wechseln. Zum Entfernen **Zugriff widerrufen** wählen. Die Restlaufzeit einer automatischen Begrenzung bleibt erhalten. Der Leseschlüssel bleibt unabhängig.
 3. Eigene Schlüsseldatei mit Zugriff nur für den Besitzer oder den [interaktiven Client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py) verwenden. Keine Schlüssel in URLs, Befehlsargumenten, Protokollen, Screenshots oder Supportdateien ablegen. Keine Netzwerk-PIN, keinen Fachmanncode und kein HA-Token einsetzen. Header nicht protokollieren. Ein kompromittierter Client kann die Grenze dauerhaft verlängern. Schlüssel widerrufen und Register lokal prüfen.
 4. Verbindung ohne Schreibzugriff mit `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` prüfen. Eigene Adresse und Anlagen-ID einsetzen. Steuerschlüssel verdeckt eingeben. Der Status zeigt den erlaubten Grenzwert, keinen aktuellen Messwert. Statt `status` den exakten Wattwert zum Begrenzen oder `release` zur Freigabe einsetzen.
 
@@ -1046,7 +1016,7 @@ Für ältere Bridge-Versionen bis 0.0.5. Seit 0.0.6 läuft die Beobachtung in de
 
 Seit 0.41.0 ein **frühes Experiment zur Beobachtung**. Standardmäßig aus. Updates behalten die bisherige Auswahl bei. Die Prognose kann falsch liegen. Es gibt keinen automatischen Wechsel zur Steuerung. Sollwerte, Register 4108 und Heizpläne bleiben unberührt. Andere Automationen laufen unabhängig weiter.
 
-Unter **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren → Predictive Advisor · Beobachtung und Simulation** Beobachten oder Simulieren wählen und `PROGNOSE` eingeben. Entitäts-IDs eintragen. Erforderlich ist stündliches Wetter in °C mit Bewölkung. Ergänzend lassen sich Einspeisung, PV-Erzeugung, Batterieentladung, AC THOR und der separate bivalente Heizstab (positive W oder kW), Ladestand (%), Verdichterlaufzeit (min), eine binäre Störmeldung und ein Warmwasserbereiter mit Ist- und Solltemperatur in °C angeben. Leistungswerte älter als 15 Minuten gelten als fehlend. Der dynamische Tarif der Integration unterstützt EUR/kWh und ct/kWh. Ein PV-Prognosesensor kann im Attribut `watts` ISO-Zeitstempel mit Zeitzone auf Watt abbilden.
+Unter **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren → Berater & KI → Smart Energy Optimizer** Beobachten oder Simulieren wählen und `PROGNOSE` eingeben. Entitäts-IDs eintragen. Erforderlich ist stündliches Wetter in °C mit Bewölkung. Ergänzend lassen sich Einspeisung, PV-Erzeugung, Batterieentladung, AC THOR und der separate bivalente Heizstab (positive W oder kW), Ladestand (%), Verdichterlaufzeit (min), eine binäre Störmeldung und ein Warmwasserbereiter mit Ist- und Solltemperatur in °C angeben. Leistungswerte älter als 15 Minuten gelten als fehlend. Der dynamische Tarif der Integration unterstützt EUR/kWh und ct/kWh. Ein PV-Prognosesensor kann im Attribut `watts` ISO-Zeitstempel mit Zeitzone auf Watt abbilden.
 
 Bei aktivem Predictive Advisor zeigt die Ansicht seinen 24-Stunden-Plan, sein Warmwasserfenster und seine Hinweise. Nach einer Heizkurvenänderung zeigt der Plan je Heizkreis den Fortschritt der [Beobachtungsphase](Predictive-Advisor) und den frühesten Bewertungstermin. Sie prüft alle 15 Minuten die aktuellen Messwerte. Die Freigabe zur Beobachtung ist separat und schaltet den Advisor weder ein noch aus. Die folgenden Regeln für die Bewertung der Wetterstunden gelten nur ohne aktiven Advisor. Dann bewertet die Integration Temperatur, Bewölkung oder PV-Prognose und bei vollständiger Abdeckung den Preis. Ab acht Messungen pro Ortsstunde lernt sie die durchschnittliche Einspeisung abzüglich Batterieentladung. Das beste Zeitfenster ist eine Schätzung fürs Heizen. Datenlücken, unbekannte oder aktive Leistungsgrenzen, EVU-Sperre, Störungen, Heizstabbetrieb, kurze Laufzeiten oder Batterieentladung können Empfehlungen verhindern. Standardmäßig sind für eine Warmwasserempfehlung mindestens 1 kW PV und Einspeisung, 30 % Ladestand und 2 °C Abstand zum Soll nötig. Daraus lässt sich keine Einsparung ableiten.
 

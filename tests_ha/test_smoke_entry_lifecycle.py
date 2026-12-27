@@ -1247,9 +1247,9 @@ async def test_real_free_text_reconfigure_and_write_protection(smoke_hass, patch
     assert smoke_entry.options[CONF_PLANT_MODEL] == "Custom 9"
     options = await entries.options.async_init(smoke_entry.entry_id)
     fid = options["flow_id"]
-    lock = await entries.options.async_configure(fid, {"next_step_id": "write_protection"})
-    assert lock["step_id"] == "write_protection"
-    result = await entries.options.async_configure(fid, {CONF_WRITE_PROTECTION: True})
+    lock = await entries.options.async_configure(fid, {"next_step_id": "plant"})
+    assert lock["step_id"] == "plant"
+    result = await entries.options.async_configure(fid, lock["data_schema"]({CONF_WRITE_PROTECTION: True}))
     assert result["type"] == FlowResultType.CREATE_ENTRY
     await smoke_hass.async_block_till_done()
     assert smoke_entry.options[CONF_PLANT_MODEL] == "Custom 9"
@@ -1278,6 +1278,7 @@ async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client
     for step, change in (("bridge_api", {"diagnostics": True}), ("bridge_control", {"limit_w": 4000})):
         options = await entries.options.async_init(smoke_entry.entry_id)
         fid = options["flow_id"]
+        await entries.options.async_configure(fid, {"next_step_id": "interfaces"})
         form = await entries.options.async_configure(fid, {"next_step_id": step})
         submitted = form["data_schema"](change)
         assert submitted["enable"] is True and submitted["replace_key"] is False
@@ -1288,3 +1289,26 @@ async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client
         assert smoke_entry.options[key] == grants[key]
     assert smoke_entry.options["bridge_diagnostics"] is True
     assert smoke_entry.options["bridge_limit_w"] == 4000
+
+
+async def test_real_configuration_sections(smoke_hass, patched_client, smoke_entry):
+    """Submit every expanded section through the actual HA flow manager."""
+    from custom_components.idm_heatpump.config_flow_options import _AREAS
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    for area, groups in _AREAS.items():
+        menu = await entries.options.async_init(smoke_entry.entry_id)
+        fid = menu["flow_id"]
+        form = await entries.options.async_configure(fid, {"next_step_id": area})
+        inputs = {g: {} for g in groups if g}
+        if area == "plant":
+            invalid = await entries.options.async_configure(
+                fid, form["data_schema"]({**inputs, "heating_circuits": ["b"]})
+            )
+            assert invalid["errors"]["heating_circuits"] == "circuit_a_required"
+        submitted = form["data_schema"](inputs)
+        result = await entries.options.async_configure(fid, submitted)
+        assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
+        await smoke_hass.async_block_till_done()

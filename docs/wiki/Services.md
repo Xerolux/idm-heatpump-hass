@@ -24,7 +24,7 @@ failed action; an automation that calls one of them stops with this error.
 its saved state. The read-only services, the reports and the exports are not
 affected.
 
-<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-en.png"><img src="../images/write-protection-en.png" alt="Options dialog with the Plant write protection switch switched on" width="900" loading="lazy"></a><figcaption><strong>Plant write protection in the options</strong> The switch sits on the plant page of the guided configuration; with it on, every write from this integration is refused before it reaches the heat pump.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-en.png"><img src="../images/write-protection-en.png" alt="Options dialog with the Plant write protection switch switched on" width="900" loading="lazy"></a><figcaption><strong>Plant write protection in the options</strong> The switch sits under Configure → Plant & safety; with it on, every write from this integration is refused before it reaches the heat pump.</figcaption></figure>
 
 ### Where to find writable controls in Home Assistant
 

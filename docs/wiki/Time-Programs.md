@@ -25,8 +25,7 @@ Unloading discards pending read results. A late reply cannot update calendars or
 
 ## Switching it on
 
-Enable **Controller time programs** in the integration options (options flow,
-feature section "Web"; or the guided flow's web feature), together with **web
+Under **Plant & safety**, enable **Controller time programs** together with **web
 access** and a stored web PIN. The option is off by default. The first read
 runs on the first per-minute tick after setup — within about a minute — and
 the level sensor of every program it finds is created from that one read.

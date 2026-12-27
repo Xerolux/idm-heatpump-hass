@@ -458,14 +458,11 @@
       },
       "setup_review": {
         "title": "IDM system detected",
-        "description": "Modbus and the requested local web access were verified.\n\n- Endpoint: **{host}:{port}**\n- Slave ID: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Local web access: **{web}**\n- Detected plant: **{plant}**\n\nReview the automatically detected model. Override it only when detection is demonstrably wrong.\n\nThen pick your heat pump series and a profile, or Custom for every option.",
         "data": {
-          "profile": "Configuration profile",
           "model_override": "Confirm Navigator model",
           "plant_model_family": "Heat pump series"
         },
         "data_description": {
-          "profile": "All three levels offer every function. Standard uses safe defaults, Advanced adds common adjustments, and Expert exposes all parameters. Existing values remain saved when you change levels.",
           "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
           "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
         }
@@ -3562,13 +3559,6 @@
       "options": {
         "retry": "Retry Modbus connection",
         "web_only": "Continue with web data only (limited)"
-      }
-    },
-    "setup_profile": {
-      "options": {
-        "standard": "Standard",
-        "advanced": "Advanced",
-        "expert": "Expert"
       }
     },
     "knx_object_group": {

@@ -68,10 +68,10 @@ off also removes them from saved reports when the entry reloads.
 
 ## Setup
 
-Standard offers language, learning and notifications. Advanced adds scheduling and report type. Expert adds model access, consent, keys and storage limits. Without a model, local rules prioritize measurements. Fresh snapshots can include up to three active predictive adviser recommendations. These titles stay local. The model may select topics and a matching next check. The integration renders every sentence and number.
+Expand Reports for scheduling, learning and storage. Open Provider for consent, keys and budget. Without a model, local rules prioritize measurements. Fresh snapshots can include up to three active predictive adviser recommendations. These titles stay local. The model may select topics and a matching next check. The integration renders every sentence and number.
 
 1. Open **Settings → Devices & services → IDM Heatpump → Configure**.
-2. At any setup depth, select **AI adviser (experimental, read-only)** and enable it.
+2. Open **Advice & AI** and enable the experimental AI adviser.
 3. Select the report language (`de` or `en`). Leave AI-selected highlights off for
    reports without a model. Only when enabling highlights, configure local
    Ollama or one of the providers described below. The integration does not

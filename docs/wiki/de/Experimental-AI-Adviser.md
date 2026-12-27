@@ -75,10 +75,10 @@ sobald der Integrationseintrag neu geladen wird.
 
 ## Einrichtung
 
-Standard bietet Sprache, Lernen und Benachrichtigungen. Erweitert ergänzt Zeitplan und Berichtstyp. Experte ergänzt Modellzugriff, Einwilligung, Schlüssel und Speicherlimit. Ohne Modell priorisiert die Integration lokale Messwerte. Bei frischen Daten zeigt sie bis zu drei aktive Empfehlungen des vorausschauenden Beraters. Diese Titel bleiben lokal. Das Modell darf Themen und einen dazu passenden Prüfschritt auswählen. Alle Texte und Zahlen erzeugt die Integration.
+Unter Berichte findest du Zeitplan, Lernen und Speicherlimit. Öffne Anbieter für Einwilligung, Schlüssel und Budget. Ohne Modell priorisiert die Integration lokale Messwerte. Bei frischen Daten zeigt sie bis zu drei aktive Empfehlungen des vorausschauenden Beraters. Diese Titel bleiben lokal. Das Modell darf Themen und einen dazu passenden Prüfschritt auswählen. Alle Texte und Zahlen erzeugt die Integration.
 
 1. Öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren**.
-2. Wähle auf jeder Setup-Tiefe **KI-Berater (experimentell, schreibgeschützt)** aus und aktiviere ihn.
+2. Öffne **Berater & KI** und aktiviere den experimentellen KI-Berater.
 3. Wähle die Berichtssprache (`de` oder `en`). Lasse KI-Schwerpunkte
    deaktiviert für Berichte ohne Modell. Konfiguriere lokales Ollama oder einen der
    unten beschriebenen Anbieter nur, wenn du Schwerpunkte aktivierst. Die Integration

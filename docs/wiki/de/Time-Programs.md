@@ -27,9 +27,7 @@ Beim Entladen verwirft die Integration ausstehende Leseergebnisse. Sie aktualisi
 
 ## Einschalten
 
-**Zeitprogramme des Reglers** in den Integrationsoptionen aktivieren
-(Optionsfluss, Feature-Abschnitt „Web“; oder das Web-Feature des geführten
-Flusses), zusammen mit **Web-Zugriff** und einer hinterlegten Web-PIN. Die
+Aktiviere unter **Anlage & Sicherheit** die **Zeitprogramme des Reglers** zusammen mit dem Webzugriff und einer hinterlegten Web-PIN. Die
 Option ist standardmäßig aus. Der erste Leseversuch läuft beim ersten
 Minuten-Takt nach dem Setup — also nach etwa einer Minute —; aus diesem einen
 Leselauf wird der Stufen-Sensor jedes gefundenen Programms erzeugt. Bis dahin

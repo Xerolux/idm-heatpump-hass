@@ -19,8 +19,7 @@ Dieser Leitfaden beschreibt die Version **0.18.0**.
 | Komfort-Zeitplan | Aus | Schreibt Raum-Sollwerte der Heizkreise und stellt sie bedingt wieder her |
 
 Weiterleitung, automatisches Warmwasser-Laden und Zeitplanung sind separate
-Optionen. Smart zu aktivieren oder den Expertenmodus zu wählen schaltet diese
-Schreibfunktionen nicht ein.
+Optionen. Das Smart-Profil aktiviert diese Schreibfunktionen nicht.
 
 ## Vanilla
 
@@ -38,17 +37,12 @@ Steuerungen. Die Analyse ist nur lesend. Sie stoppt den Verdichter nicht und
 
 ## Aktivierung
 
-Öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Neu konfigurieren →
-Funktionen**. Wähle Standard, Erweitert oder Experte, wähle die Kategorie
-**Funktionsprofil** und dann entweder:
+Öffne **Konfigurieren → Anlage & Sicherheit → Ausstattung, Zonen & Heizkreise** und wähle das Funktionsprofil.
 
 - **iDM Smart Energy & Comfort** für die optionalen Funktionen
 - **Vanilla** für nur die IDM-Kern-Entitäten
 
-Alle Einrichtungstiefen bieten dieselben Funktionen. Erweitert und Experte
-zeigen mehr Tuning-Optionen; bereits gesetzte Werte aus einem tieferen Modus
-bleiben gespeichert. Wähle die zusätzlichen Kategorien, die du brauchst, folge
-ihren Seiten und bestätige dann zum Speichern.
+Weitere Einstellungen findest du im jeweiligen Bereich unter **Konfigurieren**.
 
 Beim Speichern wird die Integration neu geladen. Kern-Entitäts-IDs bleiben
 unverändert. Wenn du Smart, Health oder einen Berater deaktivierst, werden
@@ -303,13 +297,13 @@ beide als „kein Fühler", auch für die manuelle Aktion `start_dhw_boost`. Bis
 0.28.3 galt nur der Sentinel; ein solcher Wert galt als „kälter als das Ziel",
 und die Automation konnte darauf eine Ladung starten.
 
-| Einstellung | Standard | Einrichtungstiefe |
+| Einstellung | Standard | Abschnitt |
 |---------|---------|-------------|
-| Minimaler Überschuss | 1.0 kW | Erweitert / Experte |
-| Minimaler Batterie-SOC, wenn ein Sensor ausgewählt ist | 20 % | Erweitert / Experte |
-| Warmwasser-Ziel | 55 °C | Erweitert / Experte |
-| Maximale Boost-Dauer | 90 Minuten | Experte |
-| Sperrzeit nach Ende des automatischen Boosts | 60 Minuten | Experte |
+| Minimaler Überschuss | 1.0 kW | Warmwasser mit PV-Überschuss |
+| Minimaler Batterie-SOC, wenn ein Sensor ausgewählt ist | 20 % | Warmwasser mit PV-Überschuss |
+| Warmwasser-Ziel | 55 °C | Warmwasser mit PV-Überschuss |
+| Maximale Boost-Dauer | 90 Minuten | Warmwasser mit PV-Überschuss |
+| Sperrzeit nach Ende des automatischen Boosts | 60 Minuten | Warmwasser mit PV-Überschuss |
 
 Wähle die Sensoren in der externen Leistungszuordnung aus; die Zuordnung ist
 gemeinsam, aber das Schreiben dieser Werte in GLT-Register wird separat

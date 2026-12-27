@@ -441,7 +441,7 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         )
     if keys is None or CONF_AI_LANGUAGE in keys:
         fields[vol.Required(CONF_AI_LANGUAGE, default=options.get(CONF_AI_LANGUAGE, "de"))] = SelectSelector(
-            SelectSelectorConfig(options=["de", "en"], mode=SelectSelectorMode.DROPDOWN)
+            SelectSelectorConfig(options=["de", "en"], mode=SelectSelectorMode.DROPDOWN, translation_key="ai_language")
         )
     if keys is None or CONF_PREDICTIVE_ADVISOR in keys:
         fields[
@@ -1263,6 +1263,8 @@ def _build_options_schema(options: dict[str, Any], keys: tuple[str, ...] | None 
         (_OPTIONS_MODBUS_SECTION, _modbus_fields),
     ):
         nested = builder(options, keys)
-        if nested:
+        if keys is not None:
+            fields.update(nested)
+        elif nested:
             fields[vol.Required(name)] = section(vol.Schema(nested), {"collapsed": True})
     return vol.Schema(fields)
