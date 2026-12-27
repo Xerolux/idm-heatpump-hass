@@ -49,7 +49,7 @@
 
 Zur Auswahl stehen `modbus_only`, `modbus_web`, `web_only` und `auto`. Mit gültiger lokaler PIN kann `auto` bei einem Modbus-Ausfall auf den Webzugriff wechseln. Im reinen Webbetrieb entfallen direkte Registerzugriffe und der einmalige Warmwasser-Boost.
 
-**Versionshinweis.** [0.44.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.0) verkürzt die Einrichtung und ordnet die Optionen in fünf Bereiche. Um bestehende Kalender wieder einzublenden, aktiviere unter **Konfigurieren → Anlage & Sicherheit** sowohl die Zeitprogramme des Reglers als auch die Zeitprogramm-Kalender. Die Stufensensoren funktionieren auch bei ausgeschalteten Kalendern.
+**Versionshinweis.** [0.44.1](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.1) korrigiert die Modellauswahl, den KNX-Link und den Hinweis zum reinen Webbetrieb. Um bestehende Kalender wieder einzublenden, aktiviere unter **Konfigurieren → Anlage & Sicherheit** sowohl die Zeitprogramme des Reglers als auch die Zeitprogramm-Kalender. Die Stufensensoren funktionieren auch bei ausgeschalteten Kalendern.
 
 **[Video und bebilderte Anleitung](https://xerolux.github.io/idm-heatpump-hass/docs/de/configuration-walkthrough/)** · 1:48 Minuten mit deutschem Kommentar und 44 Screenshots zu Einrichtung, Optionen und Diagnose.
 

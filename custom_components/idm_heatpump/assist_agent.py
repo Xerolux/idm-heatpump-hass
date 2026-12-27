@@ -37,6 +37,7 @@ from .calculated_sensors import _cop
 from .const import CONF_HEATING_CIRCUITS, THERMAL_POWER_REGISTERS, select_thermal_power
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .predictive_advisor import PredictiveAdvisor, Recommendation
+from .temperature_plausibility import is_uninitialized_temperature
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -419,6 +420,9 @@ _INTENT_KEYWORDS: tuple[tuple[tuple[str, ...], str], ...] = (
 
 _FAULT_KEYWORDS: Final[tuple[str, ...]] = (
     "störung",
+    "stoerung",
+    "sammelstörung",
+    "sammelstoerung",
     "fehler",
     "error",
     "fault",
@@ -845,9 +849,16 @@ def _match_language(language: str | None) -> str:
     return "en"
 
 
+def _asks_about_faults(utterance: str) -> bool:
+    """Match fault words before topics such as hot water, PV or energy."""
+    return any(word.startswith(_FAULT_KEYWORDS) for word in re.findall(r"\w+", utterance.lower()))
+
+
 def _route_intent(utterance: str) -> str:
     """Return the intent id for an utterance (lowercased, punctuation split)."""
     text = " ".join(re.sub(r"[^\w\s]", " ", utterance.lower()).split())
+    if _asks_about_faults(text):
+        return "status"
     for keywords, intent_id in _INTENT_KEYWORDS:
         for keyword in keywords:
             if " " in keyword:
@@ -966,7 +977,7 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
         if intent_id == "energy":
             return self._energy_answer(data, language)
         if intent_id == "status":
-            is_fault_query = any(k in utterance.lower() for k in _FAULT_KEYWORDS)
+            is_fault_query = _asks_about_faults(utterance)
             return self._status_answer(data, language, is_fault_query=is_fault_query)
         return _HELP_TEXT.get(language, _HELP_TEXT["en"])
 
@@ -1011,7 +1022,7 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
         labels = _TEMPERATURE_LABELS.get(language, _TEMPERATURE_LABELS["en"])
         for key in keys:
             value = _number(data.get(key), key, unused)
-            if value is None or key not in labels:
+            if value is None or is_uninitialized_temperature(value) or key not in labels:
                 continue
             parts.append(f"{labels[key]}: {_format(value, language)} °C")
         if not parts:

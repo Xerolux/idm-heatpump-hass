@@ -18,6 +18,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-27
+
+### ⚠️ Upgrade notes
+
+- **No reconfiguration required.** This patch improves setup dialogs and local Assist answers. Existing write protection and access settings stay as configured.
+
+### 🐛 Bugfixes
+
+- **Local Assist.** Questions such as “Any hot water faults?” now report plant fault indications before measurements. Uninitialized outdoor readings are excluded without hiding real frost.
+- **Duplicate addresses.** An existing connection now shows a translated field error.
+- **Exact model selection.** The setup dialog shows the selected series and a translated field label instead of `plant_model`.
+- **KNX setup.** The base address help links to the group address generator without a formatting error in the expanded sensor settings.
+- **Web-only fallback.** The dialog explains that some controls can remain available without Modbus and points to write protection for monitoring only.
+
 ## [0.44.0] - 2026-12-27
 
 ### ⚠️ Upgrade notes

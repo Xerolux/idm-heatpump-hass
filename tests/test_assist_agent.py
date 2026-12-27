@@ -266,3 +266,19 @@ async def test_french_energy_and_fault_answers() -> None:
     fault = IdmHeatpumpConversationEntity(_coordinator({"hp_sum_alarm": 1}), None)
     ans = await _answer(fault, "Y a-t-il une panne ?", "fr")
     assert "alarme" in ans
+
+
+async def test_fault_question_takes_priority_over_measurement_topics() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({"error_number": 42, "dhw_temp_top": 47.0}), None)
+    for question in ("Störung beim Warmwasser?", "Sammelstörung?", "Fehler beim PV-Überschuss?", "Stoerung?"):
+        assert "Fehlercode 42" in await _answer(entity, question)
+    assert "42" in await _answer(entity, "Any hot water faults?", "en")
+    assert "42" in await _answer(entity, "Erreur de température ?", "fr")
+    assert _route_intent("default temperature") == "temperature"
+
+
+async def test_outdoor_temperature_filters_uninitialized_but_preserves_frost() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({"outdoor_temp": -327.33}), None)
+    assert "327" not in await _answer(entity, "Außentemperatur?")
+    entity = IdmHeatpumpConversationEntity(_coordinator({"outdoor_temp": -12.5}), None)
+    assert "-12,5" in await _answer(entity, "Außentemperatur?")

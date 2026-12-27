@@ -5,6 +5,12 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.1 — 2026-12-27
+
+The model picker names the series and labels the exact model field. The KNX address generator link works in the expanded section. The web fallback explains which controls may remain available and how to enable write protection.
+
+For “Any hot water faults?” Assist checks fault indications first. The answer covers the whole plant. A fault code alone does not establish the cause. Assist skips uninitialized outdoor values such as −327 °C and still reports actual frost.
+
 ## v0.44.0 — 2026-12-27
 
 Setup now offers write protection. Five [configuration areas](Configuration) replace the setup levels. To restore calendar entities, enable **Time-program calendars** under **Plant & safety** with controller time programs enabled. Revoke EEBUS keys separately under **External interfaces**. Tested with API 2.28.1.

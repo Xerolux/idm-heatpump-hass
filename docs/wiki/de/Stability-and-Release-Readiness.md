@@ -4,6 +4,12 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.1
+
+Die Modellauswahl zeigt die Baureihe und einen verständlichen Feldnamen. Der Link zum KNX-Gruppenadressgenerator funktioniert auch im aufgeklappten Abschnitt. Der Hinweis bei fehlender Modbus-Verbindung erklärt, welche Bedienfunktionen über das Web verfügbar bleiben können und wie du den Schreibschutz aktivierst. Die Änderungen betreffen nur die Anzeige. Zugriffsrechte, Einstellungen und Reglerkommunikation bleiben unverändert.
+
+Bei „Gibt es eine Störung beim Warmwasser?“ prüft Assist zuerst die Störungsmeldungen. Die Antwort bezieht sich auf die gesamte Anlage. Aus dem Fehlercode allein lässt sich die Ursache nicht ableiten. Assist überspringt ungültige Außenwerte wie −327 °C und nennt echte Frostwerte weiterhin.
+
 ## Release-Entscheidung zu 0.44.0
 
 Die verkürzte Einrichtung, alle Konfigurationsbereiche, der Schreibschutz und der Erhalt der Schlüssel wurden mit Home Assistant 2026.11.0, API 2.28.1 und einer simulierten Wärmepumpe getestet. Alle 30 Integrationstests mit Home Assistant bestanden. Der neue Kalenderschalter ist standardmäßig aus. Wer Kalender nutzt, aktiviert ihn nach dem Update zusätzlich zu den Zeitprogrammen des Reglers. Das Verhalten am echten Regler und die Darstellung des Menüs auf einzelnen Smartphones wurden nicht geprüft.
@@ -858,7 +864,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.0` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
+Integration im Quellstand `0.44.1` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

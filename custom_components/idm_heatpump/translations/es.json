@@ -67,7 +67,7 @@
       },
       "modbus_failed": {
         "title": "Conexión Modbus fallida",
-        "description": "**La comprobación Modbus de {host} falló.**\n\nEn el Navigator, verifica *Gestión del edificio (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. Si este menú falta o está bloqueado, contacta con tu instalador o el servicio de iDM.\n\nEl mensaje anterior distingue si el endpoint TCP es inaccesible o responde sin datos de registro IDM válidos. Corrige los datos de conexión y reintenta, o continúa con **solo datos web**. Puedes corregir el PIN web local justo abajo.\n\n**Limitaciones del modo solo web:** solo valores de sensores; sin registros de circuitos de calefacción o zonas, entidades escribibles, control de modos ni confirmación de errores."
+        "description": "**La comprobación Modbus de {host} falló.**\n\nEn el Navigator, verifica *Gestión del edificio (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. Si este menú falta o está bloqueado, contacta con tu instalador o el servicio de iDM.\n\nEl mensaje anterior distingue si el endpoint TCP es inaccesible o responde sin datos de registro IDM válidos. Corrige los datos de conexión y reintenta, o continúa con **solo datos web**. Puedes corregir el PIN web local justo abajo.\n\nEl modo web prescinde de los registros Modbus. Según el controlador, puedes cambiar el modo y los ajustes de agua caliente o confirmar fallos. Para solo supervisar, activa la protección contra escritura en el siguiente paso."
       },
       "web_only_options": {
         "title": "Ajustes de datos web – {name}",
@@ -111,6 +111,13 @@
       "advisor_room_sources": {
         "title": "Fuentes de temperatura de habitación del asesor",
         "description": "Sensores de temperatura opcionales de solo lectura de Home Assistant que el asesor predictivo usa para circuitos sin sensor de habitación cableado. No se escribe nada en la bomba de calor; los valores fuera del rango de plausibilidad del asesor se ignoran."
+      },
+      "plant_model": {
+        "title": "Modelo de bomba de calor",
+        "description": "Elige el modelo exacto de la serie {family}.",
+        "data": {
+          "plant_model": "Modelo de bomba de calor"
+        }
       }
     },
     "error": {
@@ -148,7 +155,8 @@
       "ai_cloud_daily_limit_reached": "Se alcanzó el límite de solicitudes de nube para este día UTC.",
       "ai_task_entity_required": "Selecciona una entidad ai_task existente que soporte generación de datos.",
       "invalid_subnet": "No es una subred IPv4 válida, o es demasiado grande (como máximo /22). Usa una notación como `192.168.1.0/24`.",
-      "no_candidates": "No se encontró ningún dispositivo con el puerto Modbus TCP abierto. Comprueba que la bomba de calor es accesible y Modbus TCP está activado, verifica la subred — o introduce la dirección manualmente."
+      "no_candidates": "No se encontró ningún dispositivo con el puerto Modbus TCP abierto. Comprueba que la bomba de calor es accesible y Modbus TCP está activado, verifica la subred — o introduce la dirección manualmente.",
+      "already_configured": "Esta bomba de calor ya está configurada."
     },
     "abort": {
       "already_configured": "Esta bomba de calor ya está configurada.",

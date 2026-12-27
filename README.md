@@ -53,7 +53,7 @@
 
 Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local PIN, `auto` can fall back to web access. Web-only operation excludes raw register writes and one-shot DHW boost.
 
-**Release availability.** [0.44.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.0) brings a shorter setup and five configuration areas. To restore existing calendars, enable both controller time programs and time-program calendars under **Configure → Plant & safety**. The level sensors work with calendars switched off.
+**Release availability.** [0.44.1](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.1) fixes the model label, KNX link and web-only guidance. To restore existing calendars, enable both controller time programs and time-program calendars under **Configure → Plant & safety**. The level sensors work with calendars switched off.
 
 **[Setup video and illustrated guide](https://xerolux.github.io/idm-heatpump-hass/docs/configuration-walkthrough/)** · 1:48 narrated tour and 44 screenshots of setup, options and diagnostics.
 

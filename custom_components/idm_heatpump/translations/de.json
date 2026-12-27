@@ -354,7 +354,7 @@
               "write_cooldown": "Schreib-Cooldown pro Register (Sekunden)"
             },
             "data_description": {
-              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
               "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
               "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
               "modbus_message_spacing": "Mindestpause zwischen zwei Modbus-Anfragen, gemessen vom Ende einer Anfrage bis zum Start der nächsten. Standard 0 Sekunden: deaktiviert. Hilft bei Reglern oder Gateways, die bei dicht aufeinanderfolgenden Anfragen mit \"Gerät beschäftigt\" antworten oder Anfragen verwerfen. Die Pause gilt für jede Anfrage, ein kompletter Abfragezyklus dauert entsprechend länger.",
@@ -465,7 +465,7 @@
       },
       "modbus_failed": {
         "title": "Modbus-Verbindung fehlgeschlagen",
-        "description": "**Die Modbus-Prüfung für {host} ist fehlgeschlagen.**\n\nPrüfe an der Navigatorregelung *Gebäudeleittechnik → Modbus TCP → Ein*. Fehlt der Menüpunkt oder ist er gesperrt, wende dich an deinen Heizungsbauer oder den iDM-Service.\n\nDie Meldung oben unterscheidet, ob der TCP-Endpunkt nicht erreichbar ist oder keine gültigen IDM-Registerdaten liefert. Korrigiere die Verbindungsdaten und versuche es erneut oder fahre mit **nur Web-Daten** fort. Die lokale Web-PIN kannst du direkt unten korrigieren.\n\n**Einschränkungen im Web-Only-Modus:** nur Sensorwerte; keine Heizkreis- oder Zonenregister, schreibbaren Entitäten, Betriebsartensteuerung oder Störungsquittierung.",
+        "description": "**Die Modbus-Prüfung für {host} ist fehlgeschlagen.**\n\nPrüfe an der Navigatorregelung *Gebäudeleittechnik → Modbus TCP → Ein*. Fehlt der Menüpunkt oder ist er gesperrt, wende dich an deinen Heizungsbauer oder den iDM-Service.\n\nDie Meldung oben unterscheidet, ob der TCP-Endpunkt nicht erreichbar ist oder keine gültigen IDM-Registerdaten liefert. Korrigiere die Verbindungsdaten und versuche es erneut oder fahre mit **nur Web-Daten** fort. Die lokale Web-PIN kannst du direkt unten korrigieren.\n\nIm reinen Webbetrieb entfallen die Modbus-Register. Je nach Regler kannst du weiterhin die Betriebsart und Warmwassereinstellungen ändern oder Störungen quittieren. Wenn du nur mitlesen möchtest, aktiviere im nächsten Schritt den Schreibschutz.",
         "data": {
           "action": "Nächster Schritt",
           "web_pin": "Lokale Web-PIN",
@@ -729,7 +729,7 @@
           "storage_temp_forwarding": "Schreibt ausgewählte Home-Assistant-Temperatursensoren an die GLT-Register für Wärme-/Kälte-/Warmwasserspeicher.",
           "storage_temp_forwarding_interval": "Wie oft die Temperaturen geprüft werden; Zustandsänderungen werden zusätzlich sofort weitergegeben.",
           "storage_temp_forwarding_tolerance": "Erst erneut schreiben, wenn sich der Wert mindestens um diesen Betrag geändert hat.",
-          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
           "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
           "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
           "modbus_message_spacing": "Mindestpause zwischen zwei Modbus-Anfragen, gemessen vom Ende einer Anfrage bis zum Start der nächsten. Standard 0 Sekunden: deaktiviert. Hilft bei Reglern oder Gateways, die bei dicht aufeinanderfolgenden Anfragen mit \"Gerät beschäftigt\" antworten oder Anfragen verwerfen. Die Pause gilt für jede Anfrage, ein kompletter Abfragezyklus dauert entsprechend länger.",
@@ -954,7 +954,7 @@
           "advisor_design_outdoor_temp": "Die Norm-Außentemperatur der örtlichen Heizlast-Norm (in Deutschland häufig -12 °C). Norm-Heizlast und Überdimensionierungsfaktor werden an diesem Punkt gelesen.",
           "advisor_rated_power_kw": "Die Nenn-Heizleistung (nicht die elektrische Aufnahme) der installierten Wärmepumpe in kW, verglichen mit der gelernten Norm-Heizlast für den Überdimensionierungsfaktor. 0 schaltet diesen Faktor ab.",
           "predictive_advisor": "Strikt schreibgeschützte Analyse und Empfehlungen: Anforderungsgrund, Anomalien gegen die eigenen Baselines der Anlage, Zustands- und Effizienzwerte, Heizkurven- und Warmwasser-Zeitfenster-Empfehlungen sowie ein 24-Stunden-Plan. Funktioniert vollständig lokal und deterministisch - ohne KI, Cloud oder LLM. Standardmäßig mit dem Smart-Profil aktiviert; beim Deaktivieren werden alle zugehörigen Entitäten entfernt.",
-          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
           "ai_url": "Basis-URL der lokalen Ollama-Instanz. Leer lassen, wenn kein lokales Modell genutzt wird.",
           "ai_model": "Name des lokalen Ollama-Modells, das die Schwerpunkte auswählt.",
           "ai_language": "Sprache der erzeugten Berichte (de oder en).",
@@ -1143,7 +1143,7 @@
               "web_scan_interval": "Abfrageintervall der Webdaten"
             },
             "data_description": {
-              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
               "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
               "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
               "communication_diagnostics": "Erstellt zusätzliche Diagnoseentitäten für die letzte erfolgreiche Abfrage, Abfragedauer, aufeinanderfolgende Fehler und aktive Register. Gesamtzahl der Abfragen und Fehler erscheinen als Attribute. Dafür werden keine zusätzlichen Modbus-Register gelesen. Standard: deaktiviert.",
@@ -1574,6 +1574,13 @@
           "min_w": "Untergrenze in Watt (0 = nur Obergrenze zulassen)",
           "tls_port": "Separater mTLS-Port (0 = aus)"
         }
+      },
+      "plant_model": {
+        "title": "Wärmepumpenmodell",
+        "description": "Wähle das genaue Modell der Baureihe {family}.",
+        "data": {
+          "plant_model": "Wärmepumpenmodell"
+        }
       }
     },
     "error": {
@@ -1623,7 +1630,8 @@
       "invalid_subnet": "Kein gültiges IPv4-Subnetz oder zu groß (maximal /22). Verwende eine Schreibweise wie `192.168.1.0/24`.",
       "no_candidates": "Kein Gerät mit offenem Modbus-TCP-Port gefunden. Prüfe, ob die Wärmepumpe erreichbar ist und Modbus TCP aktiviert ist, und kontrolliere das Subnetz — oder gib die Adresse manuell ein.",
       "telemetry_myidm_required": "Bitte die myIDM-ID der IDM-Anlage angeben.",
-      "plant_model_invalid": "Bitte das Wärmepumpen-Modell nur mit Buchstaben, Ziffern und einfachen Trennzeichen eingeben (höchstens 80 Zeichen)."
+      "plant_model_invalid": "Bitte das Wärmepumpen-Modell nur mit Buchstaben, Ziffern und einfachen Trennzeichen eingeben (höchstens 80 Zeichen).",
+      "already_configured": "Diese Wärmepumpe ist bereits konfiguriert."
     },
     "abort": {
       "already_configured": "Diese Wärmepumpe ist bereits konfiguriert.",
@@ -1937,7 +1945,7 @@
               "write_cooldown": "Schreib-Cooldown pro Register (Sekunden)"
             },
             "data_description": {
-              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
               "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
               "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
               "modbus_message_spacing": "Mindestpause zwischen zwei Modbus-Anfragen, gemessen vom Ende einer Anfrage bis zum Start der nächsten. Standard 0 Sekunden: deaktiviert. Hilft bei Reglern oder Gateways, die bei dicht aufeinanderfolgenden Anfragen mit \"Gerät beschäftigt\" antworten oder Anfragen verwerfen. Die Pause gilt für jede Anfrage, ein kompletter Abfragezyklus dauert entsprechend länger.",
@@ -2273,7 +2281,7 @@
           "storage_temp_forwarding": "Schreibt ausgewählte Home-Assistant-Temperatursensoren an die GLT-Register für Wärme-/Kälte-/Warmwasserspeicher.",
           "storage_temp_forwarding_interval": "Wie oft die Temperaturen geprüft werden; Zustandsänderungen werden zusätzlich sofort weitergegeben.",
           "storage_temp_forwarding_tolerance": "Erst erneut schreiben, wenn sich der Wert mindestens um diesen Betrag geändert hat.",
-          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
           "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
           "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
           "modbus_message_spacing": "Mindestpause zwischen zwei Modbus-Anfragen, gemessen vom Ende einer Anfrage bis zum Start der nächsten. Standard 0 Sekunden: deaktiviert. Hilft bei Reglern oder Gateways, die bei dicht aufeinanderfolgenden Anfragen mit \"Gerät beschäftigt\" antworten oder Anfragen verwerfen. Die Pause gilt für jede Anfrage, ein kompletter Abfragezyklus dauert entsprechend länger.",
@@ -2498,7 +2506,7 @@
           "advisor_design_outdoor_temp": "Die Norm-Außentemperatur der örtlichen Heizlast-Norm (in Deutschland häufig -12 °C). Norm-Heizlast und Überdimensionierungsfaktor werden an diesem Punkt gelesen.",
           "advisor_rated_power_kw": "Die Nenn-Heizleistung (nicht die elektrische Aufnahme) der installierten Wärmepumpe in kW, verglichen mit der gelernten Norm-Heizlast für den Überdimensionierungsfaktor. 0 schaltet diesen Faktor ab.",
           "predictive_advisor": "Strikt schreibgeschützte Analyse und Empfehlungen: Anforderungsgrund, Anomalien gegen die eigenen Baselines der Anlage, Zustands- und Effizienzwerte, Heizkurven- und Warmwasser-Zeitfenster-Empfehlungen sowie ein 24-Stunden-Plan. Funktioniert vollständig lokal und deterministisch - ohne KI, Cloud oder LLM. Standardmäßig mit dem Smart-Profil aktiviert; beim Deaktivieren werden alle zugehörigen Entitäten entfernt.",
-          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+          "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
           "ai_url": "Basis-URL der lokalen Ollama-Instanz. Leer lassen, wenn kein lokales Modell genutzt wird.",
           "ai_model": "Name des lokalen Ollama-Modells, das die Schwerpunkte auswählt.",
           "ai_language": "Sprache der erzeugten Berichte (de oder en).",
@@ -2668,7 +2676,7 @@
               "web_scan_interval": "Abfrageintervall der Webdaten"
             },
             "data_description": {
-              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web betreibt den Eintrag ohne Modbus-Verbindung: Betriebsart und Störungsquittierung werden über die lokale Web-Oberfläche gesteuert; Sollwerte und weitere Steuermöglichkeiten erfordern weiterhin Modbus. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
+              "connection_mode": "Automatisch behält das empfohlene Verhalten: Modbus für Register und Schreibvorgänge, die lokale Web-Ergänzung für zusätzliche Werte, wenn eine PIN konfiguriert ist. Modbus + Web-Ergänzung legt beide Pfade fest und deaktiviert den Web-only-Fallback beim Einrichten. Nur Web nutzt kein Modbus. Je nach Regler kannst du die Betriebsart und unterstützte Sollwerte ändern oder Störungen quittieren. Nur Modbus kontaktiert niemals das Web-Interface, auch nicht mit konfigurierter PIN.",
               "modbus_timeout": "Maximale Wartezeit auf eine einzelne Modbus-Antwort.",
               "modbus_retries": "Wiederholungen mit exponentiellem Backoff, bevor ein Abfragezyklus fehlschlägt.",
               "communication_diagnostics": "Erstellt zusätzliche Diagnoseentitäten für die letzte erfolgreiche Abfrage, Abfragedauer, aufeinanderfolgende Fehler und aktive Register. Gesamtzahl der Abfragen und Fehler erscheinen als Attribute. Dafür werden keine zusätzlichen Modbus-Register gelesen. Standard: deaktiviert.",
