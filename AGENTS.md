@@ -30,6 +30,9 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── manifest.json                 # Integration metadata & HA version requirements
 │   ├── const.py                      # Constants, enums, option keys, defaults
 │   ├── config_flow.py                # UI config flow (user, options, zones, reconfigure, web-only fallback, live plant detection)
+│   ├── config_flow_options.py        # Guided tiers, feature groups and setup presets
+│   ├── config_flow_probe.py          # Shared endpoint validation for setup and reconfiguration
+│   ├── config_flow_schemas.py        # Selectors built on demand for each form
 │   ├── connection_entities.py         # Diagnostic entities: effective connection mode + web liveness
 │   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English/French)
 │   ├── conversation.py               # Conversation platform wiring for the Assist agent

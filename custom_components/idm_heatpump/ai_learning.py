@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, tzinfo
 from typing import Any
 
 from .const import LEARNING_MODE_NAMES, LEARNING_MODE_VALUES
@@ -36,12 +36,17 @@ def deviation_significance(deviation_z: Any) -> str | None:
 class LearningHistory:
     """Keep daily energy totals per mode and five-degree outdoor bin."""
 
-    def __init__(self) -> None:
+    def __init__(self, timezone: tzinfo = UTC) -> None:
+        self.timezone = timezone
         self.buckets: dict[str, list[float]] = {}
         self._version: int = 0
         self._summary_cache: tuple[int, int, dict[str, Any]] | None = None
         self._best_bucket_cache: tuple[int, int, dict[str, Any]] | None = None
         self._ready_bins_cache: tuple[int, int, list[dict[str, Any]]] | None = None
+
+    def _day(self, timestamp: float) -> int:
+        """Use local civil dates, keeping the persisted epoch-day key format."""
+        return (datetime.fromtimestamp(timestamp, self.timezone).date() - date(1970, 1, 1)).days
 
     def load(self, value: Any, now: float) -> None:
         """Load only the bounded numerical schema, dropping expired entries."""
@@ -65,7 +70,7 @@ class LearningHistory:
         self.prune(now)
 
     def prune(self, now: float) -> None:
-        day = int(now // 86400)
+        day = self._day(now)
         new_buckets = dict(
             sorted(
                 ((k, v) for k, v in self.buckets.items() if day - RETENTION_DAYS < int(k.split(":")[0]) <= day),
@@ -102,7 +107,7 @@ class LearningHistory:
             or abs(after["outdoor_temp"] - before["outdoor_temp"]) > 5
         ):
             return
-        key = f"{int(after['at'] // 86400)}:{int(mode)}:{math.floor(after['outdoor_temp'] / 5)}"
+        key = f"{self._day(after['at'])}:{int(mode)}:{math.floor(after['outdoor_temp'] / 5)}"
         row = self.buckets.setdefault(key, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         for i, value in enumerate((electric, thermal, gap, 1)):
             row[i] += value
@@ -123,7 +128,7 @@ class LearningHistory:
         combination that is closest to the baseline threshold. Buckets are
         keyed per day, so counting keys per combination counts days.
         """
-        day = int(now // 86400)
+        day = self._day(now)
         if self._best_bucket_cache is not None:
             v, cached_day, cached_result = self._best_bucket_cache
             if v == self._version and cached_day == day:
@@ -171,7 +176,7 @@ class LearningHistory:
         if not finite(sample.get("outdoor_temp")):
             result["status_reason"] = "missing_temperature"
             return result
-        day = int(sample["at"] // 86400)
+        day = self._day(sample["at"])
         suffix = f":{int(sample['mode'])}:{math.floor(sample['outdoor_temp'] / 5)}"
         rows = [v for k, v in self.buckets.items() if k.endswith(suffix) and int(k.split(":")[0]) < day]
         hours = sum(r[2] for r in rows) / 3600
@@ -209,7 +214,7 @@ class LearningHistory:
 
     def ready_bins(self, now: float) -> list[dict[str, Any]]:
         """List all (mode, outdoor bin) combinations that have reached baseline thresholds."""
-        day = int(now // 86400)
+        day = self._day(now)
         if self._ready_bins_cache is not None:
             v, cached_day, cached_bins = self._ready_bins_cache
             if v == self._version and cached_day == day:
@@ -244,7 +249,7 @@ class LearningHistory:
         ``comparison`` answers for the current operating point only; while the
         plant idles it has no answer at all. This totals what was learned.
         """
-        day = int(now // 86400)
+        day = self._day(now)
         if self._summary_cache is not None:
             v, cached_day, cached_result = self._summary_cache
             if v == self._version and cached_day == day:

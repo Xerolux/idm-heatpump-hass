@@ -210,8 +210,12 @@ class IdmBridgePowerView(_IdmBridgeView):
 
     async def get(self, request: web.Request, entry_id: str) -> web.Response:
         entry = self._authorized_entry(request, entry_id)
-        if entry.options.get("bridge_diagnostics") and (raw := request.headers.get("X-IDM-Status")):
-            entry.runtime_data.bridge_limit.receive(raw)
+        if (
+            entry.options.get("bridge_diagnostics")
+            and (raw := request.headers.get("X-IDM-Status"))
+            and (manager := getattr(entry.runtime_data, "bridge_limit", None)) is not None
+        ):
+            manager.receive(raw)
         coordinator = entry.runtime_data.coordinator
         last_success = coordinator.poll_statistics.last_success
         if (

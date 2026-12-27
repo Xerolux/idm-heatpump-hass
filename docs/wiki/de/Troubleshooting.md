@@ -1,5 +1,7 @@
 # Fehlerbehebung
 
+Bei der Fehlersuche maskiert der Protokollfilter den Web-PIN im URL-Parameter `auth_code` auch bei abweichender Großschreibung, benannten Platzhaltern und als Argument übergebenen Ausnahmen. Prüfe Protokolle vor dem Teilen auf weitere persönliche Daten.
+
 ## Smart-Funktionen und Beta-Upgrades
 
 | Symptom | Was du prüfen solltest |

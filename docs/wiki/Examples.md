@@ -75,6 +75,8 @@ Operating-mode events exist only for the single documented values of register 10
 | `fault_raised`, `fault_cleared` | none |
 | `internal_message_changed` | `message_code`, `message_text`, plus `warning` and the vendor texts where shipped |
 
+The defrost bit in register 1090 also triggers events in combined modes. The transition 1 → 9 starts defrost and 9 → 1 ends it. A named mode change requires two recognized modes.
+
 Every payload also carries the `device_id` of the entry's main device.
 
 Event trigger:

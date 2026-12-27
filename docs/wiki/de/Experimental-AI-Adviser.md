@@ -75,6 +75,8 @@ sobald der Integrationseintrag neu geladen wird.
 
 ## Einrichtung
 
+Standard bietet Sprache, Lernen und Benachrichtigungen. Erweitert ergänzt Zeitplan und Berichtstyp. Experte ergänzt Modellzugriff, Einwilligung, Schlüssel und Speicherlimit. Ohne Modell priorisiert die Integration lokale Messwerte. Bei frischen Daten zeigt sie bis zu drei aktive Empfehlungen des vorausschauenden Beraters. Diese Titel bleiben lokal. Das Modell darf Themen und einen dazu passenden Prüfschritt auswählen. Alle Texte und Zahlen erzeugt die Integration.
+
 1. Öffne **Einstellungen → Geräte & Dienste → IDM Heatpump → Konfigurieren**.
 2. Wähle auf jeder Setup-Tiefe **KI-Berater (experimentell, schreibgeschützt)** aus und aktiviere ihn.
 3. Wähle die Berichtssprache (`de` oder `en`). Lasse KI-Schwerpunkte
@@ -196,7 +198,7 @@ Wenn KI-Schwerpunkte aktiviert sind, verwenden die manuellen Buttons und
 das optionale Intervall den ausgewählten Anbieter. Andernfalls erzeugen sie
 Messdatenberichte lokal. Der Berichts-Sensor stellt `cloud_budget_day_utc`,
 `cloud_requests_reserved`, `cloud_budget_available_today` (seit v0.17.2-b13, wahr,
-sobald der UTC-Tag über den letzten Reservierungstag hinaus fortgeschritten ist)
+solange das geladene UTC-Tagesbudget noch Reservierungen zulässt)
 und den Anbieter innerhalb jedes gespeicherten Berichts bereit. Ergebnisse
 erscheinen auf demselben KI-Gerät und Dashboard wie lokale Berichte. Ein
 Anbieterwechsel ändert nie Anlageneinstellungen. Wähle erneut `ollama`, um zu
@@ -254,7 +256,7 @@ oder `error` als Zustand. Attribute sind unter anderem `report`, `generated_at`,
 `report_type`, `facts`, `error` und `history_samples`.
 
 Auf der Geräteseite des KI-Anlagenberaters findest du unter **Diagnose** vier
-Buttons zum Erzeugen von Berichten (Tag, Woche, Zustand und Effizienz). Sobald
+Buttons zum Erzeugen von Berichten (Tag, Woche, Zustand und Effizienz). Aktiviere zuerst die passende **Lesen**-Entität. Sobald
 ein Bericht vorliegt, drücke den zugehörigen **Lesen**-Button und öffne in
 Home Assistant die **Benachrichtigungen**. Dort erscheint der letzte
 erfolgreiche Bericht dieses Typs mit seinem ursprünglichen Zeitstempel, auch
@@ -369,7 +371,7 @@ Vorlauftemperaturen, Lasten und andere unbeobachtete Bedingungen können eine
 Abweichung weiterhin erklären; eine Baseline-Abweichung ist keine Fehlerdiagnose
 und keine Einsparungsgarantie.
 
-Es gibt höchstens 4.034 detaillierte Samples (14 Tage) und 4.096 tägliche
+Das Lernen verwendet lokale Kalendertage in der Zeitzone von Home Assistant. Bisherige Tagessummen behalten ihr Datum. Mit gemeinsamer Analysehistorie hält der Berater nur den letzten Messpunkt für das Lernen vor. Ohne diese Historie bleiben höchstens 4.034 Messpunkte (14 Tage) erhalten. Es gibt bis zu 4.096 tägliche
 Lern-Buckets (bis zu 365 Tage). Alte Daten werden automatisch entfernt;
 detaillierte Daten werden zu kompakten täglichen Lernsummen, wenn Lernen
 aktiviert ist. Das gewählte Speicherlimit ist eine Obergrenze, keine Reservierung:

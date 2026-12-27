@@ -68,6 +68,8 @@ off also removes them from saved reports when the entry reloads.
 
 ## Setup
 
+Standard offers language, learning and notifications. Advanced adds scheduling and report type. Expert adds model access, consent, keys and storage limits. Without a model, local rules prioritize measurements. Fresh snapshots can include up to three active predictive adviser recommendations. These titles stay local. The model may select topics and a matching next check. The integration renders every sentence and number.
+
 1. Open **Settings → Devices & services → IDM Heatpump → Configure**.
 2. At any setup depth, select **AI adviser (experimental, read-only)** and enable it.
 3. Select the report language (`de` or `en`). Leave AI-selected highlights off for
@@ -171,7 +173,7 @@ to hide incomplete responses: incompatible or truncated responses are rejected.
 When AI-selected highlights are enabled, manual buttons and the optional interval
 use the selected provider. Otherwise they generate measured-data reports locally. The report sensor exposes `cloud_budget_day_utc`,
 `cloud_requests_reserved`, `cloud_budget_available_today` (since v0.17.2-b13,
-true once the UTC day has moved past the last reservation day), and the provider inside each saved report. Results
+true while the loaded UTC budget has reservations left), and the provider inside each saved report. Results
 appear on the same AI device and dashboard as local reports. A provider switch
 never changes plant settings. Select `ollama` again to return to local reports;
 its URL and model settings are retained. Report quality lists the validated
@@ -223,7 +225,7 @@ The **AI report (experimental)** sensor uses `idle`, `generating`, `ready` or
 `facts`, `error` and `history_samples`.
 
 On the adviser's device page under **Diagnostic**, four buttons generate
-reports (daily, weekly, health and efficiency). Once a report exists, press
+reports (daily, weekly, health and efficiency). Enable the matching **Read** entity first. Once a report exists, press
 its matching **Read** button and open **Notifications** in Home Assistant.
 It shows the last successful report of that type with its original timestamp,
 even if a more recent request failed. The notification stays until dismissed
@@ -323,7 +325,7 @@ Current-day data never trains its own baseline. Different flow temperatures,
 loads and other unobserved conditions can still explain a difference; a
 baseline deviation is not a fault diagnosis or a savings guarantee.
 
-There are at most 4,034 detailed samples (14 days) and 4,096 daily learning
+Learning uses local calendar dates in the Home Assistant time zone. Existing daily aggregates retain their original dates. With shared analysis history, the adviser keeps only the last sample for learning. The fallback retains up to 4,034 samples (14 days). There are up to 4,096 daily learning
 buckets (up to 365 days). Old data is automatically removed; detailed data
 becomes compact daily learning totals when learning is enabled. The chosen
 storage limit is an upper bound, not a reservation: the adviser does not fill

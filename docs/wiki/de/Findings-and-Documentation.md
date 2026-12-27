@@ -5,6 +5,10 @@ folgt dem auf der [Übersicht](Home) genannten Quellstand; für ein installierte
 Release gilt dessen getaggtes Manifest. Die Versionsgeschichte steht im
 [Changelog](Changelog).
 
+## Prüfung der Integrationsabläufe nach 0.43.0
+
+Regressionstests prüfen die Freitexteingabe in Einrichtung und Reparatur, Schlüsselerhalt und Rotation, den Abbruch laufender Zeitprogrammabfragen und die Schreibsperre für Zugriffe über die Grenze 4107/4108. Die Tests verwenden die Registerdefinition der API 2.28.0 und simulierte Geräte. Home Assistant 2026.11.0 hat den Freitext in Reparatur und Neukonfiguration verarbeitet. Die Optionsdialoge für Schreibschutz und Bridge wurden mit echten Selektoren und simuliertem Modbus-Gerät geprüft. Die tatsächliche Bitkombination beim Abtauen, die Meldungsdarstellung im Frontend und das Verhalten externer KI-Anbieter bleiben an der jeweiligen Installation zu prüfen.
+
 ## Erkenntnisregister
 
 | Erkenntnis | Nachweis und Gültigkeitsbereich | Konsequenz und offene Fragen |

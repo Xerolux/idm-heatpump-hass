@@ -31,6 +31,8 @@ Einrichtung:
 | Erweitert | Dieselben Funktionen plus übliche Intervalle, Schwellenwerte und Feineinstellungen |
 | Experte | Dieselben Funktionen plus alle verfügbaren Transport- und Weiterleitungseinstellungen |
 
+Unter **Erweitert** bietet die Raumtemperaturweiterleitung Saisonstart, Saisonende und einen Offset je Heizkreis. Wähle den PV-Prognosesensor beim vorausschauenden Berater. Der Webzugriff wird nur einmal abgefragt. Für Registerschreibvorgänge im reinen Webbetrieb gilt dieselbe Wartezeit.
+
 Jede Tiefe bietet denselben Funktionsumfang. Wähle nur die Funktionen aus, die
 du ändern möchtest; jede ausgewählte Funktion öffnet eine kurze Seite für ihren
 Schalter sowie die gegebenenfalls benötigten Sensor-, Heizkreis- oder
@@ -388,8 +390,7 @@ Die Laufzeit-Schalter der Weitergaben verhalten sich entsprechend: Einschalten
 wird mit der Meldung des Schreibschutzes abgelehnt und der Schalter bleibt aus,
 Ausschalten funktioniert weiterhin.
 
-Die Option steht im Anlagen-Block der Optionen (geführter Modus: *Anlage*,
-Detailstufe erweitert). Beim Speichern wird der Konfigurationseintrag wie bei
+Wähle direkt **Konfigurieren → Schreibschutz** oder öffne **Anlage** in einer beliebigen Stufe. Beim Speichern wird der Konfigurationseintrag wie bei
 jeder Option neu geladen, sodass Ablehnung und Abschalten der Schreiber
 sofort gelten. Der Diagnose-Binärsensor
 [`write_protection_active`](Entities#verbindungsstatus) zeigt den Zustand.
@@ -988,7 +989,7 @@ Beide Berechtigungen sind unabhängig und **standardmäßig ausgeschaltet**. Ver
 
 ### Leistung und Preise lesen
 
-In den Integrationsoptionen **Experimentell · EEBUS lesen** wählen. Bereits zum Einrichten HTTPS nutzen. Anlagen-ID und neuen Leseschlüssel in die private Konfiguration des vertrauenswürdigen Clients übernehmen. Aktiviert speichern ersetzt den Schlüssel. Deaktiviert speichern widerruft ihn. Home Assistant speichert nur den Hash des Schlüssels.
+In den Integrationsoptionen **Experimentell · EEBUS lesen** wählen. Bereits zum Einrichten HTTPS nutzen. Anlagen-ID und neuen Leseschlüssel in die private Konfiguration des vertrauenswürdigen Clients übernehmen. Beim Speichern bleibt der Schlüssel erhalten, außer du wählst ausdrücklich den Austausch. Deaktiviert speichern widerruft ihn. Home Assistant speichert nur den Hash des Schlüssels.
 
 Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüfung senden. HTTP ist nur über Loopback erlaubt. Alle Pfade beginnen mit `/api/idm_heatpump/bridge/v1/{entry_id}`.
 
@@ -1000,7 +1001,7 @@ Den Leseschlüssel im Header `X-IDM-Bridge-Key` über HTTPS mit Zertifikatsprüf
 **Wer den Steuerschlüssel auf dem zugelassenen Gerät nutzt, kann durch die Begrenzung den Verdichter zum Stillstand bringen.** Der [Hardwaretest](Findings-and-Documentation) zeigt, warum sich der Wiederanlauf verzögern kann. Vor einem beaufsichtigten Versuch separate Leistungsmessung und manuelle Freigabe klären. Ob der Heizstab erfasst wird, ist offen. Die experimentelle Schnittstelle garantiert weder die tatsächliche Leistungsbegrenzung noch die Erfüllung von Netzbetreibervorgaben.
 
 1. Ein vertrauenswürdiges privates Netz, ein eigenes Bridge-Gerät mit fester Adresse und direktes HTTPS zu Home Assistant mit gültigem Zertifikat verwenden. Port intern halten und per Firewall einschränken. Keinen Zugriff über unverschlüsseltes HTTP, Reverse Proxy oder einen fremden Browser einrichten. Auch das Modbus-Netz absichern. TLS endet bei Home Assistant.
-2. In den Integrationsoptionen **Experimentell · EEBUS Leistungsgrenze (4108)** öffnen. Private Client-IP und die übliche erlaubte Grenze in ganzen Watt eintragen (1000–20000, reine Eingabegrenzen). Neuen Steuerschlüssel sicher übernehmen. Ausdrücklich aktivieren und speichern. Erneutes aktiviertes Speichern ersetzt den Schlüssel. Deaktiviertes Speichern widerruft ihn. Die Restlaufzeit einer automatischen Begrenzung bleibt erhalten. Der Leseschlüssel bleibt unabhängig.
+2. In den Integrationsoptionen **Experimentell · EEBUS Leistungsgrenze (4108)** öffnen. Private Client-IP und die übliche erlaubte Grenze in ganzen Watt eintragen (1000–20000, reine Eingabegrenzen). Neuen Steuerschlüssel sicher übernehmen. Ausdrücklich aktivieren und speichern. Wähle den Austausch ausdrücklich aus, um den Schlüssel zu wechseln. Deaktiviertes Speichern widerruft ihn. Die Restlaufzeit einer automatischen Begrenzung bleibt erhalten. Der Leseschlüssel bleibt unabhängig.
 3. Eigene Schlüsseldatei mit Zugriff nur für den Besitzer oder den [interaktiven Client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py) verwenden. Keine Schlüssel in URLs, Befehlsargumenten, Protokollen, Screenshots oder Supportdateien ablegen. Keine Netzwerk-PIN, keinen Fachmanncode und kein HA-Token einsetzen. Header nicht protokollieren. Ein kompromittierter Client kann die Grenze dauerhaft verlängern. Schlüssel widerrufen und Register lokal prüfen.
 4. Verbindung ohne Schreibzugriff mit `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` prüfen. Eigene Adresse und Anlagen-ID einsetzen. Steuerschlüssel verdeckt eingeben. Der Status zeigt den erlaubten Grenzwert, keinen aktuellen Messwert. Statt `status` den exakten Wattwert zum Begrenzen oder `release` zur Freigabe einsetzen.
 

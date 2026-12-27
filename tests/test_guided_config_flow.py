@@ -308,7 +308,7 @@ def test_cycling_limits_sit_in_the_health_feature_tiers() -> None:
 
 
 def test_seasonal_figures_sit_in_their_feature_tiers() -> None:
-    """The advisor read-outs are advanced; the reference heater splits fuel and price."""
+    """The advisor read-outs are advanced; the reference heater includes fuel and price."""
     advisor_advanced = flow_module._guided_detail_keys("predictive_advisor", "advanced")
     assert CONF_ADVISOR_DESIGN_OUTDOOR_TEMP in advisor_advanced
     assert CONF_ADVISOR_RATED_POWER_KW in advisor_advanced
@@ -316,8 +316,8 @@ def test_seasonal_figures_sit_in_their_feature_tiers() -> None:
 
     energy_advanced = flow_module._guided_detail_keys("energy", "advanced")
     assert CONF_REFERENCE_HEATER_FUEL in energy_advanced
-    assert CONF_REFERENCE_HEATER_PRICE not in energy_advanced
-    assert CONF_REFERENCE_HEATER_EFFICIENCY not in energy_advanced
+    assert CONF_REFERENCE_HEATER_PRICE in energy_advanced
+    assert CONF_REFERENCE_HEATER_EFFICIENCY in energy_advanced
 
     energy_expert = flow_module._guided_detail_keys("energy", "expert")
     assert CONF_REFERENCE_HEATER_PRICE in energy_expert
@@ -341,3 +341,35 @@ async def test_guided_health_detail_stores_the_cycling_limits() -> None:
     assert flow._options[CONF_SHORT_CYCLE_MINUTES] == 12
     assert flow._options[CONF_CYCLING_STARTS_PER_HOUR] == 4
     assert flow._options[CONF_CYCLING_CRITICAL_RUN_MINUTES] == 8
+
+
+async def test_direct_write_lock_preserves_options():
+    flow = _options_flow({"other": 1})
+    await flow.async_step_init()
+    assert (await flow.async_step_write_protection())["step_id"] == "write_protection"
+    result = await flow.async_step_write_protection({"write_protection": True})
+    assert result["data"] == {"other": 1, "write_protection": True}
+
+
+async def test_guided_room_window_and_offset():
+    flow = _options_flow({"heating_circuits": ["a", "b"]})
+    await flow.async_step_init()
+    await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "advanced"})
+    await flow.async_step_guided_choose({"selected_features": ["room_forwarding"]})
+    with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as form:
+        await flow.async_step_guided_toggle({CONF_ROOM_TEMP_FORWARDING: True})
+    assert "room_temp_forwarding_offset_b" in _markers(form.call_args.kwargs["data_schema"])
+    await flow.async_step_guided_detail(
+        {"room_temp_forwarding_offset_b": -0.5, "room_temp_forwarding_season_start_month": 9}
+    )
+    assert flow._options["room_temp_forwarding_offsets"] == {"b": -0.5}
+    assert flow._options["room_temp_forwarding_season_start_day"] == 1
+
+
+async def test_complete_form_checks_model_settings():
+    flow = _options_flow()
+    await flow.async_step_init()
+    result = await flow.async_step_options(
+        {"ai_unverified_text": True, "ai_provider": "ollama", "ai_url": "ftp://invalid"}
+    )
+    assert result["step_id"] == "options" and result["errors"]["base"]

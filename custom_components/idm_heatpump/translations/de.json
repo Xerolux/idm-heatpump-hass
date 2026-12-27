@@ -1107,15 +1107,26 @@
         "menu_options": {
           "configuration": "Anlage konfigurieren",
           "bridge_api": "Experimentell · EEBUS lesen",
+          "write_protection": "Schreibschutz",
           "bridge_control": "Experimentell · EEBUS Leistungsgrenze (4108)",
           "optimizer": "Predictive Advisor · Live-Beobachtung (Experiment)"
+        }
+      },
+      "write_protection": {
+        "title": "Schreibschutz",
+        "data": {
+          "write_protection": "Anlagenschreibschutz"
+        },
+        "data_description": {
+          "write_protection": "Lehnt jeden Schreibzugriff dieser Integration auf die Wärmepumpe ab: Steuer-Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben. Messwerte und Empfehlungen bleiben unverändert. Von der Integration früher gestartete Änderungen, etwa eine laufende Warmwasser-Aufladung, können weiterhin beendet werden."
         }
       },
       "bridge_control": {
         "title": "Experimentell · EEBUS Leistungsgrenze (4108)",
         "description": "Nur über sicheres HTTPS einrichten. Wer diesen Steuerschlüssel vom erlaubten Gerät aus nutzt, kann die gewählte Grenze setzen, verlängern oder aufheben. Das kann den Verdichter stoppen. Bei Verbindungsverlust zur Wärmepumpe kann die Grenze bestehen bleiben. Nach fünf Minuten ohne Verlängerung versucht Home Assistant die Freigabe. Direktes HTTPS ohne Proxy erforderlich. Aktiviert speichern ersetzt den Schlüssel, deaktiviert speichern widerruft ihn. Anlagen-ID `{entry_id}` · Neuer Steuerschlüssel `{control_key}`.",
         "data": {
-          "enable": "Ich erlaube die Steuerung mit diesem Schlüssel",
+          "replace_key": "Vorhandenen Schlüssel durch den angezeigten ersetzen",
+          "enable": "Ich erlaube die Steuerung für diese Verbindung",
           "client_ip": "Private IP-Adresse der Bridge",
           "limit_w": "Obergrenze in Watt",
           "min_w": "Untergrenze in Watt (0 = nur Obergrenze zulassen)",
@@ -1124,9 +1135,10 @@
       },
       "bridge_api": {
         "title": "Experimentell · EEBUS lesen",
-        "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Speichere mit aktivierter Option, um den angezeigten Schlüssel für diese Anlage zu setzen oder zu ersetzen. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff. Die Live-Prognose ist ein früher Versuch und kann falsch liegen. Nur nach bewusster Zustimmung werden Wetter und ausgewählte Messwerte an die Bridge weitergegeben. Nur Berechnung und Verlauf, keine Steuerung. Entitäts-IDs nur bei Bedarf eintragen.",
+        "description": "Nur über HTTPS einrichten. Wer diesen Leseschlüssel hat, kann Leistung und konfigurierte Strompreise abrufen. Beim Aktivieren gilt der angezeigte Schlüssel. Ein bestehender Schlüssel bleibt ohne ausdrücklichen Austausch gültig. Anlagen-ID: `{entry_id}`. Neuer Schlüssel: `{bridge_key}`. Speichern mit deaktivierter Option widerruft den Zugriff. Die Live-Prognose ist ein früher Versuch und kann falsch liegen. Nur nach bewusster Zustimmung werden Wetter und ausgewählte Messwerte an die Bridge weitergegeben. Nur Berechnung und Verlauf, keine Steuerung. Entitäts-IDs nur bei Bedarf eintragen.",
         "data": {
-          "enable": "Lesezugriff mit neuem Schlüssel aktivieren",
+          "replace_key": "Vorhandenen Schlüssel durch den angezeigten ersetzen",
+          "enable": "Lesezugriff aktivieren",
           "rotation": "Schlüsselwechsel zulassen (lokal nur Lesen, Steuerung nur über mTLS)",
           "standstill": "Mindeststillstand in Minuten für Schätzung (0 = aus)",
           "diagnostics": "EEBUS & Netzsteuerung anzeigen",
@@ -3844,7 +3856,11 @@
       "options": {
         "standard": "Standard",
         "advanced": "Erweitert",
-        "expert": "Experte"
+        "expert": "Experte",
+        "recommended": "Mit Standardwerten abschließen",
+        "reliable_network": "Für langsame Verbindungen abschließen",
+        "multiple_clients": "Für gemeinsam genutztes Gateway abschließen",
+        "custom": "Vollständiges Optionsformular"
       }
     },
     "knx_object_group": {

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from homeassistant.components import repairs
 from homeassistant.components.device_automation import DeviceAutomationType, async_get_device_automations
 from homeassistant.components.repairs import issue_handler, repairs_flow_manager
@@ -401,8 +402,12 @@ async def test_whats_new_notice_lands_in_repairs(smoke_hass, patched_client, smo
     await smoke_hass.async_block_till_done()
 
 
+@pytest.mark.parametrize(
+    ("family", "step", "model"),
+    [("AERO ALM", "plant_model", "AERO ALM 6-15"), ("other", "plant_model_other", "Custom 9")],
+)
 async def test_whats_new_notice_stays_away_after_its_fix_flow_and_later_updates(
-    smoke_hass, patched_client, smoke_entry
+    smoke_hass, patched_client, smoke_entry, family, step, model
 ) -> None:
     """The notice the user handled must not return on the next update.
 
@@ -463,15 +468,15 @@ async def test_whats_new_notice_stays_away_after_its_fix_flow_and_later_updates(
     )
     assert flow_result["step_id"] == "init"
     flow_id = flow_result["flow_id"]
-    flow_result = await flow_manager.async_configure(flow_id, {"plant_model_family": "AERO ALM"})
-    assert flow_result["step_id"] == "plant_model"
-    flow_result = await flow_manager.async_configure(flow_id, {"plant_model": "AERO ALM 6-15"})
+    flow_result = await flow_manager.async_configure(flow_id, {"plant_model_family": family})
+    assert flow_result["step_id"] == step
+    flow_result = await flow_manager.async_configure(flow_id, {step: model})
     assert flow_result["type"] == "create_entry"
     await smoke_hass.async_block_till_done()
 
     # Home Assistant removed the issue and with it any dismissal record …
     assert registry.async_get_issue(DOMAIN, WHATS_NEW_ISSUE_ID) is None
-    assert updated_entry.options[CONF_PLANT_MODEL] == "AERO ALM 6-15"
+    assert updated_entry.options[CONF_PLANT_MODEL] == model
     # … which is why the entry has to remember the notice itself.
     assert updated_entry.data[NOTICE_SHOWN_DATA_KEY] == WHATS_NEW_ISSUE_ID
 
@@ -1217,3 +1222,69 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
     assert entry.state is ConfigEntryState.NOT_LOADED
     pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
     assert not pending, f"leaked tasks after unload: {[task.get_coro() for task in pending]}"
+
+
+async def test_real_free_text_reconfigure_and_write_protection(smoke_hass, patched_client, smoke_entry):
+    """Submit actual form IDs through HA, including the direct write protection option."""
+    from homeassistant.config_entries import SOURCE_RECONFIGURE
+
+    from custom_components.idm_heatpump.const import CONF_PLANT_MODEL, CONF_WRITE_PROTECTION, DOMAIN
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    flow = await entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": smoke_entry.entry_id}
+    )
+    fid = flow["flow_id"]
+    family = await entries.flow.async_configure(fid, {"next_step_id": "plant_model_family"})
+    assert family["step_id"] == "plant_model_family"
+    other = await entries.flow.async_configure(fid, {"plant_model_family": "other"})
+    assert other["step_id"] == "plant_model_other"
+    result = await entries.flow.async_configure(fid, {"plant_model_other": "Custom 9"})
+    assert result["type"] == FlowResultType.ABORT
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.options[CONF_PLANT_MODEL] == "Custom 9"
+    options = await entries.options.async_init(smoke_entry.entry_id)
+    fid = options["flow_id"]
+    lock = await entries.options.async_configure(fid, {"next_step_id": "write_protection"})
+    assert lock["step_id"] == "write_protection"
+    result = await entries.options.async_configure(fid, {CONF_WRITE_PROTECTION: True})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.options[CONF_PLANT_MODEL] == "Custom 9"
+    assert smoke_entry.runtime_data.coordinator.write_protection is True
+
+
+async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client, smoke_entry):
+    """Only edit diagnostics or watts and let actual HA selectors supply defaults."""
+    from secrets import token_urlsafe
+
+    from custom_components.idm_heatpump.bridge_api import bridge_key_hash, bridge_target
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    grants = {
+        "bridge_key_hash": bridge_key_hash(token_urlsafe(32)),
+        "bridge_control_hash": bridge_key_hash(token_urlsafe(32)),
+        "bridge_control_target": bridge_target(smoke_entry),
+        "bridge_control_ip": "192.0.2.8",
+        "bridge_limit_w": 4200,
+        "bridge_forecast": {"weather": "weather.example"},
+    }
+    entries.async_update_entry(smoke_entry, options={**smoke_entry.options, **grants})
+    await smoke_hass.async_block_till_done()
+    for step, change in (("bridge_api", {"diagnostics": True}), ("bridge_control", {"limit_w": 4000})):
+        options = await entries.options.async_init(smoke_entry.entry_id)
+        fid = options["flow_id"]
+        form = await entries.options.async_configure(fid, {"next_step_id": step})
+        submitted = form["data_schema"](change)
+        assert submitted["enable"] is True and submitted["replace_key"] is False
+        result = await entries.options.async_configure(fid, submitted)
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await smoke_hass.async_block_till_done()
+    for key in ("bridge_key_hash", "bridge_control_hash", "bridge_forecast"):
+        assert smoke_entry.options[key] == grants[key]
+    assert smoke_entry.options["bridge_diagnostics"] is True
+    assert smoke_entry.options["bridge_limit_w"] == 4000

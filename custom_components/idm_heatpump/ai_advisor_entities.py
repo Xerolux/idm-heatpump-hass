@@ -58,7 +58,7 @@ class IdmAiReportSensor(IdmCoordinatorEntityBase, SensorEntity):
             "report_type": self.manager.report_type,
             "facts": self.manager.facts,
             "error": self.manager.error,
-            "history_samples": len(self.manager.records),
+            "history_samples": self.manager.history_samples,
             "reports": self.manager.reports,
             "next_run": next_run,
             "next_run_utc": datetime.fromtimestamp(next_run, UTC).isoformat() if next_run is not None else None,
@@ -97,6 +97,7 @@ class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
         assert coordinator.config_entry is not None
         self.report_type = report_type
         self._read_saved = read_saved
+        self._attr_entity_registry_enabled_default = not read_saved
         self._attr_translation_key = f"ai_report_{report_type}{'_read' if read_saved else ''}"
         self._attr_unique_id = build_entity_unique_id(coordinator.config_entry.entry_id, self._attr_translation_key)
         if not read_saved:
@@ -120,7 +121,7 @@ class IdmAiReportButton(IdmCoordinatorEntityBase, ButtonEntity):
                 "create",
                 {
                     "title": self.name or "IDM heat pump report",
-                    "message": f"<pre>{escape(saved['generated_at'])}\n\n{escape(saved['report'])}</pre>",
+                    "message": f"{escape(saved['generated_at'])}\n\n{escape(saved['report'])}",
                     "notification_id": f"idm_{self.unique_id}",
                 },
                 blocking=True,

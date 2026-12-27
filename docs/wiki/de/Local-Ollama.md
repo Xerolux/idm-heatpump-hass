@@ -115,8 +115,7 @@ Der Integrations-Standard ist `gemma3:4b`. Der eingetragene Modellname muss
 exakt dem installierten Tag aus `/api/tags` entsprechen. Jedes GGUF-Modell mit
 der Fähigkeit `completion` funktioniert; reine Embedding-Modelle werden mit
 `ai_local_model_required` abgelehnt. Das Modell priorisiert nur feste Themen.
-Die Integration schreibt den Bericht. Wähle ein Modell, das zuverlässig eine
-JSON-Liste mit Themenkennungen zurückgibt.
+Die Integration schreibt den Bericht. Wähle ein Modell, das zuverlässig ein JSON-Objekt mit `summary` (ein bis drei Themenkennungen) und `top_action` (eine dieser Kennungen) zurückgibt.
 
 ## Integration verbinden
 

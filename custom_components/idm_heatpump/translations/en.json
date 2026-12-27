@@ -1107,15 +1107,26 @@
         "menu_options": {
           "configuration": "Configure system",
           "bridge_api": "Experimental · EEBUS read access",
+          "write_protection": "Write protection",
           "bridge_control": "Experimental · EEBUS power limit (4108)",
           "optimizer": "Predictive Advisor · Live observations (experimental)"
         }
       },
+      "write_protection": {
+        "title": "Write protection",
+        "data": {
+          "write_protection": "Plant write protection"
+        },
+        "data_description": {
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended."
+        }
+      },
       "bridge_control": {
         "title": "Experimental · EEBUS power limit (4108)",
-        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Saving enabled replaces the key. Saving disabled revokes it. Entry ID `{entry_id}` · New control key `{control_key}`.",
+        "description": "Configure only over secure HTTPS. Anyone using this control key from the allowed device can set, renew or release the chosen limit. This can stop the compressor. A communication failure can leave the limit in place. Home Assistant attempts release after five minutes without renewal. Requires direct HTTPS without a proxy. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Saving disabled revokes it. Entry ID `{entry_id}` · New control key `{control_key}`.",
         "data": {
-          "enable": "I authorize control with this key",
+          "replace_key": "Replace existing key with the displayed key",
+          "enable": "I authorize control for this endpoint",
           "client_ip": "Private IP address of the bridge",
           "limit_w": "Maximum watts",
           "min_w": "Minimum watts (0 allows only the maximum)",
@@ -1124,9 +1135,10 @@
       },
       "bridge_api": {
         "title": "Experimental · EEBUS read access",
-        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Save with the option enabled to set or replace the shown key for this system. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
+        "description": "Configure over HTTPS only. Anyone with this read key can retrieve power and configured tariffs. Enabling sets the displayed key. An existing key stays valid unless you select replacement. Entry ID: `{entry_id}`. New key: `{bridge_key}`. Save with the option disabled to revoke access. Live forecasting is an early experiment and can be wrong. Consent shares hourly weather and selected readings with the bridge for calculations and local history only. No actuation. Enter optional entity IDs only as needed.",
         "data": {
-          "enable": "Enable reads with the new key",
+          "replace_key": "Replace existing key with the displayed key",
+          "enable": "Enable read access",
           "rotation": "Allow key rotation (local reads, control only over mutual TLS)",
           "standstill": "Minimum off time in minutes for estimate (0 disables)",
           "diagnostics": "Show EEBUS diagnostics",
@@ -3844,7 +3856,11 @@
       "options": {
         "standard": "Standard",
         "advanced": "Advanced",
-        "expert": "Expert"
+        "expert": "Expert",
+        "recommended": "Finish with defaults",
+        "reliable_network": "Finish with slow network settings",
+        "multiple_clients": "Finish with shared gateway settings",
+        "custom": "Full options form"
       }
     },
     "knx_object_group": {

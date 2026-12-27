@@ -2344,9 +2344,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> Any:
         """Keep grid status and both words of the bridge limit out of user writes."""
         self._refuse_write(restoring)
-        from idm_heatpump import DataType
 
-        width = 2 if getattr(reg, "datatype", None) == DataType.FLOAT else 1
+        datatype = getattr(reg, "datatype", None)
+        width = max(
+            getattr(reg, "size", 1), 2 if getattr(datatype, "name", datatype) in ("FLOAT", "INT32", "UINT32") else 1
+        )
         protected = {4108, 4109}
         if allow_custom_register:
             protected.update({90, 1098})
@@ -2392,12 +2394,6 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         or a leased bridge limit); it alone may pass the write protection.
         """
         self._refuse_write(restoring)
-        if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
-            # Web-only operation: the write goes through the local web
-            # interface exactly like the official UI (validated, confirmed
-            # by a success note, state read back afterwards).
-            await self._async_flush_web_writes()
-            return value
         now = time.monotonic()
         last = self._write_timestamps.get(reg.address)
         effective_cooldown = self._write_cooldown_seconds
@@ -2418,6 +2414,13 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "cooldown": f"{effective_cooldown:g}",
                 },
             )
+        if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
+            # Web-only operation: the write goes through the local web
+            # interface exactly like the official UI (validated, confirmed
+            # by a success note, state read back afterwards).
+            await self._async_flush_web_writes()
+            self._write_timestamps[reg.address] = time.monotonic()
+            return value
         # Local write safety runs first and separately from the network write:
         # a value the library refuses never reaches the controller, so reporting
         # it as "the heat pump rejected the write" sent users hunting for a

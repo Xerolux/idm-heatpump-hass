@@ -5091,3 +5091,25 @@ class TestWriteProtection:
         await coordinator.async_write_register(register, 1)
 
         client.write_register.assert_awaited_once()
+
+
+async def test_reserved_overlap_and_web_cooldown(mock_hass, mock_config_entry):
+    from homeassistant.exceptions import HomeAssistantError
+
+    reg = RegisterDef(address=4107, datatype=DataType.FLOAT, name="overlap", writable=True)
+    coordinator, client = _make_coordinator(mock_hass, mock_config_entry, registers=[reg])
+    assert reg.size == 2
+    with pytest.raises(HomeAssistantError) as err:
+        await coordinator.async_write_register(reg, 1)
+    assert err.value.translation_key == "write_reserved_registers"
+    client.write_register.assert_not_awaited()
+    coordinator.update_interval = None
+    coordinator._write_cooldown_seconds = 10
+    coordinator._web_write_register_by_name = MagicMock(return_value=True)
+    coordinator._async_flush_web_writes = AsyncMock()
+    safe = _writable_test_register()
+    await coordinator.async_write_register(safe, 1)
+    with pytest.raises(HomeAssistantError) as err:
+        await coordinator.async_write_register(safe, 1)
+    assert err.value.translation_key == "write_cooldown_active"
+    coordinator._web_write_register_by_name.assert_called_once()

@@ -18,7 +18,6 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     BooleanSelectorConfig,
@@ -37,67 +36,72 @@ from homeassistant.helpers.selector import (
 )
 
 from .ai_advisor import (
-    AI_EXTRA_DEFAULTS,
-    CONF_AI_INTERVAL,
     CONF_AI_LANGUAGE,
-    CONF_AI_LEARNING,
     CONF_AI_MODEL,
-    CONF_AI_NOTIFICATIONS,
-    CONF_AI_SCHEDULE_REPORT,
-    CONF_AI_STORAGE,
     CONF_AI_UNVERIFIED_TEXT,
     CONF_AI_URL,
-    DEFAULT_AI_MODEL,
-    REPORT_TYPES,
     AdvisorError,
     validate_settings,
 )
 from .ai_cloud import (
     CLOUD_KEYS,
-    CONF_AI_CLOUD_CONSENT,
-    CONF_AI_CLOUD_LIMIT,
-    CONF_AI_CLOUD_MODEL,
     CONF_AI_PROVIDER,
     CONF_AI_TASK_ENTITY,
     validate_cloud,
 )
 from .comfort_scheduler import parse_schedule_rows
+from .config_flow_options import (
+    _CONFIRM_NEW_FEATURES,
+    _GUIDED_CHOICE,
+    _GUIDED_CONFIRM,
+    _GUIDED_FEATURES,
+    _GUIDED_LEVELS,
+    _SETUP_PROFILE,
+    _SETUP_PROFILE_CUSTOM,
+    _SETUP_PROFILE_MULTI_CLIENT,
+    _SETUP_PROFILE_RECOMMENDED,
+    _SETUP_PROFILE_RELIABLE,
+    _default_options,
+    _guided_detail_keys,
+    _options_for_profile,
+)
+from .config_flow_probe import (
+    _SETUP_WEB_ACCESS,
+    _clean_pin,
+    _connection_errors,
+    _normalize_model_override,
+    _stored_web_host,
+    _uses_modbus_proxy,
+    _web_access_requested,
+    _web_host_for_input,
+    _without_setup_fields,
+)
+from .config_flow_probe import (
+    _has_duplicate_endpoint as _has_duplicate_endpoint,  # noqa: PLC0414 - compatibility export
+)
+from .config_flow_schemas import (
+    _OPTIONS_SECTION_KEYS,
+    _build_options_schema,
+    _entity_field_default,
+)
+from .config_flow_schemas import (
+    _offset_field_default as _offset_field_default,  # noqa: PLC0414 - compatibility export
+)
+from .config_flow_schemas import (
+    _season_field_default as _season_field_default,  # noqa: PLC0414 - compatibility export
+)
 from .const import (
-    CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
     CONF_ADVISOR_PV_FORECAST_ENTITY,
-    CONF_ADVISOR_RATED_POWER_KW,
     CONF_ADVISOR_ROOM_TEMP_ENTITIES,
     CONF_AI_ADVISOR,
     CONF_COMFORT_SCHEDULE,
-    CONF_COMFORT_SCHEDULE_CIRCUIT,
-    CONF_COMFORT_SCHEDULE_END,
-    CONF_COMFORT_SCHEDULE_EXCLUSIVE,
-    CONF_COMFORT_SCHEDULE_START,
-    CONF_COMFORT_SCHEDULE_TARGET,
     CONF_COMFORT_WINDOWS,
-    CONF_COMMUNICATION_DIAGNOSTICS,
-    CONF_CONNECTION_MODE,
-    CONF_CYCLING_CRITICAL_RUN_MINUTES,
-    CONF_CYCLING_STARTS_PER_DAY,
-    CONF_CYCLING_STARTS_PER_HOUR,
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_DETECTED_WEB_VARIANT,
-    CONF_DEVICE_HIERARCHY,
-    CONF_DIFFERENTIAL_CIRCUITS,
     CONF_DYNAMIC_PRICE_ENTITY,
-    CONF_EEPROM_WRITE_INTERVAL,
     CONF_ENABLE_CASCADE,
-    CONF_ENERGY_CO2_FACTOR,
     CONF_ENERGY_MANAGER,
-    CONF_ENERGY_MANAGER_COOLDOWN,
-    CONF_ENERGY_MANAGER_EXCLUSIVE,
-    CONF_ENERGY_MANAGER_MIN_SOC,
-    CONF_ENERGY_MANAGER_MIN_SURPLUS,
-    CONF_ENERGY_MANAGER_TARGET,
-    CONF_ENERGY_MANAGER_TIMEOUT,
-    CONF_ENERGY_MIN_PERIOD_KWH,
-    CONF_ENERGY_PRICE,
     CONF_EXTERNAL_POWER_BATTERY_SIGN,
     CONF_EXTERNAL_POWER_FORWARDING,
     CONF_EXTERNAL_POWER_FORWARDING_ENTITIES,
@@ -107,176 +111,61 @@ from .const import (
     CONF_HEALTH_MONITOR,
     CONF_HEATING_CIRCUITS,
     CONF_HEATING_CURVE_ASSISTANT,
-    CONF_HIDE_UNUSED,
     CONF_HUMIDITY_FORWARDING,
     CONF_HUMIDITY_FORWARDING_ENTITY,
-    CONF_HUMIDITY_FORWARDING_INTERVAL,
-    CONF_HUMIDITY_FORWARDING_TOLERANCE,
     CONF_KNX_BASE_ADDRESS,
     CONF_KNX_BRIDGE,
     CONF_KNX_GROUPS,
     CONF_KNX_OVERRIDES,
-    CONF_KNX_RECEIVE,
-    CONF_KNX_RESEND_INTERVAL,
-    CONF_KNX_RESPOND_TO_READ,
-    CONF_KNX_SEND,
-    CONF_KNX_TOLERANCE,
-    CONF_MODBUS_CONNECT_DELAY,
-    CONF_MODBUS_MAX_RETRIES,
-    CONF_MODBUS_MESSAGE_SPACING,
     CONF_MODBUS_PROXY,
-    CONF_MODBUS_TIMEOUT,
     CONF_MODEL_OVERRIDE,
     CONF_PLANT_MODEL,
-    CONF_POLLING_JITTER,
     CONF_PREDICTIVE_ADVISOR,
-    CONF_REFERENCE_HEATER_EFFICIENCY,
-    CONF_REFERENCE_HEATER_FUEL,
-    CONF_REFERENCE_HEATER_PRICE,
     CONF_ROOM_TEMP_FORWARDING,
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
-    CONF_ROOM_TEMP_FORWARDING_INTERVAL,
     CONF_ROOM_TEMP_FORWARDING_OFFSETS,
     CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY,
     CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH,
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_DAY,
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH,
-    CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
-    CONF_SCAN_INTERVAL,
     CONF_SEASON_START_MONTH,
     CONF_SETUP_LEVEL,
-    CONF_SHORT_CYCLE_MINUTES,
     CONF_SLAVE_ID,
-    CONF_SOLAR_THERMAL,
     CONF_STORAGE_TEMP_FORWARDING,
     CONF_STORAGE_TEMP_FORWARDING_ENTITIES,
-    CONF_STORAGE_TEMP_FORWARDING_INTERVAL,
-    CONF_STORAGE_TEMP_FORWARDING_TOLERANCE,
     CONF_WEATHER_ENTITY,
     CONF_WEATHER_PREHEAT,
-    CONF_WEATHER_PREHEAT_THRESHOLD,
     CONF_WEB_ENABLED,
     CONF_WEB_HOST,
     CONF_WEB_ONLY,
     CONF_WEB_PIN,
     CONF_WEB_SCAN_INTERVAL,
-    CONF_WEB_TIME_PROGRAM_CALENDARS,
-    CONF_WEB_TIME_PROGRAMS,
-    CONF_WRITE_COOLDOWN,
     CONF_WRITE_PROTECTION,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
     CONFIG_FLOW_TCP_TIMEOUT,
-    CONNECTION_MODE_OPTIONS,
-    DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
-    DEFAULT_ADVISOR_RATED_POWER_KW,
-    DEFAULT_COMFORT_SCHEDULE,
-    DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
-    DEFAULT_COMFORT_SCHEDULE_END,
-    DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE,
-    DEFAULT_COMFORT_SCHEDULE_START,
-    DEFAULT_COMFORT_SCHEDULE_TARGET,
-    DEFAULT_COMMUNICATION_DIAGNOSTICS,
-    DEFAULT_CONNECTION_MODE,
-    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
-    DEFAULT_CYCLING_STARTS_PER_DAY,
-    DEFAULT_CYCLING_STARTS_PER_HOUR,
-    DEFAULT_DEVICE_HIERARCHY,
-    DEFAULT_EEPROM_WRITE_INTERVAL,
-    DEFAULT_ENABLE_CASCADE,
-    DEFAULT_ENERGY_CO2_FACTOR,
-    DEFAULT_ENERGY_MANAGER,
-    DEFAULT_ENERGY_MANAGER_COOLDOWN,
-    DEFAULT_ENERGY_MANAGER_EXCLUSIVE,
-    DEFAULT_ENERGY_MANAGER_MIN_SOC,
-    DEFAULT_ENERGY_MANAGER_MIN_SURPLUS,
-    DEFAULT_ENERGY_MANAGER_TARGET,
-    DEFAULT_ENERGY_MANAGER_TIMEOUT,
-    DEFAULT_ENERGY_MIN_PERIOD_KWH,
-    DEFAULT_ENERGY_PRICE,
     DEFAULT_EXTERNAL_POWER_BATTERY_SIGN,
     DEFAULT_EXTERNAL_POWER_FORWARDING,
     DEFAULT_EXTERNAL_POWER_GRID_SIGN,
     DEFAULT_EXTERNAL_POWER_PV_ZERO_WORKAROUND,
     DEFAULT_FEATURE_PROFILE,
-    DEFAULT_HEALTH_MONITOR,
-    DEFAULT_HEATING_CURVE_ASSISTANT,
-    DEFAULT_HIDE_UNUSED,
     DEFAULT_HUMIDITY_FORWARDING,
-    DEFAULT_HUMIDITY_FORWARDING_INTERVAL,
-    DEFAULT_HUMIDITY_FORWARDING_TOLERANCE,
     DEFAULT_KNX_BASE_ADDRESS,
     DEFAULT_KNX_BRIDGE,
-    DEFAULT_KNX_RECEIVE,
-    DEFAULT_KNX_RESEND_INTERVAL,
-    DEFAULT_KNX_RESPOND_TO_READ,
-    DEFAULT_KNX_SEND,
-    DEFAULT_KNX_TOLERANCE,
-    DEFAULT_MODBUS_CONNECT_DELAY,
-    DEFAULT_MODBUS_MAX_RETRIES,
-    DEFAULT_MODBUS_MESSAGE_SPACING,
-    DEFAULT_MODBUS_TIMEOUT,
     DEFAULT_MODEL_OVERRIDE,
-    DEFAULT_POLLING_JITTER,
     DEFAULT_PORT,
-    DEFAULT_PREDICTIVE_ADVISOR,
-    DEFAULT_REFERENCE_HEATER_EFFICIENCY,
-    DEFAULT_REFERENCE_HEATER_FUEL,
-    DEFAULT_REFERENCE_HEATER_PRICE,
     DEFAULT_ROOM_TEMP_FORWARDING,
-    DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
-    DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
-    DEFAULT_SCAN_INTERVAL,
-    DEFAULT_SEASON_START_MONTH,
-    DEFAULT_SHORT_CYCLE_MINUTES,
     DEFAULT_SLAVE_ID,
-    DEFAULT_SOLAR_THERMAL,
     DEFAULT_STORAGE_TEMP_FORWARDING,
-    DEFAULT_STORAGE_TEMP_FORWARDING_INTERVAL,
-    DEFAULT_STORAGE_TEMP_FORWARDING_TOLERANCE,
-    DEFAULT_WEATHER_ENTITY,
-    DEFAULT_WEATHER_PREHEAT,
-    DEFAULT_WEATHER_PREHEAT_THRESHOLD,
-    DEFAULT_WEB_ENABLED,
     DEFAULT_WEB_SCAN_INTERVAL,
-    DEFAULT_WEB_TIME_PROGRAM_CALENDARS,
-    DEFAULT_WEB_TIME_PROGRAMS,
-    DEFAULT_WRITE_COOLDOWN,
-    DEFAULT_WRITE_PROTECTION,
     DOMAIN,
     EXTERNAL_POWER_GRID_KEY,
-    FEATURE_PROFILE_OPTIONS,
     FEATURE_PROFILE_SMART,
-    HEATING_CIRCUITS,
-    MAX_EEPROM_WRITE_INTERVAL,
-    MAX_KNX_RESEND_INTERVAL,
-    MAX_KNX_TOLERANCE,
-    MAX_MODBUS_CONNECT_DELAY,
-    MAX_MODBUS_MAX_RETRIES,
-    MAX_MODBUS_MESSAGE_SPACING,
-    MAX_MODBUS_TIMEOUT,
-    MAX_POLLING_JITTER,
     MAX_ROOM_COUNT,
-    MAX_ROOM_TEMP_FORWARDING_OFFSET,
-    MAX_WRITE_COOLDOWN,
     MAX_ZONE_COUNT,
-    MIN_EEPROM_WRITE_INTERVAL,
-    MIN_KNX_RESEND_INTERVAL,
-    MIN_KNX_TOLERANCE,
-    MIN_MODBUS_CONNECT_DELAY,
-    MIN_MODBUS_MAX_RETRIES,
-    MIN_MODBUS_MESSAGE_SPACING,
-    MIN_MODBUS_TIMEOUT,
-    MIN_POLLING_JITTER,
-    MIN_ROOM_TEMP_FORWARDING_OFFSET,
-    MIN_WRITE_COOLDOWN,
     MODEL_OVERRIDE_OPTIONS,
-    REFERENCE_HEATER_FUEL_NONE,
-    REFERENCE_HEATER_FUELS,
     REGISTER_ADDRESS_CONNECTION_PROBE,
     REGISTER_COUNT_CONNECTION_PROBE,
-    SCAN_INTERVAL_MAX,
-    SCAN_INTERVAL_MIN,
 )
 from .external_power_forwarding import grid_meter_is_usable
 from .ha_compat import vol
@@ -355,8 +244,6 @@ _MODEL_OVERRIDE_SELECTOR: SelectSelector = SelectSelector(
     )
 )
 
-
-_SETUP_WEB_ACCESS = "setup_web_access"
 
 # Network scan step: the subnet field the scan form asks for, and the
 # fallback suggestion when Home Assistant's adapter list yields nothing.
@@ -464,15 +351,6 @@ STEP_RECONFIGURE_SCHEMA = vol.Schema(
     }
 )
 
-_CIRCUIT_SELECTOR: SelectSelector = SelectSelector(
-    SelectSelectorConfig(
-        options=HEATING_CIRCUITS,
-        multiple=True,
-        mode=SelectSelectorMode.LIST,
-        translation_key="heating_circuit",
-    )
-)
-
 # Optional manual Navigator model override. Marked ``advanced`` so it is hidden
 # behind the "show advanced" toggle in the config flow UI; automatic detection
 # is correct for the vast majority of installations and a wrong manual choice
@@ -541,268 +419,6 @@ def _build_modbus_failed_schema(data: dict[str, Any]) -> vol.Schema:
     return vol.Schema(schema)
 
 
-_OPTIONS_FEATURES_SECTION = "features"
-_OPTIONS_ROOM_SECTION = "room_temperature_forwarding"
-_OPTIONS_HUMIDITY_SECTION = "humidity_forwarding_section"
-_OPTIONS_STORAGE_SECTION = "storage_temp_forwarding_section"
-_OPTIONS_KNX_SECTION = "knx_bridge_section"
-_OPTIONS_MODBUS_SECTION = "advanced_modbus"
-_OPTIONS_SECTION_KEYS = (
-    _OPTIONS_FEATURES_SECTION,
-    _OPTIONS_ROOM_SECTION,
-    _OPTIONS_HUMIDITY_SECTION,
-    _OPTIONS_STORAGE_SECTION,
-    _OPTIONS_KNX_SECTION,
-    _OPTIONS_MODBUS_SECTION,
-)
-
-_SETUP_PROFILE = "profile"
-_SETUP_PROFILE_RECOMMENDED = "recommended"
-_SETUP_PROFILE_RELIABLE = "reliable_network"
-_SETUP_PROFILE_MULTI_CLIENT = "multiple_clients"
-_SETUP_PROFILE_CUSTOM = "custom"
-_CONFIRM_NEW_FEATURES = "confirm_new_features"
-_GUIDED_LEVELS = ("standard", "advanced", "expert")
-_GUIDED_CHOICE = "selected_features"
-_GUIDED_CONFIRM = "save_configuration"
-
-# Each feature is selected deliberately. The first field is its on/off switch
-# (or None for a settings category); the following tiers add detail without
-# hiding or resetting values saved by a different tier.
-_GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
-    "plant": (
-        None,
-        (CONF_HEATING_CIRCUITS, CONF_DIFFERENTIAL_CIRCUITS, CONF_ZONE_COUNT),
-        (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED, CONF_WRITE_PROTECTION),
-        (),
-    ),
-    "profile": (None, (CONF_FEATURE_PROFILE,), (), ()),
-    "ai_advisor": (CONF_AI_ADVISOR, (CONF_AI_URL, CONF_AI_MODEL, CONF_AI_LANGUAGE, *AI_EXTRA_DEFAULTS), (), ()),
-    "health": (
-        CONF_HEALTH_MONITOR,
-        (),
-        (CONF_SHORT_CYCLE_MINUTES, CONF_CYCLING_STARTS_PER_HOUR, CONF_CYCLING_CRITICAL_RUN_MINUTES),
-        (CONF_CYCLING_STARTS_PER_DAY,),
-    ),
-    "predictive_advisor": (
-        CONF_PREDICTIVE_ADVISOR,
-        (CONF_ADVISOR_PV_FORECAST_ENTITY,),
-        (CONF_ADVISOR_DESIGN_OUTDOOR_TEMP, CONF_ADVISOR_RATED_POWER_KW),
-        (),
-    ),
-    "energy": (
-        None,
-        (CONF_DYNAMIC_PRICE_ENTITY, CONF_ADVISOR_PV_FORECAST_ENTITY),
-        (CONF_ENERGY_PRICE, CONF_ENERGY_CO2_FACTOR, CONF_SEASON_START_MONTH, CONF_REFERENCE_HEATER_FUEL),
-        (
-            CONF_ENERGY_MIN_PERIOD_KWH,
-            CONF_REFERENCE_HEATER_PRICE,
-            CONF_REFERENCE_HEATER_EFFICIENCY,
-        ),
-    ),
-    "energy_manager": (
-        CONF_ENERGY_MANAGER,
-        (CONF_ENERGY_MANAGER_EXCLUSIVE,),
-        (CONF_ENERGY_MANAGER_MIN_SURPLUS, CONF_ENERGY_MANAGER_MIN_SOC, CONF_ENERGY_MANAGER_TARGET),
-        (CONF_ENERGY_MANAGER_TIMEOUT, CONF_ENERGY_MANAGER_COOLDOWN),
-    ),
-    "comfort": (
-        CONF_COMFORT_SCHEDULE,
-        (
-            CONF_COMFORT_SCHEDULE_EXCLUSIVE,
-            CONF_COMFORT_SCHEDULE_CIRCUIT,
-            CONF_COMFORT_SCHEDULE_START,
-            CONF_COMFORT_SCHEDULE_END,
-            CONF_COMFORT_SCHEDULE_TARGET,
-        ),
-        (CONF_COMFORT_WINDOWS,),
-        (),
-    ),
-    "heating_curve": (CONF_HEATING_CURVE_ASSISTANT, (), (), ()),
-    "weather": (CONF_WEATHER_PREHEAT, (CONF_WEATHER_ENTITY,), (CONF_WEATHER_PREHEAT_THRESHOLD,), ()),
-    "web": (
-        CONF_WEB_ENABLED,
-        (CONF_WEB_ENABLED, CONF_WEB_TIME_PROGRAMS, CONF_WEB_TIME_PROGRAM_CALENDARS),
-        (CONF_WEB_SCAN_INTERVAL,),
-        (),
-    ),
-    "room_forwarding": (
-        CONF_ROOM_TEMP_FORWARDING,
-        (),
-        (CONF_ROOM_TEMP_FORWARDING_INTERVAL,),
-        (CONF_ROOM_TEMP_FORWARDING_TOLERANCE,),
-    ),
-    "humidity_forwarding": (
-        CONF_HUMIDITY_FORWARDING,
-        (),
-        (CONF_HUMIDITY_FORWARDING_INTERVAL,),
-        (CONF_HUMIDITY_FORWARDING_TOLERANCE,),
-    ),
-    "storage_forwarding": (
-        CONF_STORAGE_TEMP_FORWARDING,
-        (),
-        (CONF_STORAGE_TEMP_FORWARDING_INTERVAL,),
-        (CONF_STORAGE_TEMP_FORWARDING_TOLERANCE,),
-    ),
-    "external_power": (
-        CONF_EXTERNAL_POWER_FORWARDING,
-        (),
-        (),
-        (),
-    ),
-    "knx": (
-        CONF_KNX_BRIDGE,
-        (CONF_KNX_SEND, CONF_KNX_RECEIVE),
-        (CONF_KNX_RESPOND_TO_READ,),
-        (CONF_KNX_RESEND_INTERVAL, CONF_KNX_TOLERANCE),
-    ),
-    "cascade": (CONF_ENABLE_CASCADE, (), (), ()),
-    "solar_thermal": (CONF_SOLAR_THERMAL, (), (), ()),
-    "device_hierarchy": (CONF_DEVICE_HIERARCHY, (), (), ()),
-    "modbus": (
-        None,
-        (CONF_CONNECTION_MODE,),
-        (CONF_MODBUS_TIMEOUT, CONF_MODBUS_MAX_RETRIES, CONF_COMMUNICATION_DIAGNOSTICS),
-        (
-            CONF_MODBUS_MESSAGE_SPACING,
-            CONF_MODBUS_CONNECT_DELAY,
-            CONF_POLLING_JITTER,
-            CONF_WRITE_COOLDOWN,
-            CONF_EEPROM_WRITE_INTERVAL,
-        ),
-    ),
-}
-
-
-def _default_options() -> dict[str, Any]:
-    """Return a complete, independent set of recommended options."""
-    return {
-        CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
-        CONF_HIDE_UNUSED: DEFAULT_HIDE_UNUSED,
-        CONF_WRITE_PROTECTION: DEFAULT_WRITE_PROTECTION,
-        CONF_HEATING_CIRCUITS: ["a"],
-        CONF_ZONE_COUNT: 0,
-        CONF_ZONE_ROOMS: {},
-        CONF_DEVICE_HIERARCHY: DEFAULT_DEVICE_HIERARCHY,
-        CONF_SHORT_CYCLE_MINUTES: DEFAULT_SHORT_CYCLE_MINUTES,
-        CONF_CYCLING_STARTS_PER_HOUR: DEFAULT_CYCLING_STARTS_PER_HOUR,
-        CONF_CYCLING_CRITICAL_RUN_MINUTES: DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
-        CONF_CYCLING_STARTS_PER_DAY: DEFAULT_CYCLING_STARTS_PER_DAY,
-        CONF_ENABLE_CASCADE: DEFAULT_ENABLE_CASCADE,
-        CONF_SOLAR_THERMAL: DEFAULT_SOLAR_THERMAL,
-        CONF_WEB_ENABLED: DEFAULT_WEB_ENABLED,
-        CONF_WEB_SCAN_INTERVAL: DEFAULT_WEB_SCAN_INTERVAL,
-        CONF_WEB_TIME_PROGRAMS: DEFAULT_WEB_TIME_PROGRAMS,
-        CONF_WEB_TIME_PROGRAM_CALENDARS: DEFAULT_WEB_TIME_PROGRAM_CALENDARS,
-        CONF_ROOM_TEMP_FORWARDING: DEFAULT_ROOM_TEMP_FORWARDING,
-        CONF_ROOM_TEMP_FORWARDING_ENTITIES: {},
-        CONF_ROOM_TEMP_FORWARDING_INTERVAL: DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
-        CONF_ROOM_TEMP_FORWARDING_TOLERANCE: DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
-        CONF_ROOM_TEMP_FORWARDING_OFFSETS: {},
-        CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH: 0,
-        CONF_ROOM_TEMP_FORWARDING_SEASON_START_DAY: 0,
-        CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH: 0,
-        CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY: 0,
-        CONF_HUMIDITY_FORWARDING: DEFAULT_HUMIDITY_FORWARDING,
-        CONF_HUMIDITY_FORWARDING_ENTITY: "",
-        CONF_HUMIDITY_FORWARDING_INTERVAL: DEFAULT_HUMIDITY_FORWARDING_INTERVAL,
-        CONF_HUMIDITY_FORWARDING_TOLERANCE: DEFAULT_HUMIDITY_FORWARDING_TOLERANCE,
-        CONF_STORAGE_TEMP_FORWARDING: DEFAULT_STORAGE_TEMP_FORWARDING,
-        CONF_STORAGE_TEMP_FORWARDING_ENTITIES: {},
-        CONF_STORAGE_TEMP_FORWARDING_INTERVAL: DEFAULT_STORAGE_TEMP_FORWARDING_INTERVAL,
-        CONF_STORAGE_TEMP_FORWARDING_TOLERANCE: DEFAULT_STORAGE_TEMP_FORWARDING_TOLERANCE,
-        CONF_EXTERNAL_POWER_FORWARDING: DEFAULT_EXTERNAL_POWER_FORWARDING,
-        CONF_FEATURE_PROFILE: DEFAULT_FEATURE_PROFILE,
-        CONF_ENERGY_MANAGER: DEFAULT_ENERGY_MANAGER,
-        CONF_ENERGY_MANAGER_EXCLUSIVE: DEFAULT_ENERGY_MANAGER_EXCLUSIVE,
-        CONF_ENERGY_MANAGER_MIN_SURPLUS: DEFAULT_ENERGY_MANAGER_MIN_SURPLUS,
-        CONF_ENERGY_MANAGER_MIN_SOC: DEFAULT_ENERGY_MANAGER_MIN_SOC,
-        CONF_ENERGY_MANAGER_TARGET: DEFAULT_ENERGY_MANAGER_TARGET,
-        CONF_ENERGY_MANAGER_TIMEOUT: DEFAULT_ENERGY_MANAGER_TIMEOUT,
-        CONF_ENERGY_MANAGER_COOLDOWN: DEFAULT_ENERGY_MANAGER_COOLDOWN,
-        **AI_EXTRA_DEFAULTS,
-        CONF_AI_ADVISOR: False,
-        CONF_AI_URL: "",
-        CONF_AI_MODEL: DEFAULT_AI_MODEL,
-        CONF_AI_LANGUAGE: "de",
-        CONF_HEALTH_MONITOR: DEFAULT_HEALTH_MONITOR,
-        CONF_ENERGY_PRICE: DEFAULT_ENERGY_PRICE,
-        CONF_DYNAMIC_PRICE_ENTITY: "",
-        CONF_ADVISOR_PV_FORECAST_ENTITY: "",
-        CONF_PREDICTIVE_ADVISOR: DEFAULT_PREDICTIVE_ADVISOR,
-        CONF_ENERGY_CO2_FACTOR: DEFAULT_ENERGY_CO2_FACTOR,
-        CONF_SEASON_START_MONTH: DEFAULT_SEASON_START_MONTH,
-        CONF_ENERGY_MIN_PERIOD_KWH: DEFAULT_ENERGY_MIN_PERIOD_KWH,
-        CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
-        CONF_ADVISOR_RATED_POWER_KW: DEFAULT_ADVISOR_RATED_POWER_KW,
-        CONF_REFERENCE_HEATER_FUEL: DEFAULT_REFERENCE_HEATER_FUEL,
-        CONF_REFERENCE_HEATER_PRICE: DEFAULT_REFERENCE_HEATER_PRICE,
-        CONF_REFERENCE_HEATER_EFFICIENCY: DEFAULT_REFERENCE_HEATER_EFFICIENCY,
-        CONF_COMFORT_SCHEDULE: DEFAULT_COMFORT_SCHEDULE,
-        CONF_COMFORT_SCHEDULE_EXCLUSIVE: DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE,
-        CONF_COMFORT_SCHEDULE_CIRCUIT: DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
-        CONF_COMFORT_SCHEDULE_START: DEFAULT_COMFORT_SCHEDULE_START,
-        CONF_COMFORT_SCHEDULE_END: DEFAULT_COMFORT_SCHEDULE_END,
-        CONF_COMFORT_SCHEDULE_TARGET: DEFAULT_COMFORT_SCHEDULE_TARGET,
-        CONF_COMFORT_WINDOWS: "",
-        CONF_HEATING_CURVE_ASSISTANT: DEFAULT_HEATING_CURVE_ASSISTANT,
-        CONF_WEATHER_PREHEAT: DEFAULT_WEATHER_PREHEAT,
-        CONF_WEATHER_ENTITY: DEFAULT_WEATHER_ENTITY,
-        CONF_WEATHER_PREHEAT_THRESHOLD: DEFAULT_WEATHER_PREHEAT_THRESHOLD,
-        CONF_EXTERNAL_POWER_FORWARDING_ENTITIES: {},
-        CONF_EXTERNAL_POWER_BATTERY_SIGN: DEFAULT_EXTERNAL_POWER_BATTERY_SIGN,
-        CONF_EXTERNAL_POWER_GRID_SIGN: DEFAULT_EXTERNAL_POWER_GRID_SIGN,
-        CONF_EXTERNAL_POWER_PV_ZERO_WORKAROUND: DEFAULT_EXTERNAL_POWER_PV_ZERO_WORKAROUND,
-        CONF_KNX_BRIDGE: DEFAULT_KNX_BRIDGE,
-        CONF_KNX_BASE_ADDRESS: DEFAULT_KNX_BASE_ADDRESS,
-        CONF_KNX_SEND: DEFAULT_KNX_SEND,
-        CONF_KNX_RECEIVE: DEFAULT_KNX_RECEIVE,
-        CONF_KNX_RESPOND_TO_READ: DEFAULT_KNX_RESPOND_TO_READ,
-        CONF_KNX_GROUPS: list(OBJECT_GROUPS),
-        CONF_KNX_RESEND_INTERVAL: DEFAULT_KNX_RESEND_INTERVAL,
-        CONF_KNX_TOLERANCE: DEFAULT_KNX_TOLERANCE,
-        CONF_KNX_OVERRIDES: {},
-        CONF_MODBUS_TIMEOUT: DEFAULT_MODBUS_TIMEOUT,
-        CONF_CONNECTION_MODE: DEFAULT_CONNECTION_MODE,
-        CONF_MODBUS_MAX_RETRIES: DEFAULT_MODBUS_MAX_RETRIES,
-        CONF_MODBUS_MESSAGE_SPACING: DEFAULT_MODBUS_MESSAGE_SPACING,
-        CONF_MODBUS_CONNECT_DELAY: DEFAULT_MODBUS_CONNECT_DELAY,
-        CONF_POLLING_JITTER: DEFAULT_POLLING_JITTER,
-        CONF_COMMUNICATION_DIAGNOSTICS: DEFAULT_COMMUNICATION_DIAGNOSTICS,
-        CONF_WRITE_COOLDOWN: DEFAULT_WRITE_COOLDOWN,
-        CONF_EEPROM_WRITE_INTERVAL: DEFAULT_EEPROM_WRITE_INTERVAL,
-    }
-
-
-def _options_for_profile(profile: str) -> dict[str, Any]:
-    """Return recommended options adjusted for a guided setup profile."""
-    options = _default_options()
-    if profile == _SETUP_PROFILE_RELIABLE:
-        # A slow endpoint gets air between requests as well as more patience per
-        # request: 50 ms costs a fraction of a second over a full poll, but keeps
-        # a busy controller from answering "device busy" to the next batch.
-        options.update(
-            {
-                CONF_SCAN_INTERVAL: 30,
-                CONF_MODBUS_TIMEOUT: 20.0,
-                CONF_MODBUS_MAX_RETRIES: 5,
-                CONF_MODBUS_MESSAGE_SPACING: 0.05,
-            }
-        )
-    elif profile == _SETUP_PROFILE_MULTI_CLIENT:
-        # A gateway shared with other Modbus clients benefits most from pacing:
-        # jitter spreads the polls, spacing keeps this integration from filling
-        # the link back-to-back while another client waits for its turn.
-        options.update(
-            {
-                CONF_SCAN_INTERVAL: 30,
-                CONF_POLLING_JITTER: 20,
-                CONF_MODBUS_MESSAGE_SPACING: 0.1,
-            }
-        )
-    return options
-
-
 def _apply_detected_plant(options: dict[str, Any], detected: dict[str, Any] | None) -> dict[str, Any]:
     """Seed the plant topology a live detection read into fresh options.
 
@@ -850,7 +466,13 @@ def _build_setup_review_schema(data: dict[str, Any], stored_model: object = "") 
             ): _MODEL_OVERRIDE_SELECTOR,
             vol.Required(_SETUP_PROFILE, default="standard"): SelectSelector(
                 SelectSelectorConfig(
-                    options=list(_GUIDED_LEVELS),
+                    options=[
+                        *_GUIDED_LEVELS,
+                        _SETUP_PROFILE_RECOMMENDED,
+                        _SETUP_PROFILE_RELIABLE,
+                        _SETUP_PROFILE_MULTI_CLIENT,
+                        _SETUP_PROFILE_CUSTOM,
+                    ],
                     mode=SelectSelectorMode.DROPDOWN,
                     translation_key="setup_profile",
                 )
@@ -880,872 +502,9 @@ def _drop_legacy_options(options: dict[str, Any]) -> None:
         options.pop(key, None)
 
 
-def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
-    circuits_default = options.get(CONF_HEATING_CIRCUITS, ["a"])
-    if "a" not in circuits_default:
-        circuits_default = ["a"] + [c for c in circuits_default if c != "a"]
-
-    return vol.Schema(
-        {
-            vol.Required(
-                CONF_SCAN_INTERVAL,
-                default=int(options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
-            ): NumberSelector(
-                NumberSelectorConfig(
-                    min=SCAN_INTERVAL_MIN,
-                    max=SCAN_INTERVAL_MAX,
-                    step=1,
-                    mode=NumberSelectorMode.SLIDER,
-                    unit_of_measurement="s",
-                )
-            ),
-            vol.Required(
-                CONF_HIDE_UNUSED,
-                default=options.get(CONF_HIDE_UNUSED, DEFAULT_HIDE_UNUSED),
-            ): BooleanSelector(BooleanSelectorConfig()),
-            vol.Required(
-                CONF_WRITE_PROTECTION,
-                default=options.get(CONF_WRITE_PROTECTION, DEFAULT_WRITE_PROTECTION),
-            ): BooleanSelector(BooleanSelectorConfig()),
-            vol.Required(
-                CONF_HEATING_CIRCUITS,
-                default=circuits_default,
-            ): _CIRCUIT_SELECTOR,
-            vol.Optional(
-                CONF_DIFFERENTIAL_CIRCUITS,
-                default=options.get(CONF_DIFFERENTIAL_CIRCUITS, []),
-            ): _CIRCUIT_SELECTOR,
-            vol.Required(
-                CONF_ZONE_COUNT,
-                default=int(options.get(CONF_ZONE_COUNT, 0)),
-            ): NumberSelector(
-                NumberSelectorConfig(
-                    min=0,
-                    max=MAX_ZONE_COUNT,
-                    step=1,
-                    mode=NumberSelectorMode.SLIDER,
-                )
-            ),
-            vol.Required(_OPTIONS_FEATURES_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_FEATURE_PROFILE,
-                            default=options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE),
-                        ): SelectSelector(
-                            SelectSelectorConfig(
-                                options=list(FEATURE_PROFILE_OPTIONS),
-                                mode=SelectSelectorMode.DROPDOWN,
-                                translation_key="feature_profile",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER,
-                            default=options.get(CONF_ENERGY_MANAGER, DEFAULT_ENERGY_MANAGER),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(CONF_AI_ADVISOR, default=options.get(CONF_AI_ADVISOR, False)): BooleanSelector(
-                            BooleanSelectorConfig()
-                        ),
-                        vol.Required(
-                            CONF_AI_UNVERIFIED_TEXT, default=options.get(CONF_AI_UNVERIFIED_TEXT, False)
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(CONF_AI_PROVIDER, default=options.get(CONF_AI_PROVIDER, "ollama")): SelectSelector(
-                            SelectSelectorConfig(
-                                options=["ha_task", "ollama", "zai", "openai"],
-                                mode=SelectSelectorMode.DROPDOWN,
-                                translation_key="ai_provider",
-                            )
-                        ),
-                        vol.Optional(
-                            CONF_AI_TASK_ENTITY,
-                            **_entity_field_default(str(options.get(CONF_AI_TASK_ENTITY, ""))),
-                        ): EntitySelector(EntitySelectorConfig(domain="ai_task")),
-                        vol.Required(
-                            CONF_AI_CLOUD_CONSENT, default=options.get(CONF_AI_CLOUD_CONSENT, False)
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Optional(CONF_AI_CLOUD_MODEL, default=options.get(CONF_AI_CLOUD_MODEL, "")): TextSelector(
-                            TextSelectorConfig(type=TextSelectorType.TEXT)
-                        ),
-                        vol.Required(CONF_AI_CLOUD_LIMIT, default=options.get(CONF_AI_CLOUD_LIMIT, 2)): NumberSelector(
-                            NumberSelectorConfig(min=1, max=24, step=1, mode=NumberSelectorMode.BOX)
-                        ),
-                        vol.Optional(CLOUD_KEYS[0]): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                        vol.Optional(CLOUD_KEYS[1]): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                        vol.Required(CONF_AI_LEARNING, default=options.get(CONF_AI_LEARNING, False)): BooleanSelector(
-                            BooleanSelectorConfig()
-                        ),
-                        vol.Required(
-                            CONF_AI_NOTIFICATIONS, default=options.get(CONF_AI_NOTIFICATIONS, False)
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(CONF_AI_STORAGE, default=options.get(CONF_AI_STORAGE, 20)): NumberSelector(
-                            NumberSelectorConfig(
-                                min=5, max=200, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="MiB"
-                            )
-                        ),
-                        vol.Required(CONF_AI_INTERVAL, default=options.get(CONF_AI_INTERVAL, 0)): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0, max=168, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="h"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_AI_SCHEDULE_REPORT, default=options.get(CONF_AI_SCHEDULE_REPORT, "daily")
-                        ): SelectSelector(
-                            SelectSelectorConfig(options=list(REPORT_TYPES), mode=SelectSelectorMode.DROPDOWN)
-                        ),
-                        vol.Optional(CONF_AI_URL, default=options.get(CONF_AI_URL, "")): TextSelector(
-                            TextSelectorConfig(type=TextSelectorType.TEXT)
-                        ),
-                        vol.Required(CONF_AI_MODEL, default=options.get(CONF_AI_MODEL, DEFAULT_AI_MODEL)): TextSelector(
-                            TextSelectorConfig(type=TextSelectorType.TEXT)
-                        ),
-                        vol.Required(CONF_AI_LANGUAGE, default=options.get(CONF_AI_LANGUAGE, "de")): SelectSelector(
-                            SelectSelectorConfig(options=["de", "en"], mode=SelectSelectorMode.DROPDOWN)
-                        ),
-                        vol.Required(
-                            CONF_PREDICTIVE_ADVISOR,
-                            default=options.get(CONF_PREDICTIVE_ADVISOR, DEFAULT_PREDICTIVE_ADVISOR),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_HEALTH_MONITOR,
-                            default=options.get(CONF_HEALTH_MONITOR, DEFAULT_HEALTH_MONITOR),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_ENERGY_PRICE,
-                            default=float(options.get(CONF_ENERGY_PRICE, DEFAULT_ENERGY_PRICE)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0, max=5, step=0.01, mode=NumberSelectorMode.SLIDER, unit_of_measurement="€/kWh"
-                            )
-                        ),
-                        vol.Optional(
-                            CONF_DYNAMIC_PRICE_ENTITY,
-                            **_entity_field_default(str(options.get(CONF_DYNAMIC_PRICE_ENTITY, ""))),
-                        ): EntitySelector(EntitySelectorConfig(domain="sensor")),
-                        vol.Optional(
-                            CONF_ADVISOR_PV_FORECAST_ENTITY,
-                            **_entity_field_default(str(options.get(CONF_ADVISOR_PV_FORECAST_ENTITY, ""))),
-                        ): EntitySelector(EntitySelectorConfig(domain="sensor")),
-                        vol.Required(
-                            CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
-                            default=float(
-                                options.get(CONF_ADVISOR_DESIGN_OUTDOOR_TEMP, DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP)
-                            ),
-                        ): vol.All(
-                            NumberSelector(
-                                NumberSelectorConfig(
-                                    min=-30.0,
-                                    max=10.0,
-                                    step=1.0,
-                                    mode=NumberSelectorMode.BOX,
-                                    unit_of_measurement="°C",
-                                )
-                            ),
-                            vol.Coerce(float),
-                            vol.Range(min=-30.0, max=10.0),
-                        ),
-                        vol.Required(
-                            CONF_ADVISOR_RATED_POWER_KW,
-                            default=float(options.get(CONF_ADVISOR_RATED_POWER_KW, DEFAULT_ADVISOR_RATED_POWER_KW)),
-                        ): vol.All(
-                            NumberSelector(
-                                NumberSelectorConfig(
-                                    min=0.0,
-                                    max=50.0,
-                                    step=0.1,
-                                    mode=NumberSelectorMode.BOX,
-                                    unit_of_measurement="kW",
-                                )
-                            ),
-                            vol.Coerce(float),
-                            vol.Range(min=0.0, max=50.0),
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_CO2_FACTOR,
-                            default=float(options.get(CONF_ENERGY_CO2_FACTOR, DEFAULT_ENERGY_CO2_FACTOR)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0, max=2000, step=10, mode=NumberSelectorMode.SLIDER, unit_of_measurement="g/kWh"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_SEASON_START_MONTH,
-                            default=int(options.get(CONF_SEASON_START_MONTH, DEFAULT_SEASON_START_MONTH)),
-                        ): vol.All(
-                            # Server-side bounds behind the NumberSelector (the
-                            # bridge_control pattern): a submitted 0 or 13 must
-                            # not reach the stored options, selector or not.
-                            vol.Coerce(int),
-                            vol.Range(min=1, max=12),
-                            NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MIN_PERIOD_KWH,
-                            default=float(options.get(CONF_ENERGY_MIN_PERIOD_KWH, DEFAULT_ENERGY_MIN_PERIOD_KWH)),
-                        ): vol.All(
-                            vol.Coerce(float),
-                            vol.Range(min=0.0, max=10.0),
-                            NumberSelector(
-                                NumberSelectorConfig(
-                                    min=0, max=10, step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"
-                                )
-                            ),
-                        ),
-                        vol.Required(
-                            CONF_REFERENCE_HEATER_FUEL,
-                            default=str(options.get(CONF_REFERENCE_HEATER_FUEL, DEFAULT_REFERENCE_HEATER_FUEL)),
-                        ): SelectSelector(
-                            SelectSelectorConfig(
-                                options=[REFERENCE_HEATER_FUEL_NONE, *REFERENCE_HEATER_FUELS],
-                                mode=SelectSelectorMode.DROPDOWN,
-                                translation_key="reference_heater_fuel",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_REFERENCE_HEATER_PRICE,
-                            default=float(options.get(CONF_REFERENCE_HEATER_PRICE, DEFAULT_REFERENCE_HEATER_PRICE)),
-                        ): vol.All(
-                            NumberSelector(
-                                NumberSelectorConfig(min=0.0, max=5.0, step=0.001, mode=NumberSelectorMode.BOX)
-                            ),
-                            vol.Coerce(float),
-                            vol.Range(min=0.0, max=5.0),
-                        ),
-                        vol.Required(
-                            CONF_REFERENCE_HEATER_EFFICIENCY,
-                            default=float(
-                                options.get(CONF_REFERENCE_HEATER_EFFICIENCY, DEFAULT_REFERENCE_HEATER_EFFICIENCY)
-                            ),
-                        ): vol.All(
-                            NumberSelector(
-                                NumberSelectorConfig(
-                                    min=50.0, max=110.0, step=1.0, mode=NumberSelectorMode.BOX, unit_of_measurement="%"
-                                )
-                            ),
-                            vol.Coerce(float),
-                            vol.Range(min=50.0, max=110.0),
-                        ),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE,
-                            default=options.get(CONF_COMFORT_SCHEDULE, DEFAULT_COMFORT_SCHEDULE),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE_EXCLUSIVE,
-                            default=options.get(CONF_COMFORT_SCHEDULE_EXCLUSIVE, DEFAULT_COMFORT_SCHEDULE_EXCLUSIVE),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE_CIRCUIT,
-                            default=options.get(CONF_COMFORT_SCHEDULE_CIRCUIT, DEFAULT_COMFORT_SCHEDULE_CIRCUIT),
-                        ): SelectSelector(
-                            SelectSelectorConfig(options=list("abcdefg"), mode=SelectSelectorMode.DROPDOWN)
-                        ),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE_START,
-                            default=options.get(CONF_COMFORT_SCHEDULE_START, DEFAULT_COMFORT_SCHEDULE_START),
-                        ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE_END,
-                            default=options.get(CONF_COMFORT_SCHEDULE_END, DEFAULT_COMFORT_SCHEDULE_END),
-                        ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
-                        vol.Required(
-                            CONF_COMFORT_SCHEDULE_TARGET,
-                            default=float(options.get(CONF_COMFORT_SCHEDULE_TARGET, DEFAULT_COMFORT_SCHEDULE_TARGET)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=15, max=30, step=0.5, mode=NumberSelectorMode.SLIDER, unit_of_measurement="°C"
-                            )
-                        ),
-                        vol.Optional(
-                            CONF_COMFORT_WINDOWS,
-                            **(
-                                {"default": str(options[CONF_COMFORT_WINDOWS])}
-                                if options.get(CONF_COMFORT_WINDOWS)
-                                else {}
-                            ),
-                        ): TextSelector(TextSelectorConfig(multiline=True)),
-                        vol.Required(
-                            CONF_HEATING_CURVE_ASSISTANT,
-                            default=options.get(CONF_HEATING_CURVE_ASSISTANT, DEFAULT_HEATING_CURVE_ASSISTANT),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WEATHER_PREHEAT,
-                            default=options.get(CONF_WEATHER_PREHEAT, DEFAULT_WEATHER_PREHEAT),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Optional(
-                            CONF_WEATHER_ENTITY,
-                            **_entity_field_default(str(options.get(CONF_WEATHER_ENTITY, ""))),
-                        ): EntitySelector(EntitySelectorConfig(domain="weather")),
-                        vol.Required(
-                            CONF_WEATHER_PREHEAT_THRESHOLD,
-                            default=float(
-                                options.get(CONF_WEATHER_PREHEAT_THRESHOLD, DEFAULT_WEATHER_PREHEAT_THRESHOLD)
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=-20, max=15, step=1, mode=NumberSelectorMode.SLIDER, unit_of_measurement="°C"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_EXCLUSIVE,
-                            default=options.get(
-                                CONF_ENERGY_MANAGER_EXCLUSIVE,
-                                DEFAULT_ENERGY_MANAGER_EXCLUSIVE,
-                            ),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_MIN_SURPLUS,
-                            default=float(
-                                options.get(CONF_ENERGY_MANAGER_MIN_SURPLUS, DEFAULT_ENERGY_MANAGER_MIN_SURPLUS)
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0.1, max=20.0, step=0.1, mode=NumberSelectorMode.SLIDER, unit_of_measurement="kW"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_MIN_SOC,
-                            default=float(options.get(CONF_ENERGY_MANAGER_MIN_SOC, DEFAULT_ENERGY_MANAGER_MIN_SOC)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0.0, max=100.0, step=5.0, mode=NumberSelectorMode.SLIDER, unit_of_measurement="%"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_TARGET,
-                            default=int(options.get(CONF_ENERGY_MANAGER_TARGET, DEFAULT_ENERGY_MANAGER_TARGET)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=45, max=65, step=1, mode=NumberSelectorMode.SLIDER, unit_of_measurement="°C"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_TIMEOUT,
-                            default=int(options.get(CONF_ENERGY_MANAGER_TIMEOUT, DEFAULT_ENERGY_MANAGER_TIMEOUT)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=5, max=240, step=5, mode=NumberSelectorMode.SLIDER, unit_of_measurement="min"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ENERGY_MANAGER_COOLDOWN,
-                            default=int(options.get(CONF_ENERGY_MANAGER_COOLDOWN, DEFAULT_ENERGY_MANAGER_COOLDOWN)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=5, max=1440, step=5, mode=NumberSelectorMode.SLIDER, unit_of_measurement="min"
-                            )
-                        ),
-                        vol.Required(
-                            CONF_DEVICE_HIERARCHY,
-                            default=options.get(CONF_DEVICE_HIERARCHY, DEFAULT_DEVICE_HIERARCHY),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_SHORT_CYCLE_MINUTES,
-                            default=int(
-                                options.get(
-                                    CONF_SHORT_CYCLE_MINUTES,
-                                    DEFAULT_SHORT_CYCLE_MINUTES,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=5,
-                                max=60,
-                                step=1,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="min",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_CYCLING_STARTS_PER_HOUR,
-                            default=int(
-                                options.get(
-                                    CONF_CYCLING_STARTS_PER_HOUR,
-                                    DEFAULT_CYCLING_STARTS_PER_HOUR,
-                                )
-                            ),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, step=1, mode=NumberSelectorMode.BOX)),
-                        vol.Required(
-                            CONF_CYCLING_CRITICAL_RUN_MINUTES,
-                            default=int(
-                                options.get(
-                                    CONF_CYCLING_CRITICAL_RUN_MINUTES,
-                                    DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
-                                )
-                            ),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=30, step=1, mode=NumberSelectorMode.BOX)),
-                        vol.Required(
-                            CONF_CYCLING_STARTS_PER_DAY,
-                            default=int(
-                                options.get(
-                                    CONF_CYCLING_STARTS_PER_DAY,
-                                    DEFAULT_CYCLING_STARTS_PER_DAY,
-                                )
-                            ),
-                        ): NumberSelector(NumberSelectorConfig(min=0, max=100, step=5, mode=NumberSelectorMode.BOX)),
-                        vol.Required(
-                            CONF_ENABLE_CASCADE,
-                            default=options.get(CONF_ENABLE_CASCADE, DEFAULT_ENABLE_CASCADE),
-                            description={"advanced": True},
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_SOLAR_THERMAL,
-                            default=options.get(CONF_SOLAR_THERMAL, DEFAULT_SOLAR_THERMAL),
-                            description={"advanced": True},
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_EXTERNAL_POWER_FORWARDING,
-                            default=options.get(CONF_EXTERNAL_POWER_FORWARDING, DEFAULT_EXTERNAL_POWER_FORWARDING),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WEB_ENABLED,
-                            default=options.get(CONF_WEB_ENABLED, DEFAULT_WEB_ENABLED),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WEB_TIME_PROGRAMS,
-                            default=options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WEB_TIME_PROGRAM_CALENDARS,
-                            default=options.get(CONF_WEB_TIME_PROGRAM_CALENDARS, DEFAULT_WEB_TIME_PROGRAM_CALENDARS),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WEB_SCAN_INTERVAL,
-                            default=int(options.get(CONF_WEB_SCAN_INTERVAL, DEFAULT_WEB_SCAN_INTERVAL)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=10,
-                                max=1800,
-                                step=10,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                    }
-                ),
-                {"collapsed": True},
-            ),
-            vol.Required(_OPTIONS_ROOM_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_ROOM_TEMP_FORWARDING,
-                            default=options.get(CONF_ROOM_TEMP_FORWARDING, DEFAULT_ROOM_TEMP_FORWARDING),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_ROOM_TEMP_FORWARDING_INTERVAL,
-                            default=int(
-                                options.get(
-                                    CONF_ROOM_TEMP_FORWARDING_INTERVAL,
-                                    DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=30,
-                                max=3600,
-                                step=30,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
-                            default=float(
-                                options.get(
-                                    CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
-                                    DEFAULT_ROOM_TEMP_FORWARDING_TOLERANCE,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0.1,
-                                max=2.0,
-                                step=0.1,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="°C",
-                            )
-                        ),
-                        vol.Optional(
-                            CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH,
-                            **_season_field_default(options, CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, mode=NumberSelectorMode.BOX)),
-                        vol.Optional(
-                            CONF_ROOM_TEMP_FORWARDING_SEASON_START_DAY,
-                            **_season_field_default(options, CONF_ROOM_TEMP_FORWARDING_SEASON_START_DAY),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=31, mode=NumberSelectorMode.BOX)),
-                        vol.Optional(
-                            CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH,
-                            **_season_field_default(options, CONF_ROOM_TEMP_FORWARDING_SEASON_END_MONTH),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=12, mode=NumberSelectorMode.BOX)),
-                        vol.Optional(
-                            CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY,
-                            **_season_field_default(options, CONF_ROOM_TEMP_FORWARDING_SEASON_END_DAY),
-                        ): NumberSelector(NumberSelectorConfig(min=1, max=31, mode=NumberSelectorMode.BOX)),
-                        **{
-                            vol.Optional(
-                                f"room_temp_forwarding_offset_{circuit}",
-                                **_offset_field_default(options, circuit),
-                            ): NumberSelector(
-                                NumberSelectorConfig(
-                                    min=MIN_ROOM_TEMP_FORWARDING_OFFSET,
-                                    max=MAX_ROOM_TEMP_FORWARDING_OFFSET,
-                                    step=0.5,
-                                    mode=NumberSelectorMode.BOX,
-                                    unit_of_measurement="°C",
-                                )
-                            )
-                            for circuit in options.get(CONF_HEATING_CIRCUITS, ["a"])
-                        },
-                    }
-                ),
-                {"collapsed": True},
-            ),
-            vol.Required(_OPTIONS_HUMIDITY_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_HUMIDITY_FORWARDING,
-                            default=options.get(CONF_HUMIDITY_FORWARDING, DEFAULT_HUMIDITY_FORWARDING),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_HUMIDITY_FORWARDING_INTERVAL,
-                            default=int(
-                                options.get(
-                                    CONF_HUMIDITY_FORWARDING_INTERVAL,
-                                    DEFAULT_HUMIDITY_FORWARDING_INTERVAL,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=30,
-                                max=3600,
-                                step=30,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_HUMIDITY_FORWARDING_TOLERANCE,
-                            default=float(
-                                options.get(
-                                    CONF_HUMIDITY_FORWARDING_TOLERANCE,
-                                    DEFAULT_HUMIDITY_FORWARDING_TOLERANCE,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0.5,
-                                max=10.0,
-                                step=0.5,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="%",
-                            )
-                        ),
-                    }
-                ),
-                {"collapsed": True},
-            ),
-            vol.Required(_OPTIONS_STORAGE_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_STORAGE_TEMP_FORWARDING,
-                            default=options.get(CONF_STORAGE_TEMP_FORWARDING, DEFAULT_STORAGE_TEMP_FORWARDING),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_STORAGE_TEMP_FORWARDING_INTERVAL,
-                            default=int(
-                                options.get(
-                                    CONF_STORAGE_TEMP_FORWARDING_INTERVAL,
-                                    DEFAULT_STORAGE_TEMP_FORWARDING_INTERVAL,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=30,
-                                max=3600,
-                                step=30,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_STORAGE_TEMP_FORWARDING_TOLERANCE,
-                            default=float(
-                                options.get(
-                                    CONF_STORAGE_TEMP_FORWARDING_TOLERANCE,
-                                    DEFAULT_STORAGE_TEMP_FORWARDING_TOLERANCE,
-                                )
-                            ),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=0.1,
-                                max=2.0,
-                                step=0.1,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="°C",
-                            )
-                        ),
-                    }
-                ),
-                {"collapsed": True},
-            ),
-            vol.Required(_OPTIONS_KNX_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_KNX_BRIDGE,
-                            default=options.get(CONF_KNX_BRIDGE, DEFAULT_KNX_BRIDGE),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_KNX_SEND,
-                            default=options.get(CONF_KNX_SEND, DEFAULT_KNX_SEND),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_KNX_RECEIVE,
-                            default=options.get(CONF_KNX_RECEIVE, DEFAULT_KNX_RECEIVE),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_KNX_RESPOND_TO_READ,
-                            default=options.get(CONF_KNX_RESPOND_TO_READ, DEFAULT_KNX_RESPOND_TO_READ),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_KNX_RESEND_INTERVAL,
-                            default=int(options.get(CONF_KNX_RESEND_INTERVAL, DEFAULT_KNX_RESEND_INTERVAL)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_KNX_RESEND_INTERVAL,
-                                max=MAX_KNX_RESEND_INTERVAL,
-                                step=60,
-                                mode=NumberSelectorMode.BOX,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_KNX_TOLERANCE,
-                            default=float(options.get(CONF_KNX_TOLERANCE, DEFAULT_KNX_TOLERANCE)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_KNX_TOLERANCE,
-                                max=MAX_KNX_TOLERANCE,
-                                step=0.1,
-                                mode=NumberSelectorMode.SLIDER,
-                            )
-                        ),
-                    }
-                ),
-                {"collapsed": True},
-            ),
-            vol.Required(_OPTIONS_MODBUS_SECTION): section(
-                vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_CONNECTION_MODE,
-                            default=str(options.get(CONF_CONNECTION_MODE, DEFAULT_CONNECTION_MODE)),
-                        ): SelectSelector(
-                            SelectSelectorConfig(
-                                options=list(CONNECTION_MODE_OPTIONS),
-                                mode=SelectSelectorMode.DROPDOWN,
-                                translation_key="connection_mode",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_MODBUS_TIMEOUT,
-                            default=float(options.get(CONF_MODBUS_TIMEOUT, DEFAULT_MODBUS_TIMEOUT)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_MODBUS_TIMEOUT,
-                                max=MAX_MODBUS_TIMEOUT,
-                                step=1.0,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_MODBUS_MAX_RETRIES,
-                            default=int(options.get(CONF_MODBUS_MAX_RETRIES, DEFAULT_MODBUS_MAX_RETRIES)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_MODBUS_MAX_RETRIES,
-                                max=MAX_MODBUS_MAX_RETRIES,
-                                step=1,
-                                mode=NumberSelectorMode.SLIDER,
-                            )
-                        ),
-                        vol.Required(
-                            CONF_MODBUS_MESSAGE_SPACING,
-                            default=float(options.get(CONF_MODBUS_MESSAGE_SPACING, DEFAULT_MODBUS_MESSAGE_SPACING)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_MODBUS_MESSAGE_SPACING,
-                                max=MAX_MODBUS_MESSAGE_SPACING,
-                                step=0.01,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_MODBUS_CONNECT_DELAY,
-                            default=float(options.get(CONF_MODBUS_CONNECT_DELAY, DEFAULT_MODBUS_CONNECT_DELAY)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_MODBUS_CONNECT_DELAY,
-                                max=MAX_MODBUS_CONNECT_DELAY,
-                                step=0.1,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_POLLING_JITTER,
-                            default=int(options.get(CONF_POLLING_JITTER, DEFAULT_POLLING_JITTER)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_POLLING_JITTER,
-                                max=MAX_POLLING_JITTER,
-                                step=1,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="%",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_COMMUNICATION_DIAGNOSTICS,
-                            default=options.get(
-                                CONF_COMMUNICATION_DIAGNOSTICS,
-                                DEFAULT_COMMUNICATION_DIAGNOSTICS,
-                            ),
-                        ): BooleanSelector(BooleanSelectorConfig()),
-                        vol.Required(
-                            CONF_WRITE_COOLDOWN,
-                            default=float(options.get(CONF_WRITE_COOLDOWN, DEFAULT_WRITE_COOLDOWN)),
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_WRITE_COOLDOWN,
-                                max=MAX_WRITE_COOLDOWN,
-                                step=1.0,
-                                mode=NumberSelectorMode.BOX,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                        vol.Required(
-                            CONF_EEPROM_WRITE_INTERVAL,
-                            default=float(options.get(CONF_EEPROM_WRITE_INTERVAL, DEFAULT_EEPROM_WRITE_INTERVAL)),
-                            description={"advanced": True},
-                        ): NumberSelector(
-                            NumberSelectorConfig(
-                                min=MIN_EEPROM_WRITE_INTERVAL,
-                                max=MAX_EEPROM_WRITE_INTERVAL,
-                                step=5.0,
-                                mode=NumberSelectorMode.SLIDER,
-                                unit_of_measurement="s",
-                            )
-                        ),
-                    }
-                ),
-                {"collapsed": True},
-            ),
-        }
-    )
-
-
-def _clean_pin(value: Any) -> str:
-    """Normalize an optional local web PIN from flow input."""
-    return str(value or "").strip()
-
-
-def _web_access_requested(data: dict[str, Any]) -> bool:
-    """Return whether setup should require and verify local Navigator web access."""
-    if _SETUP_WEB_ACCESS in data:
-        return bool(data[_SETUP_WEB_ACCESS])
-    # Config-flow schemas always submit the required toggle. The fallback keeps
-    # older imported/reconfigure data compatible and treats a stored PIN as the
-    # user's existing web-access choice.
-    return web_pin_configured(_clean_pin(data.get(CONF_WEB_PIN)))
-
-
-def _without_setup_fields(data: dict[str, Any]) -> dict[str, Any]:
-    """Remove transient form controls before persisting config-entry data."""
-    return {key: value for key, value in data.items() if key not in {_SETUP_WEB_ACCESS, CONF_MODEL_OVERRIDE}}
-
-
-def _uses_modbus_proxy(data: dict[str, Any]) -> bool:
-    """Return whether local web access should use a host separate from Modbus."""
-    return bool(data.get(CONF_MODBUS_PROXY))
-
-
-def _web_host_for_input(user_input: dict[str, Any], host: str) -> str:
-    if not _uses_modbus_proxy(user_input):
-        return host
-    return str(user_input.get(CONF_WEB_HOST, "")).strip()
-
-
-def _stored_web_host(web_host: str, host: str) -> str:
-    return "" if web_host == host else web_host
-
-
-def _normalize_model_override(user_input: dict[str, Any]) -> str:
-    """Return a valid model override value, defaulting to ``auto``.
-
-    The field is marked advanced and optional; missing/empty/invalid values
-    always fall back to automatic detection so a misconfigured entry never
-    forces a wrong Navigator family.
-    """
-    raw = str(user_input.get(CONF_MODEL_OVERRIDE, DEFAULT_MODEL_OVERRIDE) or "").strip()
-    return raw if raw in MODEL_OVERRIDE_OPTIONS else DEFAULT_MODEL_OVERRIDE
-
-
-def _host_key(host: str) -> str:
-    """Return a stable key for duplicate host checks."""
-    return host.strip().casefold()
-
-
-def _endpoint_key(host: str, port: int, slave_id: int) -> tuple[str, int, int]:
-    """Return the identity of one Modbus endpoint.
-
-    Matches ``ModbusTcpEndpoint.connection_key``: a heat pump is identified by
-    host, TCP port and unit ID together, not by host alone. Two Navigator units
-    reached through one Modbus TCP gateway differ only in the port or the unit
-    ID, and both are legitimate second entries.
-    """
-    return (_host_key(host), port, slave_id)
-
-
-def _has_duplicate_endpoint(
-    hass: Any,
-    host: str,
-    port: int,
-    slave_id: int,
-    current_entry_id: str | None = None,
-) -> bool:
-    """Return whether another IDM entry already uses this Modbus endpoint."""
-    if not _host_key(host):
-        return False
-    target = _endpoint_key(host, port, slave_id)
-
-    entries = hass.config_entries.async_entries(DOMAIN)
-    for entry in entries:
-        if current_entry_id is not None and getattr(entry, "entry_id", None) == current_entry_id:
-            continue
-        data = getattr(entry, "data", {})
-        # Home Assistant exposes ConfigEntry.data as a read-only mapping.
-        if not isinstance(data, Mapping):
-            continue
-        entry_host = str(data.get(CONF_HOST, "")).strip()
-        if not entry_host:
-            # A half-written entry without a host cannot collide with anything.
-            continue
-        try:
-            entry_port = int(data.get(CONF_PORT, DEFAULT_PORT))
-            entry_slave_id = int(data.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID))
-        except (TypeError, ValueError):
-            continue
-        if _endpoint_key(entry_host, entry_port, entry_slave_id) == target:
-            return True
-    return False
-
-
 def _build_guided_field_schema(options: dict[str, Any], keys: tuple[str, ...]) -> vol.Schema:
     """Reuse the validated option selectors on a short wizard page."""
-    full_schema = _build_options_schema(options)
+    full_schema = _build_options_schema(options, keys)
     fields: dict[str, tuple[vol.Marker, Any]] = {}
     for marker, selector in full_schema.schema.items():
         name = str(getattr(marker, "key", getattr(marker, "schema", marker)))
@@ -1761,15 +520,6 @@ def _build_guided_field_schema(options: dict[str, Any], keys: tuple[str, ...]) -
         else:
             fields[name] = (marker, selector)
     return vol.Schema({fields[key][0]: fields[key][1] for key in keys})
-
-
-def _guided_detail_keys(feature: str, level: str) -> tuple[str, ...]:
-    _, standard, advanced, expert = _GUIDED_FEATURES[feature]
-    if level == "standard":
-        return standard
-    if level == "advanced":
-        return standard + advanced
-    return standard + advanced + expert
 
 
 def _build_zones_schema(options: dict[str, Any], zone_count: int) -> vol.Schema:
@@ -1794,21 +544,6 @@ def _build_zones_schema(options: dict[str, Any], zone_count: int) -> vol.Schema:
 
 def _room_temp_forwarding_enabled(options: dict[str, Any]) -> bool:
     return bool(options.get(CONF_ROOM_TEMP_FORWARDING, DEFAULT_ROOM_TEMP_FORWARDING))
-
-
-def _entity_field_default(current: str) -> dict[str, str]:
-    """Default kwargs for an optional entity field, omitting empty defaults.
-
-    voluptuous validates a field's default even when the client omits the
-    field, and Home Assistant's EntitySelector rejects ``""`` as an entity
-    ID. A ``default=""`` therefore makes every form with a left-blank entity
-    field unsubmittable on a real Home Assistant instance (the stubbed test
-    suite never sees the validation). Returning no default keeps the blank
-    field out of the validated input; the step handlers already treat a
-    missing key as empty.
-    """
-    current = current.strip()
-    return {"default": current} if current else {}
 
 
 def _build_room_temp_forwarding_schema(options: dict[str, Any]) -> vol.Schema:
@@ -1836,25 +571,6 @@ def _store_room_temp_forwarding_entities(options: dict[str, Any], user_input: di
         if sources:
             stored[circuit] = sources
     options[CONF_ROOM_TEMP_FORWARDING_ENTITIES] = stored
-
-
-def _season_field_default(options: dict[str, Any], key: str) -> dict[str, int]:
-    """Default kwargs for a season number field, omitting the unset zero."""
-    try:
-        value = int(options.get(key, 0) or 0)
-    except (TypeError, ValueError):
-        return {}
-    return {"default": value} if value else {}
-
-
-def _offset_field_default(options: dict[str, Any], circuit: str) -> dict[str, float]:
-    """Default kwargs for a per-circuit offset field, omitting the neutral 0."""
-    stored = options.get(CONF_ROOM_TEMP_FORWARDING_OFFSETS, {})
-    try:
-        value = float(stored.get(circuit, 0.0)) if isinstance(stored, dict) else 0.0
-    except (TypeError, ValueError):
-        return {}
-    return {"default": value} if value else {}
 
 
 _SEASON_FIELD_PAIRS: tuple[tuple[str, tuple[str, str]], ...] = (
@@ -2125,6 +841,26 @@ _OPTIONAL_FLOW_STEPS: tuple[tuple[str, Callable[[dict[str, Any]], bool]], ...] =
 )
 
 
+def _validate_ai_options(stored: dict[str, Any], submitted: dict[str, Any]) -> None:
+    """Keep masked keys and apply identical provider checks to both forms."""
+    for key in CLOUD_KEYS:
+        if not submitted.get(key):
+            submitted.pop(key, None)
+        elif submitted[key] == "-":
+            submitted[key] = ""
+    merged = {**stored, **submitted}
+    if not merged.get(CONF_AI_UNVERIFIED_TEXT):
+        return
+    if merged.get(CONF_AI_PROVIDER, "ollama") == "ollama":
+        submitted[CONF_AI_URL] = validate_settings(
+            str(merged.get(CONF_AI_URL, "")),
+            str(merged.get(CONF_AI_MODEL, "")),
+            str(merged.get(CONF_AI_LANGUAGE, "")),
+        )
+    else:
+        validate_cloud(merged, require_key=False)
+
+
 class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
     """Shared option/zone/forwarding step handlers for config and options flows.
 
@@ -2272,7 +1008,15 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
         """Show only the selected function's fields at the chosen depth."""
         feature = self._guided_selected[self._guided_index]
         keys = _guided_detail_keys(feature, self._guided_level)
+        room_details = CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH in keys
+        if room_details:
+            circuits = self._options.get(CONF_HEATING_CIRCUITS, ["a"])
+            keys += tuple(f"room_temp_forwarding_offset_{circuit}" for circuit in circuits)
         if user_input is not None:
+            if room_details:
+                user_input = {**user_input, CONF_HEATING_CIRCUITS: circuits}
+                _normalize_room_forwarding_options(user_input)
+                user_input.pop(CONF_HEATING_CIRCUITS)
             for optional_key in (
                 CONF_DYNAMIC_PRICE_ENTITY,
                 CONF_ADVISOR_PV_FORECAST_ENTITY,
@@ -2311,23 +1055,9 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
                         ),
                         errors={CONF_SEASON_START_MONTH: "invalid_season_start_month"},
                     )
-            if feature == "ai_advisor":
+            if feature == "ai_advisor" and (CONF_AI_PROVIDER in keys or CONF_AI_UNVERIFIED_TEXT in user_input):
                 try:
-                    for key in CLOUD_KEYS:
-                        if not user_input.get(key):
-                            user_input.pop(key, None)
-                        elif user_input[key] == "-":
-                            user_input[key] = ""
-                    if not {**self._options, **user_input}.get(CONF_AI_UNVERIFIED_TEXT, False):
-                        pass
-                    elif user_input.get(CONF_AI_PROVIDER, "ollama") == "ollama":
-                        user_input[CONF_AI_URL] = validate_settings(
-                            str(user_input.get(CONF_AI_URL, "")),
-                            str(user_input.get(CONF_AI_MODEL, "")),
-                            str(user_input.get(CONF_AI_LANGUAGE, "")),
-                        )
-                    else:
-                        validate_cloud({**self._options, **user_input}, require_key=False)
+                    _validate_ai_options(self._options, user_input)
                 except AdvisorError as err:
                     return self.async_show_form(
                         step_id="guided_detail",
@@ -2420,6 +1150,15 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
             ):
                 submitted_options.setdefault(optional_key, "")
             _normalize_room_forwarding_options(submitted_options)
+            try:
+                _validate_ai_options(self._options, submitted_options)
+            except AdvisorError as err:
+                return self.async_show_form(
+                    step_id="options",
+                    data_schema=_build_options_schema({**self._options, **submitted_options}),
+                    description_placeholders={"name": self._flow_name_placeholder()},
+                    errors={"base": str(err)},
+                )
             rows = str(submitted_options.get(CONF_COMFORT_WINDOWS, ""))
             if rows.strip():
                 circuits = {
@@ -2662,24 +1401,9 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
 
             if not name:
                 errors[CONF_NAME] = "name_required"
-            elif not host:
-                errors[CONF_HOST] = "host_required"
-            elif _web_access_requested(user_input) and not web_pin_configured(_clean_pin(user_input.get(CONF_WEB_PIN))):
-                errors[CONF_WEB_PIN] = "web_pin_required_or_disable"
-            elif (
-                _web_access_requested(user_input)
-                and _uses_modbus_proxy(user_input)
-                and not _web_host_for_input(user_input, host)
-            ):
-                errors[CONF_WEB_HOST] = "web_host_required"
-            elif _has_duplicate_endpoint(
-                self.hass,
-                host,
-                int(user_input.get(CONF_PORT, DEFAULT_PORT)),
-                int(user_input.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID)),
-            ):
-                errors[CONF_HOST] = "already_configured"
             else:
+                errors = _connection_errors(self.hass, user_input, host)
+            if not errors:
                 connection_error = _connection_error_key(await self._test_connection(user_input))
                 if connection_error is not None:
                     self._modbus_error = connection_error
@@ -2874,6 +1598,10 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
             },
             errors=errors,
         )
+
+    async def async_step_plant_model_other(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Validate free text through the shared model step."""
+        return await self.async_step_plant_model(user_input)
 
     async def async_step_plant_model(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Pick the heat-pump model inside the chosen family, or type an unlisted one."""
@@ -3072,25 +1800,8 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
 
         if user_input is not None:
             host = user_input.get(CONF_HOST, "").strip()
-            if not host:
-                errors[CONF_HOST] = "host_required"
-            elif _web_access_requested(user_input) and not web_pin_configured(_clean_pin(user_input.get(CONF_WEB_PIN))):
-                errors[CONF_WEB_PIN] = "web_pin_required_or_disable"
-            elif (
-                _web_access_requested(user_input)
-                and _uses_modbus_proxy(user_input)
-                and not _web_host_for_input(user_input, host)
-            ):
-                errors[CONF_WEB_HOST] = "web_host_required"
-            elif _has_duplicate_endpoint(
-                self.hass,
-                host,
-                int(user_input.get(CONF_PORT, DEFAULT_PORT)),
-                int(user_input.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID)),
-                entry.entry_id,
-            ):
-                errors[CONF_HOST] = "already_configured"
-            else:
+            errors = _connection_errors(self.hass, user_input, host, entry.entry_id)
+            if not errors:
                 connection_error = _connection_error_key(await self._test_connection(user_input))
                 if connection_error is not None:
                     self._modbus_error = connection_error
@@ -3171,7 +1882,7 @@ class IdmHeatpumpConfigFlow(_IdmOptionsStepsMixin, config_entries.ConfigFlow, do
             CONF_HOST: current_data.get(CONF_HOST, entry.data.get(CONF_HOST, "")),
             CONF_PORT: current_data.get(CONF_PORT, DEFAULT_PORT),
             CONF_SLAVE_ID: current_data.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID),
-            _SETUP_WEB_ACCESS: web_pin_configured(_clean_pin(current_data.get(CONF_WEB_PIN))),
+            _SETUP_WEB_ACCESS: _web_access_requested(current_data),
             CONF_WEB_PIN: current_data.get(CONF_WEB_PIN, ""),
             CONF_MODBUS_PROXY: bool(current_data.get(CONF_MODBUS_PROXY) or current_data.get(CONF_WEB_HOST)),
             CONF_WEB_HOST: current_data.get(CONF_WEB_HOST, ""),
@@ -3732,6 +2443,16 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
     async def async_step_configuration(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self.async_step_guided_mode(user_input)
 
+    async def async_step_write_protection(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change only the plant write lock, retaining all other options."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_WRITE_PROTECTION: user_input[CONF_WRITE_PROTECTION]}
+            )
+        return self.async_show_form(
+            step_id="write_protection", data_schema=_build_guided_field_schema(self._options, (CONF_WRITE_PROTECTION,))
+        )
+
     async def async_step_bridge_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Grant access only to a single preselected limit from one TLS peer."""
         from ipaddress import ip_address
@@ -3769,7 +2490,11 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                     if user_input.get(field):
                         self._options["bridge_" + field] = user_input[field]
                 self._options.update(
-                    bridge_control_hash=bridge_key_hash(self._control_key),
+                    bridge_control_hash=bridge_key_hash(self._control_key)
+                    if user_input.get("replace_key")
+                    or not self._options.get("bridge_control_hash")
+                    or self._options.get("bridge_control_target") != bridge_target(self.config_entry)
+                    else self._options["bridge_control_hash"],
                     bridge_control_target=bridge_target(self.config_entry),
                     bridge_control_ip=str(address),
                     bridge_limit_w=user_input["limit_w"],
@@ -3779,8 +2504,15 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             step_id="bridge_control",
             data_schema=vol.Schema(
                 {
-                    vol.Required("enable", default=False): bool,
-                    vol.Optional("client_ip", default=self._options.get("bridge_control_ip", "")): str,
+                    vol.Required(
+                        "enable",
+                        default=bool(self._options.get("bridge_control_hash"))
+                        and self._options.get("bridge_control_target") == bridge_target(self.config_entry),
+                    ): BooleanSelector(BooleanSelectorConfig()),
+                    vol.Optional("replace_key", default=False): BooleanSelector(BooleanSelectorConfig()),
+                    vol.Optional("client_ip", default=self._options.get("bridge_control_ip", "")): TextSelector(
+                        TextSelectorConfig()
+                    ),
                     vol.Optional("min_w", default=self._options.get("bridge_min_w", 0)): vol.Any(
                         0, vol.All(vol.Coerce(int), vol.Range(min=1000, max=20000))
                     ),
@@ -3819,9 +2551,11 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                             translation_key="optimizer_mode",
                         )
                     ),
-                    vol.Optional("ack", default=""): str,
+                    vol.Optional("ack", default=""): TextSelector(TextSelectorConfig()),
                     **{
-                        vol.Optional(k, default=sources.get(k, "")): str
+                        vol.Optional(k, **_entity_field_default(sources.get(k, ""))): EntitySelector(
+                            EntitySelectorConfig(domain=FORECAST_SOURCES.get(k, "sensor"))
+                        )
                         for k in (*FORECAST_SOURCES, "solar", *sim.EXTRAS)
                     },
                     **{
@@ -3830,9 +2564,13 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
                         )
                         for k, default in sim.DEFAULTS.items()
                     },
-                    vol.Optional("feed_known", default=settings.get("feed_known", False)): bool,
-                    vol.Optional("alerts", default=settings.get("alerts", False)): bool,
-                    vol.Optional("retire", default=False): bool,
+                    vol.Optional("feed_known", default=settings.get("feed_known", False)): BooleanSelector(
+                        BooleanSelectorConfig()
+                    ),
+                    vol.Optional("alerts", default=settings.get("alerts", False)): BooleanSelector(
+                        BooleanSelectorConfig()
+                    ),
+                    vol.Optional("retire", default=False): BooleanSelector(BooleanSelectorConfig()),
                 }
             ),
         )
@@ -3856,7 +2594,8 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             if user_input.get("diagnostics"):
                 self._options["bridge_diagnostics"] = True
             if user_input.get("enable"):
-                self._options[CONF_BRIDGE_KEY_HASH] = bridge_key_hash(self._bridge_key)
+                if user_input.get("replace_key") or not self._options.get(CONF_BRIDGE_KEY_HASH):
+                    self._options[CONF_BRIDGE_KEY_HASH] = bridge_key_hash(self._bridge_key)
             else:
                 self._options.pop(CONF_BRIDGE_KEY_HASH, None)
             return self.async_create_entry(data=self._options)
@@ -3866,12 +2605,23 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
             step_id="bridge_api",
             data_schema=vol.Schema(
                 {
-                    vol.Required("enable", default=False): bool,
-                    vol.Optional("diagnostics", default=self._options.get("bridge_diagnostics", False)): bool,
-                    vol.Optional("rotation", default=self._options.get("bridge_rotation", False)): bool,
-                    vol.Optional("forecast_consent", default=False): bool,
+                    vol.Required("enable", default=bool(self._options.get(CONF_BRIDGE_KEY_HASH))): BooleanSelector(
+                        BooleanSelectorConfig()
+                    ),
+                    vol.Optional("replace_key", default=False): BooleanSelector(BooleanSelectorConfig()),
+                    vol.Optional(
+                        "diagnostics", default=self._options.get("bridge_diagnostics", False)
+                    ): BooleanSelector(BooleanSelectorConfig()),
+                    vol.Optional("rotation", default=self._options.get("bridge_rotation", False)): BooleanSelector(
+                        BooleanSelectorConfig()
+                    ),
+                    vol.Optional(
+                        "forecast_consent", default=bool(self._options.get("bridge_forecast"))
+                    ): BooleanSelector(BooleanSelectorConfig()),
                     **{
-                        vol.Optional(k, default=self._options.get("bridge_forecast", {}).get(k, "")): str
+                        vol.Optional(
+                            k, **_entity_field_default(self._options.get("bridge_forecast", {}).get(k, ""))
+                        ): EntitySelector(EntitySelectorConfig(domain=FORECAST_SOURCES[k]))
                         for k in FORECAST_SOURCES
                     },
                     vol.Optional("standstill", default=self._options.get("bridge_standstill", 0)): vol.All(
@@ -3886,5 +2636,6 @@ class IdmHeatpumpOptionsFlow(_IdmOptionsStepsMixin, config_entries.OptionsFlow):
         self._options = dict(self.config_entry.options)
         self._previous_options = dict(self.config_entry.options)
         return self.async_show_menu(
-            step_id="init", menu_options=["configuration", "optimizer", "bridge_api", "bridge_control"]
+            step_id="init",
+            menu_options=["configuration", "write_protection", "optimizer", "bridge_api", "bridge_control"],
         )

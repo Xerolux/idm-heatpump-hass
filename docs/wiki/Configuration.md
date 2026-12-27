@@ -29,6 +29,8 @@ After entering the connection details, choose a guided setup depth:
 | Advanced | The same features plus common intervals, thresholds and tuning |
 | Expert | The same features plus every available transport and forwarding setting |
 
+Advanced room forwarding exposes the season boundaries and an offset for each configured circuit. Select the PV forecast sensor under the predictive adviser. The web access switch appears once. Register writes routed through web-only mode respect the same cooldown.
+
 Each depth offers the same set of functions. Select only the functions you want
 to change; each selected function opens a short page for its switch and any
 needed sensor, circuit or group mapping. A final confirmation saves the
@@ -355,8 +357,7 @@ The forwarding runtime switches behave accordingly: turning one on is refused
 with the protection's message and the switch stays off, turning one off still
 works.
 
-The option sits in the plant section of the options (guided: *Plant*, detail
-level advanced). Saving it reloads the config entry like every option, so the
+Select **Configure → Write protection** directly or open **Plant** at any guided level. Saving it reloads the config entry like every option, so the
 refusal and the writer shutdown apply at once. The diagnostic binary sensor
 [`write_protection_active`](Entities#connection-state) reports the state.
 See also [grid-operator control](Grid-Operator-Control#guaranteeing-that-home-assistant-never-writes)
@@ -899,7 +900,7 @@ Both permissions are **off by default** and independent. Available from 0.39.0. 
 
 ### Read power and prices
 
-In the integration options select **Experimental · EEBUS read access**. Use HTTPS even for setup. Copy the entry ID and new read key into the trusted client's private configuration. Saving enabled replaces that key. Saving disabled revokes it. Home Assistant stores only the key hash.
+In the integration options select **Experimental · EEBUS read access**. Use HTTPS even for setup. Copy the entry ID and new read key into the trusted client's private configuration. Saving keeps the current key unless you explicitly select replacement. Saving disabled revokes it. Home Assistant stores only the key hash.
 
 Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allowed only on loopback. Paths start with `/api/idm_heatpump/bridge/v1/{entry_id}`.
 
@@ -911,7 +912,7 @@ Send the read key in `X-IDM-Bridge-Key` over verified HTTPS. Plain HTTP is allow
 **Anyone with the control key on the permitted host can stop the compressor by limiting power.** The [field observation](Findings-and-Documentation) shows why restart can be delayed. Verify independent metering and manual recovery before a supervised trial. Coverage of auxiliary heating remains unverified. This experimental interface offers no guarantee of grid compliance or physical enforcement.
 
 1. Use a trusted private network, a dedicated bridge host with a fixed address and direct Home Assistant HTTPS with a trusted certificate. Keep the port private. Restrict it by firewall. Do not configure access over plain HTTP, through a reverse proxy or from an untrusted browser. Protect the separate Modbus network too. TLS ends at Home Assistant.
-2. Select **Experimental · EEBUS power limit (4108)** in integration options. Enter the private client IP and the default permitted ceiling in whole watts (1000–20000, input bounds only). Record the new control key privately. Enable explicitly and save. Saving enabled again rotates this key. Saving disabled revokes access. An automatic lease keeps its remaining term. The read key is independent.
+2. Select **Experimental · EEBUS power limit (4108)** in integration options. Enter the private client IP and the default permitted ceiling in whole watts (1000–20000, input bounds only). Record the new control key privately. Enable explicitly and save. Select replacement explicitly to rotate this key. Saving disabled revokes access. An automatic lease keeps its remaining term. The read key is independent.
 3. Use a separate key file with owner-only permissions or the [interactive client](https://github.com/Xerolux/idm-heatpump-hass/blob/main/scripts/idm_bridge_limit.py). Never put keys in URLs, shell arguments, logs, screenshots or support files. Never substitute a network PIN, service code or HA token. Disable header logging. A compromised client can renew indefinitely. Revoke its key and verify the actual register locally.
 4. To check the connection without a write, run `python scripts/idm_bridge_limit.py https://ha.example.org:8123 ENTRY_ID status` with your own origin and entry ID. Enter the control key at the hidden prompt. Status shows the allowed ceiling, not the current meter reading. Replace `status` with the exact watt value to request it or `release` to relinquish it.
 

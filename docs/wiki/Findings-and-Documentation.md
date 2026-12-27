@@ -4,6 +4,10 @@ This is the entry point for field discoveries and the documentation review
 process. The wiki follows the source tree shown on [Home](Home); an installed
 release uses its tagged manifest. Release history stays in [Changelog](Changelog).
 
+## Integration checks after 0.43.0
+
+Regression tests cover free-text models in setup and repair, key retention and rotation, unloading during a time-program read and blocking writes across 4107/4108. Tests use API 2.28.0 register definitions and simulated devices. Home Assistant 2026.11.0 processed free text through repair and reconfiguration. Write protection and both bridge forms were checked with real Home Assistant selectors and a simulated Modbus device. Actual defrost combinations, frontend notification rendering and third-party AI provider behavior still need confirmation on each installation.
+
 ## Findings register
 
 | Finding | Evidence and scope | Practical consequence and open questions |

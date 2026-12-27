@@ -16,6 +16,8 @@ zwei Lese-Frames der lokalen Navigator-10-Webschnittstelle (`setting/overview`
 für den Baum und `setting/detail` für die Werte); einen Schreibpfad gibt es
 nicht.
 
+Beim Entladen verwirft die Integration ausstehende Leseergebnisse. Sie aktualisieren weder Kalender noch Sensoren des alten Eintrags.
+
 ## Voraussetzungen
 
 - Ein Regler der **Navigator-10-Familie** (Navigator 10 / Pro). Die Familie

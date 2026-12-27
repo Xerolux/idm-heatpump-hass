@@ -180,8 +180,13 @@ async def test_scoped_rotation(limit_lab):
     with pytest.raises(web.HTTPBadRequest):
         await view.post(req, "entry")
     new = token_urlsafe(32)
+    from custom_components.idm_heatpump import _entry_reload_fingerprint, async_reload_entry
+
+    lab.entry.runtime_data.reload_fingerprint = _entry_reload_fingerprint(lab.entry)
     req.headers["X-IDM-Next-Digest"] = bridge_key_hash(new)
     assert (await view.post(req, "entry")).status == 200
+    await async_reload_entry(lab.manager.hass, lab.entry)
+    lab.manager.hass.config_entries.async_reload.assert_not_called()
     with pytest.raises(web.HTTPUnauthorized):
         await view.post(req, "entry")
     req.headers.pop("X-IDM-Control-Key")

@@ -91,6 +91,9 @@ class _WebPinRedactionFilter(logging.Filter):
         if isinstance(exc_info, tuple) and len(exc_info) == 3 and isinstance(exc_info[1], BaseException):
             for err in _exception_chain(exc_info[1]):
                 _redact_exception(err)
+            # Some exceptions expose read-only args or render additional fields.
+            if not record.exc_text:
+                record.exc_text = logging.Formatter().formatException(exc_info)
         _redact_record_message(record)
         return True
 
@@ -121,32 +124,34 @@ def _redact_exception(err: BaseException) -> None:
     still rewritten.
     """
     args = getattr(err, "args", ())
-    if args and isinstance(args[0], str) and "auth_code=" in args[0]:
+    if args and isinstance(args[0], str) and _AUTH_CODE_PATTERN.search(args[0]):
         try:
             err.args = (_AUTH_CODE_PATTERN.sub(_REDACTED, args[0]), *args[1:])
         except (AttributeError, TypeError, ValueError):
-            return
+            pass
     request_info = getattr(err, "request_info", None)
     real_url = getattr(request_info, "real_url", None)
     replace = getattr(request_info, "_replace", None)
-    if real_url is None or not callable(replace) or "auth_code=" not in str(real_url):
+    if real_url is None or not callable(replace) or not _AUTH_CODE_PATTERN.search(str(real_url)):
         return
-    redacted_url = type(real_url)(_AUTH_CODE_PATTERN.sub(_REDACTED, str(real_url)))
     try:
+        redacted_url = type(real_url)(_AUTH_CODE_PATTERN.sub(_REDACTED, str(real_url)))
         err.request_info = replace(real_url=redacted_url)  # type: ignore[attr-defined]
     except (AttributeError, TypeError, ValueError):
         _LOGGER.debug("Could not redact the request URL of a %s", type(err).__name__)
 
 
 def _redact_record_message(record: logging.LogRecord) -> None:
-    """Rewrite ``msg`` and the string arguments of a record in place."""
-    if isinstance(record.msg, str) and "auth_code=" in record.msg:
-        record.msg = _AUTH_CODE_PATTERN.sub(_REDACTED, record.msg)
-    if record.args:
-        record.args = tuple(
-            _AUTH_CODE_PATTERN.sub(_REDACTED, arg) if isinstance(arg, str) and "auth_code=" in arg else arg
-            for arg in record.args
-        )
+    """Mask after interpolation to support mappings, URLs and exceptions."""
+    try:
+        message = record.getMessage()
+    except Exception:  # noqa: BLE001 - custom formatters must not defeat the filter
+        record.msg, record.args = "**REDACTED**", ()
+    else:
+        if _AUTH_CODE_PATTERN.search(message):
+            record.msg, record.args = _AUTH_CODE_PATTERN.sub(_REDACTED, message), ()
+    if record.exc_text:
+        record.exc_text = _AUTH_CODE_PATTERN.sub(_REDACTED, record.exc_text)
 
 
 _INSTALLED = False

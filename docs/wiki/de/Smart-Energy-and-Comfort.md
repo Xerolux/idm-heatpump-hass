@@ -178,6 +178,8 @@ die Saison der abgeschlossenen davor gegenüber:
 
 ### Referenz-Heizungsschätzung
 
+Brennstoff, Preis und Wirkungsgrad stehen zusammen unter **Energie → Erweitert**. Bei nicht endlichen Messwerten oder Preisen entfällt die Schätzung.
+
 Mit konfigurierter Referenz-Heizung (`reference_heater_fuel`: Gas oder Öl,
 dazu `reference_heater_price` und `reference_heater_efficiency`) wird die
 gelieferte Wärme der Saison in den Bedarf dieser Heizung umgerechnet:
@@ -847,7 +849,7 @@ Entitäten oder Quellmesswerte fehlen.
 
 Der optionale, nur lesende Berater erstellt tägliche und wöchentliche Berichte
 sowie Anlagen- und Effizienzprüfungen. Standardmäßig entstehen lokale
-Messdatenberichte ohne Modellaufruf. Freiformulierte Erklärungen über Ollama,
+Messdatenberichte ohne Modellaufruf. KI-Schwerpunkte und passende Prüfschritte über Ollama,
 eine HA-AI-Task-Entität oder einen separat bestätigten Cloud-Anbieter sind
 zusätzlich aktivierbar. Kein Bericht steuert die Anlage.
 Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Adviser).

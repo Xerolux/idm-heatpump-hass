@@ -373,7 +373,7 @@ async def test_read_button_displays_the_saved_report_of_its_own_type(mock_hass):
         "create",
         {
             "title": button.name,
-            "message": "<pre>2026-12-16T08:19:00+00:00\n\nSaved daily report: &lt;value&gt;\nSecond line</pre>",
+            "message": "2026-12-16T08:19:00+00:00\n\nSaved daily report: &lt;value&gt;\nSecond line",
             "notification_id": "idm_test_ai_report_daily_read",
         },
         blocking=True,
@@ -440,7 +440,7 @@ async def test_guided_opt_in_validates_local_endpoint():
     flow = IdmHeatpumpOptionsFlow()
     flow.config_entry = MagicMock(options={}, title="IDM")
     await flow.async_step_init()
-    await flow.async_step_guided_mode({"setup_level": "standard"})
+    await flow.async_step_guided_mode({"setup_level": "expert"})
     await flow.async_step_guided_choose({"selected_features": ["ai_advisor"]})
     result = await flow.async_step_guided_toggle({ai.CONF_AI_ADVISOR: True})
     assert result["step_id"] == "guided_detail"

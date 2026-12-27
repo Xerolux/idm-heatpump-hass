@@ -14,6 +14,8 @@ Nothing is ever written to the controller. The feature sends only the two
 read-only frames of the local Navigator 10 web interface (`setting/overview`
 for the tree and `setting/detail` for the values); there is no write path.
 
+Unloading discards pending read results. A late reply cannot update calendars or sensors of the old entry.
+
 ## Requirements
 
 - A **Navigator 10 family** controller (Navigator 10 / Pro). The Navigator 2.0

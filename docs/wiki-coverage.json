@@ -5,6 +5,9 @@
       "sources": [
         "custom_components/idm_heatpump/__init__.py",
         "custom_components/idm_heatpump/config_flow.py",
+        "custom_components/idm_heatpump/config_flow_options.py",
+        "custom_components/idm_heatpump/config_flow_probe.py",
+        "custom_components/idm_heatpump/config_flow_schemas.py",
         "custom_components/idm_heatpump/bridge_api.py",
         "custom_components/idm_heatpump/optimizer.py",
         "custom_components/idm_heatpump/advisor_simulation.py",
@@ -19,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "216753cb43a6b6445f425e25f385a9258b778959fb7c4e294970915a78acd96d"
+      "reviewed_source_sha256": "6ec82097652c56dcb257341d4965dcfe1f824a837cf9eb9e9df2d53b5bdfc7bb"
     },
     {
       "feature": "Model and register semantics",
@@ -66,7 +69,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "7d6d0b9f7fcc935d4cae45856068f1beaf5e8ca642ce514a45a82ea51d81addb"
+      "reviewed_source_sha256": "ab934e704bfa4de7bf95047d708faa0ed4d9a7cd940dac401e781935019c4319"
     },
     {
       "feature": "Core entities and device placement",
@@ -129,7 +132,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "1450ae11ae197915a0cf597424f4ac7c52b3fe79fea8aa64d1412d9e6fa2ecc8"
+      "reviewed_source_sha256": "a968f8cfaabee70f294866579a40a434ee656bb4beb078492edca75e32f01560"
     },
     {
       "feature": "External climate and power forwarding",
@@ -194,7 +197,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "6205a05295b49007d0205546a1eab66c32209c4531f366e58a6a76bb42fc6cbe"
+      "reviewed_source_sha256": "6af4a4ea245a03b11b1dd8579dedca601ba157e273aae4912fe911730d43ddae"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -215,7 +218,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "bce04b4387d4c36bbe74e4dc57dbd399eaeff456e9b4bffaf23ca78fefd8e41d"
+      "reviewed_source_sha256": "0a5c979aa2999a0737b2677e0705ab1d81dd32786a730017a7d96edfbe8beb70"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -256,7 +259,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "b6a3fbb4264c7ce61cdd72e017640b924d6f0b62e9096ce8de57158596eae823"
+      "reviewed_source_sha256": "738a71ce04af4d56f61395a69fc6af7be98663493961bff8481da06a14d8b76e"
     },
     {
       "feature": "Controller time programs",
@@ -270,7 +273,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "0d07d4a80c46661be323dd6726e03ae95a4c221ae1817b9c1f30f346d16cc9d3"
+      "reviewed_source_sha256": "48f6c63cca0b017025caf6b75417d69d307f4dc83d4d0349b179d04e59b32166"
     }
   ]
 }

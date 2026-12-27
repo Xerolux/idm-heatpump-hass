@@ -172,7 +172,19 @@ def update(path: Path) -> None:
             "expert": "Expert" if lang == "en" else "Experte",
         }
     }
-    data["selector"]["guided_level"] = data["selector"]["setup_profile"]
+    data["selector"]["guided_level"] = {"options": dict(data["selector"]["setup_profile"]["options"])}
+    data["selector"]["setup_profile"]["options"].update(
+        {
+            "recommended": "Finish with defaults" if lang == "en" else "Mit Standardwerten abschließen",
+            "reliable_network": "Finish with slow network settings"
+            if lang == "en"
+            else "Für langsame Verbindungen abschließen",
+            "multiple_clients": "Finish with shared gateway settings"
+            if lang == "en"
+            else "Für gemeinsam genutztes Gateway abschließen",
+            "custom": "Full options form" if lang == "en" else "Vollständiges Optionsformular",
+        }
+    )
     data["selector"]["guided_features"] = {"options": dict(zip(FEATURES, LABELS[lang], strict=True))}
     setup = data["config"]["step"]["setup_review"]
     setup["data_description"]["profile"] = words["mode_description"]

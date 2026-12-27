@@ -161,6 +161,8 @@ season against the completed one before it:
 
 ### Reference heater estimate
 
+Choose **Advanced** and open **Energy** to set fuel, price and efficiency together. Non-finite heat readings or prices suppress the estimate.
+
 With a reference heater configured (`reference_heater_fuel`: gas or oil, plus
 `reference_heater_price` and `reference_heater_efficiency`), the season's
 delivered heat is converted into what that heater would have needed: fuel
@@ -773,6 +775,6 @@ if entities or source readings are missing.
 
 The optional, read-only adviser creates daily and weekly reports, plant checks
 and efficiency reviews. Local measured-data reports without model calls are the
-default. Free-form explanations through Ollama, an HA AI Task entity or a
+default. AI-selected report topics and next checks through Ollama, an HA AI Task entity or a
 separately consented cloud provider can be enabled additionally. Reports never
 control the plant. See [setup, actions, data coverage and limits](Experimental-AI-Adviser).

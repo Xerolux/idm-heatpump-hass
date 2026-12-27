@@ -312,7 +312,7 @@ class TestBuildOptionsSchema:
 
     def test_guided_web_feature_offers_the_time_program_toggle(self):
         standard = flow_module._guided_detail_keys("web", "standard")
-        assert CONF_WEB_ENABLED in standard
+        assert CONF_WEB_ENABLED not in standard
         assert CONF_WEB_TIME_PROGRAMS in standard
         assert CONF_WEB_SCAN_INTERVAL not in standard
 
@@ -351,13 +351,15 @@ class TestBuildOptionsSchema:
         features section, which anchors their recorded configurations.
         """
         recorded: list[dict[str, Any]] = []
-        original_config = flow_module.NumberSelectorConfig
+        from custom_components.idm_heatpump import config_flow_schemas
+
+        original_config = config_flow_schemas.NumberSelectorConfig
 
         def _recording_config(**kwargs):
             recorded.append(kwargs)
             return original_config(**kwargs)
 
-        with patch.object(flow_module, "NumberSelectorConfig", _recording_config):
+        with patch.object(config_flow_schemas, "NumberSelectorConfig", _recording_config):
             _build_options_schema({})
 
         bounds = [kwargs for kwargs in recorded if "min" in kwargs and "max" in kwargs]
@@ -409,7 +411,8 @@ class TestWriteProtectionOption:
     def test_guided_plant_advanced_keys_include_write_protection(self):
         from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION
 
-        assert flow_module._GUIDED_FEATURES["plant"][2] == (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED, CONF_WRITE_PROTECTION)
+        assert CONF_WRITE_PROTECTION in flow_module._guided_detail_keys("plant", "standard")
+        assert flow_module._GUIDED_FEATURES["plant"][2] == (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED)
 
 
 class TestForwardingEntityFieldDefaults:
@@ -3877,10 +3880,10 @@ class TestPlantModelSelection:
             patch.object(flow, "async_step_options", side_effect=options_step) as options,
             patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
         ):
-            await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
+            await flow.async_step_plant_model_other({"plant_model_other": "bad\x00char"})
             assert form.call_args.kwargs["errors"] == {"plant_model_other": "plant_model_invalid"}
             options.assert_not_awaited()
-            await flow.async_step_plant_model({"plant_model_other": "  IDM   Custom 9 "})
+            await flow.async_step_plant_model_other({"plant_model_other": "  IDM   Custom 9 "})
         assert flow._options["plant_model"] == "IDM Custom 9"
 
     async def test_the_same_series_preselects_the_stored_model_and_keeping_it_changes_nothing(self):
@@ -3948,7 +3951,7 @@ class TestPlantModelSelection:
             await flow.async_step_plant_model_family({"plant_model_family": "other"})
             assert form.call_args.kwargs["step_id"] == "plant_model_other"
             assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_other": "My old IDM 2011"}
-            result = await flow.async_step_plant_model({"plant_model_other": "  "})
+            result = await flow.async_step_plant_model_other({"plant_model_other": "  "})
         assert result["type"] == "abort"
         assert save.call_args.kwargs["options"] == {"plant_model": ""}
 

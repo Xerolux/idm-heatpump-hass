@@ -109,7 +109,13 @@ async def test_observe_without_app(monkeypatch):
     req.__getitem__.return_value.is_admin = False
     with pytest.raises(web.HTTPForbidden):
         await view.get(req)
+    req.json = AsyncMock(side_effect=ValueError)
+    with pytest.raises(web.HTTPForbidden):
+        await view.post(req)
+    req.json.assert_not_awaited()
     req.__getitem__.return_value.is_admin = True
+    with pytest.raises(web.HTTPBadRequest):
+        await view.post(req)
     t = int(time.time()) - 10
     records = [
         [t, "forecast", {"readings": {"soc": 30, "junk": "secret"}, "window": rows[0]["datetime"]}],
