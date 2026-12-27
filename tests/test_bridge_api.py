@@ -85,7 +85,7 @@ async def test_options_store_only_hash_and_revoke():
     assert result["data"][CONF_BRIDGE_KEY_HASH] != bridge_key_hash(key)
     result = await flow.async_step_bridge_api({"enable": False})
     assert result["errors"]["enable"] == "use_revoke"
-    result = await flow.async_step_revoke({"read":True})
+    result = await flow.async_step_revoke({"read": True})
     assert result["data"] == {"existing": True}
 
 
@@ -153,7 +153,7 @@ async def test_control_options_independent_rotation():
     assert result["data"]["bridge_control_hash"] == bridge_key_hash(key)
     result = await flow.async_step_bridge_control({"enable": False})
     assert result["errors"]["enable"] == "use_revoke"
-    result = await flow.async_step_revoke({"control":True})
+    result = await flow.async_step_revoke({"control": True})
     assert result["data"] == {CONF_BRIDGE_KEY_HASH: old}
 
 
