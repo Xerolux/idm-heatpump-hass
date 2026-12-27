@@ -163,9 +163,9 @@ when it is switched on, this integration refuses every write to the heat pump â€
 control entities, services, the controller clock and all automatic forwarders.
 Readings, calculated sensors, the advisor and the KNX bus serving are
 unaffected. Changes the integration started earlier (a running hot-water boost,
-a leased power limit) can still be ended, because ending them restores the
-previous state. The diagnostic binary sensor
-[`write_protection_active`](Entities#connection-state) shows the state.
+a leased power limit, a room setpoint a comfort window raised) can still be
+ended, because ending them restores the previous state. The diagnostic binary
+sensor [`write_protection_active`](Entities#connection-state) shows the state.
 
 See [Configuration â†’ Plant write protection](Configuration#plant-write-protection)
 for the exact behaviour and for the reload that applies the option.

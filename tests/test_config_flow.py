@@ -2448,6 +2448,34 @@ class TestTestConnection:
 
 
 class TestOptionsFlow:
+    async def test_write_protection_switch_survives_the_options_submit(self):
+        """A protection switched on in the options lands in the stored options."""
+        from custom_components.idm_heatpump.const import (
+            CONF_COMFORT_WINDOWS,
+            CONF_DYNAMIC_PRICE_ENTITY,
+            CONF_HEALTH_MONITOR,
+            CONF_WEATHER_ENTITY,
+            CONF_WRITE_PROTECTION,
+        )
+
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM")
+        flow.config_entry.options = {
+            CONF_HEALTH_MONITOR: False,
+            CONF_DYNAMIC_PRICE_ENTITY: "",
+            CONF_WEATHER_ENTITY: "",
+            CONF_COMFORT_WINDOWS: "",
+            CONF_WRITE_PROTECTION: False,
+        }
+        await flow.async_step_init()
+        result = await flow.async_step_options(
+            {CONF_HEALTH_MONITOR: False, CONF_ZONE_COUNT: 0, CONF_WRITE_PROTECTION: True}
+        )
+        if result["type"] == "form":
+            result = await flow.async_step_feature_notice({"confirm_new_features": True})
+        assert result["type"] == "create_entry"
+        assert result["data"][CONF_WRITE_PROTECTION] is True
+
     async def test_health_only_can_be_enabled_with_blank_optional_fields(self):
         flow = IdmHeatpumpOptionsFlow()
         flow.config_entry = MagicMock(title="IDM")

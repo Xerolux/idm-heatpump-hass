@@ -327,8 +327,16 @@ integration refuses every write to the heat pump:
 
 Restorations stay allowed: a domestic-hot-water boost that was started before
 the option was switched on can still be cancelled and restores its saved
-previous state, and a leased bridge limit is still released by the recovery.
-Readings, calculated sensors, the advisers and the diagnostics are unaffected.
+previous state, a leased bridge limit is still released by the recovery, and a
+room setpoint that a comfort window raised before the option was switched on is
+given back at the next setup (a restoration that fails is retried on the next
+reload; a setpoint you changed meanwhile is left alone). No new comfort window
+is started under the protection. Readings, calculated sensors, the advisers and
+the diagnostics are unaffected.
+
+The forwarding runtime switches behave accordingly: turning one on is refused
+with the protection's message and the switch stays off, turning one off still
+works.
 
 The option sits in the plant section of the options (guided: *Plant*, detail
 level advanced). Saving it reloads the config entry like every option, so the

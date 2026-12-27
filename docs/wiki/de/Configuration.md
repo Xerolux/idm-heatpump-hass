@@ -358,9 +358,18 @@ Integration jeden Schreibzugriff auf die Wärmepumpe ab:
 
 Wiederherstellungen bleiben erlaubt: Eine Warmwasser-Aufladung, die vor dem
 Einschalten der Option gestartet wurde, lässt sich weiterhin abbrechen und
-stellt ihren gesicherten früheren Zustand wieder her, und eine verleaste
-Bridge-Grenze gibt die Wiederherstellung weiterhin frei. Messwerte,
-berechnete Sensoren, Berater und Diagnose sind nicht betroffen.
+stellt ihren gesicherten früheren Zustand wieder her, eine verleaste
+Bridge-Grenze gibt die Wiederherstellung weiterhin frei, und ein
+Raum-Sollwert, den ein Komfortzeitfenster vor dem Einschalten der Option
+angehoben hat, wird beim nächsten Setup zurückgegeben (eine Wiederherstellung,
+die scheitert, wird beim nächsten Neuladen erneut versucht; ein Sollwert, den
+du inzwischen geändert hast, bleibt unangetastet). Unter dem Schreibschutz wird
+kein neues Komfortzeitfenster gestartet. Messwerte, berechnete Sensoren,
+Berater und Diagnose sind nicht betroffen.
+
+Die Laufzeit-Schalter der Weitergaben verhalten sich entsprechend: Einschalten
+wird mit der Meldung des Schreibschutzes abgelehnt und der Schalter bleibt aus,
+Ausschalten funktioniert weiterhin.
 
 Die Option steht im Anlagen-Block der Optionen (geführter Modus: *Anlage*,
 Detailstufe erweitert). Beim Speichern wird der Konfigurationseintrag wie bei

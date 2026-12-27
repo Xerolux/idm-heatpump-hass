@@ -170,7 +170,8 @@ Schreibzugriff auf die Wärmepumpe ab — Steuer-Entitäten, Dienste, die
 Regler-Uhrzeit und alle automatischen Weitergaben. Messwerte, berechnete
 Sensoren, der Advisor und der KNX-Bus-Dienst bleiben unverändert. Änderungen,
 die die Integration früher gestartet hat (eine laufende Warmwasser-Aufladung,
-eine verleaste Leistungsgrenze), können weiterhin beendet werden, denn ihr
+eine verleaste Leistungsgrenze, ein von einem Komfortzeitfenster angehobener
+Raum-Sollwert), können weiterhin beendet werden, denn ihr
 Beenden stellt den früheren Zustand wieder her. Der Diagnose-Binärsensor
 [`write_protection_active`](Entities#verbindungsstatus) zeigt den Zustand.
 

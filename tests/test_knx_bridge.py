@@ -1023,3 +1023,44 @@ class TestResilienceAndEdges:
         await _drain(bridge)
         assert bridge.diagnostics()["sent_count"] > diag["sent_count"]
         await bridge.async_stop()
+
+
+class TestReceivingUnderWriteProtection:
+    """Under the plant write protection a bus telegram never becomes a write.
+
+    Setup starts the bridge with ``receive_enabled=False`` under protection,
+    so no bus listener exists. These tests pin the guarantee itself: even if
+    a telegram reaches the handler, nothing is written and no write worker
+    is spawned.
+    """
+
+    async def test_a_telegram_neither_writes_nor_spawns_a_worker(self):
+        hass = _make_hass()
+        coordinator = _make_coordinator()
+        coordinator.write_protection = True
+        coordinator.async_write_register = AsyncMock(
+            side_effect=HomeAssistantError(translation_domain="idm_heatpump", translation_key="write_protection_active")
+        )
+        created: list = []
+        hass.async_create_task = MagicMock(side_effect=lambda coro, **kw: created.append(coro) or MagicMock())
+        bridge = KnxBridge(hass, coordinator, _config(receive_enabled=True), entry_id="e")
+        await bridge.async_start()
+        try:
+            bridge._handle_knx_event(self._event("8/0/222", 3))
+            await asyncio.sleep(0)
+
+            coordinator.async_write_register.assert_not_awaited()
+            assert created == [], "a telegram must not spawn a write worker under protection"
+            assert bridge._pending_writes == {}
+        finally:
+            await bridge.async_stop()
+
+    def _event(self, destination, value, *, direction="Incoming", telegramtype="GroupValueWrite"):
+        event = MagicMock()
+        event.data = {
+            "destination": destination,
+            "value": value,
+            "direction": direction,
+            "telegramtype": telegramtype,
+        }
+        return event

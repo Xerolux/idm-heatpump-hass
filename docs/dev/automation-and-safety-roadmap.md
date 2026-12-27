@@ -152,8 +152,9 @@ view of a weekly program).
 
 Every Modbus write converges in one coordinator method; web writes use four
 coordinator methods plus the clock service. Unload-time restorations exist:
-ending a domestic-hot-water boost and releasing a leased power limit write
-back a state the integration itself changed.
+ending a domestic-hot-water boost, releasing a leased power limit and giving
+back a room setpoint a comfort window raised write back a state the
+integration itself changed.
 
 Design:
 
@@ -161,8 +162,10 @@ Design:
   the entry, like every option.
 - With the option on, the coordinator refuses every write with a translated
   error, including the web paths and the clock service. Restorations of the
-  integration's own earlier changes stay allowed so that a persisted boost
-  or lease can always be ended.
+  integration's own earlier changes stay allowed so that a persisted boost,
+  lease or scheduled setpoint can always be ended. The comfort schedules do
+  not run under the protection; setup works off one pending setpoint
+  restoration and keeps its record until the write succeeded.
 - Background writers (forwarders, comfort scheduler, energy manager, KNX
   write worker, bridge control) are not started.
 - A diagnostic entity shows the state; a Repairs notice is not raised

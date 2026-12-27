@@ -1958,7 +1958,15 @@ class TestWriteProtectionServices:
 
         client.write_register.assert_awaited_once()
 
-    async def test_cancel_dhw_boost_is_not_blocked_on_a_protected_entry(self, mock_hass, mock_config_entry):
+    async def test_start_refuses_and_cancel_still_reaches_the_manager_on_a_protected_entry(
+        self, mock_hass, mock_config_entry
+    ):
+        """Through the service layer: the start refuses, the cancel is handed to the manager.
+
+        What cancelling a running boost really does is pinned with the real
+        manager in ``tests/test_dhw_boost.py``; this proves the service path
+        does not block the cancel.
+        """
         from custom_components.idm_heatpump.dhw_boost import DhwBoostError
 
         self._entry(mock_config_entry)
@@ -1986,3 +1994,60 @@ class TestWriteProtectionServices:
             await _handle_cancel_dhw_boost(mock_hass, cancel_call)
         assert start_error.value.translation_key == "write_protection_active"
         manager.async_cancel.assert_awaited_once()
+
+    async def test_acknowledge_errors_refuses_on_the_modbus_path(self, mock_hass, mock_config_entry):
+        """The acknowledge button of a Modbus entry refuses before the write register."""
+        from idm_heatpump import DataType, RegisterDef
+
+        self._entry(mock_config_entry)
+        acknowledge = RegisterDef(address=1999, datatype=DataType.UCHAR, name="error_acknowledge", writable=True)
+        _coordinator, client = _register_real_coordinator(
+            mock_hass, mock_config_entry, write_protection=True, registers=[acknowledge]
+        )
+        call = MagicMock()
+        call.data = {}
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_acknowledge_errors(mock_hass, call)
+
+        assert exc_info.value.translation_key == "write_protection_active"
+        client.write_register.assert_not_awaited()
+
+    async def test_acknowledge_errors_refuses_on_a_web_only_entry(self, mock_hass, mock_config_entry):
+        """The web acknowledge of a web-only entry refuses before any web client call."""
+        from custom_components.idm_heatpump.const import CONF_CONNECTION_MODE, CONNECTION_MODE_WEB_ONLY
+
+        self._entry(mock_config_entry, **{CONF_CONNECTION_MODE: CONNECTION_MODE_WEB_ONLY})
+        coordinator, _client = _register_real_coordinator(mock_hass, mock_config_entry, write_protection=True)
+        # The real method must run: its first statement is the refusal. Only
+        # the web client it would reach is watched.
+        coordinator._web_write_client = MagicMock()
+        call = MagicMock()
+        call.data = {}
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_acknowledge_errors(mock_hass, call)
+
+        assert exc_info.value.translation_key == "write_protection_active"
+        coordinator._web_write_client.assert_not_called()
+
+    async def test_register_named_web_bridge_refuses_on_a_web_only_entry(self, mock_hass, mock_config_entry):
+        """A web-only entry has no Modbus poll; its register-named write path refuses too."""
+        from idm_heatpump import DataType, RegisterDef
+
+        from custom_components.idm_heatpump.const import CONF_CONNECTION_MODE, CONNECTION_MODE_WEB_ONLY
+
+        self._entry(mock_config_entry, **{CONF_CONNECTION_MODE: CONNECTION_MODE_WEB_ONLY})
+        setpoint = RegisterDef(address=100, datatype=DataType.FLOAT, name="dhw_target", writable=True)
+        coordinator, client = _register_real_coordinator(
+            mock_hass, mock_config_entry, write_protection=True, registers=[setpoint]
+        )
+        coordinator._update_interval = None
+        coordinator._web_write_client = MagicMock()
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await coordinator.async_write_register(setpoint, 55.0)
+
+        assert exc_info.value.translation_key == "write_protection_active"
+        client.write_register.assert_not_awaited()
+        coordinator._web_write_client.assert_not_called()

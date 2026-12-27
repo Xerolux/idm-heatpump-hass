@@ -35,7 +35,7 @@ Automations can now react to what the heat pump does, with the values of the cha
 ### ✨ New
 
 - **Plant events and device triggers.** `idm_heatpump_event` fires when a compressor starts or stops, a defrost starts or ends, the operating mode changes, the collective fault is raised or cleared, or the controller reports a new internal message. The automation editor lists them as device triggers of the main device.
-- **Plant write protection.** One option turns the integration into an observer: control entities, the write services, the controller clock and every automatic forwarder refuse with a translated error, while readings, advisers and the KNX bus serving continue. A boost or a leased limit started earlier can still be ended; a diagnostic sensor shows the state.
+- **Plant write protection.** One option turns the integration into an observer: control entities, the write services, the controller clock and every automatic forwarder refuse with a translated error, while readings, advisers and the KNX bus serving continue. A boost, a leased limit or a scheduled setpoint started earlier can still be given back; a diagnostic sensor shows the state.
 
 ### 💼 Maintenance
 
