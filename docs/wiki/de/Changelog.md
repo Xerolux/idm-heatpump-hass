@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.43.0 — 2026-12-27
+
+Automationen reagieren auf Anlagenereignisse mit den Werten der Änderung. Die Energie-Statistiken berichten gestern, die Saison mit Gradtagszahlen und einer Referenz-Heizung, Standby und den Heizstab; die Taktanalyse nennt auffälliges Takten. Die Wochen-Zeitprogramme des Reglers erscheinen nur lesend, und eine Option hält die gesamte Integration schreibgeschützt.
+
 ## v0.42.1 — 2026-12-26
 
 Der [Predictive Advisor](Predictive-Advisor) zieht alte Hinweise nach einer Heizkurvenänderung zurück. Jeder Heizkreis beginnt beim Update einmal neu und wartet mindestens sieben Tage auf Basis neuer Messwerte. Der 24-Stunden-Plan zeigt den Fortschritt und den frühesten Bewertungstermin. Ein Neustart von Home Assistant erhält den Fortschritt.

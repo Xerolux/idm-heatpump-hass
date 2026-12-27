@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.43.0
+
+Automationen reagieren auf Anlagenereignisse, die Energie-Statistiken berichten Zeiträume und Saisons, die Wochen-Zeitprogramme des Reglers erscheinen nur lesend, und eine Option hält die gesamte Integration schreibgeschützt. Tests prüfen die Ereigniskanten zwischen zwei Abfragen, die Ledger-Zeiträume und die Saisonkennzahlen, die Taktanalyse, die Kalenderdarstellung und jeden verweigerten Schreibpfad einschließlich der weiter möglichen Rückstellungen; der Lebenszyklus-Smoke-Test belegt Einrichten, Neuladen und Entladen auf einem echten Home Assistant. Die Screenshots nutzen synthetische Beispieldaten. Die saisonalen Gesundheitsprüfungen brauchen Wochen an Ledger-Historie und beginnen konservativ. Es wurde kein Schreibzugriff ergänzt: abgesehen von den Rückstellungen verweigert die neue Option alle.
+
 ## Release-Entscheidung zu 0.42.1
 
 Die Heizkurvenempfehlung berücksichtigt nur Beobachtungen unter der aktuellen Einstellung. Tests prüfen einen Wechsel im Tagesverlauf, getrennte Heizkreise, Neustarts und Messlücken. Eine mobile Vorschau mit simulierten Daten bestätigte die Anzeige in beiden Sprachen. Die tatsächliche Gebäudereaktion bleibt ungeprüft. Es gibt keine neuen Schreibzugriffe.
@@ -850,7 +854,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.42.1` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
+Integration im Quellstand `0.43.0` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit
