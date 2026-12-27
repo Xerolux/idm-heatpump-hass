@@ -69,7 +69,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "0d84a42335b02aacf02ba6ebbecd27d6c95c02742074c707c75a518fe604c161"
+      "reviewed_source_sha256": "3de8eee296d602b204768ab98dbaa4bc53fb95f6a2d4cc4bca924fcc6b798904"
     },
     {
       "feature": "Core entities and device placement",
@@ -132,7 +132,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "2f557e28a502acb0a19ab892f6df1acd8dd0c344213d8b3f9948a13c8f48770a"
+      "reviewed_source_sha256": "5c263d9403189895616fce62f3ed3fe0cc4991aa25da3a2a21d451c03bfc7da2"
     },
     {
       "feature": "External climate and power forwarding",

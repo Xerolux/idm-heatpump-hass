@@ -47,6 +47,7 @@ In mixed Modbus/web operation, valid native HP flow/return registers take
 precedence. Only plain web B33/B34 values may fill a corresponding
 not-present Modbus register. The separately exposed B33/B113 and B34/B114
 intermediate-circuit web values never replace these registers (#887).
+Only the [flow deviation](Entities) can use B33/B113 separately as a labelled proxy. The flow/return difference is unaffected.
 
 In web-only operation there is no native register reading. The explicit
 bridge prefers the plain flow/return pair; only when neither plain reading

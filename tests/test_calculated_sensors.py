@@ -879,3 +879,49 @@ def test_hp_flow_deviation_exposes_operands_and_source():
     assert sensor.extra_state_attributes["flow_temperature_source"] == "web:intermediate_flow_temperature"
     coordinator.data["hp_operating_mode"] = 0
     assert sensor.extra_state_attributes is None
+
+
+def test_separated_loop_flow_diagnostic_887():
+    coordinator = _hp_flow_coordinator(1, -1.0, {"hc_a_setpoint_flow_temp": 38.18, "hc_c_setpoint_flow_temp": 0.0})
+    coordinator.data["heat_sink_flow_temp"] = 48.45
+    coordinator.hp_flow_sentinels = (-1.0,)
+    coordinator.unused_registers = {"hp_flow_temp"}
+    coordinator.web_alive = True
+    reading = MagicMock(native_value=50.90)
+    coordinator.web_supplement.sensor_values = {"intermediate_flow_temperature": reading}
+    sensor = _entities_by_key(coordinator)[_HP_FLOW_DEVIATION_KEY]
+    original = coordinator.data.copy()
+    assert sensor.available
+    assert sensor.native_value == 12.72
+    assert sensor.extra_state_attributes == {
+        "flow_temperature_source": "web:intermediate_flow_temperature",
+        "flow_temperature_c": 50.90,
+        "reference_temperature_c": 38.18,
+        "reference_kind": "highest_heating_circuit_flow_setpoint",
+        "reference_registers": ["hc_a_setpoint_flow_temp"],
+    }
+    assert coordinator.data == original
+    coordinator.unused_registers.clear()  # Displaying unused registers must not turn -1 into a reading.
+    assert sensor.native_value == 12.72
+    coordinator.data["hp_operating_mode"] = 2
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+    coordinator.data["hp_operating_mode"] = 1
+    coordinator.web_alive = False
+    assert sensor.available
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes == {"diagnostic_reason": "no_usable_flow_temperature"}
+    coordinator.web_alive = True
+    for invalid in (None, True, math.nan, math.inf, -327.3, -1.0, 250.0):
+        reading.native_value = invalid
+        assert sensor.native_value is None
+    reading.native_value = 50.90
+    coordinator.data["hp_flow_temp"] = 40.0
+    coordinator.data["web_hp_flow_temperature_source"] = "flow_temperature"
+    assert sensor.native_value == 1.82
+    assert sensor.extra_state_attributes["flow_temperature_source"] == "web:flow_temperature"
+    del coordinator.data["web_hp_flow_temperature_source"]
+    assert sensor.extra_state_attributes["flow_temperature_source"] == "modbus:hp_flow_temp"
+    coordinator.data["hp_flow_temp"] = -1.0
+    coordinator.update_interval = None
+    assert sensor.native_value is None

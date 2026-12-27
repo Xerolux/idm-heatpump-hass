@@ -333,9 +333,14 @@ substitute B125 or claim the highest circuit setpoint is a dedicated HP
 target. Its state attributes expose `flow_temperature_c`,
 `flow_temperature_source` (Modbus or the explicit web key),
 `reference_temperature_c`, `reference_kind` and `reference_registers`.
-Use the diagnostic to compare readings, not as evidence of a control fault.
-The actual origin of the native 1050 reading on the reporter's separated-loop
-plant is still to be confirmed (#887).
+In mixed mode, only this diagnostic can use intermediate flow B33/B113
+from a successful web refresh when both native and plain web flow are
+unusable. In that case `flow_temperature_source` reads
+`web:intermediate_flow_temperature`. A 50.90 °C reading and a 38.18 °C
+setpoint give +12.72 K. Hydraulic separation can explain a difference of
+this kind. It alone does not establish a control fault. If no reading is
+usable during pure heating with a positive request, the state is `unknown`
+with `diagnostic_reason: no_usable_flow_temperature` (#887).
 
 ### Optional Web Supplement Sensors
 

@@ -47,6 +47,7 @@ Im Modbus/Web-Mischbetrieb haben gültige native Wärmepumpenregister Vorrang.
 Nur die einfachen Web-Werte B33/B34 dürfen jeweils ein nicht vorhandenes
 Modbus-Register ergänzen. Die separat bereitgestellten Zwischenkreiswerte
 B33/B113 und B34/B114 ersetzen diese Register nicht (#887).
+Nur die [Vorlauf-Abweichung](Entities) kann B33/B113 separat als gekennzeichnete Ersatzmessung nutzen. Die Spreizung bleibt davon unberührt.
 
 Im reinen Webbetrieb gibt es keine native Modbus-Messung. Die explizite
 Brücke bevorzugt das einfache Vor-/Rücklaufpaar; nur wenn keiner der beiden
