@@ -483,6 +483,13 @@ Look for in the logs:
 - `Modbus write error` - Modbus write errors
 - `Decode failed` - Register decoding errors
 
+The web PIN is safe to debug with: the controller's WebSocket URL carries it
+as `auth_code`, and the integration replaces that value with `**REDACTED**`
+in every message and exception chain it logs — its own and its library's.
+Host and port stay visible, so a wrong port or a rejected handshake can still
+be told apart. A log file may therefore be shared without the PIN; the
+address of the controller and the host name remain in it.
+
 ## Export Diagnostics Data
 
 1. Go to **Settings → Devices & Services**

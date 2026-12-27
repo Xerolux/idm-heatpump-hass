@@ -493,6 +493,14 @@ Suche im Protokoll nach:
 - `Modbus write error` - Modbus-Schreibfehler
 - `Decode failed` - Register-Dekodierungsfehler
 
+Der Web-PIN kann bedenkenlos mitprotokolliert werden: Die WebSocket-URL des
+Reglers trägt ihn als `auth_code`, und die Integration ersetzt diesen Wert in
+jeder Meldung und jeder Ausnahme-Kette, die sie protokolliert — ihre eigenen
+und die ihrer Bibliothek — durch `**REDACTED**`. Host und Port bleiben
+sichtbar, damit sich ein falscher Port von einem abgelehnten Handshake
+unterscheiden lässt. Eine Protokolldatei darf daher ohne den PIN geteilt
+werden; die Adresse des Reglers und der Hostname stehen weiterhin darin.
+
 ## Diagnosedaten exportieren
 
 1. Öffne **Einstellungen → Geräte & Dienste**

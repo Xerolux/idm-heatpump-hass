@@ -7,12 +7,16 @@ longer imports pymodbus, so there is no ``pymodbus.logging`` logger to quieten.
 from __future__ import annotations
 
 import logging
+import traceback
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.idm_heatpump.log_filter import (
+    INTEGRATION_LOGGER_NAME,
     LIBRARY_LOGGER_NAME,
     _LibraryIllegalAddressFilter,
+    _WebPinRedactionFilter,
     install_library_log_filter,
 )
 
@@ -21,6 +25,7 @@ def _make_record(
     message: str,
     level: int = logging.ERROR,
     name: str = LIBRARY_LOGGER_NAME,
+    exc_info: tuple[type[BaseException], BaseException, object] | None = None,
 ) -> logging.LogRecord:
     return logging.LogRecord(
         name=name,
@@ -29,7 +34,7 @@ def _make_record(
         lineno=1,
         msg=message,
         args=(),
-        exc_info=None,
+        exc_info=exc_info,
     )
 
 
@@ -113,3 +118,148 @@ class TestLibraryIllegalAddressFilter:
             name=LIBRARY_LOGGER_NAME,
         )
         assert filt.filter(record) is True
+
+
+_PIN = "123456"
+#: What aiohttp prints when a controller rejects the WebSocket upgrade: the
+#: request URL carries the web PIN as ``auth_code``.
+_HANDSHAKE_MESSAGE = f"403, message='Invalid response status', url='ws://192.0.2.1:61220/?auth_code={_PIN}'"
+
+
+def _chained_web_error() -> HomeAssistantError:
+    """A web error raised from an aiohttp handshake error, as the library does."""
+    try:
+        try:
+            raise OSError(_HANDSHAKE_MESSAGE)
+        except OSError as cause:
+            raise HomeAssistantError("web_history_no_session") from cause
+    except HomeAssistantError as err:
+        return err
+
+
+class TestWebPinRedactionFilter:
+    """The web PIN travels in the WebSocket URL; it must never reach the log."""
+
+    def test_replaces_the_auth_code_in_a_message(self) -> None:
+        record = _make_record(_HANDSHAKE_MESSAGE, level=logging.DEBUG, name="custom_components.idm_heatpump.web_data")
+        assert _WebPinRedactionFilter().filter(record) is True
+        rendered = record.getMessage()
+        assert _PIN not in rendered
+        assert "auth_code=**REDACTED**" in rendered
+        # Host and port stay: they are what an owner needs to find the wrong port.
+        assert "192.0.2.1:61220" in rendered
+
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "url='ws://192.0.2.1:61220/?auth_code=123456'",
+            "auth_code=12345678",
+            "auth_code=%31%32%33'",
+            "auth_code=abc-def&other=1",
+            "url=http://192.0.2.1/?auth_code=123456&x=1",
+        ],
+    )
+    def test_masks_every_url_encoded_shape(self, message: str) -> None:
+        record = _make_record(message, level=logging.DEBUG)
+        _WebPinRedactionFilter().filter(record)
+        rendered = record.getMessage()
+        assert "**REDACTED**" in rendered
+        assert "12345" not in rendered
+        assert "%31%32" not in rendered
+        assert "abc-def" not in rendered
+        # A following parameter survives the redaction.
+        assert ("&other=1" in rendered) or ("other=1" not in message)
+
+    def test_redacts_inside_a_logged_exception_chain(self) -> None:
+        error = _chained_web_error()
+        record = _make_record("Technical Navigator web error", level=logging.DEBUG, exc_info=(type(error), error, None))
+        _WebPinRedactionFilter().filter(record)
+        rendered = "".join(traceback.format_exception(*record.exc_info))
+        assert _PIN not in rendered
+        assert "**REDACTED**" in rendered
+        # The chain itself is intact: the cause still names the handshake failure.
+        assert isinstance(error.__cause__, OSError)
+        assert "Invalid response status" in str(error.__cause__)
+
+    def test_leaves_unrelated_records_untouched(self) -> None:
+        record = _make_record("Register outdoor_temp has failed 3 times.", level=logging.WARNING)
+        untouched = _make_record("Register outdoor_temp has failed 3 times.", level=logging.WARNING)
+        _WebPinRedactionFilter().filter(record)
+        assert record.getMessage() == untouched.getMessage()
+        assert record.exc_info is None
+
+    def test_is_installed_on_the_integration_and_the_library_loggers(self) -> None:
+        import custom_components.idm_heatpump.log_filter as mod
+
+        mod._INSTALLED = False
+        for name in mod._REDACTED_LOGGER_NAMES:
+            logging.getLogger(name).filters.clear()
+        install_library_log_filter()
+        assert set(mod._REDACTED_LOGGER_NAMES) == {INTEGRATION_LOGGER_NAME, "idm_heatpump.web"}
+        for name in mod._REDACTED_LOGGER_NAMES:
+            assert any(isinstance(f, _WebPinRedactionFilter) for f in logging.getLogger(name).filters), name
+        # Idempotent: a reload must not stack filters.
+        install_library_log_filter()
+        for name in mod._REDACTED_LOGGER_NAMES:
+            assert len([f for f in logging.getLogger(name).filters if isinstance(f, _WebPinRedactionFilter)]) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_handshake_never_reaches_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    """End to end through a real aiohttp error: a local server rejects the upgrade.
+
+    This is the case an owner debugs — wrong web PIN or a plain HTTP port —
+    and the aiohttp message names the request URL with the PIN in it.
+    """
+    aiohttp = pytest.importorskip("aiohttp")
+    from aiohttp import web
+
+    async def reject(request: web.Request) -> web.Response:
+        return web.Response(status=403, text="denied")
+
+    app = web.Application()
+    app.router.add_route("GET", "/", reject)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]  # type: ignore[union-attr]
+    captured: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            captured.append(self.format(record))
+
+    handler = _Capture()
+    library_logger = logging.getLogger("idm_heatpump.web")
+    library_logger.addHandler(handler)
+    library_logger.setLevel(logging.DEBUG)
+    redaction = _WebPinRedactionFilter()
+    library_logger.addFilter(redaction)
+    try:
+        session = aiohttp.ClientSession()
+        try:
+            await session.ws_connect(
+                f"ws://127.0.0.1:{port}/?auth_code={_PIN}",
+                timeout=aiohttp.ClientWSTimeout(ws_close=1),
+            )
+            raise AssertionError("the local server must reject the handshake")
+        except aiohttp.WSServerHandshakeError as err:
+            # The library raises its own error from this one.
+            try:
+                raise HomeAssistantError("web_history_no_session") from err
+            except HomeAssistantError as translated:
+                library_logger.debug("Technical Navigator web error", exc_info=translated)
+        finally:
+            await session.close()
+    finally:
+        library_logger.removeHandler(handler)
+        library_logger.removeFilter(redaction)
+        await runner.cleanup()
+
+    joined = "\n".join(captured)
+    assert "Invalid response status" in joined, "the handshake failure itself must stay visible"
+    assert "WSServerHandshakeError" in joined
+    assert f"127.0.0.1:{port}" in joined, "host and port stay for the owner"
+    assert _PIN not in joined
+    assert f"auth_code={_PIN}" not in joined
