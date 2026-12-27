@@ -134,6 +134,44 @@ locally). From it, further read-only figures are derived:
 Everything on this page stays local: the ledger is stored in Home Assistant's
 own storage, and no value is written to the heat pump.
 
+### Seasonal figures
+
+Two further season figures are derived from the ledger, and they compare the
+season against the completed one before it:
+
+- **Carnot efficiency factor (season).** Every integrated, non-standby
+  interval carries an ideal Carnot COP computed from its flow and source
+  temperature. The season factor puts the season's real electricity against
+  that ideal demand — a heat-weighted measured COP over the ideal Carnot COP,
+  operating intervals only. It is shown in percent once the season holds the
+  configured minimum electricity, with the previous season's factor, the
+  season energies and its first day as attributes. A factor above 100 % is
+  physically impossible and stays unpublished.
+- **Heating degree days (season).** Degree days follow VDI 3807 with an
+  indoor reference of 20 °C and a heating limit of 15 °C: below 13 °C mean the
+  full 20 °C minus the daily mean counts, from 13 °C up to below 15 °C half of
+  it, and warmer days none. A day only counts when the outdoor temperature was
+  observed for at least 18 hours; a day with energy but too little coverage is
+  reported as excluded. **Heat per heating degree day** divides the heating
+  heat of exactly those counted days with real demand (at least 1 kWh each) by
+  their degree-day sum — the building's specific heat demand, comparable
+  across seasons and renovations.
+
+### Reference heater estimate
+
+With a reference heater configured (`reference_heater_fuel`: gas or oil, plus
+`reference_heater_price` and `reference_heater_efficiency`), the season's
+delivered heat is converted into what that heater would have needed: fuel
+input = heat ÷ efficiency, cost = input × price (gas priced per kWh, oil per
+litre at 10.6 kWh/l) and CO₂ from published **approximate** German factors
+(0.202 kg/kWh for natural gas, 0.266 kg/kWh for heating oil). Two sensors
+show the estimated cost and the estimated saving against the season's real
+electricity cost — the saving only appears once the season cost is reliable —
+with the configuration, the fuel input and the reference CO₂ as attributes,
+all marked `estimate: True`. This comparison is an **estimate** built from
+the configured price and efficiency, never a measurement, and the CO₂ saving
+sets it against the electricity-mix factor of the energy settings.
+
 ## Cycling figures and conspicuous cycling
 
 The cycle analysis counts a compressor start whenever the aggregate compressor

@@ -966,8 +966,17 @@
       "health_communication": {
         "name": "Problema de comunicación"
       },
+      "health_dhw_efficiency_drop": {
+        "name": "Eficiencia de agua caliente bajo el año pasado"
+      },
       "health_dhw_not_reaching_target": {
         "name": "El agua caliente no alcanza la consigna"
+      },
+      "health_efficiency_drop": {
+        "name": "Eficiencia por debajo de la temporada anterior"
+      },
+      "health_heater_on_mild_days": {
+        "name": "Resistencia en días suaves"
       },
       "health_implausible_sensor": {
         "name": "Valor de sensor inverosímil"
@@ -986,6 +995,9 @@
       },
       "health_shortening_cycles": {
         "name": "Ciclos del compresor que se acortan"
+      },
+      "health_standby_power_rise": {
+        "name": "Potencia en espera aumentada"
       },
       "heating_demand": {
         "name": "Demanda de calefacción"
@@ -1352,6 +1364,9 @@
       "advisor_curve_recommendation": {
         "name": "Recomendación de curva de calefacción circuito {circuit} (Advisor)"
       },
+      "advisor_design_heat_load": {
+        "name": "Carga térmica de diseño (Advisor)"
+      },
       "advisor_dhw_recommendation": {
         "name": "Recomendación de agua caliente (Advisor)"
       },
@@ -1364,6 +1379,9 @@
       "advisor_health_score": {
         "name": "Puntuación de salud (Advisor)"
       },
+      "advisor_heating_limit": {
+        "name": "Límite de calefacción (Advisor)"
+      },
       "advisor_next_24h": {
         "name": "Plan 24 h (Advisor)"
       },
@@ -1375,6 +1393,9 @@
       },
       "advisor_optimization_review": {
         "name": "Revisión de optimización (Advisor)"
+      },
+      "advisor_oversize_factor": {
+        "name": "Factor de sobredimensionamiento (Advisor)"
       },
       "advisor_predicted_heat_demand": {
         "name": "Demanda de calor prevista 24 h (Advisor)"
@@ -1697,6 +1718,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_carnot_factor_season": {
+        "name": "Factor de Carnot BC de la temporada"
+      },
       "energy_co2_month": {
         "name": "Emisiones de CO₂ BC del mes"
       },
@@ -1766,6 +1790,9 @@
       "energy_defrost": {
         "name": "Energía de desescarche"
       },
+      "energy_degree_days_season": {
+        "name": "Grados-día de calefacción de la temporada"
+      },
       "energy_dhw": {
         "name": "Energía de agua caliente"
       },
@@ -1790,6 +1817,9 @@
       "energy_heat_cost_season": {
         "name": "Coste del calor de la temporada"
       },
+      "energy_heat_per_degree_day_season": {
+        "name": "Calor por grado-día de la temporada"
+      },
       "energy_heater_share_month": {
         "name": "Proporción de resistencia BC del mes"
       },
@@ -1813,6 +1843,12 @@
       },
       "energy_pv_self_consumed_total": {
         "name": "Autoconsumo PV BC total"
+      },
+      "energy_reference_heater_cost_season": {
+        "name": "Coste de la caldera de referencia de la temporada"
+      },
+      "energy_reference_heater_savings_season": {
+        "name": "Ahorro frente a la caldera de referencia de la temporada"
       },
       "energy_solar": {
         "name": "Energía solar"

@@ -13,6 +13,7 @@ from custom_components.idm_heatpump.advisor_analytics import (
     _mean_absolute_deviation,
     _median,
 )
+from custom_components.idm_heatpump.const import DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP
 
 # Anchored to the real clock so the tests never decay: observation stages
 # and status entities compare ``first_observed`` against ``datetime.now``,
@@ -492,3 +493,89 @@ async def test_unweighted_legacy_regression_dicts_are_reset() -> None:
     await first.async_load()
     assert first.building_model["heat_fit_samples"] == 0
     assert first.building_model["flow_curve_samples"] == 0
+
+
+# ----------------------------------------------------------------------
+# Read-outs: COP curve, heating limit and design heat load
+# ----------------------------------------------------------------------
+
+
+def _fit_heat_regression(analytics: AdvisorAnalytics, slope: float, intercept: float) -> None:
+    """Drive the heat fit through the observe path onto a perfect line.
+
+    The samples run through positive thermal power (the regression rejects
+    the rest) with advancing timestamps so the observed-hours gate opens.
+    """
+    for delta in range(1, 61):
+        delta_t = float(delta + 24)
+        analytics.observe_heating(delta_t, slope * delta_t + intercept, T0 + timedelta(minutes=12 * delta))
+
+
+def test_cop_curve_merges_flow_bins_and_skips_thin_bins() -> None:
+    analytics = _analytics()
+    assert analytics.cop_curve() == []
+    analytics._cop_map = {
+        "+0:+7": [10.0, 40.0, 5.0],
+        "+0:+8": [5.0, 15.0, 2.5],
+        "+1:+7": [2.0, 5.0, 0.5],  # below the minimum hours: absent
+        "-2:+9": [4.0, 12.0, 3.0],
+    }
+
+    curve = analytics.cop_curve()
+
+    assert curve == [
+        {"outdoor_c": -3.0, "cop": 3.0, "hours": 3.0},
+        {"outdoor_c": 1.0, "cop": 3.67, "hours": 7.5},
+    ]
+
+
+def test_cop_curve_ignores_a_bin_without_electricity() -> None:
+    analytics = _analytics()
+    analytics._cop_map = {"+2:+7": [0.0, 6.0, 2.0]}
+    assert analytics.cop_curve() == []
+
+
+def test_heating_limit_from_the_heat_fit() -> None:
+    analytics = _analytics()
+    # Missing fit: nothing to read.
+    assert analytics.heating_limit_c() is None
+    # thermal = 0.02 * dT - 0.4 reaches zero demand at 20 - 0.4 / 0.02 = 0 °C.
+    _fit_heat_regression(analytics, 0.02, -0.4)
+    limit = analytics.heating_limit_c()
+    assert limit is not None
+    assert limit == pytest.approx(0.0, abs=0.2)
+
+
+def test_heating_limit_refuses_unusable_fits() -> None:
+    # A rising fit or a positive intercept never reaches zero demand.
+    rising = _analytics()
+    _fit_heat_regression(rising, 0.02, 0.1)
+    assert rising.heating_limit_c() is None
+
+    falling = _analytics()
+    _fit_heat_regression(falling, -0.02, 1.0)
+    assert falling.heating_limit_c() is None
+
+    # A limit outside -10..30 °C is not a heating limit.
+    out_of_range = _analytics()
+    _fit_heat_regression(out_of_range, 0.01, -0.5)  # zero demand at -30 °C
+    assert out_of_range.heating_limit_c() is None
+
+
+def test_design_heat_load_from_the_heat_fit() -> None:
+    analytics = _analytics()
+    assert analytics.design_heat_load_kw(DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP) is None
+    _fit_heat_regression(analytics, 0.02, -0.4)
+    # 0.02 kW/K of heat loss at 20 °C indoor and -12 °C outdoor.
+    load = analytics.design_heat_load_kw(DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP)
+    assert load is not None
+    assert load == pytest.approx(0.64, abs=0.01)
+    # A design point at or above the indoor reference has no heat load.
+    assert analytics.design_heat_load_kw(30.0) is None
+    assert analytics.design_heat_load_kw(20.0) is None
+
+
+def test_design_heat_load_refuses_a_falling_fit() -> None:
+    analytics = _analytics()
+    _fit_heat_regression(analytics, -0.02, 1.0)
+    assert analytics.design_heat_load_kw(DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP) is None

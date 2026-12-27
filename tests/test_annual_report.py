@@ -25,6 +25,11 @@ def _statistics() -> SimpleNamespace:
         total_cost=300.0,
         total_co2_kg=350.0,
         total_pv_self_consumed_kwh=100.0,
+        carnot_factor_season=32.0,
+        degree_days_season=SimpleNamespace(degree_days=2100.0, heat_per_degree_day=0.68),
+        reference_heater_cost_season=220.0,
+        reference_heater_savings_season=80.0,
+        reference_heater_co2_savings_kg=900.0,
     )
 
 
@@ -50,11 +55,42 @@ def test_build_plant_report_aggregates_energy_and_operation() -> None:
     assert report["energy"]["cop_total"] == 3.0
     assert report["energy"]["electrical_kwh_total"] == 1000.0
     assert report["energy"]["heating_thermal_kwh_total"] == 2400.0
+    assert report["energy"]["carnot_factor_season"] == 32.0
+    assert report["energy"]["degree_days_season"] == 2100.0
+    assert report["energy"]["heat_per_degree_day_season"] == 0.68
+    assert report["energy"]["reference_heater"] == {
+        "cost_eur": 220.0,
+        "savings_eur": 80.0,
+        "co2_savings_kg": 900.0,
+        "estimate": True,
+    }
     assert report["operation"]["compressor_starts_recorded"] == 1200
     assert report["operation"]["operating_share_percent"]["heating"] == 60.0
     assert "Electrical: 1000.0 kWh" in report["report_markdown"]
     assert "Overall COP: 3.0" in report["report_markdown"]
     assert "Operating share: heating 60.0 %, dhw 25.0 %, cooling 5.0 %, defrost 10.0 %" in report["report_markdown"]
+    assert "Carnot efficiency factor (season): 32.0 %" in report["report_markdown"]
+    assert "Heating degree days (season): 2100.0" in report["report_markdown"]
+    assert "Heat per heating degree day (season): 0.68 kWh/K" in report["report_markdown"]
+    assert "Estimated gas or oil heater cost (season): 220.0 EUR" in report["report_markdown"]
+    assert "Estimated saving against that heater (season): 80.0 EUR" in report["report_markdown"]
+
+
+def test_build_plant_report_reports_seasonal_figures_only_when_present() -> None:
+    statistics = _statistics()
+    statistics.carnot_factor_season = None
+    statistics.degree_days_season = SimpleNamespace(degree_days=None, heat_per_degree_day=None)
+    statistics.reference_heater_cost_season = None
+    statistics.reference_heater_savings_season = None
+    statistics.reference_heater_co2_savings_kg = None
+    report = module.build_plant_report(SimpleNamespace(energy_statistics=statistics, operation_analysis=None))
+    assert report["energy"]["carnot_factor_season"] is None
+    assert report["energy"]["degree_days_season"] is None
+    assert report["energy"]["heat_per_degree_day_season"] is None
+    assert "reference_heater" not in report["energy"]
+    assert "Carnot efficiency factor" not in report["report_markdown"]
+    assert "Heating degree days" not in report["report_markdown"]
+    assert "reference heater" not in report["report_markdown"]
 
 
 def test_build_plant_report_handles_missing_trackers() -> None:

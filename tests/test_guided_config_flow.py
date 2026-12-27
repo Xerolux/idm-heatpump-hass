@@ -20,6 +20,8 @@ from custom_components.idm_heatpump.config_flow import (
     _guided_detail_keys,
 )
 from custom_components.idm_heatpump.const import (
+    CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    CONF_ADVISOR_RATED_POWER_KW,
     CONF_COMFORT_SCHEDULE,
     CONF_COMFORT_WINDOWS,
     CONF_CYCLING_CRITICAL_RUN_MINUTES,
@@ -30,6 +32,9 @@ from custom_components.idm_heatpump.const import (
     CONF_KNX_GROUPS,
     CONF_MODBUS_TIMEOUT,
     CONF_PREDICTIVE_ADVISOR,
+    CONF_REFERENCE_HEATER_EFFICIENCY,
+    CONF_REFERENCE_HEATER_FUEL,
+    CONF_REFERENCE_HEATER_PRICE,
     CONF_ROOM_TEMP_FORWARDING,
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
     CONF_SCAN_INTERVAL,
@@ -300,6 +305,23 @@ def test_cycling_limits_sit_in_the_health_feature_tiers() -> None:
     standard = flow_module._guided_detail_keys("health", "standard")
     assert CONF_CYCLING_STARTS_PER_HOUR not in standard
     assert CONF_CYCLING_STARTS_PER_DAY not in standard
+
+
+def test_seasonal_figures_sit_in_their_feature_tiers() -> None:
+    """The advisor read-outs are advanced; the reference heater splits fuel and price."""
+    advisor_advanced = flow_module._guided_detail_keys("predictive_advisor", "advanced")
+    assert CONF_ADVISOR_DESIGN_OUTDOOR_TEMP in advisor_advanced
+    assert CONF_ADVISOR_RATED_POWER_KW in advisor_advanced
+    assert CONF_ADVISOR_DESIGN_OUTDOOR_TEMP not in flow_module._guided_detail_keys("predictive_advisor", "standard")
+
+    energy_advanced = flow_module._guided_detail_keys("energy", "advanced")
+    assert CONF_REFERENCE_HEATER_FUEL in energy_advanced
+    assert CONF_REFERENCE_HEATER_PRICE not in energy_advanced
+    assert CONF_REFERENCE_HEATER_EFFICIENCY not in energy_advanced
+
+    energy_expert = flow_module._guided_detail_keys("energy", "expert")
+    assert CONF_REFERENCE_HEATER_PRICE in energy_expert
+    assert CONF_REFERENCE_HEATER_EFFICIENCY in energy_expert
 
 
 async def test_guided_health_detail_stores_the_cycling_limits() -> None:

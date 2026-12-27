@@ -21,7 +21,7 @@ class _Definition:
         key: str,
         value: Callable[[EnergyStatistics], Any],
         icon: str,
-        state_class: SensorStateClass,
+        state_class: SensorStateClass | None,
         # An attributes callable may return None: no attributes at all (the
         # season cost sensor before its first season).
         attributes: Callable[[EnergyStatistics], dict[str, Any] | None] | None = None,
@@ -29,16 +29,20 @@ class _Definition:
         unit: str | None = None,
         device_class: SensorDeviceClass | None = None,
         precision: int | None = None,
+        requires_reference_heater: bool = False,
     ) -> None:
         self.key = key
         self.value = value
         self.icon = icon
         self.state_class = state_class
         self.attributes = attributes
-        # Explicit unit/class override the key-prefix inference below.
+        # Explicit unit/class override the key-prefix inference below;
+        # ``requires_reference_heater`` hides the entity until a valid gas or
+        # oil reference heater is configured.
         self.unit = unit
         self.device_class = device_class
         self.precision = precision
+        self.requires_reference_heater = requires_reference_heater
 
 
 _ENERGY_DEFINITIONS = (
@@ -289,6 +293,68 @@ _ENERGY_DEFINITIONS = (
         unit="€/kWh",
         precision=3,
     ),
+    # Seasonal figures: measured Carnot efficiency, degree days and the
+    # reference-heater estimate over the ledger's season window.
+    _Definition(
+        "energy_carnot_factor_season",
+        lambda s: s.carnot_factor_season,
+        "mdi:heat-pump",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "previous_season_percent": s.previous_season_carnot_factor,
+            "thermal_kwh": round(s.season_totals.thermal_kwh, 2),
+            "electrical_kwh": round(s.season_totals.electrical_kwh, 2),
+            "days_recorded": s.season_totals.days,
+            "season_start": s.season_start.isoformat(),
+        },
+        unit="%",
+    ),
+    _Definition(
+        "energy_degree_days_season",
+        lambda s: s.degree_days_season.degree_days,
+        "mdi:sun-snowflake",
+        None,
+        lambda s: {
+            "previous_season": s.previous_season_degree_days.degree_days,
+            "counted_days": s.degree_days_season.counted_days,
+            "excluded_days": s.degree_days_season.excluded_days,
+            "season_start": s.season_start.isoformat(),
+        },
+        unit="K·d",
+    ),
+    _Definition(
+        "energy_heat_per_degree_day_season",
+        lambda s: s.degree_days_season.heat_per_degree_day,
+        "mdi:radiator",
+        None,
+        lambda s: {
+            "previous_season": s.previous_season_degree_days.heat_per_degree_day,
+            "heat_kwh": round(s.degree_days_season.heat_kwh, 2),
+            "season_start": s.season_start.isoformat(),
+        },
+        unit="kWh/K·d",
+    ),
+    _Definition(
+        "energy_reference_heater_cost_season",
+        lambda s: s.reference_heater_cost_season,
+        "mdi:fire",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {"reference_heater_details": s.reference_heater_details},
+        unit="€",
+        requires_reference_heater=True,
+    ),
+    _Definition(
+        "energy_reference_heater_savings_season",
+        lambda s: s.reference_heater_savings_season,
+        "mdi:piggy-bank",
+        SensorStateClass.MEASUREMENT,
+        lambda s: {
+            "reference_heater_details": s.reference_heater_details,
+            "co2_savings_kg": s.reference_heater_co2_savings_kg,
+        },
+        unit="€",
+        requires_reference_heater=True,
+    ),
 )
 
 
@@ -318,19 +384,15 @@ def energy_statistics_entities(coordinator: IdmCoordinator) -> list[IdmEnergySta
     data = coordinator.data or {}
     if "power_consumption_hp" not in data or not set(THERMAL_POWER_REGISTERS) & set(data):
         return []
-    # The heater-share sensors are gated on data, not on an observed heater
-    # difference: the platform is built exactly once at entry setup, long
-    # before any integrated interval could carry a counter difference, so a
-    # flag gate meant they never existed in a real setup. The time before the
-    # first difference is covered by ``available`` (native value ``None``);
-    # the coordinator's unused set keeps plants without the register (or with
-    # its sentinel) from getting permanently unavailable sensors.
     unused = coordinator.unused_registers
     heater_registered = "energy_electric_heater" in data and "energy_electric_heater" not in unused
+    reference_heater = statistics.reference_heater
+    reference_heater_valid = reference_heater is not None and reference_heater.is_valid()
     return [
         IdmEnergyStatisticsSensor(coordinator, statistics, definition)
         for definition in _ENERGY_DEFINITIONS
-        if heater_registered or definition.key not in _HEATER_SHARE_KEYS
+        if (heater_registered or definition.key not in _HEATER_SHARE_KEYS)
+        and (not definition.requires_reference_heater or reference_heater_valid)
     ]
 
 

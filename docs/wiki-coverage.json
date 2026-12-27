@@ -19,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "c35b4a9237afbbad8e70077cfeb23e972a1e9a97b75ec8398008c4625bb22878"
+      "reviewed_source_sha256": "e61c4d3a3ab77e624274f72f1bd3a25de3e3a1abd61c431a9a47eaad4f496836"
     },
     {
       "feature": "Model and register semantics",
@@ -44,7 +44,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "18c893729b75e926fe4761b345d8e4ee8460ac5db5a7d90bbff84ccdda4e7800"
+      "reviewed_source_sha256": "3f5d1b5e6ec211764999b3ee2297b6f78cb7fbe6d510a52bef829484b003a0d5"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -87,7 +87,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "a1eec210a167ad03ce1da59f59d74ffe41eaa8404177c86f865c5a2098b21a8e"
+      "reviewed_source_sha256": "cfbb67f8f3b9f5d2327f5bac7c8c376429211ec27b937ee700ec39f9b93f33da"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -119,6 +119,8 @@
         "custom_components/idm_heatpump/energy_ledger.py",
         "custom_components/idm_heatpump/energy_statistics.py",
         "custom_components/idm_heatpump/energy_statistics_entities.py",
+        "custom_components/idm_heatpump/energy_trends.py",
+        "custom_components/idm_heatpump/reference_heater.py",
         "custom_components/idm_heatpump/operation_analysis.py",
         "custom_components/idm_heatpump/operation_entities.py",
         "custom_components/idm_heatpump/cop_plausibility.py"
@@ -127,7 +129,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "baba577e82d3d46b1fcefa08ce5a02ac723e23a540e2e3723489e054afecf5df"
+      "reviewed_source_sha256": "1450ae11ae197915a0cf597424f4ac7c52b3fe79fea8aa64d1412d9e6fa2ecc8"
     },
     {
       "feature": "External climate and power forwarding",
@@ -178,7 +180,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "9211ea4f7ec677c5e32e679ded1dfe889bdf4d0b7e9c76a02a85f7de1d38930d"
+      "reviewed_source_sha256": "98fa5d8ac63c48c35cd2a66292e73bd47316b68e9956778802dd9f8d5d83e3c3"
     },
     {
       "feature": "Experimental reports and providers",
@@ -192,7 +194,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "c2aec9b5ec2c8631158b8d02e1b60ede8cd2c94059a7fac52c948b172c45d593"
+      "reviewed_source_sha256": "6205a05295b49007d0205546a1eab66c32209c4531f366e58a6a76bb42fc6cbe"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -213,7 +215,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "523785626ced7c014ded752fcf49a976153e83a166127a47be8d15aeca77806c"
+      "reviewed_source_sha256": "bce04b4387d4c36bbe74e4dc57dbd399eaeff456e9b4bffaf23ca78fefd8e41d"
     },
     {
       "feature": "KNX bridge and catalog",

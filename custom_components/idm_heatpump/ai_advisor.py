@@ -729,6 +729,10 @@ HEALTH_CHECK_NAMES: dict[str, tuple[str, str]] = {
     "health_long_defrost": ("Lange Abtauung", "Long defrost"),
     "health_shortening_cycles": ("Kürzere Verdichterzyklen", "Shortening compressor cycles"),
     "health_recurrent_alarms": ("Wiederkehrende Alarme", "Recurring alarms"),
+    "health_standby_power_rise": ("Standby-Leistung gestiegen", "Standby power risen"),
+    "health_heater_on_mild_days": ("Heizstab an milden Tagen", "Backup heater on mild days"),
+    "health_efficiency_drop": ("Effizienz unter der Vorsaison", "Efficiency below the previous season"),
+    "health_dhw_efficiency_drop": ("Warmwasser-Effizienz unter dem Vorjahr", "DHW efficiency below last year"),
 }
 
 

@@ -291,6 +291,34 @@ sich nicht nach Heizen und Warmwasser trennen. Diese Sensoren bleiben bis zu
 ausreichend neuen Heizproben nicht verfügbar. Andere Analysen einschließlich
 Tagesreferenzen, COP-Daten und Abkühlbeobachtungen bleiben erhalten.
 
+### Heizgrenze, Norm-Heizlast, Überdimensionierung und die COP-Kurve
+
+Drei weitere rein lesende Auswertungen kommen aus denselben gelernten
+Modellen, und die gelernte COP-Karte selbst wird lesbar:
+
+- **Advisor-Heizgrenze** — aus dem Wärme-Fit
+  `Heizleistung = a + b · (innen − außen)`: die Außentemperatur, bei der der
+  gefittete Bedarf bei 20 °C Innenreferenz null erreicht. Ein Fit, der in
+  seinem gelernten Bereich nie durch null geht oder eine Heizgrenze außerhalb
+  von −10..30 °C extrapoliert, bleibt verborgen.
+- **Advisor-Norm-Heizlast** — der gefittete Wärmebedarf an der konfigurierten
+  Norm-Außentemperatur (`advisor_design_outdoor_temp`, Standard −12 °C nach
+  der örtlichen Heizlast-Norm; Innenreferenz 20 °C). Die Attribute nennen den
+  Auslegungspunkt, die Innenreferenz und den gelernten Wärmeverlust.
+- **Advisor-Überdimensionierung** — nur mit konfigurierter Nenn-Heizleistung
+  (`advisor_rated_power_kw`, in kW Heizleistung, nicht elektrische Aufnahme;
+  0 schaltet ihn ab): die Nennleistung geteilt durch die Norm-Heizlast. Die
+  Nennleistung steht im Zähler, der Faktor liest sich also als „Vielfaches des
+  Norm-Heizbedarfs“: deutlich über 1 ist eine Anlage mit mehr Leistung, als
+  der Auslegungspunkt verlangt (überdimensioniert); unter 1 könnte die
+  Wärmepumpe den Auslegungspunkt allein nicht abdecken.
+  Er stellt ein gelerntes Modell einer Typenschildangabe gegenüber und ist
+  eine Auswertung, keine Auslegungsempfehlung.
+- Die Attribute des **Erwartungs-COP** tragen jetzt die vollständige gelernte
+  `cop_curve`: ein wärmegewichtetes COP je 2-K-Außenbin mit den beobachteten
+  Stunden dahinter. Bins mit zu wenig Evidenz fehlen, und das Attribut ist
+  vom Rekorder ausgenommen, damit sein Wechseln keine Zustandshistorie baut.
+
 ### Warum die vier Gebäudesensoren nicht verfügbar sein können
 
 Advisor-Status und Konfidenz beschreiben den allgemeinen Beobachtungsstand

@@ -1877,8 +1877,17 @@
       "health_communication": {
         "name": "Problem z komunikacją"
       },
+      "health_dhw_efficiency_drop": {
+        "name": "Sprawność ciepłej wody poniżej ubiegłego roku"
+      },
       "health_dhw_not_reaching_target": {
         "name": "Ciepła woda nie osiąga wartości zadanej"
+      },
+      "health_efficiency_drop": {
+        "name": "Sprawność poniżej poprzedniego sezonu"
+      },
+      "health_heater_on_mild_days": {
+        "name": "Grzałka w łagodne dni"
       },
       "health_implausible_sensor": {
         "name": "Nieprawdopodobna wartość czujnika"
@@ -1897,6 +1906,9 @@
       },
       "health_shortening_cycles": {
         "name": "Skracające się cykle sprężarki"
+      },
+      "health_standby_power_rise": {
+        "name": "Moc standby wzrosła"
       },
       "heating_demand": {
         "name": "Zapotrzebowanie na ogrzewanie"
@@ -2323,6 +2335,9 @@
       "advisor_curve_recommendation": {
         "name": "Zalecenie krzywej grzewczej obieg {circuit} (Advisor)"
       },
+      "advisor_design_heat_load": {
+        "name": "Obciążenie cieplne obliczeniowe (Advisor)"
+      },
       "advisor_dhw_recommendation": {
         "name": "Zalecenie ciepłej wody (Advisor)"
       },
@@ -2334,6 +2349,9 @@
       },
       "advisor_health_score": {
         "name": "Wskaźnik kondycji (Advisor)"
+      },
+      "advisor_heating_limit": {
+        "name": "Granica ogrzewania (Advisor)"
       },
       "advisor_next_24h": {
         "name": "Plan 24 h (Advisor)",
@@ -2360,6 +2378,9 @@
           "mixed_outcome": "Mixed outcome",
           "no_clear_change": "No clear change"
         }
+      },
+      "advisor_oversize_factor": {
+        "name": "Współczynnik przewymiarowania (Advisor)"
       },
       "advisor_predicted_heat_demand": {
         "name": "Prognozowane zapotrzebowanie na ciepło 24 h (Advisor)"
@@ -2688,6 +2709,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_carnot_factor_season": {
+        "name": "Współczynnik Carnota PC w tym sezonie"
+      },
       "energy_co2_month": {
         "name": "Emisje CO₂ PC w tym miesiącu"
       },
@@ -2757,6 +2781,9 @@
       "energy_defrost": {
         "name": "Energia odszraniania"
       },
+      "energy_degree_days_season": {
+        "name": "Stopniodni ogrzewania w tym sezonie"
+      },
       "energy_dhw": {
         "name": "Energia ciepłej wody"
       },
@@ -2781,6 +2808,9 @@
       "energy_heat_cost_season": {
         "name": "Koszt ciepła w tym sezonie"
       },
+      "energy_heat_per_degree_day_season": {
+        "name": "Ciepło na stopniodzień w tym sezonie"
+      },
       "energy_heater_share_month": {
         "name": "Udział grzałki PC w tym miesiącu"
       },
@@ -2804,6 +2834,12 @@
       },
       "energy_pv_self_consumed_total": {
         "name": "Autokonsumpcja PV PC łącznie"
+      },
+      "energy_reference_heater_cost_season": {
+        "name": "Koszt ogrzewania referencyjnego w tym sezonie"
+      },
+      "energy_reference_heater_savings_season": {
+        "name": "Oszczędność względem ogrzewania referencyjnego w tym sezonie"
       },
       "energy_solar": {
         "name": "Energia słoneczna"

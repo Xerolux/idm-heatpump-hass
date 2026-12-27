@@ -150,6 +150,47 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
 Alles auf dieser Seite bleibt lokal: Das Buch liegt in Home Assistants
 eigenem Speicher, und kein Wert wird in die Wärmepumpe geschrieben.
 
+### Saisonwerte
+
+Zwei weitere Saisonwerte werden aus dem Buch abgeleitet, und beide stellen
+die Saison der abgeschlossenen davor gegenüber:
+
+- **Carnot-Wirkungsgrad (Saison).** Jedes integrierte, Nicht-Standby-Intervall
+  trägt eine ideale Carnot-COP, berechnet aus Vorlauf- und
+  Quellentemperatur. Der Saisonfaktor stellt die reale Elektrizität der
+  Saison diesem idealen Bedarf gegenüber — ein wärmegewichtetes gemessenes
+  COP über dem idealen Carnot-COP, nur aus Betriebsintervallen. Er wird in
+  Prozent angezeigt, sobald die Saison die konfigurierte Mindestmenge
+  Strom enthält, mit dem Vorjahresfaktor, den Saisonenergien und dem
+  Saisonbeginn als Attributen. Ein Faktor über 100 % ist physikalisch
+  unmöglich und bleibt verborgen.
+- **Heizgradtage (Saison).** Die Heizgradtage folgen VDI 3807 mit
+  Innenreferenz 20 °C und Heizgrenze 15 °C: unter 13 °C Mittel zählt das
+  volle 20 °C minus Tagesmittel, von 13 °C bis unter 15 °C die Hälfte,
+  wärmer nichts. Ein Tag zählt nur, wenn die Außentemperatur mindestens
+  18 Stunden beobachtet wurde; ein Tag mit Energie aber zu wenig Abdeckung
+  wird als ausgeschlossen gezählt. **Wärme pro Heizgradtag** teilt die
+  Heizwärme genau dieser gezählten Tage mit echtem Bedarf (je mindestens
+  1 kWh) durch ihre Heizgradtagsumme — der spezifische Wärmebedarf des
+  Gebäudes, über Saisons und Sanierungen vergleichbar.
+
+### Referenz-Heizungsschätzung
+
+Mit konfigurierter Referenz-Heizung (`reference_heater_fuel`: Gas oder Öl,
+dazu `reference_heater_price` und `reference_heater_efficiency`) wird die
+gelieferte Wärme der Saison in den Bedarf dieser Heizung umgerechnet:
+Brennstoffeinsatz = Wärme ÷ Wirkungsgrad, Kosten = Einsatz × Preis (Gas je
+kWh, Öl je Liter mit 10,6 kWh/l) und CO₂ aus veröffentlichten
+**ungefähren** deutschen Faktoren (0,202 kg/kWh für Erdgas, 0,266 kg/kWh
+für Heizöl). Zwei Sensoren zeigen die geschätzten Kosten und die
+geschätzte Ersparnis gegen die reale Stromkosten der Saison — die
+Ersparnis erscheint erst, wenn die Saisonkosten verlässlich sind — mit
+Konfiguration, Brennstoffeinsatz und Referenz-CO₂ als Attributen, alle
+mit `estimate: True` markiert. Dieser Vergleich ist eine **Schätzung** aus
+dem konfigurierten Preis und Wirkungsgrad, nie eine Messung; die
+CO₂-Ersparnis stellt ihn dem Strommix-Faktor der Energieeinstellungen
+gegenüber.
+
 ## Taktfiguren und auffälliges Takten
 
 Die Taktanalyse zählt einen Verdichterstart, sobald der zusammengefasste

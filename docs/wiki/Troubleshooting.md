@@ -19,6 +19,26 @@ It includes an installer report, runtime versions, polling failures and active
 health checks with connection secrets redacted. See
 [Smart Energy & Comfort](Smart-Energy-and-Comfort) for configuration examples.
 
+## Seasonal health checks over the energy ledger
+
+With the Smart profile's energy statistics active, the optional health monitor
+adds four checks that read the day-by-day energy ledger. Each one stays
+conservative: without a ledger, without enough recorded days or without enough
+energy behind the comparison it stays `unknown` instead of guessing, and the
+binary sensor's attributes show the numbers behind every verdict.
+
+| Check | Turns on when | Evidence attributes |
+|-------|---------------|---------------------|
+| **Standby power risen** | The last week's mean standby power is at least 1.5× the previous month's median **and** at least 10 W above it — either alone is not enough. Each window needs at least five full standby days (a day with 4 h or more of standby counts). | `recent_power_w`, `reference_power_w`, `recent_days`, `reference_days`, window lengths |
+| **Backup heater running on mild days** | On mild days (fully observed outdoor mean of at least 5 °C) of the last week the backup heater used 2 kWh or more in total. Below three mild days there is no verdict. Plants whose heater counter is not read stay silent. | `heater_kwh`, `mild_days`, thresholds |
+| **Efficiency below the previous season** | This season's electricity, compared bin-by-bin against the previous season's kWh-per-kWh-of-heat at the same outdoor temperature, exceeds the expectation by 15 % or more. The verdict opens only with at least 14 compared days, 10 kWh of compared electricity and 10 kWh of previous-season heat; between 10 % and 15 % it stays undecided. | `drop_percent`, `compared_days`, `compared_electrical_kwh` |
+| **Hot-water efficiency below last year** | The hot-water COP of the last 30 days is 15 % or more below the same calendar window one year earlier. Both windows need at least 10 kWh of hot-water electricity. | `current_cop`, `previous_cop`, `drop_percent`, `window_days` |
+
+All four deduct their severity weight from the health score (15 points for the
+season efficiency comparison, 10 points for the other three) and name
+themselves in the score sensor's `top_issues`. They only observe — nothing is
+written to the heat pump.
+
 ## Connection Problems
 
 ### Run the built-in connection test

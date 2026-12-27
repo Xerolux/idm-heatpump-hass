@@ -50,6 +50,12 @@ _COP_BIN_FLOW: Final = 4.0
 _COP_NEIGHBOURHOOD: Final = 1  # 3x3 bins around the query point
 _COP_MIN_HOURS: Final = 1.0
 _COP_OBSERVED_DAYS: Final = 7
+# Indoor reference of the building model's heating limit and design load.
+_DESIGN_INDOOR_C: Final = 20.0
+# Outside this band an extrapolated heating limit is a broken fit, not a
+# heating limit.
+_HEATING_LIMIT_MIN_C: Final = -10.0
+_HEATING_LIMIT_MAX_C: Final = 30.0
 _REGRESSION_MIN_SAMPLES: Final = 60
 # Effective observed hours required before a fit is trusted; one long
 # evening at a single operating point must not be enough (the samples are
@@ -526,6 +532,37 @@ class AdvisorAnalytics:
             return None
         return round(thermal / electric, 2)
 
+    def cop_curve(self) -> list[dict[str, float]]:
+        """Heat-weighted COP per outdoor bin, the learned curve to read.
+
+        Every outdoor bin sums its flow bins into one electricity/heat pair;
+        bins with too few observed hours stay out so the curve shows only
+        what the map really learned. Sorted by outdoor temperature ascending.
+        """
+        per_bin: dict[int, list[float]] = {}
+        for key, (electric, thermal, hours) in self._cop_map.items():
+            outdoor_bin_text, _sep, _flow = key.partition(":")
+            try:
+                outdoor_bin = int(outdoor_bin_text)
+            except ValueError:
+                continue
+            bucket = per_bin.setdefault(outdoor_bin, [0.0, 0.0, 0.0])
+            bucket[0] += electric
+            bucket[1] += thermal
+            bucket[2] += hours
+        curve: list[dict[str, float]] = []
+        for outdoor_bin, (electric, thermal, hours) in sorted(per_bin.items()):
+            if hours < _COP_MIN_HOURS or electric <= 0:
+                continue
+            curve.append(
+                {
+                    "outdoor_c": outdoor_bin * _COP_BIN_OUTDOOR + _COP_BIN_OUTDOOR / 2.0,
+                    "cop": round(thermal / electric, 2),
+                    "hours": round(hours, 2),
+                }
+            )
+        return curve
+
     # ------------------------------------------------------------------
     # Building model (phase 5)
     # ------------------------------------------------------------------
@@ -564,6 +601,37 @@ class AdvisorAnalytics:
         if fit is None or fit.slope <= 0:
             return None
         return round(fit.slope * 1000.0, 1)
+
+    def heating_limit_c(self) -> float | None:
+        """Outdoor temperature where the fitted demand reaches zero.
+
+        The heat fit ``thermal_kw = a + b * (indoor - outdoor)`` crosses zero
+        at ``indoor + a / b``; at 20 °C indoor reference that is the heating
+        limit the building behaves by. A fit that rises with the delta, never
+        crosses zero (non-negative intercept) or extrapolates a limit outside
+        -10..30 °C is not a usable heating curve.
+        """
+        fit = self._heat_fit.fit()
+        if fit is None or fit.slope <= 0 or fit.intercept >= 0:
+            return None
+        limit = _DESIGN_INDOOR_C + fit.intercept / fit.slope
+        if not _HEATING_LIMIT_MIN_C <= limit <= _HEATING_LIMIT_MAX_C:
+            return None
+        return round(limit, 1)
+
+    def design_heat_load_kw(self, design_outdoor_temp_c: float) -> float | None:
+        """Heat demand of the fitted building at the design outdoor point.
+
+        ``slope * (indoor reference - design outdoor temperature)``; ``None``
+        without a rising fit or for a non-positive load.
+        """
+        fit = self._heat_fit.fit()
+        if fit is None or fit.slope <= 0:
+            return None
+        load_kw = fit.slope * (_DESIGN_INDOOR_C - design_outdoor_temp_c)
+        if load_kw <= 0:
+            return None
+        return round(load_kw, 2)
 
     def observe_flow_pair(self, outdoor: float, flow: float, now: datetime | None = None) -> None:
         """Feed the flow-temperature regression while the room holds target."""

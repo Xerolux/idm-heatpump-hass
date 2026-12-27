@@ -1877,8 +1877,17 @@
       "health_communication": {
         "name": "Problém s komunikací"
       },
+      "health_dhw_efficiency_drop": {
+        "name": "Účinnost teplé vody pod minulým rokem"
+      },
       "health_dhw_not_reaching_target": {
         "name": "Teplá voda nedosahuje žádané hodnoty"
+      },
+      "health_efficiency_drop": {
+        "name": "Účinnost pod předchozí sezónou"
+      },
+      "health_heater_on_mild_days": {
+        "name": "Elektrické topení v mírných dnech"
       },
       "health_implausible_sensor": {
         "name": "Neuvěřitelná hodnota čidla"
@@ -1897,6 +1906,9 @@
       },
       "health_shortening_cycles": {
         "name": "Zkracující se cykly kompresoru"
+      },
+      "health_standby_power_rise": {
+        "name": "Příkon v pohotovosti vzrostl"
       },
       "heating_demand": {
         "name": "Požadavek topení"
@@ -2323,6 +2335,9 @@
       "advisor_curve_recommendation": {
         "name": "Doporučení topné křivky okruh {circuit} (Advisor)"
       },
+      "advisor_design_heat_load": {
+        "name": "Výpočtový tepelný výkon (Advisor)"
+      },
       "advisor_dhw_recommendation": {
         "name": "Doporučení teplé vody (Advisor)"
       },
@@ -2334,6 +2349,9 @@
       },
       "advisor_health_score": {
         "name": "Skóre kondice (Advisor)"
+      },
+      "advisor_heating_limit": {
+        "name": "Hranice vytápění (Advisor)"
       },
       "advisor_next_24h": {
         "name": "Plán 24 h (Advisor)",
@@ -2360,6 +2378,9 @@
           "mixed_outcome": "Mixed outcome",
           "no_clear_change": "No clear change"
         }
+      },
+      "advisor_oversize_factor": {
+        "name": "Faktor předimenzování (Advisor)"
       },
       "advisor_predicted_heat_demand": {
         "name": "Předpokládaná potřeba tepla 24 h (Advisor)"
@@ -2688,6 +2709,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_carnot_factor_season": {
+        "name": "Carnotův faktor TČ tuto sezónu"
+      },
       "energy_co2_month": {
         "name": "Emise CO₂ TČ tento měsíc"
       },
@@ -2757,6 +2781,9 @@
       "energy_defrost": {
         "name": "Energie odmrazování"
       },
+      "energy_degree_days_season": {
+        "name": "Denostupně tuto sezónu"
+      },
       "energy_dhw": {
         "name": "Energie teplé vody"
       },
@@ -2781,6 +2808,9 @@
       "energy_heat_cost_season": {
         "name": "Náklady na teplo tuto sezónu"
       },
+      "energy_heat_per_degree_day_season": {
+        "name": "Teplo na denostupeň tuto sezónu"
+      },
       "energy_heater_share_month": {
         "name": "Podíl elektrického topení TČ tento měsíc"
       },
@@ -2804,6 +2834,12 @@
       },
       "energy_pv_self_consumed_total": {
         "name": "Vlastní spotřeba PV TČ celkem"
+      },
+      "energy_reference_heater_cost_season": {
+        "name": "Náklady referenčního topení tuto sezónu"
+      },
+      "energy_reference_heater_savings_season": {
+        "name": "Úspora vůči referenčnímu topení tuto sezónu"
       },
       "energy_solar": {
         "name": "Solární energie"

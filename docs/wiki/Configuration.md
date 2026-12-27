@@ -123,6 +123,23 @@ integrated at least that much electricity. See
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#period-figures-standby-and-backup-heater)
 for what the figures cover.
 
+Three more options configure the **reference heater estimate** — what a gas or
+oil heater would have cost over the same season. **Reference heater fuel**
+(`reference_heater_fuel`, off / gas / oil; *Off* keeps the comparison off),
+**Fuel price** (`reference_heater_price`, 0–5, EUR per kWh for gas or per
+litre for oil, default 0) and **Boiler efficiency**
+(`reference_heater_efficiency`, 50–110 %, default 90). The result is an
+estimate from the season's heat, the price and the efficiency — never a
+measurement; see
+[Smart Energy & Comfort](Smart-Energy-and-Comfort#reference-heater-estimate).
+
+Two advanced advisor options feed the read-only read-outs of the
+[predictive advisor](Predictive-Advisor#heating-limit-design-heat-load-oversize-factor-and-the-cop-curve):
+**Design outdoor temperature** (`advisor_design_outdoor_temp`, −30..10 °C,
+default −12 °C, the design point of the local heating-load standard) and
+**Rated heating capacity** (`advisor_rated_power_kw`, 0–50 kW, default 0 =
+the oversize factor stays off).
+
 When **Device hierarchy** is enabled, optional entities are kept in their own
 logical groups: **iDM Analytics**, **iDM Health Monitor**, and **iDM Comfort**.
 Existing controller, heating-circuit, warm-water and web entities remain in

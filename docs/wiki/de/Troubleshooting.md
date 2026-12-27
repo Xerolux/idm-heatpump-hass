@@ -19,6 +19,26 @@ Sie enthält einen Installateurbericht, Laufzeitversionen, Abfragefehler und akt
 Health-Prüfungen mit geschwärzten Verbindungsgeheimnissen. Siehe
 [Smart Energy & Comfort](Smart-Energy-and-Comfort) für Konfigurationsbeispiele.
 
+## Saisonale Health-Prüfungen über das Energie-Buch
+
+Mit aktiver Energietastatistik des Smart-Profils ergänzt der optionale
+Health-Monitor vier Prüfungen, die das tageweise Energie-Buch lesen. Jede
+bleibt konservativ: ohne Buch, ohne genug aufgezeichnete Tage oder ohne genug
+Energie hinter dem Vergleich bleibt sie `unbekannt`, statt zu raten, und die
+Attribute des Binärsensors zeigen die Zahlen hinter jedem Urteil.
+
+| Prüfung | Schaltet ein, wenn | Evidence-Attribute |
+|---------|--------------------|--------------------|
+| **Standby-Leistung gestiegen** | Die mittlere Standby-Leistung der letzten Woche liegt mindestens 1,5× über dem Median des Vormonats **und** mindestens 10 W darüber — eins allein reicht nicht. Jedes Fenster braucht mindestens fünf volle Standby-Tage (ein Tag mit 4 h oder mehr Standby zählt). | `recent_power_w`, `reference_power_w`, `recent_days`, `reference_days`, Fenstertagen |
+| **Heizstab an milden Tagen** | An milden Tagen (voll beobachtetes Außentemperaturmittel von mindestens 5 °C) der letzten Woche hat der Heizstab insgesamt 2 kWh oder mehr verbraucht. Unter drei milden Tagen gibt es kein Urteil. Anlagen ohne gelesenen Heizstabzähler bleiben still. | `heater_kwh`, `mild_days`, Schwellen |
+| **Effizienz unter der Vorsaison** | Der Strom dieser Saison liegt, binweise gegen die kWh-je-kWh-Wärme der Vorsaison bei gleicher Außentemperatur verglichen, 15 % oder mehr über der Erwartung. Das Urteil öffnet erst mit mindestens 14 verglichenen Tagen, 10 kWh verglichener Elektrizität und 10 kWh Vorjahreswärme; zwischen 10 % und 15 % bleibt es offen. | `drop_percent`, `compared_days`, `compared_electrical_kwh` |
+| **Warmwasser-Effizienz unter dem Vorjahr** | Die Warmwasser-COP der letzten 30 Tage liegt 15 % oder mehr unter demselben Kalenderfenster im Vorjahr. Beide Fenster brauchen mindestens 10 kWh Warmwasser-Strom. | `current_cop`, `previous_cop`, `drop_percent`, `window_days` |
+
+Alle vier ziehen ihr Gewicht vom Gesundheitswert ab (15 Punkte für den
+Saison-Effizienzvergleich, 10 Punkte für die anderen drei) und nennen sich in
+den `top_issues` des Wert-Sensors. Sie beobachten nur — in die Wärmepumpe wird
+nichts geschrieben.
+
 ## Verbindungsprobleme
 
 ### Den integrierten Verbindungstest ausführen

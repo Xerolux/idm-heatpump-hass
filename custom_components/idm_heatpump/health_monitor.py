@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import date, timedelta
 from statistics import median
 from typing import Any, Final
 
@@ -18,6 +19,7 @@ from homeassistant.const import EntityCategory
 from .binary_semantics import binary_value_is_on
 from .calculated_sensors import _cop
 from .coordinator import IdmCoordinator
+from .energy_trends import dhw_efficiency_drop, efficiency_drop, mild_day_heater, standby_trend
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .ha_compat import BinarySensorDeviceClass
 from .temperature_plausibility import is_uninitialized_temperature
@@ -25,6 +27,15 @@ from .temperature_plausibility import is_uninitialized_temperature
 #: A hot-water charge running this long without the tank lifting above its
 #: switch-on temperature is treated as stuck (#713).
 _DHW_STUCK_CHARGE_MINUTES: Final = 90.0
+#: The standby trend needs the recent week plus the reference month.
+_STANDBY_TREND_DAYS: Final = 37
+_STANDBY_RECENT_WINDOW_DAYS: Final = 7
+_STANDBY_REFERENCE_WINDOW_DAYS: Final = 30
+_MILD_DAY_WINDOW_DAYS: Final = 7
+#: One year plus a leap day reaches back to the previous window of the
+#: hot-water comparison.
+_DHW_WINDOW_DAYS: Final = 30
+_DHW_LOOKBACK_DAYS: Final = _DHW_WINDOW_DAYS + 366
 
 
 @dataclass(frozen=True)
@@ -35,6 +46,8 @@ class HealthCheck:
     label: str
     evaluate: Callable[[IdmCoordinator, Any], bool | None]
     icon: str
+    #: Numbers behind the verdict for the entity attributes, empty without.
+    evidence: Callable[[IdmCoordinator, Any], dict[str, Any]] | None = None
 
 
 def _communication(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
@@ -217,6 +230,118 @@ def _recurrent_alarms(_coordinator: IdmCoordinator, analysis: Any) -> bool | Non
     return bool(analysis.alarm_starts_last_days(7) >= 3)
 
 
+# ----------------------------------------------------------------------
+# Seasonal checks over the energy statistics' day ledger
+# ----------------------------------------------------------------------
+
+
+def _energy_ledger(coordinator: IdmCoordinator) -> Any | None:
+    """The energy statistics' day ledger, None while they are not set up."""
+    return getattr(getattr(coordinator, "energy_statistics", None), "ledger", None)
+
+
+def _standby_power_risen(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Compare the last week's standby power with the previous month's."""
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return None
+    today: date = ledger.today()
+    records = ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today)
+    return standby_trend(records, today=today).risen
+
+
+def _heater_runs_on_mild_days(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Flag backup-heater work on mild days, only on plants reporting it."""
+    statistics = getattr(coordinator, "energy_statistics", None)
+    if statistics is None or not getattr(statistics, "heater_energy_supported", False):
+        return None
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return None
+    today: date = ledger.today()
+    records = ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today)
+    return mild_day_heater(records, today=today).problem
+
+
+def _efficiency_below_previous_season(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Compare this season's electricity use against the previous season's."""
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return None
+    return efficiency_drop(ledger.season_records(), ledger.previous_season_records()).problem
+
+
+def _dhw_efficiency_below_last_year(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Compare the hot-water COP with the same month one year earlier."""
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return None
+    today: date = ledger.today()
+    records = ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today)
+    return dhw_efficiency_drop(records, today=today, days=_DHW_WINDOW_DAYS).problem
+
+
+def _standby_power_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return {}
+    today: date = ledger.today()
+    trend = standby_trend(ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today), today=today)
+    return {
+        "recent_power_w": trend.recent_power_w,
+        "reference_power_w": trend.reference_power_w,
+        "recent_days": trend.recent_days,
+        "reference_days": trend.reference_days,
+        "recent_window_days": _STANDBY_RECENT_WINDOW_DAYS,
+        "reference_window_days": _STANDBY_REFERENCE_WINDOW_DAYS,
+    }
+
+
+def _mild_day_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    statistics = getattr(coordinator, "energy_statistics", None)
+    if statistics is None or not getattr(statistics, "heater_energy_supported", False):
+        return {}
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return {}
+    today: date = ledger.today()
+    records = ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today)
+    result = mild_day_heater(records, today=today)
+    return {
+        "heater_kwh": round(result.heater_kwh, 2),
+        "mild_days": result.mild_days,
+        "mild_from_c": 5.0,
+        "limit_kwh": 2.0,
+    }
+
+
+def _efficiency_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return {}
+    result = efficiency_drop(ledger.season_records(), ledger.previous_season_records())
+    return {
+        "drop_percent": result.drop_percent,
+        "compared_days": result.compared_days,
+        "compared_electrical_kwh": round(result.compared_electrical_kwh, 2),
+    }
+
+
+def _dhw_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    ledger = _energy_ledger(coordinator)
+    if ledger is None:
+        return {}
+    today: date = ledger.today()
+    records = ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today)
+    result = dhw_efficiency_drop(records, today=today, days=_DHW_WINDOW_DAYS)
+    return {
+        "current_cop": result.current_cop,
+        "previous_cop": result.previous_cop,
+        "drop_percent": result.drop_percent,
+        "window_days": _DHW_WINDOW_DAYS,
+    }
+
+
 HEALTH_CHECKS: tuple[HealthCheck, ...] = (
     HealthCheck("health_communication", "Communication problem", _communication, "mdi:lan-disconnect"),
     HealthCheck("health_many_compressor_starts", "Too many compressor starts", _many_starts, "mdi:restart-alert"),
@@ -233,22 +358,55 @@ HEALTH_CHECKS: tuple[HealthCheck, ...] = (
         "mdi:chart-timeline-variant",
     ),
     HealthCheck("health_recurrent_alarms", "Recurring heat-pump alarms", _recurrent_alarms, "mdi:bell-alert"),
+    HealthCheck(
+        "health_standby_power_rise",
+        "Standby power risen",
+        _standby_power_risen,
+        "mdi:power-standby",
+        evidence=_standby_power_evidence,
+    ),
+    HealthCheck(
+        "health_heater_on_mild_days",
+        "Backup heater running on mild days",
+        _heater_runs_on_mild_days,
+        "mdi:radiator-electric",
+        evidence=_mild_day_evidence,
+    ),
+    HealthCheck(
+        "health_efficiency_drop",
+        "Efficiency below the previous season",
+        _efficiency_below_previous_season,
+        "mdi:trending-down",
+        evidence=_efficiency_evidence,
+    ),
+    HealthCheck(
+        "health_dhw_efficiency_drop",
+        "Hot-water efficiency below last year",
+        _dhw_efficiency_below_last_year,
+        "mdi:water-boiler",
+        evidence=_dhw_evidence,
+    ),
 )
 
 
 #: Severity weight deducted from the health score for each active check. The
 #: score is 100 minus the summed weight of the active checks, clamped to [0, 100].
 #: A communication outage costs the most because it invalidates every other
-#: reading; recurring alarms come next; the rest are single symptoms.
+#: reading; recurring alarms come next; the seasonal efficiency comparison
+#: weighs a little more than the single symptoms.
 _HEALTH_CHECK_WEIGHTS: Final[dict[str, int]] = {
     "health_communication": 50,
     "health_recurrent_alarms": 20,
     "health_implausible_sensor": 15,
+    "health_efficiency_drop": 15,
     "health_low_cop": 10,
     "health_dhw_not_reaching_target": 10,
     "health_long_defrost": 10,
     "health_shortening_cycles": 10,
     "health_many_compressor_starts": 10,
+    "health_standby_power_rise": 10,
+    "health_heater_on_mild_days": 10,
+    "health_dhw_efficiency_drop": 10,
 }
 
 
@@ -312,6 +470,13 @@ class IdmHealthBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
         if self._check.key == "health_communication":
             return self.is_on is not None
         return super().available and self.is_on is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The numbers behind the verdict; empty for the snapshot checks."""
+        if self._check.evidence is None:
+            return {}
+        return self._check.evidence(self.coordinator, self._analysis)
 
 
 class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):

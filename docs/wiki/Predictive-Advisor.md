@@ -274,6 +274,35 @@ aggregates cannot distinguish space heating from DHW. Those sensors remain
 unavailable until enough new heating samples exist. Other analytics, including
 daily baselines, COP data and cooldown observations, are preserved.
 
+### Heating limit, design heat load, oversize factor and the COP curve
+
+Three further read-only read-outs come from the same learned analytics, and
+the learned COP map itself becomes readable:
+
+- **Advisor Heating Limit** — from the heat fit
+  `thermal power = a + b · (indoor − outdoor)`: the outdoor temperature at
+  which the fitted demand reaches zero for a 20 °C indoor reference. A fit
+  that never crosses zero in its learned range or extrapolates a limit
+  outside −10..30 °C stays unpublished.
+- **Advisor Design Heat Load** — the fitted heat demand at the configured
+  design outdoor temperature (`advisor_design_outdoor_temp`, default −12 °C
+  per the local heating-load standard; indoor reference 20 °C). Its
+  attributes name the design point, the indoor reference and the learned
+  heat loss.
+- **Advisor Oversize Factor** — offered only when a rated heating capacity is
+  configured (`advisor_rated_power_kw`, in kW of heating capacity, not
+  electrical draw; 0 keeps it off): the rated capacity divided by the design
+  heat load. The rated capacity is the numerator, so the factor reads as
+  "times the design demand": well above 1 is a plant with more capacity than
+  the design point asks for (oversized); below 1 the heat pump could not cover
+  the design point alone. It compares one learned model against a nameplate
+  figure and is a read-out, not a sizing recommendation.
+- The **Expected COP** sensor's attributes now carry the full learned
+  `cop_curve`: one heat-weighted COP per 2 K outdoor bin with the observed
+  hours behind it. Bins with too little evidence stay out, and the attribute
+  is excluded from the recorder so the curve's churn does not build state
+  history.
+
 ### Why the four building sensors can be unavailable
 
 The Advisor status and confidence describe overall observation coverage and

@@ -38,6 +38,9 @@ from custom_components.idm_heatpump.config_flow import (
     _WebSupplementConnectionFailed,
 )
 from custom_components.idm_heatpump.const import (
+    CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    CONF_ADVISOR_PV_FORECAST_ENTITY,
+    CONF_ADVISOR_RATED_POWER_KW,
     CONF_COMFORT_WINDOWS,
     CONF_COMMUNICATION_DIAGNOSTICS,
     CONF_CONNECTION_MODE,
@@ -49,6 +52,8 @@ from custom_components.idm_heatpump.const import (
     CONF_DETECTED_WEB_VARIANT,
     CONF_DYNAMIC_PRICE_ENTITY,
     CONF_ENABLE_CASCADE,
+    CONF_ENERGY_CO2_FACTOR,
+    CONF_ENERGY_PRICE,
     CONF_EXTERNAL_POWER_BATTERY_SIGN,
     CONF_EXTERNAL_POWER_FORWARDING,
     CONF_EXTERNAL_POWER_FORWARDING_ENTITIES,
@@ -75,6 +80,10 @@ from custom_components.idm_heatpump.const import (
     CONF_MODEL_OVERRIDE,
     CONF_NAME,
     CONF_POLLING_JITTER,
+    CONF_PREDICTIVE_ADVISOR,
+    CONF_REFERENCE_HEATER_EFFICIENCY,
+    CONF_REFERENCE_HEATER_FUEL,
+    CONF_REFERENCE_HEATER_PRICE,
     CONF_ROOM_TEMP_FORWARDING,
     CONF_ROOM_TEMP_FORWARDING_ENTITIES,
     CONF_ROOM_TEMP_FORWARDING_INTERVAL,
@@ -85,6 +94,8 @@ from custom_components.idm_heatpump.const import (
     CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH,
     CONF_ROOM_TEMP_FORWARDING_TOLERANCE,
     CONF_SCAN_INTERVAL,
+    CONF_SEASON_START_MONTH,
+    CONF_SETUP_LEVEL,
     CONF_SOLAR_THERMAL,
     CONF_STORAGE_TEMP_FORWARDING,
     CONF_STORAGE_TEMP_FORWARDING_ENTITIES,
@@ -103,6 +114,8 @@ from custom_components.idm_heatpump.const import (
     CONNECTION_MODE_AUTO,
     CONNECTION_MODE_MODBUS_ONLY,
     CONNECTION_MODE_WEB_ONLY,
+    DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
+    DEFAULT_ADVISOR_RATED_POWER_KW,
     DEFAULT_COMMUNICATION_DIAGNOSTICS,
     DEFAULT_CONNECTION_MODE,
     DEFAULT_CYCLING_CRITICAL_RUN_MINUTES,
@@ -113,11 +126,16 @@ from custom_components.idm_heatpump.const import (
     DEFAULT_MODBUS_MESSAGE_SPACING,
     DEFAULT_MODBUS_TIMEOUT,
     DEFAULT_POLLING_JITTER,
+    DEFAULT_REFERENCE_HEATER_EFFICIENCY,
+    DEFAULT_REFERENCE_HEATER_FUEL,
+    DEFAULT_REFERENCE_HEATER_PRICE,
     DEFAULT_WEB_ENABLED,
     DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
     MODEL_OVERRIDE_AUTO,
     MODEL_OVERRIDE_NAVIGATOR_10,
+    REFERENCE_HEATER_FUEL_NONE,
+    REFERENCE_HEATER_FUELS,
 )
 from custom_components.idm_heatpump.web_data import IdmWebAuthenticationFailed, IdmWebSupplement
 
@@ -4406,3 +4424,129 @@ class TestEnergyPeriodOptions:
         for bad_kwh in (-0.5, 15):
             with pytest.raises(vol.Invalid):
                 min_kwh(bad_kwh)
+
+
+class TestSeasonalFiguresOptions:
+    """Design point, rated power and the reference heater: defaults, fields, bounds."""
+
+    def _options_flow(self) -> IdmHeatpumpOptionsFlow:
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options={})
+        return flow
+
+    def _field(self, schema: vol.Schema, key: str) -> Any:
+        features = schema.schema["features"]
+        for marker, validator in features.schema.items():
+            name = getattr(marker, "key", getattr(marker, "schema", marker))
+            if name == key:
+                return marker, validator
+        raise AssertionError(f"{key} is not part of the options schema")
+
+    def _range(self, validator: Any) -> vol.Range:
+        assert isinstance(validator, vol.All)
+        ranges = [member for member in validator.validators if isinstance(member, vol.Range)]
+        assert len(ranges) == 1
+        return ranges[0]
+
+    def test_defaults_carry_the_five_options(self):
+        defaults = flow_module._default_options()
+        assert defaults[CONF_ADVISOR_DESIGN_OUTDOOR_TEMP] == DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP == -12.0
+        assert defaults[CONF_ADVISOR_RATED_POWER_KW] == DEFAULT_ADVISOR_RATED_POWER_KW == 0.0
+        assert defaults[CONF_REFERENCE_HEATER_FUEL] == DEFAULT_REFERENCE_HEATER_FUEL == "none"
+        assert defaults[CONF_REFERENCE_HEATER_PRICE] == DEFAULT_REFERENCE_HEATER_PRICE == 0.0
+        assert defaults[CONF_REFERENCE_HEATER_EFFICIENCY] == DEFAULT_REFERENCE_HEATER_EFFICIENCY == 90.0
+        assert REFERENCE_HEATER_FUELS == ("gas", "oil")
+        assert REFERENCE_HEATER_FUEL_NONE not in REFERENCE_HEATER_FUELS
+
+    def test_options_schema_offers_the_five_fields(self):
+        schema = _build_options_schema({})
+        for key in (
+            CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
+            CONF_ADVISOR_RATED_POWER_KW,
+            CONF_REFERENCE_HEATER_FUEL,
+            CONF_REFERENCE_HEATER_PRICE,
+            CONF_REFERENCE_HEATER_EFFICIENCY,
+        ):
+            marker, _validator = self._field(schema, key)
+            assert isinstance(marker, vol.Required)
+
+    def test_number_fields_carry_the_bounds_that_reject_out_of_range_input(self):
+        """A real HA rejects design points above 10 °C and boilers below 50 %.
+
+        The unit-test stubs replace the selectors with mocks, so the bounds
+        are pinned two ways: the voluptuous Range the schema wraps around
+        each selector — the same ``vol.All(vol.Coerce(...), vol.Range(...))``
+        the bridge-control form uses, which is what the plain options flow
+        validates with — and the guided-detail walk storing in-range values.
+        """
+        schema = _build_options_schema({})
+
+        _marker, design = self._field(schema, CONF_ADVISOR_DESIGN_OUTDOOR_TEMP)
+        design_range = self._range(design)
+        assert design_range.min == -30.0
+        assert design_range.max == 10.0
+
+        _marker, rated = self._field(schema, CONF_ADVISOR_RATED_POWER_KW)
+        rated_range = self._range(rated)
+        assert rated_range.min == 0.0
+        assert rated_range.max == 50.0
+
+        _marker, price = self._field(schema, CONF_REFERENCE_HEATER_PRICE)
+        price_range = self._range(price)
+        assert price_range.min == 0.0
+        assert price_range.max == 5.0
+
+        _marker, efficiency = self._field(schema, CONF_REFERENCE_HEATER_EFFICIENCY)
+        efficiency_range = self._range(efficiency)
+        assert efficiency_range.min == 50.0
+        assert efficiency_range.max == 110.0
+
+    def test_stored_values_survive_the_schema_rebuild(self):
+        stored = {
+            CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: -14.0,
+            CONF_ADVISOR_RATED_POWER_KW: 7.5,
+            CONF_REFERENCE_HEATER_FUEL: "oil",
+            CONF_REFERENCE_HEATER_PRICE: 1.05,
+            CONF_REFERENCE_HEATER_EFFICIENCY: 70.0,
+        }
+        defaults = _marker_defaults(_build_options_schema(stored).schema["features"])
+        for key, value in stored.items():
+            assert defaults[key] == value
+
+    async def test_guided_detail_stores_advisor_and_reference_heater_values(self):
+        flow = self._options_flow()
+        await flow.async_step_init()
+        await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "expert"})
+        await flow.async_step_guided_choose({"selected_features": ["predictive_advisor"]})
+        await flow.async_step_guided_toggle({CONF_PREDICTIVE_ADVISOR: True})
+        result = await flow.async_step_guided_detail(
+            {
+                CONF_ADVISOR_PV_FORECAST_ENTITY: "sensor.pv_forecast",
+                CONF_ADVISOR_DESIGN_OUTDOOR_TEMP: -10.0,
+                CONF_ADVISOR_RATED_POWER_KW: 8.0,
+            }
+        )
+        # The advisor feature walks its room-sources step before the review.
+        if result["step_id"] == "advisor_room_sources":
+            result = await flow.async_step_advisor_room_sources({})
+        assert result["step_id"] == "guided_review"
+        assert flow._options[CONF_ADVISOR_DESIGN_OUTDOOR_TEMP] == -10.0
+        assert flow._options[CONF_ADVISOR_RATED_POWER_KW] == 8.0
+
+        flow = self._options_flow()
+        await flow.async_step_init()
+        await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "expert"})
+        await flow.async_step_guided_choose({"selected_features": ["energy"]})
+        await flow.async_step_guided_detail(
+            {
+                CONF_ENERGY_PRICE: 0.28,
+                CONF_ENERGY_CO2_FACTOR: 400.0,
+                CONF_SEASON_START_MONTH: 9,
+                CONF_REFERENCE_HEATER_FUEL: "gas",
+                CONF_REFERENCE_HEATER_PRICE: 0.09,
+                CONF_REFERENCE_HEATER_EFFICIENCY: 85.0,
+            }
+        )
+        assert flow._options[CONF_REFERENCE_HEATER_FUEL] == "gas"
+        assert flow._options[CONF_REFERENCE_HEATER_PRICE] == 0.09
+        assert flow._options[CONF_REFERENCE_HEATER_EFFICIENCY] == 85.0

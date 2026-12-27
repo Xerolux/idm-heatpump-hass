@@ -33,7 +33,7 @@ Recorded here so that a later session does not ask again:
 | # | Work package | Outcome | Status |
 |---|---|---|---|
 | 1 | Plant events and device triggers | Automations start on compressor, defrost, operating-mode, fault and message changes, with a payload | done |
-| 2 | Advisor and health-check additions | Seasonal and per-mode figures, further checks in the health report | in progress (period, standby, backup-heater and cycling figures merged; seasonal figures follow) |
+| 2 | Advisor and health-check additions | Seasonal and per-mode figures, further checks in the health report | done |
 | 3 | Controller time programs, read-only | Calendar and active-level entities for the controller's weekly programs | done |
 | 4 | Write-protection option | One option that refuses every write to the plant | done |
 | 5 | Grid-operator control guide | Bilingual guide page; stale wiki example replaced | done |
@@ -89,7 +89,8 @@ the final list and the order; the candidates are:
 - The learned COP-over-outdoor-temperature map as readable attributes next
   to the single expected-COP figure.
 - A seasonal Carnot efficiency factor (measured COP over the ideal Carnot
-  COP) with the published field reference range.
+  COP). No verified primary source exists for a published field reference
+  range, so the figure ships without one.
 - A conspicuous-cycling marker with configurable limits, and the cycling
   figures behind it: shortest pause, short and critical runs, minutes per
   start per week and month, defrost minutes per day.

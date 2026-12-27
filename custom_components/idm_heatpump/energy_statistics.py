@@ -21,12 +21,13 @@ from .const import (
     HeatPumpStatus,
     select_thermal_power,
 )
-from .energy_ledger import EnergyInterval, EnergyLedger
+from .energy_ledger import EnergyInterval, EnergyLedger, degree_days
+from .reference_heater import ReferenceHeaterConfig, ReferenceHeaterEstimate, reference_heater_estimate
 
 if TYPE_CHECKING:
     from datetime import date
 
-    from .energy_ledger import DayTotals
+    from .energy_ledger import DayTotals, DegreeDays
 
 _LOGGER = logging.getLogger(__name__)
 _STORAGE_VERSION = 1
@@ -97,6 +98,7 @@ class EnergyStatistics:
         electric_power_source: str | None = None,
         season_start_month: int = DEFAULT_SEASON_START_MONTH,
         min_period_energy_kwh: float = DEFAULT_ENERGY_MIN_PERIOD_KWH,
+        reference_heater: ReferenceHeaterConfig | None = None,
     ) -> None:
         self._hass = hass
         self.price_per_kwh = max(0.0, float(price_per_kwh))
@@ -105,6 +107,7 @@ class EnergyStatistics:
         self.pv_source = pv_source
         self.electric_power_source = electric_power_source
         self.min_period_energy_kwh = max(0.0, float(min_period_energy_kwh))
+        self.reference_heater = reference_heater
         self._store: Store[dict[str, Any]] = Store(hass, _STORAGE_VERSION, f"{DOMAIN}.energy_statistics.{entry_id}")
         self.ledger = EnergyLedger(hass, entry_id, season_start_month=season_start_month)
         self._max_interval = max(_MAX_INTERVAL_SECONDS, expected_poll_interval * 3.0)
@@ -646,3 +649,75 @@ class EnergyStatistics:
     def heat_cost_season_per_kwh(self) -> float | None:
         """Heat cost per kilowatt hour of the season."""
         return self.ledger.season().heat_cost_per_kwh(self.min_period_energy_kwh)
+
+    @property
+    def carnot_factor_season(self) -> float | None:
+        """Real electricity as a share of the ideal demand this season."""
+        return self.ledger.season().carnot_factor_percent(self.min_period_energy_kwh)
+
+    @property
+    def previous_season_carnot_factor(self) -> float | None:
+        """Carnot factor of the completed season before the current one."""
+        return self.ledger.previous_season().carnot_factor_percent(self.min_period_energy_kwh)
+
+    @property
+    def degree_days_season(self) -> DegreeDays:
+        """Degree days and specific heat of the current season."""
+        return degree_days(self.ledger.season_records())
+
+    @property
+    def previous_season_degree_days(self) -> DegreeDays:
+        """Degree days and specific heat of the completed season."""
+        return degree_days(self.ledger.previous_season_records())
+
+    # ------------------------------------------------------------------
+    # Reference heater estimate: what gas or oil would have cost.
+    # ------------------------------------------------------------------
+
+    def _season_reference_heater_estimate(self) -> ReferenceHeaterEstimate | None:
+        """Estimate the reference heater's demand for this season's heat."""
+        config = self.reference_heater
+        if config is None or not config.is_valid():
+            return None
+        return reference_heater_estimate(self.ledger.season().thermal_kwh, config)
+
+    @property
+    def reference_heater_cost_season(self) -> float | None:
+        """What the reference heater would have cost this season, if configured."""
+        estimate = self._season_reference_heater_estimate()
+        return None if estimate is None else round(estimate.cost_eur, 2)
+
+    @property
+    def reference_heater_savings_season(self) -> float | None:
+        """Estimate saving against the season's real electricity cost."""
+        estimate = self._season_reference_heater_estimate()
+        season_cost = self.season_cost_eur
+        if estimate is None or season_cost is None:
+            return None
+        return round(estimate.cost_eur - season_cost, 2)
+
+    @property
+    def reference_heater_co2_savings_kg(self) -> float | None:
+        """CO2 the heat pump saved against the reference heater this season."""
+        estimate = self._season_reference_heater_estimate()
+        if estimate is None:
+            return None
+        heat_pump_co2_kg = self.ledger.season().electrical_kwh * self.co2_g_per_kwh / 1000.0
+        return round(estimate.co2_kg - heat_pump_co2_kg, 2)
+
+    @property
+    def reference_heater_details(self) -> dict[str, Any] | None:
+        """Configuration and fuel demand behind the reference-heater figures."""
+        config = self.reference_heater
+        estimate = self._season_reference_heater_estimate()
+        if config is None or estimate is None:
+            return None
+        return {
+            "fuel": config.fuel,
+            "fuel_price": config.price,
+            "fuel_price_unit": "€/kWh" if config.fuel == "gas" else "€/l",
+            "efficiency_percent": config.efficiency_percent,
+            "heat_input_kwh": round(estimate.heat_input_kwh, 2),
+            "reference_co2_kg": round(estimate.co2_kg, 2),
+            "estimate": True,
+        }

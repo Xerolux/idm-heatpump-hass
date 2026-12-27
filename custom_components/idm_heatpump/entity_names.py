@@ -352,6 +352,9 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         "advisor_building_heat_loss": ("Advisor building heat loss", "Advisor-Gebäudewärmeverlust"),
         "advisor_building_thermal_inertia": ("Advisor building thermal inertia", "Advisor-Thermische Trägheit"),
         "advisor_optimal_flow_temp": ("Advisor optimal flow temperature", "Advisor-Optimale Vorlauftemperatur"),
+        "advisor_heating_limit": ("Advisor heating limit", "Advisor-Heizgrenze"),
+        "advisor_design_heat_load": ("Advisor design heat load", "Advisor-Norm-Heizlast"),
+        "advisor_oversize_factor": ("Advisor oversize factor", "Advisor-Überdimensionierung"),
         "advisor_curve_recommendation": (
             "Advisor heating curve {circuit} recommendation",
             "Advisor-Heizkurve {circuit} Empfehlung",
