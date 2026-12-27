@@ -1,5 +1,7 @@
 # Configuration
 
+**[Setup video and illustrated guide](Configuration-Walkthrough)** · Watch the 1:48 tour or browse 44 screenshots, including every expandable section.
+
 ## Connection Parameters
 
 | Parameter | Description | Default |

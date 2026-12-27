@@ -7,6 +7,7 @@
 ## Getting Started
 - [Installation & Setup](Installation-and-Setup)
 - [Installer Checklist](Installer-Checklist)
+- [Setup video & screenshots](Configuration-Walkthrough)
 - [Configuration](Configuration)
 - [Differential circuits](Configuration#differential-temperature-controlled-circuits)
 

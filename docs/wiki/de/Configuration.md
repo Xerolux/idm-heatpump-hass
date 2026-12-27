@@ -1,5 +1,7 @@
 # Konfiguration
 
+**[Video und bebilderte Anleitung](Configuration-Walkthrough)** · Sieh dir den Rundgang in 1:48 Minuten an oder öffne die 44 Screenshots mit allen aufklappbaren Abschnitten.
+
 ## Verbindungsparameter
 
 | Parameter | Beschreibung | Standard |

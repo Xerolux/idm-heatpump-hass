@@ -413,3 +413,20 @@ def test_generated_fragment_links_resolve_to_real_headings(built_public_dir: Pat
                 missing.append(f"{relative_document}: {reference} -> #{resolved.fragment}")
 
     assert not missing, "Fragment links without a matching heading:\n" + "\n".join(missing)
+
+
+@pytest.mark.parametrize(("language", "prefix"), [("en", ""), ("de", "de/")])
+def test_configuration_walkthrough_media(built_public_dir: Path, language: str, prefix: str) -> None:
+    """The guide must ship its own language's screenshots, video, poster and captions."""
+    page = built_public_dir / "docs" / prefix / "configuration-walkthrough" / "index.html"
+    content = page.read_text(encoding="utf-8")
+    relative = f"docs/images/config-flow/{language}/"
+    media = built_public_dir / relative
+    images = {path.name for path in media.glob("*.png")}
+    assert {"start.png", "menu.png", "rooms.png", "calendars.png", "diagnostics.png"} <= images
+    assert content.count('class="flow-shot"') == len(images)
+    for name in sorted(images | {"poster.jpg", "walkthrough.vtt", "walkthrough.mp4"}):
+        assert (media / name).stat().st_size > 0
+        assert f'"{SITE_URL}{relative}{name}"' in content
+    assert f'srclang="{language}"' in content
+    assert (media / "walkthrough.vtt").read_text(encoding="utf-8").startswith("WEBVTT")

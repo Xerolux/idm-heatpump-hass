@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+In Home Assistant, open Settings, then Devices and services. Add the
+
+00:00:04.000 --> 00:00:09.000
+integration called IDM Heatpump.
+
+00:00:09.000 --> 00:00:15.000
+Enter your heat pump’s address. The usual Modbus settings are port five
+
+00:00:15.000 --> 00:00:20.000
+hundred and two, and unit ID one. Check both against your controller.
+
+00:00:20.000 --> 00:00:25.000
+Check the heating circuits that were detected. If you only want to monitor
+
+00:00:25.000 --> 00:00:30.000
+the system for now, switch on write protection before saving.
+
+00:00:30.000 --> 00:00:34.000
+Open the gear icon on the entry. Here you can check the status of write
+
+00:00:34.000 --> 00:00:39.000
+protection, web access and artificial intelligence.
+
+00:00:39.000 --> 00:00:43.000
+Under Plant and safety, keep circuit A selected. To display calendars,
+
+00:00:43.000 --> 00:00:46.000
+enable web access, controller time programs and the separate calendar
+
+00:00:46.000 --> 00:00:50.000
+switch.
+
+00:00:50.000 --> 00:00:53.000
+In Energy, select your electricity price and solar forecast. To compare
+
+00:00:53.000 --> 00:00:57.000
+heating costs, enter the reference fuel, its price and the efficiency of the
+
+00:00:57.000 --> 00:01:00.000
+heater.
+
+00:01:00.000 --> 00:01:04.000
+In Sensors, match each room sensor to its heating circuit. Check the season
+
+00:01:04.000 --> 00:01:07.000
+and temperature offsets before enabling forwarding. It writes values to the
+
+00:01:07.000 --> 00:01:11.000
+controller.
+
+00:01:11.000 --> 00:01:14.000
+The adviser offers recommendations. To observe your system with the
+
+00:01:14.000 --> 00:01:18.000
+optimizer, select a weather source. Simulations leave your heat pump
+
+00:01:18.000 --> 00:01:21.000
+settings unchanged.
+
+00:01:21.000 --> 00:01:25.000
+External interfaces separates read access from control. Always keep your
+
+00:01:25.000 --> 00:01:30.000
+keys private, even when sharing screenshots.
+
+00:01:30.000 --> 00:01:34.000
+To remove just one permission, choose Revoke access and select only the key
+
+00:01:34.000 --> 00:01:38.000
+you want to remove.
+
+00:01:38.000 --> 00:01:43.000
+Has the address changed? Open the three-dot menu and select Reconfigure.
+
+00:01:43.000 --> 00:01:48.000
+Here you can also test the connection without saving any changes.

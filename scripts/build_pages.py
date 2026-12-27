@@ -96,6 +96,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Installateur-Checkliste",
         "description": "Druckbare Checkliste für den Heizungsinstallateur: Modbus TCP, feste IP, GLT/PV-Signalquelle und Web-PIN am IDM Navigator freischalten.",
     },
+    "configuration-walkthrough": {
+        "title": "Einrichtung und Konfiguration Schritt für Schritt",
+        "description": "IDM Heatpump einrichten, Optionen ändern und die Verbindung testen. Video mit deutschem Kommentar und 44 Screenshots aus Home Assistant.",
+    },
     "configuration": {
         "title": "Konfiguration",
         "description": "Host, Abfrageintervall, Heizkreise, Zonen, Web-Supplement und Verbindungsoptionen der Integration in Home Assistant konfigurieren.",
@@ -231,6 +235,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "start",
         "title": "Installer Checklist",
         "description": "Printable checklist of everything the heating installer enables on the IDM Navigator: Modbus TCP, fixed IP, GLT/PV signal source and web PIN.",
+    },
+    {
+        "slug": "configuration-walkthrough",
+        "file": "Configuration-Walkthrough.md",
+        "group": "start",
+        "title": "Setup and configuration walkthrough",
+        "description": "Set up IDM Heatpump, edit the five configuration areas and test the connection with a narrated video and 44 Home Assistant screenshots.",
     },
     {
         "slug": "configuration",

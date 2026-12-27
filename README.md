@@ -55,6 +55,8 @@ Select `modbus_only`, `modbus_web`, `web_only` or `auto`. With a working local P
 
 **Release availability.** [0.44.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.44.0) brings a shorter setup and five configuration areas. To restore existing calendars, enable both controller time programs and time-program calendars under **Configure → Plant & safety**. The level sensors work with calendars switched off.
 
+**[Setup video and illustrated guide](https://xerolux.github.io/idm-heatpump-hass/docs/configuration-walkthrough/)** · 1:48 narrated tour and 44 screenshots of setup, options and diagnostics.
+
 **[iDM Predictive Advisor · Observe and Simulate](docs/wiki/Configuration.md#idm-predictive-advisor)** · An **early, read-only experiment** since 0.41.0. Off by default. Upgrades keep your previous choice. Predictions can be wrong. No automatic transition to control, setpoint changes, writes to 4108 or overrides of existing schedules. Independent automations continue to run. Existing observations stay in Observe. Simulate adds virtual decisions. Both modes provide daily and weekly reports and forecast comparisons. Automatic operation is unavailable.
 
 The desktop preview uses **example data**. The advisor estimates how much surplus solar power could heat water. It sends no commands to the heat pump.
