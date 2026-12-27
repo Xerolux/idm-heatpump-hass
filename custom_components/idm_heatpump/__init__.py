@@ -1336,7 +1336,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         for scheduler in comfort_schedulers:
             if write_protection:
                 # Write protection: the scheduler objects exist for the
-                # runtime data, but their evaluating/writing loop never starts.
+                # runtime data, but their evaluating/writing loop never
+                # starts. A setpoint a comfort window raised before the
+                # protection was switched on is still given back — the one
+                # write the protection allows — so the controller does not
+                # keep a scheduled value until the option is switched off.
+                try:
+                    await scheduler.async_restore_under_protection()
+                except Exception as err:  # noqa: BLE001 - a failed restoration is retried on the next setup; setup must not fail
+                    _LOGGER.warning(
+                        "IDM comfort schedule for heating circuit %s could not give back its setpoint "
+                        "under the write protection (%s); it is retried on the next reload",
+                        scheduler._circuit,
+                        type(err).__name__,
+                    )
                 continue
             scheduler.start()
 

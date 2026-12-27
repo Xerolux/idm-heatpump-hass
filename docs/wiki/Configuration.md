@@ -313,8 +313,8 @@ integration refuses every write to the heat pump:
   *The plant write protection is switched on; this integration does not write
   to the heat pump.*
 - The actions `write_register`, `set_system_mode`, `set_external_climate`,
-  `set_external_power`, `start_dhw_boost` and `set_controller_clock` refuse
-  the same way before any transport call.
+  `set_external_power`, `start_dhw_boost`, `set_controller_clock` and
+  `acknowledge_errors` refuse the same way before any transport call.
 - The automatic forwarders (room temperature, humidity, storage temperature,
   external power), the comfort schedules, the PV energy manager and the
   KNX receive path are not started. Read-only parts keep working: the KNX

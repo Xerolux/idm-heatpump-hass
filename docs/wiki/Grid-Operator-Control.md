@@ -41,8 +41,8 @@ reads the result:
 
 - `evu_lock` — Navigator register 1098, read-only: `0` = locked, `1` = not
   locked. See the [register map](Modbus-Register).
-- `web_ew_evu_lock_contact` — the Navigator 10 web supplement exposes the same
-  contact as the **Utility lock contact (Web)** binary sensor.
+- `web_ew_evu_lock_contact` — the utility-lock contact as the Navigator 10
+  web supplement reports it, as the **Utility lock contact (Web)** binary sensor.
 
 ### Power limit at register 4108
 
@@ -148,7 +148,7 @@ limiting power — protect it accordingly.
   minimum for the compressor; the second heat generator was off with its
   utility-lock option disabled, and continuous operation at 1 kW as well as
   end-to-end EEBUS LPC control remain unverified. An independently controlled
-  AC•THOR operates outside the limit entirely.
+  external heating element operates outside the limit entirely.
 - **None of this replaces specifications.** The grid operator's technical
   connection conditions and the installing contractor's configuration decide
   what the plant must do; this integration documents what the controller and

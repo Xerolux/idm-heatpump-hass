@@ -341,12 +341,13 @@ Integration jeden Schreibzugriff auf die Wärmepumpe ab:
   (*Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt
   nicht in die Wärmepumpe.*).
 - Die Dienste `write_register`, `set_system_mode`, `set_external_climate`,
-  `set_external_power`, `start_dhw_boost` und `set_controller_clock` lehnen
-  ebenso ab, bevor überhaupt ein Transportaufruf entsteht.
-- Die automatischen Weitergaben (Raumtemperatur, Feuchtigkeit,
+  `set_external_power`, `start_dhw_boost`, `set_controller_clock` und
+  `acknowledge_errors` lehnen ebenso ab, bevor überhaupt ein Transportaufruf
+  entsteht.
+- Die automatischen Weitergaben (Raumtemperatur, Feuchte,
   Speichertemperatur, externe Leistung), die Komfortzeitpläne, der
   PV-Energiemanager und der KNX-Empfangspfad werden nicht gestartet.
-  Schreibgeschützte Teile funktionieren weiter: Die KNX-Bridge stellt
+  Nur-Lese-Teile funktionieren weiter: Die KNX-Bridge stellt
   Registerwerte weiter auf den Bus, und die Laufzeit-Schalter der Weitergabe
   zeigen ihren gesicherten Zustand.
 - Web-only-Steuerungen (Modus-Auswahl, Warmwasser-Sollwert, Quittierung,

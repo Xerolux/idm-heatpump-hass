@@ -219,3 +219,16 @@ def test_exception_code_attribute_is_read_directly() -> None:
     err = Exception("write refused")
     err.exception_code = 3
     assert error_messages.modbus_exception_code(err) == 3
+
+
+def test_write_protection_refusal_is_classified_by_translation_key() -> None:
+    """The protection names itself instead of falling through to a generic failure.
+
+    Without this case the background write log blamed the source sensor or the
+    integration configuration for a write the protection had refused on purpose.
+    """
+    from homeassistant.exceptions import HomeAssistantError
+
+    err = HomeAssistantError(translation_domain="idm_heatpump", translation_key="write_protection_active")
+    assert error_messages.classify_write_error(err) == "write_protection_active"
+    assert "write protection" in error_messages.friendly_write_error("write_protection_active", "hc_a_room_temp")

@@ -91,6 +91,7 @@ async def async_write_translated(
     value: Any,
     *,
     action_label: str,
+    restoring: bool = False,
 ) -> None:
     """Write one register, reporting failures through the translation contract.
 
@@ -98,9 +99,16 @@ async def async_write_translated(
     already-translated error straight through, and turn anything else into a
     HomeAssistantError carrying a classified key — is stated once instead of
     once per platform.
+
+    ``restoring`` marks the one kind of write the plant write protection lets
+    through: giving back a value this integration established earlier. Only
+    internal callers set it; no platform, service or HTTP path exposes it.
     """
     try:
-        await coordinator.async_write_register(register, value)
+        if restoring:
+            await coordinator.async_write_register(register, value, restoring=True)
+        else:
+            await coordinator.async_write_register(register, value)
     except HomeAssistantError:
         # The coordinator already raised a translated, actionable error — the
         # write cooldown names the remaining wait. Reclassifying it replaced

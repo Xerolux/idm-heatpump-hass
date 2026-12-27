@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.idm_heatpump import comfort_scheduler as module
 
@@ -275,3 +276,83 @@ async def test_start_spawns_a_background_task_bootstrap_does_not_wait_for(monkey
     assert created == ["idm_heatpump_comfort_schedule_a"]
     await schedule.async_stop()
     assert schedule._task is None
+
+
+# ---------------------------------------------------------------------------
+# Restoration while the plant write protection is on
+# ---------------------------------------------------------------------------
+
+_PENDING = {"active": True, "previous": 20.0, "target": 22.0}
+
+
+def _protected_scheduler(value: object = 22.0):
+    """A scheduler whose record says a comfort window raised the setpoint."""
+    schedule, coordinator = _scheduler(value)
+    schedule._store.data = dict(_PENDING)
+    return schedule, coordinator
+
+
+async def test_protection_gives_back_a_setpoint_raised_before_it_was_switched_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One restoration write with ``restoring=True``, then the record is cleared."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, _coordinator = _protected_scheduler()
+
+    await schedule.async_restore_under_protection()
+
+    assert write.await_count == 1
+    assert write.await_args.args[2] == 20.0
+    assert write.await_args.kwargs["restoring"] is True
+    assert schedule._store.data["active"] is False
+    assert schedule._active is False
+
+
+async def test_protection_restores_nothing_without_a_record(monkeypatch: pytest.MonkeyPatch) -> None:
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, _ = _scheduler()
+    await schedule.async_load()
+
+    await schedule.async_restore_under_protection()
+
+    write.assert_not_awaited()
+
+
+async def test_protection_keeps_the_record_when_the_restoration_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed restoration must be retried on the next setup, not lost."""
+    write = AsyncMock(side_effect=HomeAssistantError("write_failed"))
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, _ = _protected_scheduler()
+
+    with pytest.raises(HomeAssistantError):
+        await schedule.async_restore_under_protection()
+
+    assert schedule._store.data == _PENDING
+    assert schedule._active is True
+
+
+async def test_protection_leaves_a_setpoint_the_owner_changed_meanwhile(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only a register still holding the scheduled value is given back."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, _coordinator = _protected_scheduler(value=21.0)
+
+    await schedule.async_restore_under_protection()
+
+    write.assert_not_awaited()
+    assert schedule._store.data["active"] is False
+
+
+async def test_protection_never_writes_a_new_comfort_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The evaluation refuses under protection; no window is started or changed."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, coordinator = _scheduler(20.0)
+    coordinator.write_protection = True
+
+    await schedule.async_evaluate_once(now=_at(7))
+
+    write.assert_not_awaited()
+    assert schedule._active is False

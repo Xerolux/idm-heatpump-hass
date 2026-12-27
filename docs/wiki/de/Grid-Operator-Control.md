@@ -41,8 +41,8 @@ nur das Ergebnis:
 
 - `evu_lock` — Navigator-Register 1098, lesend: `0` = gesperrt, `1` = nicht
   gesperrt. Siehe die [Registerkarte](Modbus-Register).
-- `web_ew_evu_lock_contact` — das Navigator-10-Web-Supplement stellt denselben
-  Kontakt als Binärsensor **EVU-Sperrkontakt (Web)** bereit.
+- `web_ew_evu_lock_contact` — der EVU-Sperre-Kontakt, wie ihn das
+  Navigator-10-Web-Supplement meldet, als Binärsensor **EVU-Sperrkontakt (Web)**.
 
 ### Leistungsbegrenzung an Register 4108
 
@@ -125,8 +125,8 @@ gegenüber einem Netzmechanismus anbietet — und bewusst eng:
    von Hand am Regler.
 
 Diese Schnittstelle bietet keine Garantie für Netzkonformität oder physische
-Durchsetzung. Wer den Steuerschlüssel auf dem erlaubten Host hat, kann die
-Verdichtersperre durch Begrenzung herbeiführen — schütze den Schlüssel
+Durchsetzung. Wer den Steuerschlüssel auf dem erlaubten Host hat, kann durch
+die Begrenzung den Verdichter zum Stillstand bringen — schütze den Schlüssel
 entsprechend.
 
 ---
@@ -154,7 +154,7 @@ entsprechend.
   des Verdichters belegen; der zweite Wärmeerzeuger war aus, seine
   EVU-Sperroption deaktiviert, und Dauerbetrieb bei 1 kW sowie die
   Ende-zu-Ende-EEBUS-LPC-Steuerung bleiben unbelegt. Ein unabhängig
-  gesteuerter AC•THOR liegt vollständig außerhalb der Grenze.
+  geregelter externer Heizstab liegt vollständig außerhalb der Grenze.
 - **Nichts davon ersetzt Vorgaben.** Die technischen Anschlussbedingungen des
   Netzbetreibers und die Konfiguration des Fachbetriebs entscheiden, was die
   Anlage tun muss; diese Integration dokumentiert, was Regler und Integration
