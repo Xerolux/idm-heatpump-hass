@@ -34,7 +34,7 @@ from .advisor_analytics import AdvisorAnalytics
 from .advisor_engine import AdvisorEngine, advisor_forecast_loop
 from .advisor_evidence import AnalysisHistory, async_ensure_analysis
 from .ai_advisor import AiAdvisor
-from .cloud_scheduler import CloudTickScheduler
+from .cloud_scheduler import CloudTickScheduler, entry_cloud_scheduler
 from .comfort_scheduler import ComfortScheduler, parse_schedule_rows
 from .const import (
     CONF_ADVISOR_PV_FORECAST_ENTITY,
@@ -112,6 +112,7 @@ from .const import (
     CONF_WEB_HOST,
     CONF_WEB_PIN,
     CONF_WEB_SCAN_INTERVAL,
+    CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
@@ -176,6 +177,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     DEFAULT_WEB_ENABLED,
     DEFAULT_WEB_SCAN_INTERVAL,
+    DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
     DOMAIN,
     FEATURE_PROFILE_SMART,
@@ -255,6 +257,7 @@ from .web_data import (
     hotwater_station_absent,
     web_pin_configured,
 )
+from .web_time_programs import TimeProgramObserver
 from .whats_new import LAST_RUN_VERSION_DATA_KEY, NOTICE_SHOWN_DATA_KEY, async_note_release
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -269,11 +272,14 @@ PLATFORMS = [
     Platform.WATER_HEATER,
     Platform.BUTTON,
 ]
-#: The Assist agent needs Home Assistant's ``conversation`` component, which
-#: requires the http/auth stack. It is forwarded whenever that component is
+#: The Assist agent needs Home Assistant's ``conversation`` component and the
+#: controller time programs need the ``calendar`` component — both require
+#: the http/auth stack. They are forwarded whenever their component is
 #: available and skipped with one info line on minimal cores that cannot load
 #: it, instead of failing the whole entry as a manifest dependency would.
-_OPTIONAL_PLATFORMS: tuple[Platform, ...] = (Platform.CONVERSATION,)
+#: ``Platform.CALENDAR`` is additionally gated per entry: only entries with
+#: the time-program option forward it.
+_OPTIONAL_PLATFORMS: tuple[Platform, ...] = (Platform.CONVERSATION, Platform.CALENDAR)
 
 _LOGGER = logging.getLogger(__name__)
 _LEGACY_ENTITY_UNIQUE_ID = re.compile(r"^.+:\d+_(?P<entity_key>.+)$")
@@ -330,6 +336,7 @@ class IdmHeatpumpData:
     loaded_platforms: tuple[Platform, ...] = ()
     bridge_limit: Any = None
     optimizer: Any = None
+    time_program_observer: TimeProgramObserver | None = None
 
 
 IdmConfigEntry: TypeAlias = ConfigEntry[IdmHeatpumpData]
@@ -660,6 +667,12 @@ async def _async_setup_web_only_entry(
     coordinator.data = {}
 
     optional_platforms = await _async_optional_platforms(hass)
+    # The web-only entry reaches the same local Navigator interface, so the
+    # read-only time programs are offered here too; the calendar platform is
+    # forwarded only when the observer exists.
+    time_program_observer: TimeProgramObserver | None = None
+    if entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True and web_pin_configured(web_pin):
+        time_program_observer = TimeProgramObserver(hass, entry, coordinator)
     platforms_to_load = (
         Platform.SENSOR,
         Platform.BINARY_SENSOR,
@@ -668,14 +681,22 @@ async def _async_setup_web_only_entry(
         Platform.BUTTON,
         Platform.CLIMATE,
         Platform.WATER_HEATER,
-        *optional_platforms,
+        *(
+            platform
+            for platform in optional_platforms
+            if platform is not Platform.CALENDAR or time_program_observer is not None
+        ),
     )
 
     entry.runtime_data = IdmHeatpumpData(
         coordinator=coordinator,
         client=client,
         loaded_platforms=platforms_to_load,
+        time_program_observer=time_program_observer,
     )
+    if time_program_observer is not None:
+        entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
+        entry.async_on_unload(time_program_observer.release)
 
     from .const import CONF_FIRMWARE_CHECK, CONF_TELEMETRY
 
@@ -1254,9 +1275,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                     comfort_schedulers.append(scheduler)
             comfort_scheduler = comfort_schedulers[0] if comfort_schedulers else None
 
+        # Controller time programs (read-only, Navigator 10 web): the
+        # observer is created before the platforms are forwarded. Its first
+        # read runs on the first per-minute tick — the web client pool that
+        # the read needs is filled by the web poll loop, which starts after
+        # the platforms — and the calendar and level-sensor platforms add
+        # their entities through the observer's factories once it succeeds.
+        time_program_observer: TimeProgramObserver | None = None
+        if (
+            entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True
+            and web_enabled
+            and web_pin_configured(web_pin)
+        ):
+            time_program_observer = TimeProgramObserver(hass, entry, coordinator)
+
         # Optional platforms (the Assist agent's conversation platform) join
-        # only when their host component could actually be loaded.
-        platforms: tuple[Platform, ...] = (*PLATFORMS, *await _async_optional_platforms(hass))
+        # only when their host component could actually be loaded. The
+        # calendar platform is additionally gated per entry on the
+        # time-program option.
+        platforms: tuple[Platform, ...] = (
+            *PLATFORMS,
+            *(
+                platform
+                for platform in await _async_optional_platforms(hass)
+                if platform is not Platform.CALENDAR or time_program_observer is not None
+            ),
+        )
 
         entry.runtime_data = IdmHeatpumpData(
             coordinator=coordinator,
@@ -1269,7 +1313,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             comfort_scheduler=comfort_scheduler,
             comfort_schedulers=tuple(comfort_schedulers),
             loaded_platforms=(),
+            time_program_observer=time_program_observer,
         )
+        if time_program_observer is not None:
+            # After ``runtime_data`` exists: the shared per-minute scheduler
+            # rides on it, and telemetry or firmware checks must reuse this
+            # one instead of creating a second timer.
+            entry.async_on_unload(entry_cloud_scheduler(hass, entry).subscribe(time_program_observer.async_tick))
+            entry.async_on_unload(time_program_observer.release)
         for scheduler in comfort_schedulers:
             scheduler.start()
 

@@ -161,6 +161,11 @@ Datenschutz und das Dashboard.
 2. [Konfiguration und Quellen-Zuordnung](Configuration)
 3. [Aktions-Referenz](Services)
 
+### Entitäten und Web-Daten
+- [Alle Entitäten](Entities)
+- [Zeitprogramme des Reglers (schreibgeschützt)](Time-Programs)
+- [Lokale Navigator-Weboberfläche](Local-Web-Interface)
+
 ### Erkenntnisse und Nachweise
 - [Felderkenntnisse und Dokumentationspflege](Findings-and-Documentation)
 - [Predictive Advisor](Predictive-Advisor) · [Screenshots](Predictive-Advisor#screenshots)

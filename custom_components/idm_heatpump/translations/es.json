@@ -1104,6 +1104,20 @@
         "name": "Reenviar valores KNX"
       }
     },
+    "calendar": {
+      "web_time_program_calendar_circulation": {
+        "name": "Programa horario circulación (Web)"
+      },
+      "web_time_program_calendar_grid_lock": {
+        "name": "Programa horario bloqueo del proveedor (Web)"
+      },
+      "web_time_program_calendar_hc": {
+        "name": "Programa horario circuito {circuit} (Web)"
+      },
+      "web_time_program_calendar_hot_water": {
+        "name": "Programa horario agua caliente (Web)"
+      }
+    },
     "climate": {
       "web_hc_climate": {
         "name": "Circuito de calefacción {circuit} (Web)"
@@ -2372,6 +2386,18 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Ciclos de conmutación de etapa 1 (Web)"
+      },
+      "web_time_program_level_circulation": {
+        "name": "Nivel de programa horario circulación (Web)"
+      },
+      "web_time_program_level_grid_lock": {
+        "name": "Nivel de programa horario bloqueo del proveedor (Web)"
+      },
+      "web_time_program_level_hc": {
+        "name": "Nivel de programa horario circuito {circuit} (Web)"
+      },
+      "web_time_program_level_hot_water": {
+        "name": "Nivel de programa horario agua caliente (Web)"
       },
       "web_valve_heating_cooling": {
         "name": "Válvula calefacción/refrigeración (Web)"

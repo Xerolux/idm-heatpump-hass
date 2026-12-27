@@ -314,6 +314,7 @@ reports it — see [Entities](Entities).)
 | Option | Description | Default |
 |--------|-------------|---------|
 | Web supplement data | Enables the optional local web poll; it becomes active only with a valid PIN | on |
+| Controller time programs | Shows the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors; Navigator 10 with web access only | off |
 | Web supplement interval | Separate polling interval for web data | 30 seconds |
 | Web host | Optional separate host for the Navigator web interface, useful when Modbus goes through a proxy | Modbus host |
 
@@ -349,6 +350,10 @@ Important behavior:
 Navigator 2.0 uses HTTP, Navigator 10 uses WebSocket. Pro zoning can occur with either protocol. See [Local Navigator Web
 Interface](Local-Web-Interface) for the complete detection and recovery state
 machine.
+
+On a Navigator 10 with a valid PIN, **Controller time programs** additionally
+shows the controller's weekly programs as read-only calendars and level
+sensors — see [Controller Time Programs](Time-Programs).
 
 ### Room Temperature Forwarding
 

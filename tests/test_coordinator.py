@@ -38,6 +38,7 @@ from custom_components.idm_heatpump.plant_events import (
 )
 from custom_components.idm_heatpump.web_data import (
     IdmWebAuthenticationFailed,
+    IdmWebClientPool,
     IdmWebSensorValue,
     IdmWebSupplement,
 )
@@ -4924,3 +4925,68 @@ def test_cancelled_error_propagates_out_of_publish(mock_hass, mock_config_entry)
     coordinator._unused_registers = set()
     with pytest.raises(asyncio.CancelledError):
         coordinator._publish_plant_events({"hp_operating_mode": 1})
+
+
+class TestWebSettingsTreeAccessors:
+    """The read-only settings-tree reads ride the pooled Navigator 10 session."""
+
+    def _pool_coordinator(self, pool):
+        coordinator = MagicMock(spec=IdmCoordinator)
+        coordinator._web_client_pool = pool
+        # The spec'd mock has no real session lookup; hand it the pooled client.
+        pooled = pool.get()
+        if pooled is not None:
+            coordinator._web_history_client = MagicMock(return_value=pooled[0])
+        return coordinator
+
+    async def test_the_settings_tree_delegates_to_the_pooled_client(self):
+        from idm_heatpump import IdmWebSettingsTree
+
+        tree = IdmWebSettingsTree()
+        client = MagicMock()
+        client.read_settings_tree = AsyncMock(return_value=tree)
+        pool = IdmWebClientPool()
+        pool.set(client, "nav10")
+
+        assert await IdmCoordinator.async_web_settings_tree(self._pool_coordinator(pool)) is tree
+        client.read_settings_tree.assert_awaited_once_with()
+
+    async def test_the_setting_parameter_delegates_to_the_pooled_client(self):
+        from idm_heatpump import IdmWebSettingParameter
+
+        parameter = IdmWebSettingParameter(setting_id="6952")
+        client = MagicMock()
+        client.read_setting_parameter = AsyncMock(return_value=parameter)
+        pool = IdmWebClientPool()
+        pool.set(client, "nav10")
+
+        result = await IdmCoordinator.async_web_setting_parameter(self._pool_coordinator(pool), "6952")
+        assert result is parameter
+        client.read_setting_parameter.assert_awaited_once_with("6952")
+
+    async def test_the_reads_run_under_the_web_read_timeout(self, monkeypatch):
+        from custom_components.idm_heatpump import coordinator as coordinator_module
+
+        monkeypatch.setattr(coordinator_module, "WEB_READ_TIMEOUT", 0.01)
+        client = MagicMock()
+
+        async def _never_answers(*_args, **_kwargs):
+            await asyncio.sleep(5)
+
+        client.read_settings_tree = AsyncMock(side_effect=_never_answers)
+        pool = IdmWebClientPool()
+        pool.set(client, "nav10")
+
+        with pytest.raises(TimeoutError):
+            await IdmCoordinator.async_web_settings_tree(self._pool_coordinator(pool))
+
+    async def test_no_session_is_a_translated_error(self):
+        from homeassistant.exceptions import HomeAssistantError
+
+        coordinator = self._pool_coordinator(IdmWebClientPool())
+        # Bind the real session lookup so the empty pool is actually consulted.
+        coordinator._web_history_client = lambda: IdmCoordinator._web_history_client(coordinator)
+
+        with pytest.raises(HomeAssistantError) as info:
+            await IdmCoordinator.async_web_settings_tree(coordinator)
+        assert info.value.translation_key == "web_history_no_session"

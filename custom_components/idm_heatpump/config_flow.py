@@ -155,6 +155,7 @@ from .const import (
     CONF_WEB_ONLY,
     CONF_WEB_PIN,
     CONF_WEB_SCAN_INTERVAL,
+    CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
@@ -226,6 +227,7 @@ from .const import (
     DEFAULT_WEATHER_PREHEAT_THRESHOLD,
     DEFAULT_WEB_ENABLED,
     DEFAULT_WEB_SCAN_INTERVAL,
+    DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
     DOMAIN,
     EXTERNAL_POWER_GRID_KEY,
@@ -593,7 +595,7 @@ _GUIDED_FEATURES: dict[str, tuple[str | None, tuple[str, ...], tuple[str, ...], 
     ),
     "heating_curve": (CONF_HEATING_CURVE_ASSISTANT, (), (), ()),
     "weather": (CONF_WEATHER_PREHEAT, (CONF_WEATHER_ENTITY,), (CONF_WEATHER_PREHEAT_THRESHOLD,), ()),
-    "web": (CONF_WEB_ENABLED, (), (CONF_WEB_SCAN_INTERVAL,), ()),
+    "web": (CONF_WEB_ENABLED, (CONF_WEB_ENABLED, CONF_WEB_TIME_PROGRAMS), (CONF_WEB_SCAN_INTERVAL,), ()),
     "room_forwarding": (
         CONF_ROOM_TEMP_FORWARDING,
         (),
@@ -659,6 +661,7 @@ def _default_options() -> dict[str, Any]:
         CONF_SOLAR_THERMAL: DEFAULT_SOLAR_THERMAL,
         CONF_WEB_ENABLED: DEFAULT_WEB_ENABLED,
         CONF_WEB_SCAN_INTERVAL: DEFAULT_WEB_SCAN_INTERVAL,
+        CONF_WEB_TIME_PROGRAMS: DEFAULT_WEB_TIME_PROGRAMS,
         CONF_ROOM_TEMP_FORWARDING: DEFAULT_ROOM_TEMP_FORWARDING,
         CONF_ROOM_TEMP_FORWARDING_ENTITIES: {},
         CONF_ROOM_TEMP_FORWARDING_INTERVAL: DEFAULT_ROOM_TEMP_FORWARDING_INTERVAL,
@@ -1186,6 +1189,10 @@ def _build_options_schema(options: dict[str, Any]) -> vol.Schema:
                         vol.Required(
                             CONF_WEB_ENABLED,
                             default=options.get(CONF_WEB_ENABLED, DEFAULT_WEB_ENABLED),
+                        ): BooleanSelector(BooleanSelectorConfig()),
+                        vol.Required(
+                            CONF_WEB_TIME_PROGRAMS,
+                            default=options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS),
                         ): BooleanSelector(BooleanSelectorConfig()),
                         vol.Required(
                             CONF_WEB_SCAN_INTERVAL,

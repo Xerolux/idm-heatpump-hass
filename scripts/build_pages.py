@@ -112,6 +112,10 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
         "title": "Kompatibilitätsmatrix",
         "description": "Bestätigte und erwartete Kompatibilität über IDM-Modelle, Navigator-Familien und Firmware-Varianten nachschlagen.",
     },
+    "time-programs": {
+        "title": "Zeitprogramme des Reglers",
+        "description": "Wöchentliche Zeitprogramme des Navigator 10 (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren lesen.",
+    },
     "services": {
         "title": "Aktionen & Dienste",
         "description": "Aktionen und Dienste für Systembetriebsarten, Warmwasser-Boost, externe Klimadaten und Diagnose nutzen.",
@@ -251,6 +255,13 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "group": "entities",
         "title": "IDM Compatibility Matrix",
         "description": "Review confirmed and expected compatibility across IDM heat pump models, Navigator families and firmware variants.",
+    },
+    {
+        "slug": "time-programs",
+        "file": "Time-Programs.md",
+        "group": "entities",
+        "title": "Controller Time Programs",
+        "description": "Read the Navigator 10 weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors.",
     },
     {
         "slug": "services",

@@ -1104,6 +1104,20 @@
         "name": "Retrimite valorile KNX"
       }
     },
+    "calendar": {
+      "web_time_program_calendar_circulation": {
+        "name": "Programul orar circulație (Web)"
+      },
+      "web_time_program_calendar_grid_lock": {
+        "name": "Programul orar blocare furnizor (Web)"
+      },
+      "web_time_program_calendar_hc": {
+        "name": "Programul orar circuit {circuit} (Web)"
+      },
+      "web_time_program_calendar_hot_water": {
+        "name": "Programul orar apă caldă (Web)"
+      }
+    },
     "climate": {
       "web_hc_climate": {
         "name": "Circuit de încălzire {circuit} (Web)"
@@ -2372,6 +2386,18 @@
       },
       "web_switch_cycles_stage_1": {
         "name": "Cicluri de comutare treapta 1 (Web)"
+      },
+      "web_time_program_level_circulation": {
+        "name": "Nivelul programului orar circulație (Web)"
+      },
+      "web_time_program_level_grid_lock": {
+        "name": "Nivelul programului orar blocare furnizor (Web)"
+      },
+      "web_time_program_level_hc": {
+        "name": "Nivelul programului orar circuit {circuit} (Web)"
+      },
+      "web_time_program_level_hot_water": {
+        "name": "Nivelul programului orar apă caldă (Web)"
       },
       "web_valve_heating_cooling": {
         "name": "Vană încălzire/răcire (Web)"

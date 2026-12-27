@@ -19,7 +19,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "1e2b58832e2f159158f563b040f8103b4ba55ce61b04fa7bc1d225edbba90230"
+      "reviewed_source_sha256": "1750e9955432ffc1f261c4729c6db8b849fc98f173d422c5077f2a082c208a24"
     },
     {
       "feature": "Model and register semantics",
@@ -44,7 +44,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "373b751d8afebca69000522f5f1b2671e8d3a05826921fac44944dfdde828f54"
+      "reviewed_source_sha256": "5a03473abb39f95d46fee36e36dc53353b68f9669bc0b3911ab8bba66f3111b0"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -66,7 +66,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "3db27c042bbf41cdb13ac721a863ecc9e422ca7b0456a683a03362ffd7e26f25"
+      "reviewed_source_sha256": "2884d92509ac395778ef2a9bb377fcdab5c04ae9efa4df7fe5028b4d164be617"
     },
     {
       "feature": "Core entities and device placement",
@@ -87,7 +87,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "d8d6c47ad7eb7a59ec6351c94f4e5e1c64b1f9ba5a7969451f9aed60e9456aa4"
+      "reviewed_source_sha256": "48b2117aeecf2a20ec408e48385591a49d0de73a47a074a30eb54b2f070b3ef6"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -213,7 +213,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "5afb200d6d4c8a2e4c1ea6761d1c461e58fd2efb8f0a8aaa00fa1e561c9b7b08"
+      "reviewed_source_sha256": "8a6c7d89ec1759de11407fec5b5f8772ff059af4da260c7135ac41e081650c3f"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -255,6 +255,20 @@
         "Predictive-Advisor.md"
       ],
       "reviewed_source_sha256": "312e1644eeacd0601ae226aa5ca4487a261d0d830ce456ecf46e1821628fb941"
+    },
+    {
+      "feature": "Controller time programs",
+      "sources": [
+        "custom_components/idm_heatpump/time_programs.py",
+        "custom_components/idm_heatpump/web_time_programs.py",
+        "custom_components/idm_heatpump/calendar.py"
+      ],
+      "pages": [
+        "Time-Programs.md",
+        "Entities.md",
+        "Configuration.md"
+      ],
+      "reviewed_source_sha256": "0d07d4a80c46661be323dd6726e03ae95a4c221ae1817b9c1f30f346d16cc9d3"
     }
   ]
 }

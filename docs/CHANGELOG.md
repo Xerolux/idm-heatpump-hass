@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling.
+Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods: yesterday, the heating season, standby and the backup heater. The cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling. The controller's weekly time programs are shown in Home Assistant, strictly read-only.
 
 ### ⚠️ Upgrade notes
 
@@ -27,6 +27,8 @@ Automations can now react to what the heat pump does, with the values of the cha
 - **Period COPs wait for real energy.** The six existing period COP sensors (`energy_cop_today`, `energy_cop_month` and the heating/hot-water today and month figures) show no value until their period has integrated the configured minimum electricity (0.5 kWh by default). The lifetime total COPs keep their values from the first kilowatt hour; 0 disables the check.
 
 - **Three new options, ten new entities.** The Smart profile now records cycling figures and a conspicuous-cycling marker. Recording starts when the feature is enabled and begins empty; the three new options (starts per hour, critical run minutes, starts per day) take their defaults until configured. Rollback is safe: no existing value changes and nothing is written to the plant.
+
+- **Off by default and rollback safe.** The time-program option needs a Navigator 10 family controller with web access and the stored local web PIN. Disabling it removes the time-program calendars and level sensors again; nothing else changes and nothing is ever written to the controller.
 
 ### ✨ New
 
@@ -42,6 +44,10 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 - **Cycling figures.** The cycle analysis keeps completed run records (35 days), monthly start counts and daily defrost seconds. New sensors show the shortest pause today — the real off time between a stop and the next start — plus short and critical runs, minutes per start, defrost minutes, defrosts yesterday and the cycles of yesterday and the season.
 
+- **Controller time programs.** One calendar and one level sensor per program (heating circuits, hot water, circulation, utility lock), read over the local Navigator 10 WebSocket from the settings tree. Levels follow the controller dictionary; level 3 stays "other". Tree hourly, programs every ten minutes, stale marked after two hours.
+
+- **Read-only observer.** The feature sends only the two read frames of the local web interface and never a `setting/save` or any other write frame; programs the controller refuses are latched and not asked again, and failed reads keep the previous programs.
+
 ### 🐛 Bugfixes
 
 - **Web PIN no longer reaches the log.** The controller's WebSocket URL carries the PIN as `auth_code`, and aiohttp prints that URL when it rejects the handshake. With debug logging on, that text could end up in the log. A filter now replaces the code with `**REDACTED**` in every logged message and exception chain; host and port stay visible.
@@ -49,6 +55,8 @@ Automations can now react to what the heat pump does, with the values of the cha
 - **Absent registers no longer invent activity.** With unused-register filtering off, a 255 from an absent compressor, aggregate alarm or hot-water-demand register was decoded as on: false start edges, invented alarm starts and phantom hot-water charges. Sentinel readings now count as no valid state; only an answering register drives the cycle, alarm and charge tracking.
 
 - **HeatpumpMonitor export.** The `export_heatpump_monitor` service reads the heating and hot-water performance factors from the energy statistics totals again. On a Smart-profile entry it stopped with an attribute error instead of returning the snapshot.
+
+- **Time-program level sensors appear after the first read.** The sensor platform ran at setup before anything could be read and had no way to add entities later, so the level sensors never existed in a real installation. They now join through the observer after its first successful read, within about a minute.
 
 ## [0.42.1] - 2026-12-26
 

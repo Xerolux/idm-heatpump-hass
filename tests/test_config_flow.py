@@ -96,6 +96,7 @@ from custom_components.idm_heatpump.const import (
     CONF_WEB_ONLY,
     CONF_WEB_PIN,
     CONF_WEB_SCAN_INTERVAL,
+    CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
     CONF_ZONE_COUNT,
     CONF_ZONE_ROOMS,
@@ -113,6 +114,7 @@ from custom_components.idm_heatpump.const import (
     DEFAULT_MODBUS_TIMEOUT,
     DEFAULT_POLLING_JITTER,
     DEFAULT_WEB_ENABLED,
+    DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
     MODEL_OVERRIDE_AUTO,
     MODEL_OVERRIDE_NAVIGATOR_10,
@@ -244,6 +246,35 @@ class TestBuildOptionsSchema:
 
         assert DEFAULT_WEB_ENABLED is True
         assert defaults[CONF_WEB_ENABLED] is True
+
+    def test_web_time_programs_off_by_default(self):
+        schema = _build_options_schema({})
+        defaults = _marker_defaults(schema.schema["features"])
+
+        assert DEFAULT_WEB_TIME_PROGRAMS is False
+        assert defaults[CONF_WEB_TIME_PROGRAMS] is False
+        assert flow_module._default_options()[CONF_WEB_TIME_PROGRAMS] is False
+
+    async def test_web_time_programs_survives_a_submit(self):
+        flow = _make_flow()
+        flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
+        result = await flow.async_step_options(
+            {
+                CONF_SCAN_INTERVAL: 10,
+                CONF_HIDE_UNUSED: True,
+                CONF_HEATING_CIRCUITS: ["a"],
+                CONF_ZONE_COUNT: 0,
+                "features": {CONF_WEB_ENABLED: True, CONF_WEB_TIME_PROGRAMS: True},
+            }
+        )
+        assert result["type"] == "create_entry"
+        assert flow._options[CONF_WEB_TIME_PROGRAMS] is True
+
+    def test_guided_web_feature_offers_the_time_program_toggle(self):
+        standard = flow_module._guided_detail_keys("web", "standard")
+        assert CONF_WEB_ENABLED in standard
+        assert CONF_WEB_TIME_PROGRAMS in standard
+        assert CONF_WEB_SCAN_INTERVAL not in standard
 
     def test_sectioned_input_is_flattened_for_storage(self):
         submitted = {

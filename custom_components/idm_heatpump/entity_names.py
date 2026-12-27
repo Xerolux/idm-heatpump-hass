@@ -643,6 +643,23 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         ),
         "web_navigator_version": ("Navigator version (Web)", "Navigator Version (Web)"),
         "web_outside_air_temperature": ("Outside air temperature (Web)", "Außenlufttemperatur (Web)"),
+        # === Controller time programs (read-only, Navigator 10 web) ===
+        "web_time_program_level_hc": (
+            "Heating circuit {circuit} time program level (Web)",
+            "Zeitprogramm-Stufe Heizkreis {circuit} (Web)",
+        ),
+        "web_time_program_level_hot_water": (
+            "Hot-water time program level (Web)",
+            "Zeitprogramm-Stufe Warmwasser (Web)",
+        ),
+        "web_time_program_level_circulation": (
+            "Circulation time program level (Web)",
+            "Zeitprogramm-Stufe Zirkulation (Web)",
+        ),
+        "web_time_program_level_grid_lock": (
+            "Utility lock time program level (Web)",
+            "Zeitprogramm-Stufe EVU-Sperre (Web)",
+        ),
         "web_return_temperature": ("Return temperature (Web)", "Rücklauftemperatur (Web)"),
         "web_room_temperature_hc": (
             "Heating circuit {circuit} room temperature (Web)",
@@ -762,6 +779,16 @@ DERIVED_NAMES: Final[dict[str, dict[str, tuple[str, str]]]] = {
         ),
         "web_siphon_heating": ("Siphon heater (Web)", "Siphonheizung (Web)"),
         "web_pump_heating_circuit": ("Heating circuit {circuit} pump (Web)", "Pumpe Heizkreis {circuit} (Web)"),
+    },
+    # === Controller time programs (read-only, Navigator 10 web) ===
+    "calendar": {
+        "web_time_program_calendar_hc": (
+            "Heating circuit {circuit} time program (Web)",
+            "Zeitprogramm Heizkreis {circuit} (Web)",
+        ),
+        "web_time_program_calendar_hot_water": ("Hot-water time program (Web)", "Zeitprogramm Warmwasser (Web)"),
+        "web_time_program_calendar_circulation": ("Circulation time program (Web)", "Zeitprogramm Zirkulation (Web)"),
+        "web_time_program_calendar_grid_lock": ("Utility lock time program (Web)", "Zeitprogramm EVU-Sperre (Web)"),
     },
 }
 

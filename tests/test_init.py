@@ -3391,3 +3391,252 @@ class TestUnloadPersistsAndStopsSmartComponents:
 
         assert await async_unload_entry(mock_hass, entry) is None
         assert forecast_task.cancelled()
+
+
+class TestTimeProgramWiring:
+    """Entry wiring of the read-only controller time programs.
+
+    The option with a web PIN must create the observer, store it on
+    ``entry.runtime_data``, subscribe its tick to the shared per-minute
+    timer (stored exactly once) and forward the calendar platform.
+    """
+
+    def _make_entry(self, *, options=None, data=None):
+        entry = MagicMock()
+        entry.entry_id = "tp_wiring_id"
+        entry.title = "IDM Test"
+        entry.data = {
+            "host": "192.168.1.100",
+            "port": 502,
+            "slave_id": 1,
+            # An intentional fake from the sensitive-data allowlist.
+            "web_pin": "0000",
+            **(data or {}),
+        }
+        entry.options = {
+            "scan_interval": 10,
+            "heating_circuits": ["a"],
+            "zone_count": 0,
+            "zone_rooms": {},
+            "hide_unused_registers": True,
+            # The documented prerequisite: web access to the local Navigator
+            # interface is switched on, with the PIN stored in the entry data.
+            "web_enabled": True,
+            **(options or {}),
+        }
+        entry.runtime_data = None
+        entry.add_update_listener = MagicMock(return_value=lambda: None)
+        entry.async_on_unload = MagicMock()
+        return entry
+
+    async def _setup(self, mock_hass, entry):
+        mock_client = AsyncMock()
+        mock_client.connect = AsyncMock()
+        mock_client.host = "192.168.1.100"
+        mock_client.port = 502
+        mock_coordinator = MagicMock()
+        mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+        mock_coordinator.setup_registers = MagicMock()
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=mock_client),
+            patch("custom_components.idm_heatpump.IdmCoordinator", return_value=mock_coordinator),
+            patch(
+                "custom_components.idm_heatpump.async_get_integration",
+                return_value=MagicMock(manifest={"version": "0.5.0"}),
+            ),
+            patch("custom_components.idm_heatpump.get_all_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_binary_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_number_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_select_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_switch_descriptions", return_value=[]),
+            self._real_optional_platforms(),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+    @staticmethod
+    def _forwarded(mock_hass) -> list:
+        return list(mock_hass.config_entries.async_forward_entry_setups.call_args.args[1])
+
+    @staticmethod
+    def _real_optional_platforms():
+        """Give the stubbed ``Platform`` enum its two optional values.
+
+        The stub is a ``MagicMock`` whose members carry no ``value``; the
+        production resolver derives the component domain from it.
+        """
+        from homeassistant.const import Platform
+
+        Platform.CONVERSATION.value = "conversation"
+        Platform.CALENDAR.value = "calendar"
+        return patch(
+            "custom_components.idm_heatpump._async_optional_platforms",
+            return_value=(Platform.CONVERSATION, Platform.CALENDAR),
+        )
+
+    async def test_option_with_pin_creates_the_observer_and_forwards_the_calendar(self, mock_hass):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar", "conversation"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True})
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is not None
+        # The shared per-minute timer is stored on the runtime data, so the
+        # observer's tick and any consented telemetry/firmware check share it.
+        assert entry.runtime_data.cloud_scheduler is not None
+        assert entry.runtime_data.cloud_scheduler.subscriber_count == 1
+        assert Platform.CALENDAR in self._forwarded(mock_hass)
+
+    async def test_option_off_creates_no_observer(self, mock_hass):
+        from homeassistant.const import Platform
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry()
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
+
+    async def test_no_pin_creates_no_observer(self, mock_hass):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True}, data={"web_pin": ""})
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
+
+    async def test_modbus_only_creates_no_observer(self, mock_hass):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import (
+            CONF_CONNECTION_MODE,
+            CONF_WEB_TIME_PROGRAMS,
+            CONNECTION_MODE_MODBUS_ONLY,
+        )
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(
+            options={CONF_WEB_TIME_PROGRAMS: True, CONF_CONNECTION_MODE: CONNECTION_MODE_MODBUS_ONLY}
+        )
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
+
+    async def test_option_without_web_access_creates_no_observer(self, mock_hass):
+        """The time-program option alone is not enough: the web path must be on."""
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import CONF_WEB_ENABLED, CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True, CONF_WEB_ENABLED: False})
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
+
+    async def test_consenting_telemetry_shares_the_one_per_minute_timer(self, mock_hass):
+        from custom_components.idm_heatpump.cloud_scheduler import entry_cloud_scheduler
+        from custom_components.idm_heatpump.const import CONF_TELEMETRY, CONF_WEB_TIME_PROGRAMS
+        from custom_components.idm_heatpump.telemetry import Telemetry
+
+        mock_hass.config.components = {"calendar"}
+
+        # A telemetry object that subscribes its tick the way the real one
+        # does on start, without touching its storage.
+        async def consenting_start(self):
+            self._entry.async_on_unload(entry_cloud_scheduler(self._hass, self._entry).subscribe(self.async_tick))
+            return True
+
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True, CONF_TELEMETRY: True})
+        with (
+            patch.object(Telemetry, "async_start", consenting_start),
+            patch("custom_components.idm_heatpump.telemetry.Store", return_value=MagicMock()),
+        ):
+            await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is not None
+        scheduler = entry.runtime_data.cloud_scheduler
+        assert scheduler is not None
+        assert scheduler.subscriber_count == 2
+
+        # Unloading releases both; the shared timer ends with its last subscriber.
+        for call in entry.async_on_unload.call_args_list:
+            call.args[0]()
+        assert scheduler.subscriber_count == 0
+
+    async def test_the_tick_subscription_is_released_and_the_observer_stops_on_unload(self, mock_hass):
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True})
+
+        await self._setup(mock_hass, entry)
+
+        observer = entry.runtime_data.time_program_observer
+        scheduler = entry.runtime_data.cloud_scheduler
+        assert scheduler.subscriber_count == 1
+
+        for call in entry.async_on_unload.call_args_list:
+            call.args[0]()
+
+        assert scheduler.subscriber_count == 0
+        # A released observer refuses further work: no read, no entity factory.
+        assert await observer.async_refresh() is False
+
+    async def test_web_only_entry_creates_the_observer_and_forwards_the_calendar(self, mock_hass):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True, "web_enabled": True, "web_scan_interval": 30})
+        entry.data["web_only_mode"] = True
+        supplement = MagicMock(spec=IdmWebSupplement)
+        supplement.model_name = "Navigator 10"
+        supplement.software_version = "1.2.3"
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=supplement)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            self._real_optional_platforms(),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is not None
+        assert entry.runtime_data.cloud_scheduler is not None
+        assert entry.runtime_data.cloud_scheduler.subscriber_count == 1
+        assert Platform.CALENDAR in self._forwarded(mock_hass)
+
+    async def test_web_only_entry_without_the_option_creates_no_observer(self, mock_hass):
+        from homeassistant.const import Platform
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(options={"web_enabled": True, "web_scan_interval": 30})
+        entry.data["web_only_mode"] = True
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=None)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            self._real_optional_platforms(),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
