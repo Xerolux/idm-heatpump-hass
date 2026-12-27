@@ -111,7 +111,7 @@ The integration default is `gemma3:4b`. The model name you enter must exactly
 match the installed tag from `/api/tags`. Any GGUF model with the `completion`
 capability works; embedding-only models are rejected with
 `ai_local_model_required`. The model only ranks fixed topics; the integration
-renders the report. Choose a model that reliably returns a JSON array of IDs.
+renders the report. Choose a model that reliably returns a JSON object with `summary` (one to three topic IDs) and `top_action` (one of those IDs).
 
 ## Connect the integration
 

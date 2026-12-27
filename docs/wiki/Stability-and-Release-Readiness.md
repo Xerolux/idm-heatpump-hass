@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.0 release decision
+
+The shorter setup, all configuration areas, write protection and key retention were tested with Home Assistant 2026.11.0, API 2.28.1 and a simulated heat pump. All 30 lifecycle and integration smoke tests passed. The separate calendar switch defaults to off. Users who rely on calendars should enable it alongside controller time programs after updating. Physical controller behavior and the appearance of the new menu on individual phones remain unverified.
+
 ## 0.43.0 release decision
 
 Automations react to plant events, the energy statistics report periods and seasons, the controller's weekly time programs are shown read-only, and one option holds the whole integration to read-only. Tests cover the event edges between snapshots, the ledger periods and the season figures, the cycling analysis, the calendar rendering and every refused write path, including the restorations that stay possible; the lifecycle smoke leg proves setup, reload and unload on a real Home Assistant. The screenshots use synthetic example data. The seasonal health checks need weeks of ledger history and start conservative. No controller write was added: apart from the restorations, the new option refuses them all.
@@ -810,7 +814,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.43.0` and `idm-heatpump-api` `2.28.0` form the current
+Source-tree integration `0.44.0` and `idm-heatpump-api` `2.28.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

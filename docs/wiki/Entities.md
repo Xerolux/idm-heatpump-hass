@@ -996,7 +996,7 @@ Ollama](Local-Ollama) for the privacy boundary.
 | AI health explanation (experimental) (`ai_report_health`) | Button: explain the health findings |
 | AI efficiency explanation (experimental) (`ai_report_efficiency`) | Button: explain the efficiency findings |
 
-Four matching **Read** buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+Four matching **Read** buttons, disabled by default on new installations, (`ai_report_daily_read`, `ai_report_weekly_read`,
 `ai_report_health_read`, `ai_report_efficiency_read`) display the latest saved
 result for their type in Home Assistant notifications.
 

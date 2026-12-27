@@ -124,6 +124,7 @@ class TimeProgramObserver:
         after the unload is a no-op that touches no entity platform.
         """
         self._unloaded = True
+        self._listeners.clear()
         self._calendar_factory = None
         self._level_sensor_factory = None
         task = self._refresh_task
@@ -180,15 +181,19 @@ class TimeProgramObserver:
         try:
             async with asyncio.timeout(_REFRESH_TIMEOUT):
                 programs = await self._async_read(moment)
+            if not self._unloaded:
+                await self._async_refresh_labels()
         except Exception as err:  # noqa: BLE001 - a read must never break the shared timer; the failure is recorded
-            self._record_error(moment, err)
+            if not self._unloaded:
+                self._record_error(moment, err)
             return False
         finally:
             self._refreshing = False
+        if self._unloaded:
+            return False
         self.programs = tuple(sorted(programs, key=lambda program: program.sort_key))
         self.last_success = moment
         self.last_error = None
-        await self._async_refresh_labels()
         for listener in tuple(self._listeners):
             try:
                 listener()

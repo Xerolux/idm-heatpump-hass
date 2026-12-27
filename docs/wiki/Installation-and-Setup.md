@@ -130,41 +130,12 @@ Modbus communication in its [technical PV/GLT documentation](https://www.idm-ene
    - **Automatic plant detection**: after a successful connection test the wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and shows it on the review step; the following steps open with these values instead of safe defaults. A failed detection silently keeps the defaults.
    - **Optional web access**: Enter the local Navigator web PIN; when using a Modbus proxy, also enable the proxy option and enter the original heat pump address as web host
    - **Heat pump series**: pick the series of your IDM heat pump on the review step. A series the controller did not report asks for the exact model next; **Another model** takes a typed name. The model is used by the optional firmware comparison and telemetry only
-   - **Setup depth**: Choose Standard, Advanced or Expert; these control detail, not which features are available
-   - **Features**: Select the categories you want to configure, such as plant, Smart/Vanilla profile, energy, Health Monitor or comfort
-   - **Feature pages**: Supply the requested sensors, circuit mappings and optional settings; review the ownership confirmation before enabling an automatic write feature
-   - **Zones**: Configure the number of active rooms for each selected zone module
-5. Review and confirm the configuration to finish. See [Configuration](Configuration) for changing the setup depth later.
+   - Enable **Write protection** to start with read-only access.
+5. Save the detected plant. Find PV, room sensors, AI and KNX under [Configure](Configuration) afterwards.
 
 ### Setup flow
 
-The same flow as a diagram. Every path ends in a working entry — the guided
-levels only change how much is asked, never which features are available:
-
-```mermaid
-flowchart TD
-    add["Add Integration → IDM Heatpump"] --> start{"Enter the address manually<br/>or scan the network?"}
-    start -- "manually" --> prereq{"Modbus TCP enabled on<br/>the Navigator?"}
-    start -- "network scan" --> scan["Subnet form (pre-filled from<br/>Home Assistant's adapters)"]
-    scan --> scanres["Result list: IP plus<br/>reverse-DNS name,<br/>no Modbus data sent"]
-    scanres --> prereq
-    prereq -- "no" --> enable["Enable it on the controller:<br/>Building management system → Modbus TCP"]
-    enable --> conn
-    prereq -- "yes" --> conn["Connection form: name, host, port 502,<br/>slave ID 1, optional web PIN / proxy<br/>(host pre-filled after a scan)"]
-    conn --> validate{"Connection validated:<br/>DNS/TCP check, Modbus probe,<br/>web login when a PIN is set"}
-    validate -- "error" --> cause["Error form names the cause<br/>(see the table below)"]
-    cause --> conn
-    validate -- "Modbus unreachable,<br/>web PIN works" --> fallback{"Use web-only mode?"}
-    fallback -- "yes" --> webonly["Web-only entry:<br/>read + limited control,<br/>Modbus options preserved"]
-    fallback -- "retry Modbus" --> conn
-    validate -- "ok" --> review["Detection review: confirm the Navigator model,<br/>detected plant (circuits, zones, cascade),<br/>choose the heat pump series and the setup depth"]
-    review -- "Standard / Advanced / Expert" --> features["Feature categories:<br/>plant, profile, energy, health,<br/>comfort, forwarding, KNX"]
-    features --> pages["Feature pages: requested sensors,<br/>circuit mappings, ownership<br/>confirmation for write features"]
-    pages --> zones{"Zone modules<br/>selected?"}
-    zones -- "yes" --> rooms["Zones: number of active<br/>rooms per zone module"]
-    zones -- "no" --> finish
-    rooms --> finish["Entry created — entities appear<br/>after the first successful poll"]
-```
+Choose a discovered unit or enter the address manually. For optional web access enable the switch and supply the PIN. Review the detected plant after the connection check. A series without a known model opens model selection.
 
 ### Local Navigator web PIN (not cloud 2FA)
 
@@ -237,7 +208,7 @@ Manually: Repeat the manual installation (overwrites the old files).
 ## Automatic external power forwarding from Home Assistant
 
 After the integration is installed, open the IDM Heatpump entry and choose
-**Reconfigure → Features → External power forwarding**. Enabling forwarding
+**Configure → Energy, PV & tariffs → External power forwarding**. Enabling forwarding
 opens the sensor mapping page. Each field offers a searchable list of existing
 Home Assistant sensor entities:
 

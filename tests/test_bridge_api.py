@@ -49,6 +49,8 @@ async def test_bridge_read_requires_current_key_and_fresh_power():
     with pytest.raises(web.HTTPForbidden):
         await view.get(request, "entry")
     request.secure = True
+    entry.options["bridge_diagnostics"] = True
+    request.headers["X-IDM-Status"] = "test"
     response = await view.get(request, "entry")
     assert response.status == 200
     assert '"electrical_power_w": 4090' in response.text
@@ -76,7 +78,14 @@ async def test_options_store_only_hash_and_revoke():
     key = flow.async_show_form.call_args.kwargs["description_placeholders"]["bridge_key"]
     result = await flow.async_step_bridge_api({"enable": True})
     assert result["data"] == {"existing": True, CONF_BRIDGE_KEY_HASH: bridge_key_hash(key)}
+    await flow.async_step_bridge_api()
+    result = await flow.async_step_bridge_api({"enable": True, "diagnostics": True})
+    assert result["data"][CONF_BRIDGE_KEY_HASH] == bridge_key_hash(key)
+    result = await flow.async_step_bridge_api({"enable": True, "replace_key": True})
+    assert result["data"][CONF_BRIDGE_KEY_HASH] != bridge_key_hash(key)
     result = await flow.async_step_bridge_api({"enable": False})
+    assert result["errors"]["enable"] == "use_revoke"
+    result = await flow.async_step_revoke({"read": True})
     assert result["data"] == {"existing": True}
 
 
@@ -140,7 +149,11 @@ async def test_control_options_independent_rotation():
     }
     await flow.async_step_bridge_control()
     assert flow._control_key != key
+    result = await flow.async_step_bridge_control({"enable": True, "client_ip": "192.0.2.8", "limit_w": 4100})
+    assert result["data"]["bridge_control_hash"] == bridge_key_hash(key)
     result = await flow.async_step_bridge_control({"enable": False})
+    assert result["errors"]["enable"] == "use_revoke"
+    result = await flow.async_step_revoke({"control": True})
     assert result["data"] == {CONF_BRIDGE_KEY_HASH: old}
 
 
@@ -527,3 +540,12 @@ async def test_write_protection_recovery_starts_without_the_control_listener(lim
     await fresh.expire()
     assert lab.device.writes == [4.2, -1]
     assert lab.device.restoring == [False, True]
+
+
+async def test_partial_setup_stops_listener(limit_lab):
+    from custom_components.idm_heatpump import _async_teardown_partial_setup
+
+    limit_lab.manager.runner = runner = AsyncMock()
+    await _async_teardown_partial_setup(limit_lab.manager.hass, limit_lab.entry)
+    runner.cleanup.assert_awaited_once()
+    assert limit_lab.manager.closed and limit_lab.manager.runner is None

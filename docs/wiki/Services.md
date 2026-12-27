@@ -24,7 +24,7 @@ failed action; an automation that calls one of them stops with this error.
 its saved state. The read-only services, the reports and the exports are not
 affected.
 
-<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-en.png"><img src="../images/write-protection-en.png" alt="Options dialog with the Plant write protection switch switched on" width="900" loading="lazy"></a><figcaption><strong>Plant write protection in the options</strong> The switch sits on the plant page of the guided configuration; with it on, every write from this integration is refused before it reaches the heat pump.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-en.png"><img src="../images/write-protection-en.png" alt="Options dialog with the Plant write protection switch switched on" width="900" loading="lazy"></a><figcaption><strong>Plant write protection in the options</strong> The switch sits under Configure → Plant & safety; with it on, every write from this integration is refused before it reaches the heat pump.</figcaption></figure>
 
 ### Where to find writable controls in Home Assistant
 
@@ -215,7 +215,7 @@ infinite values and applies library limits automatically if a future tested API
 release supplies them.
 
 The table was rechecked against the published
-`idm-heatpump-api[web]==2.28.0` artifact. Those GLT power registers still do not
+`idm-heatpump-api[web]==2.28.1` artifact. Those GLT power registers still do not
 declare universal minimum or maximum values; the integration therefore keeps
 the finite-number validation described above.
 
@@ -833,6 +833,6 @@ automation:
 
 The optional, read-only adviser creates daily and weekly reports, plant checks
 and efficiency reviews. Local measured-data reports without model calls are the
-default. Free-form explanations through Ollama, an HA AI Task entity or a
+default. AI-selected report topics and next checks through Ollama, an HA AI Task entity or a
 separately consented cloud provider can be enabled additionally. Reports never
 control the plant. See [setup, actions, data coverage and limits](Experimental-AI-Adviser).

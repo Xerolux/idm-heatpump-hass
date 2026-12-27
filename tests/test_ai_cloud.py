@@ -93,7 +93,7 @@ async def test_guided_ha_task_needs_no_duplicate_key_model_or_local_url():
     flow = IdmHeatpumpOptionsFlow()
     flow.config_entry = MagicMock(options={}, title="IDM")
     await flow.async_step_init()
-    await flow.async_step_guided_mode({"setup_level": "standard"})
+    await flow.async_step_guided_mode({"setup_level": "expert"})
     await flow.async_step_guided_choose({"selected_features": ["ai_advisor"]})
     await flow.async_step_guided_toggle({ai.CONF_AI_ADVISOR: True})
     values = {
@@ -311,7 +311,7 @@ async def test_guided_cloud_key_retention_removal_and_no_prefill():
     flow = IdmHeatpumpOptionsFlow()
     flow.config_entry = MagicMock(options=options(), title="IDM")
     await flow.async_step_init()
-    await flow.async_step_guided_mode({"setup_level": "standard"})
+    await flow.async_step_guided_mode({"setup_level": "expert"})
     await flow.async_step_guided_choose({"selected_features": ["ai_advisor"]})
     result = await flow.async_step_guided_toggle({ai.CONF_AI_ADVISOR: True})
     assert result["step_id"] == "guided_detail"
@@ -323,3 +323,11 @@ async def test_guided_cloud_key_retention_removal_and_no_prefill():
     assert (await flow.async_step_guided_detail(values))["step_id"] == "guided_review"
     assert flow._options[cloud.CONF_AI_ZAI_KEY] == "test-zai-secret"
     assert flow._options[cloud.CONF_AI_OPENAI_KEY] == ""
+
+
+async def test_native_task_accepts_structured_checks():
+    result = {"summary": ["coverage"], "top_action": "coverage"}
+    with patch.object(ai_task, "async_generate_data", AsyncMock(return_value=SimpleNamespace(data=result))) as call:
+        text = await cloud.async_ha_task_report(MagicMock(), task_options(), "en", {})
+    assert json.loads(text) == result
+    assert call.call_args.kwargs["structure"](result) == result

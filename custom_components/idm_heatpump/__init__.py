@@ -363,6 +363,9 @@ def _entry_reload_fingerprint(entry: ConfigEntry) -> str:
     """
     data = {key: value for key, value in dict(entry.data).items() if key not in _DETECTION_ONLY_DATA_KEYS}
     options = {key: value for key, value in entry.options.items() if key != "bridge_key_hash"}
+    # Rotation updates the manager in place. Enabling or revoking still reloads.
+    if "bridge_control_hash" in options:
+        options["bridge_control_hash"] = bool(options["bridge_control_hash"])
     return json.dumps({"data": data, "options": options}, sort_keys=True, default=str)
 
 
@@ -1688,6 +1691,14 @@ async def _async_teardown_partial_setup(hass: HomeAssistant, entry: IdmConfigEnt
     if runtime is None:
         return
 
+    manager = getattr(runtime, "bridge_limit", None)
+    if manager is not None:
+        try:
+            if not await manager.stop():
+                _LOGGER.error("Bridge limit release unconfirmed during setup cleanup")
+        except Exception:
+            _LOGGER.exception("Error stopping the bridge listener during setup cleanup")
+
     bridge = getattr(runtime, "knx_bridge", None)
     if bridge is not None:
         try:
@@ -1867,7 +1878,12 @@ async def async_reload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None
     new_fingerprint = _entry_reload_fingerprint(entry)
     runtime = getattr(entry, "runtime_data", None)
     previous = getattr(runtime, "reload_fingerprint", None) if runtime is not None else None
-    if previous is not None and previous == new_fingerprint:
+    manager = getattr(runtime, "bridge_limit", None)
+    # A key replaced in the options form has not yet been adopted by the listener.
+    from .bridge_api import BridgeLimit
+
+    stale_key = isinstance(manager, BridgeLimit) and manager.digest != entry.options.get("bridge_control_hash")
+    if previous is not None and previous == new_fingerprint and not stale_key:
         _LOGGER.debug(
             "Skipping IDM config entry reload for %s; only detection metadata changed",
             entry.entry_id,

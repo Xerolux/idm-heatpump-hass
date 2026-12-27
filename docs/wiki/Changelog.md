@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.0 — 2026-12-27
+
+Setup now offers write protection. Five [configuration areas](Configuration) replace the setup levels. To restore calendar entities, enable **Time-program calendars** under **Plant & safety** with controller time programs enabled. Revoke EEBUS keys separately under **External interfaces**. Tested with API 2.28.1.
+
 ## v0.43.0 — 2026-12-27
 
 Automations react to plant events with the values of the change. The energy statistics report yesterday, the season with degree days and a reference heater, standby and the backup heater; the cycle analysis names conspicuous cycling. The controller's weekly time programs appear read-only, and one option holds the whole integration to read-only.

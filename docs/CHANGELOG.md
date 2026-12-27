@@ -18,15 +18,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-27
+
 ### ⚠️ Upgrade notes
 
-- **The time-program calendars move behind their own switch.** *Time-program calendars*, directly below the time-program option, now decides whether the programs appear as calendars in the Home Assistant calendar panel. It ships off; the level sensors and everything else are unchanged, and nothing is ever written to the controller.
-
-- **Calendars return with one switch.** After the update an entry with controller time programs shows the level sensors but no calendars until *Time-program calendars* is turned on; the calendars then reappear with their known entity IDs.
+- **Restore calendars if you use them.** Open **Configure → Plant & safety** and enable both **Controller time programs** and **Time-program calendars**. The new calendar switch defaults to off. Existing calendars return with their previous entity IDs. Level sensors continue to work independently of the calendar switch.
+- **Bridge keys now have a separate revocation action.** Under **External interfaces → Revoke access**, choose the read key, the control key or both. Editing settings retains existing keys unless you request replacement.
 
 ### ✨ New
 
-- **Time-program calendars as their own option.** With *Controller time programs* on, the level sensors report the current level and the next change; *Time-program calendars*, off by default, additionally renders the weekly programs as read-only calendars so the panel stays untouched unless the calendars are asked for. Turning it off removes the calendars again after the next reload.
+- **Shorter setup.** Review the detected controller, circuits, zones and cascade, then optionally enable write protection. Choose a custom model when needed. Local web access is optional.
+- **Five configuration areas.** Edit plant settings, energy and tariffs, sensors, advice or external interfaces directly. Expand sections for room offsets, seasonal forwarding, KNX and optimizer settings. The menu shows write protection, web access and AI status.
+
+### 🐛 Bugfixes
+
+- **Safer edits.** Circuit A is required. Editing one area preserves unrelated mappings. Setup and repairs accept custom model names. Time-program reads are cancelled on unload.
+- **Write protection and reports.** Protection covers writes spanning registers 4107 and 4108. Adviser reports handle missing or invalid readings more consistently.
+
+### 💼 Maintenance
+
+- **Updated and tested with idm-heatpump-api 2.28.1.** Includes Navigator 10 WebSocket cancellation fixes and stricter handling of invalid register values. Home Assistant 2026.11.0 remains the minimum.
 
 ## [0.43.0] - 2026-12-27
 

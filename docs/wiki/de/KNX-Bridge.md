@@ -52,11 +52,7 @@ Logikbausteine funktionieren deshalb weiter — nur das Gateway ist weg.
 
 ## Wo sich die Bridge in der Oberfläche findet
 
-Die Bridge wird in der geführten Funktionsauswahl eingerichtet: bei der
-Ersteinrichtung, über **Konfigurieren** oder über **Neu konfigurieren →
-Funktionen**. Wähle **KNX-Bridge** und passe Aktivierung, Sende-/Empfangsrechte,
-Basisadresse, Gruppen und Überschreibungen an. Die reine Verbindungsseite
-bearbeitet Host und Zugang, nicht die Bridge-Zuordnung.
+Öffne **Konfigurieren → Sensoren & Weiterleitungen → KNX-Bridge**. Prüfe Sende- und Empfangsrechte, Basisadresse, Gruppen und Überschreibungen vor dem Aktivieren.
 
 Ausschalten erhält Basisadresse, Objektgruppen und Überschreibungen. In
 **Web-only** können vorhandene, in den Register-Snapshot übernommene Web-Werte

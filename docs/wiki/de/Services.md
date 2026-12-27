@@ -12,7 +12,7 @@ In dieser Integration gibt es mehrere Möglichkeiten, Werte in die Wärmepumpe z
 
 Ist der [Anlagenschreibschutz](Configuration#anlagenschreibschutz) eingeschaltet, werden alle drei Wege mit der Meldung *Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt nicht in die Wärmepumpe.* abgelehnt. Die Steuer-Entitäten, `write_register`, `set_system_mode`, `set_external_climate`, `set_external_power`, `set_controller_clock`, `acknowledge_errors` und `start_dhw_boost` verweigern, bevor etwas die Wärmepumpe erreicht – bei Modbus- wie bei reinen Web-Einträgen. Home Assistant zeigt die fehlgeschlagene Aktion; eine Automation, die eine davon aufruft, bricht mit dieser Meldung ab. `cancel_dhw_boost` funktioniert weiter, damit ein früher gestarteter Boost seinen gesicherten Zustand noch zurückgibt. Die schreibgeschützten Aktionen, Berichte und Exporte sind nicht betroffen.
 
-<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-de.png"><img src="../../images/write-protection-de.png" alt="Optionsdialog mit eingeschaltetem Anlagenschreibschutz" width="900" loading="lazy"></a><figcaption><strong>Anlagenschreibschutz in den Optionen</strong> Der Schalter steht auf der Anlagen-Seite der geführten Konfiguration; eingeschaltet wird jeder Schreibzugriff dieser Integration abgelehnt, bevor er die Wärmepumpe erreicht.</figcaption></figure>
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-de.png"><img src="../../images/write-protection-de.png" alt="Optionsdialog mit eingeschaltetem Anlagenschreibschutz" width="900" loading="lazy"></a><figcaption><strong>Anlagenschreibschutz in den Optionen</strong> Der Schalter steht unter Konfigurieren → Anlage & Sicherheit; eingeschaltet wird jeder Schreibzugriff dieser Integration abgelehnt, bevor er die Wärmepumpe erreicht.</figcaption></figure>
 
 ### Wo du schreibbare Steuerelemente in Home Assistant findest
 
@@ -207,7 +207,7 @@ Bibliotheksgrenzen automatisch an, falls eine künftige getestete API-Version
 sie liefert.
 
 Die Tabelle wurde erneut mit dem veröffentlichten Artefakt
-`idm-heatpump-api[web]==2.28.0` abgeglichen. Diese GLT-Leistungsregister
+`idm-heatpump-api[web]==2.28.1` abgeglichen. Diese GLT-Leistungsregister
 deklarieren weiterhin keine universellen Mindest- oder Höchstwerte; die
 Integration behält daher die oben beschriebene Validierung auf endliche
 Zahlen bei.
@@ -852,7 +852,7 @@ Siehe [Firmware-Orientierung](Telemetry#firmware-orientierung).
 
 Der optionale, nur lesende Berater erstellt tägliche und wöchentliche Berichte
 sowie Anlagen- und Effizienzprüfungen. Standardmäßig entstehen lokale
-Messdatenberichte ohne Modellaufruf. Freiformulierte Erklärungen über Ollama,
+Messdatenberichte ohne Modellaufruf. KI-Schwerpunkte und passende Prüfschritte über Ollama,
 eine HA-AI-Task-Entität oder einen separat bestätigten Cloud-Anbieter sind
 zusätzlich aktivierbar. Kein Bericht steuert die Anlage.
 Siehe [Einrichtung, Aktionen, Datenabdeckung und Grenzen](Experimental-AI-Adviser).

@@ -280,3 +280,17 @@ class TestNoWrites:
         # The only entry interaction is the per-tick task creation (stubbed
         # on the entry mock, so no direct entry method call is recorded).
         assert entry.mock_calls == []
+
+
+async def test_release_during_direct_refresh_discards_result():
+    observer, coordinator, _, _ = _observer()
+    calls = []
+    observer.add_listener(lambda: calls.append(True))
+
+    async def release():
+        observer.release()
+        return _tree()
+
+    coordinator.async_web_settings_tree = AsyncMock(side_effect=release)
+    assert not await observer.async_refresh(T0)
+    assert observer.last_success is None and not observer.programs and not calls and not observer._listeners

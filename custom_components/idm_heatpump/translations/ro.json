@@ -74,8 +74,7 @@
         "description": "Modul doar web este activ. Configurează cât de des citește integrarea datele senzorilor din interfața web a Navigator. Entitățile bazate pe Modbus (circuite de încălzire, zone, comenzi inscriptibile) nu sunt disponibile în acest mod."
       },
       "setup_review": {
-        "title": "Sistem IDM detectat",
-        "description": "Modbus și accesul web local solicitat au fost verificate.\n\n- Endpoint: **{host}:{port}**\n- ID slave: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Acces web local: **{web}**\n- Instalație detectată: **{plant}**\n\nVerifică modelul detectat automat. Suprascrie-l doar când detecția este demonstrabil greșită. Apoi alege profunzimea configurării. Fiecare nivel oferă toate funcțiile prin pași ghidați scurți."
+        "title": "Sistem IDM detectat"
       },
       "knx_bridge": {
         "title": "Adrese de grup KNX (experimental) – {name}",
@@ -637,13 +636,6 @@
       "options": {
         "retry": "Reîncearcă conexiunea Modbus",
         "web_only": "Continuă doar cu date web (limitat)"
-      }
-    },
-    "setup_profile": {
-      "options": {
-        "standard": "Standard",
-        "advanced": "Avansat",
-        "expert": "Expert"
       }
     },
     "knx_object_group": {

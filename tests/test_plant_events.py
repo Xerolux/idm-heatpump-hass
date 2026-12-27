@@ -247,3 +247,10 @@ def test_tracker_looks_the_main_device_up_again_until_it_exists(monkeypatch: pyt
     devices.append(SimpleNamespace(id="device-1", identifiers={(DOMAIN, "entry-1")}))
     tracker.process(_snapshot(), _snapshot(compressor=1), _UNUSED)
     assert [call.args[1]["device_id"] for call in hass.bus.async_fire.call_args_list] == [None, "device-1"]
+
+
+def test_combined_defrost_edges_are_independent_of_named_modes():
+    assert _events(_snapshot(mode=1), _snapshot(mode=9)) == [{"type": DEFROST_STARTED}]
+    assert _events(_snapshot(mode=9), _snapshot(mode=8)) == []
+    assert _events(_snapshot(mode=9), _snapshot(mode=1)) == [{"type": DEFROST_ENDED}]
+    assert _events(_snapshot(mode=255), _snapshot(mode=1)) == []

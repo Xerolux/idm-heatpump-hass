@@ -140,6 +140,10 @@ class IdmPlantModelRepairFlow(repairs.RepairsFlow):
             ),
         )
 
+    async def async_step_plant_model_other(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Validate free text through the shared model step."""
+        return await self.async_step_plant_model(user_input)
+
     async def async_step_plant_model(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Pick the model inside the series, or type an unlisted one."""
         from .config_flow import (

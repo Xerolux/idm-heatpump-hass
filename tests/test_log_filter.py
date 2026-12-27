@@ -265,3 +265,17 @@ async def test_a_rejected_handshake_never_reaches_the_log(caplog: pytest.LogCapt
     assert f"127.0.0.1:{port}" in joined, "host and port stay for the owner"
     assert _PIN not in joined
     assert f"auth_code={_PIN}" not in joined
+
+
+def test_pin_filter_handles_mapping_and_objects():
+    from yarl import URL
+
+    for msg, args in [
+        ("url=%(url)s n=%(n)d", ({"url": "Auth_Code=secret", "n": 2},)),
+        ("error=%s", (ValueError("AUTH_CODE=secret"),)),
+        ("url=%s", (URL("https://example.invalid/?AUTH_code=secret"),)),
+    ]:
+        record = logging.LogRecord("test", logging.DEBUG, "", 1, msg, args, None)
+        assert _WebPinRedactionFilter().filter(record)
+        assert "secret" not in record.getMessage()
+        assert "**REDACTED**" in record.getMessage()

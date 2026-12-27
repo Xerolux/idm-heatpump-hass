@@ -828,7 +828,7 @@ Deterministische Berichte aus Messwerten mit optionalen KI-Schwerpunkten über l
 | KI-Zustand erklären (experimentell) (`ai_report_health`) | Button: Zustandsbefunde erklären |
 | KI-Effizienz erklären (experimentell) (`ai_report_efficiency`) | Button: Effizienzbefunde erklären |
 
-Vier zugehörige **Lesen**-Buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
+Vier bei Neuanlage standardmäßig deaktivierte **Lesen**-Buttons (`ai_report_daily_read`, `ai_report_weekly_read`,
 `ai_report_health_read`, `ai_report_efficiency_read`) zeigen den letzten
 gespeicherten Bericht ihres Typs in den Home-Assistant-Benachrichtigungen an.
 

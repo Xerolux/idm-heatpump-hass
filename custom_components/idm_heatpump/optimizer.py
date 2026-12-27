@@ -156,7 +156,7 @@ def configure(options: dict[str, Any], values: dict[str, Any]) -> dict[str, str]
         for key in ("optimizer_sources", "optimizer_mode", "optimizer_settings"):
             options.pop(key, None)
         return {}
-    if values.get("ack") != "PROGNOSE":
+    if (mode != sim.selected(options) or values.get("retire")) and values.get("ack") != "PROGNOSE":
         return {"base": "optimizer_ack"}
     sources = forecast_config({**values, "enable": True, "forecast_consent": True})
     if "weather" not in sources or any(values.get(k) and k not in sources for k in FORECAST_SOURCES):
@@ -677,7 +677,7 @@ class Optimizer:
                 hours,
                 r,
                 [row for row in self.rows if row["observed"] > time.time() - AGE],
-                ZoneInfo(self.hass.config.time_zone),
+                self.tz,
                 prices,
                 solar,
                 False,
@@ -707,9 +707,7 @@ class Optimizer:
                 rows = response[weather]["forecast"]
             except Exception:  # noqa: BLE001 - optional daily provider
                 rows = []
-        self.raw_days = project_days(
-            datetime.now(ZoneInfo(self.hass.config.time_zone)), rows if isinstance(rows, list) else [], engine
-        )
+        self.raw_days = project_days(datetime.now(self.tz), rows if isinstance(rows, list) else [], engine)
         self.days = sim.adjusted(self.raw_days, self.analysis.get("fit") or sim.calibration([]))
         self.refresh_at = time.monotonic() + (10800 if rows and engine.weather_hours else 900)
 
@@ -773,8 +771,11 @@ class OptimizerView(HomeAssistantView):
         )
 
     async def post(self, request: web.Request) -> web.Response:
-        data = await request.json()
         active = self.active(request)
+        try:
+            data = await request.json()
+        except (ValueError, RecursionError) as err:
+            raise web.HTTPBadRequest() from err
         if (
             not isinstance(data, dict)
             or set(data) != {"entry_id", "records"}

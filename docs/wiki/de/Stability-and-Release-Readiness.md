@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.0
+
+Die verkürzte Einrichtung, alle Konfigurationsbereiche, der Schreibschutz und der Erhalt der Schlüssel wurden mit Home Assistant 2026.11.0, API 2.28.1 und einer simulierten Wärmepumpe getestet. Alle 30 Integrationstests mit Home Assistant bestanden. Der neue Kalenderschalter ist standardmäßig aus. Wer Kalender nutzt, aktiviert ihn nach dem Update zusätzlich zu den Zeitprogrammen des Reglers. Das Verhalten am echten Regler und die Darstellung des Menüs auf einzelnen Smartphones wurden nicht geprüft.
+
 ## Release-Entscheidung zu 0.43.0
 
 Automationen reagieren auf Anlagenereignisse, die Energie-Statistiken berichten Zeiträume und Saisons, die Wochen-Zeitprogramme des Reglers erscheinen nur lesend, und eine Option hält die gesamte Integration schreibgeschützt. Tests prüfen die Ereigniskanten zwischen zwei Abfragen, die Ledger-Zeiträume und die Saisonkennzahlen, die Taktanalyse, die Kalenderdarstellung und jeden verweigerten Schreibpfad einschließlich der weiter möglichen Rückstellungen; der Lebenszyklus-Smoke-Test belegt Einrichten, Neuladen und Entladen auf einem echten Home Assistant. Die Screenshots nutzen synthetische Beispieldaten. Die saisonalen Gesundheitsprüfungen brauchen Wochen an Ledger-Historie und beginnen konservativ. Es wurde kein Schreibzugriff ergänzt: abgesehen von den Rückstellungen verweigert die neue Option alle.
@@ -854,7 +858,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.43.0` und `idm-heatpump-api` `2.28.0` bilden das aktuelle exakt
+Integration im Quellstand `0.44.0` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

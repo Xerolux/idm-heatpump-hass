@@ -16,7 +16,6 @@ from custom_components.idm_heatpump.config_flow import (
     _OPTIONS_SECTION_KEYS,
     IdmHeatpumpConfigFlow,
     IdmHeatpumpOptionsFlow,
-    InvalidGroupAddressError,
     _build_external_power_forwarding_schema,
     _build_humidity_forwarding_schema,
     _build_knx_bridge_schema,
@@ -26,7 +25,6 @@ from custom_components.idm_heatpump.config_flow import (
     _build_setup_review_schema,
     _build_storage_temp_forwarding_schema,
     _build_zones_schema,
-    _entity_field_default,
     _flatten_options_input,
     _has_duplicate_endpoint,
     _IdmOptionsStepsMixin,
@@ -37,6 +35,8 @@ from custom_components.idm_heatpump.config_flow import (
     _season_field_default,
     _WebSupplementConnectionFailed,
 )
+from custom_components.idm_heatpump.config_flow_options import InvalidGroupAddressError
+from custom_components.idm_heatpump.config_flow_schemas import _entity_field_default
 from custom_components.idm_heatpump.const import (
     CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
     CONF_ADVISOR_PV_FORECAST_ENTITY,
@@ -312,7 +312,7 @@ class TestBuildOptionsSchema:
 
     def test_guided_web_feature_offers_the_time_program_toggle(self):
         standard = flow_module._guided_detail_keys("web", "standard")
-        assert CONF_WEB_ENABLED in standard
+        assert CONF_WEB_ENABLED not in standard
         assert CONF_WEB_TIME_PROGRAMS in standard
         assert CONF_WEB_SCAN_INTERVAL not in standard
 
@@ -351,13 +351,15 @@ class TestBuildOptionsSchema:
         features section, which anchors their recorded configurations.
         """
         recorded: list[dict[str, Any]] = []
-        original_config = flow_module.NumberSelectorConfig
+        from custom_components.idm_heatpump import config_flow_schemas
+
+        original_config = config_flow_schemas.NumberSelectorConfig
 
         def _recording_config(**kwargs):
             recorded.append(kwargs)
             return original_config(**kwargs)
 
-        with patch.object(flow_module, "NumberSelectorConfig", _recording_config):
+        with patch.object(config_flow_schemas, "NumberSelectorConfig", _recording_config):
             _build_options_schema({})
 
         bounds = [kwargs for kwargs in recorded if "min" in kwargs and "max" in kwargs]
@@ -409,7 +411,8 @@ class TestWriteProtectionOption:
     def test_guided_plant_advanced_keys_include_write_protection(self):
         from custom_components.idm_heatpump.const import CONF_WRITE_PROTECTION
 
-        assert flow_module._GUIDED_FEATURES["plant"][2] == (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED, CONF_WRITE_PROTECTION)
+        assert CONF_WRITE_PROTECTION in flow_module._guided_detail_keys("plant", "standard")
+        assert flow_module._GUIDED_FEATURES["plant"][2] == (CONF_SCAN_INTERVAL, CONF_HIDE_UNUSED)
 
 
 class TestForwardingEntityFieldDefaults:
@@ -938,7 +941,7 @@ class TestAsyncStepUser:
         )
 
         with patch(
-            "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+            "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
             return_value=supplement,
         ) as read_web:
             detected = await flow._async_detect_web_supplement(
@@ -1080,7 +1083,7 @@ class TestAsyncStepUser:
         flow = _make_flow()
         flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
 
-        await flow.async_step_setup_review({"profile": "recommended"})
+        await flow.async_step_setup_review({})
 
         assert flow._data[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_AUTO
 
@@ -1088,7 +1091,7 @@ class TestAsyncStepUser:
         flow = _make_flow()
         flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
 
-        await flow.async_step_setup_review({"profile": "recommended", CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10})
+        await flow.async_step_setup_review({CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10})
 
         assert flow._data[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_NAVIGATOR_10
 
@@ -1096,7 +1099,7 @@ class TestAsyncStepUser:
         flow = _make_flow()
         flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
 
-        await flow.async_step_setup_review({"profile": "recommended", CONF_MODEL_OVERRIDE: "navigator_99_bogus"})
+        await flow.async_step_setup_review({CONF_MODEL_OVERRIDE: "navigator_99_bogus"})
 
         assert flow._data[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_AUTO
 
@@ -1719,10 +1722,8 @@ class TestAsyncStepReconfigure:
             patch.object(flow, "async_update_and_abort", update_and_abort),
         ):
             form = await flow.async_step_features()
-            assert form["step_id"] == "guided_mode"
-            notice = await flow.async_step_options(
-                {CONF_FEATURE_PROFILE: "smart", CONF_HEALTH_MONITOR: True, CONF_ZONE_COUNT: 0}
-            )
+            assert form["step_id"] == "features"
+            notice = await flow.async_step_advice({"health": {CONF_HEALTH_MONITOR: True}})
             assert notice["step_id"] == "feature_notice"
             rejected = await flow.async_step_feature_notice({"confirm_new_features": False})
             assert rejected["errors"] == {"base": "feature_notice_required"}
@@ -1731,7 +1732,7 @@ class TestAsyncStepReconfigure:
         assert result["type"] == "abort"
         update_and_abort.assert_called_once_with(entry, data_updates=entry.data, options=flow._options)
         assert flow._options[CONF_HEALTH_MONITOR] is True
-        assert flow._options[CONF_FEATURE_PROFILE] == "smart"
+        assert flow._options[CONF_FEATURE_PROFILE] == "vanilla"
 
     async def test_connection_menu_option_shows_edit_form(self):
         flow = _make_flow()
@@ -1940,6 +1941,47 @@ class TestAsyncStepReconfigure:
         detect_web.assert_awaited_once_with("192.0.2.10", "1234", model_hint=None, required=True)
         update_and_abort.assert_called_once_with(
             entry,
+            data_updates={
+                "host": "192.0.2.11",
+                "port": 502,
+                "slave_id": 1,
+                "web_pin": "1234",
+                "modbus_proxy": True,
+                "web_host": "192.0.2.10",
+                CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_AUTO,
+                CONF_WEB_ONLY: False,
+            },
+        )
+
+    async def test_reconfigure_adding_pin_enables_web_without_resetting_options(self):
+        flow = _make_flow()
+        entry = MagicMock()
+        entry.data = {"host": "192.0.2.11", "port": 502, "slave_id": 1}
+        entry.title = "IDM"
+        entry.options = {CONF_WEB_ENABLED: False, CONF_SCAN_INTERVAL: 35}
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "_test_connection", return_value=True),
+            patch.object(flow, "_async_detect_web_supplement", return_value={}) as detect_web,
+            patch.object(flow, "async_update_and_abort", update_and_abort),
+        ):
+            await flow.async_step_reconfigure(
+                {
+                    "host": "192.0.2.11",
+                    "port": 502,
+                    "slave_id": 1,
+                    CONF_WEB_PIN: "1234",
+                    CONF_MODBUS_PROXY: True,
+                    CONF_WEB_HOST: "192.0.2.10",
+                }
+            )
+
+        detect_web.assert_awaited_once_with("192.0.2.10", "1234", model_hint=None, required=True)
+        update_and_abort.assert_called_once_with(
+            entry,
+            options={CONF_WEB_ENABLED: True, CONF_SCAN_INTERVAL: 35},
             data_updates={
                 "host": "192.0.2.11",
                 "port": 502,
@@ -2300,7 +2342,7 @@ class TestTestConnection:
         writer = MagicMock()
         writer.wait_closed = AsyncMock()
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             return_value=(MagicMock(), writer),
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "idm.local", 502)
@@ -2312,7 +2354,7 @@ class TestTestConnection:
     async def test_tcp_preflight_reports_unknown_hostname(self):
         flow = _make_flow()
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             side_effect=socket.gaierror("name not known"),
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "unknown.invalid", 502)
@@ -2322,7 +2364,7 @@ class TestTestConnection:
     async def test_tcp_preflight_reports_connection_refused(self):
         flow = _make_flow()
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             side_effect=ConnectionRefusedError("connection refused"),
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "192.168.1.100", 502)
@@ -2332,7 +2374,7 @@ class TestTestConnection:
     async def test_tcp_preflight_reports_timeout(self):
         flow = _make_flow()
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             side_effect=TimeoutError,
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "192.168.1.100", 502)
@@ -2345,7 +2387,7 @@ class TestTestConnection:
         mock_client.is_connected = True
         mock_client.probe_register = AsyncMock(return_value=[0, 0])
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2363,7 +2405,7 @@ class TestTestConnection:
         mock_client = AsyncMock()
         mock_client.connect = AsyncMock(side_effect=Exception("connection refused"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2382,7 +2424,7 @@ class TestTestConnection:
         mock_client.is_connected = True
         mock_client.probe_register = AsyncMock(return_value=None)
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2401,7 +2443,7 @@ class TestTestConnection:
         mock_client.is_connected = False
 
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2420,7 +2462,7 @@ class TestTestConnection:
         mock_client = AsyncMock()
         mock_client.connect = AsyncMock(side_effect=ConnectionRefusedError("connection refused"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2438,7 +2480,7 @@ class TestTestConnection:
         mock_client = AsyncMock()
         mock_client.connect = AsyncMock(side_effect=TimeoutError("timed out"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             result = await flow._test_connection(
@@ -2457,7 +2499,7 @@ class TestTestConnection:
         mock_client.is_connected = True
         mock_client.probe_register = AsyncMock(return_value=[0, 0])
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             await flow._test_connection(
@@ -2474,7 +2516,7 @@ class TestTestConnection:
         mock_client = AsyncMock()
         mock_client.connect = AsyncMock(side_effect=Exception("connection refused"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=mock_client,
         ):
             await flow._test_connection(
@@ -2549,7 +2591,7 @@ class TestOptionsFlow:
         result = await flow.async_step_init(None)
         assert result["type"] == "menu"
         result = await flow.async_step_configuration()
-        assert result["step_id"] == "guided_mode"
+        assert result["step_id"] == "init"
 
     async def test_step_options_no_zones_creates_entry(self):
         flow = IdmHeatpumpOptionsFlow()
@@ -2746,64 +2788,19 @@ class TestConfigFlowFullFlow:
         assert step1["type"] == "form"
         assert step1["step_id"] == "setup_review"
 
-        review = await flow.async_step_setup_review({"profile": "custom"})
-        assert review["step_id"] == "options"
-
-        # Step 2: options (no zones)
-        step2 = await flow.async_step_options(
-            {
-                CONF_SCAN_INTERVAL: 10,
-                CONF_HIDE_UNUSED: True,
-                CONF_HEATING_CIRCUITS: ["a"],
-                CONF_ZONE_COUNT: 0,
-            }
-        )
-        # The advisor defaults to on, so a custom setup offers its optional
-        # read-only room temperature sources before the feature notice.
-        assert step2["step_id"] == "advisor_room_sources"
-        sources = await flow.async_step_advisor_room_sources({})
-        assert sources["step_id"] == "feature_notice"
-        created = await flow.async_step_feature_notice({"confirm_new_features": True})
+        created = await flow.async_step_setup_review({"write_protection": True})
         assert created["type"] == "create_entry"
         assert created["title"] == "IDM Heat"
+        assert created["options"]["write_protection"] is True
 
-    async def test_recommended_profile_finishes_setup_from_review(self):
-        """The default guided profile must avoid the expert options form."""
+    async def test_setup_defaults_finish_without_optional_features(self):
         flow = _make_flow()
-        flow._data = {"name": "IDM Heat", "host": "192.168.1.100", "port": 502, "slave_id": 1}
-
-        result = await flow.async_step_setup_review({"profile": "recommended"})
-        assert result["step_id"] == "feature_notice"
-        result = await flow.async_step_feature_notice({"confirm_new_features": True})
+        flow._data = {"name": "IDM"}
+        result = await flow.async_step_setup_review({})
         assert result["type"] == "create_entry"
         assert result["options"][CONF_SCAN_INTERVAL] == 10
         assert result["options"][CONF_HEATING_CIRCUITS] == ["a"]
         assert result["options"][CONF_ZONE_COUNT] == 0
-
-    async def test_multiple_clients_profile_uses_slower_jittered_polling(self):
-        """The multi-client profile should reduce synchronized Modbus load."""
-        flow = _make_flow()
-        flow._data = {"name": "IDM Heat", "host": "192.168.1.100", "port": 502, "slave_id": 1}
-
-        result = await flow.async_step_setup_review({"profile": "multiple_clients"})
-        assert result["step_id"] == "feature_notice"
-        result = await flow.async_step_feature_notice({"confirm_new_features": True})
-        assert result["options"][CONF_SCAN_INTERVAL] == 30
-        assert result["options"][CONF_POLLING_JITTER] == 20
-        assert result["options"][CONF_MODBUS_MESSAGE_SPACING] == 0.1
-
-    async def test_reliable_network_profile_increases_timeout_and_retries(self):
-        """The unreliable-network profile should tolerate slow responses."""
-        flow = _make_flow()
-        flow._data = {"name": "IDM Heat", "host": "192.168.1.100", "port": 502, "slave_id": 1}
-
-        result = await flow.async_step_setup_review({"profile": "reliable_network"})
-        assert result["step_id"] == "feature_notice"
-        result = await flow.async_step_feature_notice({"confirm_new_features": True})
-        assert result["options"][CONF_SCAN_INTERVAL] == 30
-        assert result["options"][CONF_MODBUS_TIMEOUT] == 20.0
-        assert result["options"][CONF_MODBUS_MAX_RETRIES] == 5
-        assert result["options"][CONF_MODBUS_MESSAGE_SPACING] == 0.05
 
     async def test_user_to_options_to_zones_to_create_entry(self):
         """Full happy path with zones: user → options → zones → create_entry."""
@@ -2894,8 +2891,8 @@ class TestOptionsFlowFull:
         result = await flow.async_step_init(None)
         assert result["type"] == "menu"
         result = await flow.async_step_configuration()
-        assert result["type"] == "form"
-        assert result["step_id"] == "guided_mode"
+        assert result["type"] == "menu"
+        assert result["step_id"] == "init"
 
 
 class TestConfigFlowCoverageGaps:
@@ -3064,8 +3061,6 @@ class TestWebOnlyFallbackDuringSetup:
         flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
 
         result = await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 45})
-        assert result["step_id"] == "feature_notice"
-        result = await flow.async_step_feature_notice({"confirm_new_features": True})
         assert result["type"] == "create_entry"
         _, kwargs = flow.async_create_entry.call_args
         assert kwargs["options"][CONF_WEB_ENABLED] is True
@@ -3186,7 +3181,7 @@ class TestConnectionTestFailureModes:
     async def test_tcp_preflight_reports_an_unreachable_endpoint(self):
         flow = _make_flow()
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             side_effect=OSError("no route to host"),
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "192.168.1.100", 502)
@@ -3198,7 +3193,7 @@ class TestConnectionTestFailureModes:
         writer = MagicMock()
         writer.wait_closed = AsyncMock(side_effect=OSError("already closed"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.asyncio.open_connection",
+            "custom_components.idm_heatpump.config_flow_probe.asyncio.open_connection",
             return_value=(MagicMock(), writer),
         ):
             result = await IdmHeatpumpConfigFlow._test_tcp_endpoint(flow, "192.168.1.100", 502)
@@ -3206,7 +3201,7 @@ class TestConnectionTestFailureModes:
         assert result is _ModbusConnectionStatus.SUCCESS
 
     async def _run_test_connection(self, flow, client):
-        with patch("custom_components.idm_heatpump.config_flow.get_idm_client", return_value=client):
+        with patch("custom_components.idm_heatpump.config_flow_probe.get_idm_client", return_value=client):
             return await flow._test_connection({"host": "192.168.1.100", "port": 502, "slave_id": 1})
 
     async def test_reachable_tcp_without_a_modbus_connection_is_no_response(self):
@@ -3274,7 +3269,7 @@ class TestWebSupplementDetection:
 
         with (
             patch(
-                "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+                "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
                 AsyncMock(side_effect=IdmWebAuthenticationFailed("nope")),
             ),
             pytest.raises(IdmWebAuthenticationFailed),
@@ -3285,7 +3280,7 @@ class TestWebSupplementDetection:
         flow = _make_flow()
 
         with patch(
-            "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+            "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
             AsyncMock(side_effect=OSError("unreachable")),
         ):
             assert await flow._async_detect_web_supplement("192.168.1.100", "1234") == {}
@@ -3295,7 +3290,7 @@ class TestWebSupplementDetection:
 
         with (
             patch(
-                "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+                "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
                 AsyncMock(side_effect=OSError("unreachable")),
             ),
             pytest.raises(_WebSupplementConnectionFailed),
@@ -3306,7 +3301,7 @@ class TestWebSupplementDetection:
         flow = _make_flow()
 
         with patch(
-            "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+            "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
             AsyncMock(return_value=None),
         ):
             assert await flow._async_detect_web_supplement("192.168.1.100", "1234") == {}
@@ -3316,7 +3311,7 @@ class TestWebSupplementDetection:
 
         with (
             patch(
-                "custom_components.idm_heatpump.config_flow.async_read_web_supplement",
+                "custom_components.idm_heatpump.config_flow_probe.async_read_web_supplement",
                 AsyncMock(return_value=None),
             ),
             pytest.raises(_WebSupplementConnectionFailed),
@@ -3650,7 +3645,7 @@ class TestPlantTopologyDetection:
         flow = _make_flow()
         client = self._client_with(self._model_info())
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=client,
         ):
             result = await flow._test_connection({"host": "192.168.1.100", "port": 502, "slave_id": 1})
@@ -3670,7 +3665,7 @@ class TestPlantTopologyDetection:
         client = self._client_with(self._model_info())
         client.detect_model = AsyncMock(side_effect=TimeoutError("probe timed out"))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=client,
         ):
             result = await flow._test_connection({"host": "192.168.1.100", "port": 502, "slave_id": 1})
@@ -3682,7 +3677,7 @@ class TestPlantTopologyDetection:
         flow = _make_flow()
         client = self._client_with(self._model_info(active_heating_circuits=[], zone_modules=None))
         with patch(
-            "custom_components.idm_heatpump.config_flow.get_idm_client",
+            "custom_components.idm_heatpump.config_flow_probe.get_idm_client",
             return_value=client,
         ):
             await flow._test_connection({"host": "192.168.1.100", "port": 502, "slave_id": 1})
@@ -3730,7 +3725,7 @@ class TestPlantTopologyDetection:
 
         assert captured["description_placeholders"]["plant"] == "not detected"
 
-    async def test_custom_profile_opens_with_detected_topology(self):
+    async def test_setup_finishes_with_detected_topology(self):
         flow = _make_flow()
         flow._detected_plant = {
             "model": "Navigator 10",
@@ -3739,14 +3734,14 @@ class TestPlantTopologyDetection:
             "cascade": True,
             "firmware": None,
         }
-        result = await flow.async_step_setup_review({"profile": "custom", "model_override": "auto"})
-
-        assert result["step_id"] == "options"
+        flow._data = {"name": "IDM"}
+        result = await flow.async_step_setup_review({"model_override": "auto"})
+        assert result["type"] == "create_entry"
         assert flow._options[CONF_HEATING_CIRCUITS] == ["a", "c", "d"]
         assert flow._options[CONF_ZONE_COUNT] == 2
         assert flow._options[CONF_ENABLE_CASCADE] is True
 
-    async def test_recommended_profile_seeds_detected_topology(self):
+    async def test_setup_seeds_detected_topology(self):
         flow = _make_flow()
         flow._detected_plant = {
             "model": "Navigator 10",
@@ -3759,7 +3754,7 @@ class TestPlantTopologyDetection:
             patch.object(flow, "_new_features_enabled", return_value=False),
             patch.object(flow, "_create_flow_entry", return_value="created") as create,
         ):
-            result = await flow.async_step_setup_review({"profile": "recommended", "model_override": "auto"})
+            result = await flow.async_step_setup_review({"model_override": "auto"})
 
         assert result == "created"
         assert flow._options[CONF_HEATING_CIRCUITS] == ["a"]
@@ -3772,12 +3767,12 @@ class TestPlantTopologyDetection:
             patch.object(flow, "_new_features_enabled", return_value=False),
             patch.object(flow, "_create_flow_entry", return_value="created"),
         ):
-            await flow.async_step_setup_review({"profile": "recommended", "model_override": "auto"})
+            await flow.async_step_setup_review({"model_override": "auto"})
 
         assert flow._options[CONF_HEATING_CIRCUITS] == ["a"]
         assert flow._options[CONF_ZONE_COUNT] == 0
 
-    async def test_guided_profile_seeds_detected_topology(self):
+    async def test_setup_adds_required_circuit_a(self):
         flow = _make_flow()
         flow._detected_plant = {
             "model": "Navigator 10",
@@ -3786,10 +3781,10 @@ class TestPlantTopologyDetection:
             "cascade": False,
             "firmware": None,
         }
-        result = await flow.async_step_setup_review({"profile": "standard", "model_override": "auto"})
-
-        assert result["step_id"] == "guided_choose"
-        assert flow._options[CONF_HEATING_CIRCUITS] == ["b", "e"]
+        flow._data = {"name": "IDM"}
+        result = await flow.async_step_setup_review({"model_override": "auto"})
+        assert result["type"] == "create_entry"
+        assert flow._options[CONF_HEATING_CIRCUITS] == ["a", "b", "e"]
         assert flow._options[CONF_ZONE_COUNT] == 1
 
 
@@ -3818,18 +3813,13 @@ class TestPlantModelSelection:
     async def test_a_series_without_a_known_model_asks_for_the_model_first(self):
         flow = self._review_flow()
         with patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form:
-            result = await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "AERO ALM"})
+            result = await flow.async_step_setup_review({"plant_model_family": "AERO ALM"})
         assert result["step_id"] == "plant_model"
         assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "AERO ALM 2-8"}
         flow._options = {}
 
-        async def options_step():
-            return self._form("options")
-
-        with patch.object(flow, "async_step_options", side_effect=options_step) as options:
-            result = await flow.async_step_plant_model({"plant_model": "AERO ALM 6-15"})
-        options.assert_awaited_once()
-        assert result["step_id"] == "options"
+        result = await flow.async_step_plant_model({"plant_model": "AERO ALM 6-15"})
+        assert result["type"] == "create_entry"
         assert flow._options["plant_model"] == "AERO ALM 6-15"
         assert flow._data[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_AUTO
 
@@ -3838,16 +3828,15 @@ class TestPlantModelSelection:
         with patch.object(flow, "async_show_form", return_value=self._form("setup_review")) as form:
             await flow.async_step_setup_review()
         assert _marker_defaults(form.call_args.kwargs["data_schema"])["plant_model_family"] == "AERO ALM"
-        with patch.object(flow, "async_step_options", side_effect=AsyncMock()) as options_step:
-            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "AERO ALM"})
-        options_step.assert_awaited_once()
+        result = await flow.async_step_setup_review({"plant_model_family": "AERO ALM"})
+        assert result["type"] == "create_entry"
         assert flow._options["plant_model"] == "AERO ALM 6-15"
 
     @pytest.mark.parametrize("family", ["none", "bogus"])
     async def test_no_series_stores_no_model(self, family):
         flow = self._review_flow(web_model="AERO ALM 6-15")
         with patch.object(flow, "async_step_options", side_effect=AsyncMock()):
-            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": family})
+            await flow.async_step_setup_review({"plant_model_family": family})
         # An unknown value is not a series either, so nothing is forced.
         assert flow._options["plant_model"] == ""
 
@@ -3855,18 +3844,18 @@ class TestPlantModelSelection:
         flow = self._review_flow(web_model="aero alm6-15")
         with (
             patch.object(flow, "async_show_form", return_value=self._form("plant_model")) as form,
-            patch.object(flow, "async_step_options", side_effect=AsyncMock()) as options_step,
+            patch.object(flow, "_create_flow_entry") as options_step,
         ):
-            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "TERRA SWM"})
+            await flow.async_step_setup_review({"plant_model_family": "TERRA SWM"})
             await flow.async_step_plant_model({"plant_model": "TERRA SWM 6-17"})
         assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model": "TERRA SWM 3-13"}
-        options_step.assert_awaited_once()
+        options_step.assert_called_once()
         assert flow._options["plant_model"] == "TERRA SWM 6-17"
 
     async def test_another_model_asks_for_text_and_rejects_what_the_report_cannot_carry(self):
         flow = self._review_flow()
         with patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form:
-            await flow.async_step_setup_review({"profile": "custom", "plant_model_family": "other"})
+            await flow.async_step_setup_review({"plant_model_family": "other"})
         assert form.call_args.kwargs["step_id"] == "plant_model_other"
         assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_other": ""}
 
@@ -3877,10 +3866,10 @@ class TestPlantModelSelection:
             patch.object(flow, "async_step_options", side_effect=options_step) as options,
             patch.object(flow, "async_show_form", return_value=self._form("plant_model_other")) as form,
         ):
-            await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
+            await flow.async_step_plant_model_other({"plant_model_other": "bad\x00char"})
             assert form.call_args.kwargs["errors"] == {"plant_model_other": "plant_model_invalid"}
             options.assert_not_awaited()
-            await flow.async_step_plant_model({"plant_model_other": "  IDM   Custom 9 "})
+            await flow.async_step_plant_model_other({"plant_model_other": "  IDM   Custom 9 "})
         assert flow._options["plant_model"] == "IDM Custom 9"
 
     async def test_the_same_series_preselects_the_stored_model_and_keeping_it_changes_nothing(self):
@@ -3948,7 +3937,7 @@ class TestPlantModelSelection:
             await flow.async_step_plant_model_family({"plant_model_family": "other"})
             assert form.call_args.kwargs["step_id"] == "plant_model_other"
             assert _marker_defaults(form.call_args.kwargs["data_schema"]) == {"plant_model_other": "My old IDM 2011"}
-            result = await flow.async_step_plant_model({"plant_model_other": "  "})
+            result = await flow.async_step_plant_model_other({"plant_model_other": "  "})
         assert result["type"] == "abort"
         assert save.call_args.kwargs["options"] == {"plant_model": ""}
 
@@ -4204,11 +4193,8 @@ async def test_reconfigure_menu_dispatches_features_diagnostics_and_telemetry():
     flow.hass = MagicMock()
     flow._get_reconfigure_entry = MagicMock(return_value=MagicMock(entry_id="e", title="IDM", data={}, options={}))
 
-    # Features routes into the guided mode editor.
-    with patch.object(flow, "async_show_form", return_value={"type": "form", "step_id": "guided_mode"}) as form:
-        result = await flow.async_step_reconfigure({"next_step_id": "features"})
-    assert result["step_id"] == "guided_mode"
-    assert form.call_args.kwargs["step_id"] == "guided_mode"
+    result = await flow.async_step_reconfigure({"next_step_id": "features"})
+    assert result["step_id"] == "features"
 
     # Diagnostics runs the endpoint test and shows the result form.
     with (

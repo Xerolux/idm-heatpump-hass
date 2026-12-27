@@ -53,10 +53,7 @@ Er arbeitet vollständig lokal; keine Daten verlassen Ihr Home Assistant.
 
 ## Aktivieren, deaktivieren und Voraussetzungen
 
-- **Wo**: Integration → *Konfigurieren* → *Darstellung und zusätzliche
-  Funktionen* → **Predictive Advisor aktivieren** (auch im geführten Setup
-  als eigene Seite). Mit dem Profil Smart Energy & Comfort standardmäßig
-  aktiv.
+- **Wo** unter **Konfigurieren → Berater & KI**. Im Smart-Profil standardmäßig aktiv.
 - **Beim Deaktivieren** werden nach einem Neuladen alle `advisor_*`-Entitäten
   entfernt; die gesammelten Statistiken bleiben erhalten und kommen zurück,
   wenn du ihn wieder aktivierst.

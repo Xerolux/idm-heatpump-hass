@@ -51,11 +51,7 @@ controllers and logic blocks keep working — the gateway is just gone.
 
 ## Where it lives in the UI
 
-Configure the bridge through guided feature selection: during initial setup,
-through **Configure**, or through **Reconfigure → Features**. Select **KNX
-bridge** to edit activation, send/receive permissions, base address, groups and
-overrides. The separate connection page edits host and access settings, not
-the bridge mapping.
+Open **Configure → Sensors & forwarding → KNX bridge**. Check send and receive permissions, base address, groups and overrides before enabling the bridge.
 
 Turning the bridge off preserves its base address, groups and overrides.
 In **web-only**, available web values bridged into the register snapshot can

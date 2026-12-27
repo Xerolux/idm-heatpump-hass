@@ -53,9 +53,7 @@ Open **iDM Predictive Advisor** in the Home Assistant sidebar after enabling [Ob
 
 ## Enable, disable and what it needs
 
-- **Where**: integration → *Configure* → *Presentation and additional
-  features* → **Enable predictive advisor** (also part of the guided setup as
-  its own page). On by default with the Smart Energy & Comfort profile.
+- **Configure → Advice & AI** lets you enable predictive advice. It is on by default in the Smart profile.
 - **Turning it off** removes every `advisor_*` entity after a reload; the
   collected statistics are kept and return when you re-enable it.
 - **No AI required.** Everything is deterministic statistics — baselines,

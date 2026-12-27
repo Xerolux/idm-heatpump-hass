@@ -13,6 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import aiohttp
 from homeassistant.helpers.storage import Store
@@ -20,6 +21,7 @@ from homeassistant.helpers.storage import Store
 from .advisor_evidence import AnalysisHistory, render_analysis
 from .advisor_evidence import compare_periods as compare_periods  # noqa: PLC0414 - preserve public helpers
 from .advisor_evidence import summarize_period as summarize_period  # noqa: PLC0414 - preserve public helpers
+from .advisor_titles import render_title
 from .ai_cloud import (
     CLOUD_DEFAULTS,
     CONF_AI_CLOUD_LIMIT,
@@ -224,6 +226,10 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     def label(de: str, en: str) -> str:
         return de if german else en
 
+    def decimal(value: float) -> str:
+        text = f"{value:.2f}"
+        return text.replace(".", ",") if german else text
+
     def number(key: str, unit: str = "") -> str:
         value = _number(period.get(key))
         if value is None:
@@ -366,6 +372,18 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     checks = {check.key: checks.get(check.key) for check in HEALTH_CHECKS}
     active = sum(value is True for value in checks.values())
     unknown = sum(value is None for value in checks.values())
+    model_selected = bool(highlights)
+    if not highlights:
+        priority = []
+        if active or unknown:
+            priority.append("health")
+        if coverage < 100:
+            priority.append("coverage")
+        if _number(period.get("cop_observed")) is not None:
+            priority.append("efficiency")
+        if any(_number(period.get(key)) is not None for key in _COUNTERS_OBSERVED):
+            priority.append("energy")
+        highlights = tuple(priority[:3])
     if highlights:
         learning_data = facts.get("learning")
         learning_data = learning_data if isinstance(learning_data, dict) else {}
@@ -376,13 +394,13 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             base = _number(learning_data.get("baseline_cop"))
             cur = _number(learning_data.get("current_cop"))
             dev = _number(learning_data.get("deviation_percent"))
-            base_text = label("nicht verfügbar", "unavailable") if base is None else f"{base:.2f}"
+            base_text = label("nicht verfügbar", "unavailable") if base is None else decimal(base)
             if cur is None or dev is None:
                 return label("Gelernter Vergleichs-COP: ", "Learned baseline COP: ") + base_text
             dev_text = f"{dev:+.1f}".replace(".", ",") if german else f"{dev:+.1f}"
             return (
                 label("Lernvergleich: aktueller COP ", "Baseline comparison: current COP ")
-                + f"{cur:.2f} "
+                + f"{decimal(cur)} "
                 + label("vs. Basis ", "vs. baseline ")
                 + f"{base_text} ({dev_text} %)"
             )
@@ -429,7 +447,11 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
             if hours is not None:
                 text = f"{hours:.1f}".replace(".", ",") if german else f"{hours:.1f}"
                 parts.append(f"{text} h")
-            summary = ", ".join(parts) if parts else str(review.get("status") or label("verfügbar", "available"))
+            summary = (
+                ", ".join(parts)
+                if parts
+                else label("Noch keine vergleichbaren Messwerte", "No comparable measurements yet")
+            )
             return label("Optimierungsrückblick: ", "Optimization review: ") + summary
 
         topics = {
@@ -497,13 +519,49 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
         "dhw_setpoint": ("Warmwasser-Sollwert", "DHW target temperature"),
     }.items():
         reading = _number(current.get(key)) if current.get("connected") else None
-        text = label("nicht verfügbar", "unavailable") if reading is None else f"{reading:.2f} °C"
+        text = label("nicht verfügbar", "unavailable") if reading is None else f"{decimal(reading)} °C"
         temp_lines.append(f"- {label(*names)}: {text}")
     temp_block = "\n".join(temp_lines)
 
     lines: list[str] = list(intro_blocks)
     if highlights_block is not None:
         lines.append(highlights_block)
+    if suggestions := facts.get("local_recommendations"):
+        lines.append(
+            label("#### Lokale Empfehlungen", "#### Local recommendations")
+            + "\n"
+            + "\n".join(f"- {title}" for title in suggestions)
+        )
+    if model_selected:
+        actions = {
+            "coverage": ("Prüfe die Zeiträume ohne Zählerdaten.", "Check the intervals without meter readings."),
+            "health": (
+                "Prüfe die auffälligen oder fehlenden Messwerte im Anlagencheck.",
+                "Review flagged or missing readings in the health checks.",
+            ),
+            "energy": (
+                "Vergleiche Strom und Wärme über gleich lange Zeiträume.",
+                "Compare electricity and heat over equal periods.",
+            ),
+            "efficiency": (
+                "Vergleiche den COP bei ähnlicher Außentemperatur.",
+                "Compare COP at similar outdoor temperatures.",
+            ),
+            "operation": ("Vergleiche Verdichterstarts und Laufzeit.", "Compare compressor starts and runtime."),
+            "learning": (
+                "Prüfe die Beobachtungsdauer im passenden Temperaturbereich.",
+                "Check observation time in the matching temperature range.",
+            ),
+            "comparison": ("Prüfe die Zählerabdeckung beider Zeiträume.", "Check meter coverage in both periods."),
+            "optimization": (
+                "Prüfe, ob die Bedingungen vor und nach der Änderung vergleichbar sind.",
+                "Check whether conditions before and after the change are comparable.",
+            ),
+        }
+        lines.append(
+            label("**KI-Auswahl · Nächster Prüfschritt** ", "**AI selection · Next check** ")
+            + label(*actions[highlights[0]])
+        )
     if purpose == "health":
         lines.extend([health_block, data_block, temp_block])
     else:
@@ -580,7 +638,7 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     ):
         for key, de, en, unit in entries:
             value = _number(section.get(key)) if isinstance(section, dict) else None
-            text = label("nicht verfügbar", "unavailable") if value is None else f"{value:.2f}" + unit
+            text = label("nicht verfügbar", "unavailable") if value is None else decimal(value) + unit
             lines.append(label(de, en) + ": " + text)
     if isinstance(learning, dict):
         significance = learning.get("deviation_significance") or deviation_significance(learning.get("deviation_z"))
@@ -682,13 +740,30 @@ def guard_report(
             selected = json.loads(_strip_json_code_fence(report))
         except (ValueError, RecursionError):
             selected = None
+        if isinstance(selected, dict):
+            summary, action = selected.get("summary"), selected.get("top_action")
+            if (
+                set(selected) == {"summary", "top_action"}
+                and isinstance(summary, list)
+                and isinstance(action, str)
+                and action in summary
+            ):
+                # The first verified topic drives the local next-check template.
+                summary.insert(0, summary.pop(summary.index(action)))
+                selected = summary
+            else:
+                selected = None
         learning = facts.get("learning")
         comparison = facts.get("comparison")
         review = facts.get("optimization_review")
         has_learning = isinstance(learning, dict) and _number(learning.get("baseline_cop")) is not None
         has_comparison = isinstance(comparison, dict) and comparison.get("status") == "observed_comparison"
         has_operation = any(_number(facts["period"].get(key)) is not None for key in _OPERATION_METRICS)
-        has_optimization = isinstance(review, dict) and review.get("status") not in (None, "insufficient_data")
+        has_optimization = isinstance(review, dict) and review.get("status") not in (
+            None,
+            "insufficient_data",
+            "no_change_recorded",
+        )
         if (
             isinstance(selected, list)
             and 1 <= len(selected) <= 3
@@ -742,7 +817,11 @@ class AiAdvisor:
     def __init__(self, hass: Any, entry: Any, coordinator: Any) -> None:
         self._hass = hass
         self._entry_id = entry.entry_id
-        self.learning = LearningHistory()
+        zone = getattr(getattr(hass, "config", None), "time_zone", None)
+        try:
+            self.learning = LearningHistory(ZoneInfo(zone)) if isinstance(zone, str) else LearningHistory()
+        except (ValueError, ZoneInfoNotFoundError):
+            self.learning = LearningHistory()
         self.reports: dict[str, dict[str, Any]] = {}
         self.next_run: float | None = None
         self._scheduler: asyncio.Task[None] | None = None
@@ -790,8 +869,10 @@ class AiAdvisor:
                 self.records.append(clean)
             self.records.sort(key=lambda row: row["at"])
             history = getattr(self._coordinator, "analysis_history", None)
-            if isinstance(history, AnalysisHistory):
+            if isinstance(history, AnalysisHistory) and self.records:
                 history.import_legacy_records(self.records, now)
+                await history.async_save()
+                self.records = self.records[-1:]
         if isinstance(stored, dict):
             day, count = stored.get("cloud_day", ""), stored.get("cloud_requests", 0)
             valid_day = day == "" and count == 0
@@ -866,6 +947,12 @@ class AiAdvisor:
             self._notification_signature = signature[:1000] if isinstance(signature, str) else ""
 
     @property
+    def history_samples(self) -> int:
+        """Count samples in the history actually used to generate the report."""
+        history = getattr(self._coordinator, "analysis_history", None)
+        return len(history.records) if isinstance(history, AnalysisHistory) else len(self.records)
+
+    @property
     def storage_limit(self) -> int:
         value = _number(self._options.get(CONF_AI_STORAGE, 20)) or 20
         return int(min(200, max(5, value))) * 1024 * 1024
@@ -876,7 +963,9 @@ class AiAdvisor:
             "cloud_budget_valid": self._cloud_budget_loaded,
             "cloud_day": self.cloud_day,
             "cloud_requests": self.cloud_requests,
-            "records": self.records,
+            "records": []
+            if isinstance(getattr(self._coordinator, "analysis_history", None), AnalysisHistory)
+            else self.records,
             "learning": self.learning.buckets,
             "reports": self.reports,
             "next_run": self.next_run,
@@ -884,11 +973,21 @@ class AiAdvisor:
             "notification_at": self._notification_at,
             "notification_signature": self._notification_signature,
         }
-        # Serializing the full payload runs on the event loop; dump it once per
-        # eviction round instead of twice per check.
+        # In normal operation no detailed rows are duplicated. Reserve 512 bytes
+        # per bounded learning bucket (key plus six numbers and indentation)
+        # without repeatedly pretty-printing a year of learning on the event loop.
+        if not result["records"] and isinstance(getattr(self._coordinator, "analysis_history", None), AnalysisHistory):
+            estimate = (
+                65536
+                + 512 * len(self.learning.buckets)
+                + len(json.dumps({**result, "learning": {}}, ensure_ascii=True, indent=4))
+            )
+            if estimate <= self.storage_limit:
+                self._storage_bytes = estimate
+                return result
         encoded = json.dumps(result, ensure_ascii=True, indent=4).encode()
         while len(encoded) + 65536 > self.storage_limit:
-            if self.records:
+            if result["records"]:
                 del self.records[: max(1, len(self.records) // 10)]
             elif self.learning.buckets:
                 del self.learning.buckets[next(iter(self.learning.buckets))]
@@ -908,8 +1007,14 @@ class AiAdvisor:
 
     @property
     def cloud_budget_available_today(self) -> bool:
-        """New cloud reservations are allowed once the UTC day has rolled."""
-        return self._cloud_budget_loaded and self.cloud_day < datetime.now(UTC).date().isoformat()
+        """Count durable reservations, failing closed if the clock moved back."""
+        today = datetime.now(UTC).date().isoformat()
+        limit = self._options.get(CONF_AI_CLOUD_LIMIT, 2)
+        return (
+            self._cloud_budget_loaded
+            and self.cloud_day <= today
+            and (0 if self.cloud_day < today else self.cloud_requests) < int(limit)
+        )
 
     def start(self) -> None:
         """Schedule only when an explicit non-zero interval is configured."""
@@ -999,17 +1104,18 @@ class AiAdvisor:
         self._learning_interrupted = not sample["connected"]
         self.learning.prune(now)
         self.records.append(sample)
-        self.records = [row for row in self.records[-_MAX_RECORDS:] if row["at"] >= now - 14 * 86400]
-        self.observed_period = summarize_period(self.records, now - 86400, now)
         history = getattr(self._coordinator, "analysis_history", None)
         if isinstance(history, AnalysisHistory):
+            self.records = [sample]  # Only the previous learning interval needs a local copy.
             self.observed_period = history.analysis(now)["period"]
+        else:
+            self.records = [row for row in self.records[-_MAX_RECORDS:] if row["at"] >= now - 14 * 86400]
+            self.observed_period = summarize_period(self.records, now - 86400, now)
         self._store.async_delay_save(self.storage_payload, 30)
 
     def build_facts(self, report_type: str, now: float) -> dict[str, Any]:
         duration = 7 * 86400 if report_type == "weekly" else 86400
         snapshot = capture_sample(self._coordinator, now)
-        records = [*self.records, snapshot]
         analysis = getattr(self._coordinator, "operation_analysis", None)
         checks = {}
         for check in HEALTH_CHECKS:
@@ -1023,8 +1129,6 @@ class AiAdvisor:
         starts = None
         if analysis is not None and snapshot["connected"]:
             starts = _number(analysis.compressor_starts_last_hours(24))
-        period = summarize_period(records, now - duration, now)
-        previous_period = summarize_period(records, now - 2 * duration, now - duration)
         history = getattr(self._coordinator, "analysis_history", None)
         analysis = (
             history.analysis(now, days=7 if report_type == "weekly" else 1)
@@ -1033,9 +1137,27 @@ class AiAdvisor:
         )
         if analysis is not None:
             period, previous_period = analysis["period"], analysis["previous_period"]
+        else:
+            records = [*self.records, snapshot]
+            period = summarize_period(records, now - duration, now)
+            previous_period = summarize_period(records, now - 2 * duration, now - duration)
+        entry = getattr(self._coordinator, "config_entry", None)
+        advisor = getattr(getattr(entry, "runtime_data", None), "predictive_advisor", None)
+        suggestions = []
+        if snapshot["connected"]:
+            for rec in getattr(advisor, "active_recommendations", ())[:3]:
+                try:
+                    title = render_title(
+                        rec.title_key, rec.title_values, str(self._options.get(CONF_AI_LANGUAGE, "de"))
+                    )
+                except (KeyError, ValueError):
+                    continue
+                if title:
+                    suggestions.append(title[:240])
         return {
             "experimental": True,
             "purpose": report_type,
+            "local_recommendations": suggestions,
             "learning": self.learning.comparison(snapshot)
             if self._options.get(CONF_AI_LEARNING) is True
             else {"status": "disabled"},
@@ -1098,7 +1220,7 @@ class AiAdvisor:
                 day = datetime.now(UTC).date().isoformat()
                 if self.cloud_day < day:
                     self.cloud_day, self.cloud_requests = day, 0
-                if self.cloud_requests >= self._options.get(CONF_AI_CLOUD_LIMIT, 2):
+                if not self.cloud_budget_available_today:
                     raise AdvisorError("ai_cloud_daily_limit_reached")
                 self.cloud_requests += 1
                 try:

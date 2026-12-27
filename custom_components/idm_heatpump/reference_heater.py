@@ -9,6 +9,7 @@ approximate factors — never a measurement.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Final
 
 #: Natural gas, approximate German factor.
@@ -32,6 +33,7 @@ class ReferenceHeaterConfig:
         """Whether the configuration describes a real gas or oil heater."""
         return (
             self.fuel in ("gas", "oil")
+            and isfinite(self.price)
             and self.price >= 0.0
             and _MIN_EFFICIENCY_PERCENT <= self.efficiency_percent <= _MAX_EFFICIENCY_PERCENT
         )
@@ -56,7 +58,7 @@ def reference_heater_estimate(
     oil heater: a wrong unit or an unphysical efficiency must not invent a
     comparison.
     """
-    if thermal_kwh <= 0.0 or not config.is_valid():
+    if not isfinite(thermal_kwh) or thermal_kwh <= 0.0 or not config.is_valid():
         return None
     heat_input_kwh = thermal_kwh / (config.efficiency_percent / 100.0)
     if config.fuel == "gas":
@@ -65,4 +67,6 @@ def reference_heater_estimate(
     else:
         cost_eur = heat_input_kwh / REFERENCE_OIL_KWH_PER_LITRE * config.price
         co2_kg = heat_input_kwh * REFERENCE_OIL_CO2_KG_PER_KWH
+    if not all(map(isfinite, (heat_input_kwh, cost_eur, co2_kg))):
+        return None
     return ReferenceHeaterEstimate(cost_eur=cost_eur, co2_kg=co2_kg, heat_input_kwh=heat_input_kwh)

@@ -103,15 +103,9 @@ def _raw_operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> 
     value = data.get("hp_operating_mode")
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if not math.isfinite(value):
+    if not math.isfinite(value) or not 0 <= value <= 15 or int(value) != value:
         return None
     return int(value)
-
-
-def _operating_mode(data: Mapping[str, Any], unused_registers: set[str]) -> int | None:
-    """Return one documented operating-mode value, or None."""
-    numeric = _raw_operating_mode(data, unused_registers)
-    return numeric if numeric is not None and numeric in _OPERATING_MODES else None
 
 
 def _is_on(
@@ -145,13 +139,11 @@ def detect_plant_events(
         return []
 
     events: list[dict[str, Any]] = []
-    mode = _operating_mode(current, unused_registers)
-    mode_before = _operating_mode(previous, unused_registers)
-
+    raw_mode = _raw_operating_mode(current, unused_registers)
+    raw_before = _raw_operating_mode(previous, unused_registers)
     compressors = _compressors_on(current, unused_registers, register_getter)
     compressors_before = _compressors_on(previous, unused_registers, register_getter)
     if compressors is not None and compressors_before is not None:
-        raw_mode = _raw_operating_mode(current, unused_registers)
         in_defrost = raw_mode is not None and bool(raw_mode & _DEFROST)
         if compressors_before and not compressors:
             events.append({"type": COMPRESSOR_STOPPED, "compressors_on": []})
@@ -162,18 +154,19 @@ def detect_plant_events(
             # event, not to a compressor start (#757).
             events.append({"type": COMPRESSOR_STARTED, "compressors_on": sorted(compressors)})
 
+    mode = _OPERATING_MODES.get(raw_mode) if raw_mode is not None else None
+    mode_before = _OPERATING_MODES.get(raw_before) if raw_before is not None else None
     if mode is not None and mode_before is not None and mode != mode_before:
         events.append(
             {
                 "type": OPERATING_MODE_CHANGED,
-                "previous_mode": _OPERATING_MODES[mode_before],
-                "mode": _OPERATING_MODES[mode],
+                "previous_mode": mode_before,
+                "mode": mode,
             }
         )
-        if mode == _DEFROST:
-            events.append({"type": DEFROST_STARTED})
-        elif mode_before == _DEFROST:
-            events.append({"type": DEFROST_ENDED})
+
+    if raw_mode is not None and raw_before is not None and (raw_mode ^ raw_before) & _DEFROST:
+        events.append({"type": DEFROST_STARTED if raw_mode & _DEFROST else DEFROST_ENDED})
 
     alarm = _is_on("hp_sum_alarm", current, unused_registers, register_getter)
     alarm_before = _is_on("hp_sum_alarm", previous, unused_registers, register_getter)

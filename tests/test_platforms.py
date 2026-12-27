@@ -405,13 +405,17 @@ class TestSensorAsyncSetupEntry:
         # Shared evidence and AI report collection each own one entry listener.
         assert len(listeners) == 2
         advisor.records[-1]["at"] = time.time() - 400
+        previous = advisor.records[-1]
         coord.async_update_listeners()
-        assert len(advisor.records) == 2  # coordinator updates drive collection
+        assert len(advisor.records) == 1 and advisor.records[-1] is not previous
+        assert advisor.history_samples == len(coord.analysis_history.records)
+        assert not advisor.storage_payload()["records"]
         for unsubscribe in unsubscribed:
             unsubscribe()
         advisor.records[-1]["at"] = time.time() - 400
+        previous = advisor.records[-1]
         coord.async_update_listeners()
-        assert len(advisor.records) == 2  # unsubscribed listeners stop collecting
+        assert advisor.records[-1] is previous  # unsubscribed listeners stop collecting
         await advisor.async_stop()
 
     async def test_creates_sensors_from_coordinator(self):

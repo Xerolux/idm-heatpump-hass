@@ -280,6 +280,9 @@ def test_cloud_budget_availability_follows_the_utc_day():
     obj.cloud_day = yesterday
     assert obj.cloud_budget_available_today is True
     obj.cloud_day = today
+    obj.cloud_requests = 1
+    assert obj.cloud_budget_available_today is True
+    obj.cloud_requests = 2
     assert obj.cloud_budget_available_today is False
     obj.cloud_day = ""
     assert obj.cloud_budget_available_today is True
@@ -382,7 +385,7 @@ def test_extended_highlights_and_json_code_fence_guard():
     report, quality = ai.guard_report(fenced, facts, "de")
     assert quality["model_highlights"] == ["learning", "comparison", "operation"]
     assert quality["fallback_reason"] is None
-    assert "Lernvergleich: aktueller COP 3.40 vs. Basis 4.00 (-15,0 %)" in report
+    assert "Lernvergleich: aktueller COP 3,40 vs. Basis 4,00 (-15,0 %)" in report
     assert "Vergleich zum vorherigen Fenster: Strom -5,2 %, Wärme +2,1 %, COP +7,7 %" in report
     assert "Betriebskennzahlen: Verdichterstarts 12, Warmwasseranteil 18,5 %" in report
     assert "Statistische Einordnung der COP-Abweichung: deutliche statistische Abweichung" in report
@@ -763,3 +766,30 @@ async def test_disabled_ai_text_is_explained_in_the_facts_report():
     assert result["quality"]["fallback_reason"] == "ai_text_disabled"
     assert "KI-Schwerpunkte sind deaktiviert" in result["report"]
     assert obj.reports["daily"]["provider"] == "facts"
+
+
+def test_local_day_and_model_check_selection():
+    from zoneinfo import ZoneInfo
+
+    from custom_components.idm_heatpump.ai_cloud import cloud_facts
+
+    history = LearningHistory(ZoneInfo("Europe/Berlin"))
+    now = datetime(2026, 7, 1, 22, 5, tzinfo=UTC).timestamp()
+    history.observe(sample(now - 300), sample(now, 2, 6))
+    assert next(iter(history.buckets)).startswith(f"{int(now // 86400) + 1}:")
+    obj = manager()
+    obj._coordinator.config_entry.runtime_data.predictive_advisor = SimpleNamespace(
+        active_recommendations=[
+            SimpleNamespace(title_key="anomaly_flow_rate_low", title_values={"percent": "15", "days": "7"})
+        ]
+    )
+    facts = obj.build_facts("daily", time.time())
+    assert "local_recommendations" not in cloud_facts(facts)
+    facts["optimization_review"] = {"status": "no_change_recorded"}
+    assert ai.guard_report('["optimization"]', facts, "de")[1]["model_highlights"] == []
+    report, quality = ai.guard_report('{"summary":["health","coverage"],"top_action":"coverage"}', facts, "de")
+    assert quality["model_highlights"] == ["coverage", "health"]
+    assert "Prüfe die Zeiträume" in report and "15 % unter der 7-Tage-Baseline" in report
+    assert "5,00 °C" in report
+    assert "no_change_recorded" not in report
+    assert not ai.guard_report('{"summary":["health"],"top_action":"unsupported"}', facts, "de")[1]["model_highlights"]

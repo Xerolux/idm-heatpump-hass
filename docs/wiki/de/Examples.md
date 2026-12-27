@@ -75,6 +75,8 @@ Betriebsart-Ereignisse gibt es nur für die einzelnen dokumentierten Werte des R
 | `fault_raised`, `fault_cleared` | keine |
 | `internal_message_changed` | `message_code`, `message_text`, dazu `warning` und die Herstellertexte, wo mitgeliefert |
 
+Das Abtaubit in Register 1090 löst auch bei kombinierten Werten Ereignisse aus. Der Übergang 1 → 9 startet das Abtauen, 9 → 1 beendet es. Ein benannter Moduswechsel erfordert zwei eindeutige Modi.
+
 Jede Nutzlast trägt zusätzlich die `device_id` des Hauptgeräts des Eintrags.
 
 Ereignis-Trigger:

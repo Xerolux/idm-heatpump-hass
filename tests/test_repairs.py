@@ -500,8 +500,8 @@ async def test_release_notice_fix_flow_types_or_clears_the_model(mock_hass, repa
 
     result = await flow.async_step_init({"plant_model_family": "other"})
     assert result["step_id"] == "plant_model_other"
-    await flow.async_step_plant_model({"plant_model_other": "bad\x00char"})
-    result = await flow.async_step_plant_model({"plant_model_other": "  my   idm "})
+    await flow.async_step_plant_model_other({"plant_model_other": "bad\x00char"})
+    result = await flow.async_step_plant_model_other({"plant_model_other": "  my   idm "})
     assert result["type"] == "create_entry"
     assert mock_hass.config_entries.async_update_entry.call_args.kwargs["options"]["plant_model"] == "my idm"
 

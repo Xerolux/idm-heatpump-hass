@@ -19,7 +19,7 @@ This guide covers **0.18.0**.
 | Comfort schedule | Off | Writes and conditionally restores circuit room targets |
 
 Forwarding, automatic DHW charging and scheduling are separate options. Turning
-on Smart or choosing Expert mode does not turn these write features on.
+on Smart leaves these write features off.
 
 ## Vanilla
 
@@ -36,16 +36,12 @@ curve.
 
 ## Activation
 
-Open **Settings → Devices & services → IDM Heatpump → Reconfigure → Features**.
-Choose Standard, Advanced or Expert, select the **Feature profile** category
-and choose either:
+Choose the feature profile under **Configure → Plant & safety → Equipment, zones & circuits**.
 
 - **iDM Smart Energy & Comfort** for the optional features
 - **Vanilla** for the core IDM entities only
 
-All setup depths offer the same functions. Advanced and Expert expose more
-tuning options; existing values from a deeper mode remain saved. Select the
-additional categories you need, follow their pages, then confirm to save.
+Open the relevant area under **Configure** to adjust its settings.
 
 Saving reloads the integration. Core entity IDs remain unchanged. Disabling
 Smart, Health or an adviser removes its optional entity registrations;
@@ -161,6 +157,8 @@ season against the completed one before it:
 
 ### Reference heater estimate
 
+Choose **Advanced** and open **Energy** to set fuel, price and efficiency together. Non-finite heat readings or prices suppress the estimate.
+
 With a reference heater configured (`reference_heater_fuel`: gas or oil, plus
 `reference_heater_price` and `reference_heater_efficiency`), the season's
 delivered heat is converted into what that heater would have needed: fuel
@@ -274,13 +272,13 @@ sensor", for the manual `start_dhw_boost` action as well. Up to 0.28.3 only the
 sentinel did, so such a reading passed as "colder than the target" and the
 manager could start an automatic charge on it.
 
-| Setting | Default | Setup depth |
+| Setting | Default | Section |
 |---------|---------|-------------|
-| Minimum surplus | 1.0 kW | Advanced / Expert |
-| Minimum battery SOC, when a sensor is selected | 20% | Advanced / Expert |
-| DHW target | 55 °C | Advanced / Expert |
-| Maximum boost duration | 90 minutes | Expert |
-| Cooldown after automatic boost completion | 60 minutes | Expert |
+| Minimum surplus | 1.0 kW | PV surplus hot water |
+| Minimum battery SOC, when a sensor is selected | 20% | PV surplus hot water |
+| DHW target | 55 °C | PV surplus hot water |
+| Maximum boost duration | 90 minutes | PV surplus hot water |
+| Cooldown after automatic boost completion | 60 minutes | PV surplus hot water |
 
 Select the sensors in the external power mapping; the mapping is shared, but
 writing those values into GLT registers is separately enabled. Power sources
@@ -773,6 +771,6 @@ if entities or source readings are missing.
 
 The optional, read-only adviser creates daily and weekly reports, plant checks
 and efficiency reviews. Local measured-data reports without model calls are the
-default. Free-form explanations through Ollama, an HA AI Task entity or a
+default. AI-selected report topics and next checks through Ollama, an HA AI Task entity or a
 separately consented cloud provider can be enabled additionally. Reports never
 control the plant. See [setup, actions, data coverage and limits](Experimental-AI-Adviser).

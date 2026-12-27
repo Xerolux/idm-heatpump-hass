@@ -414,7 +414,12 @@ def test_seasonal_checks_publish_evidence_attributes() -> None:
 
     checks = {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
 
-    standby = checks["health_standby_power_rise"].extra_state_attributes
+    from unittest.mock import patch
+
+    with patch.object(module, "standby_trend", wraps=module.standby_trend) as trend:
+        assert checks["health_standby_power_rise"].is_on is True
+        standby = checks["health_standby_power_rise"].extra_state_attributes
+        trend.assert_called_once()
     assert standby["recent_power_w"] == 30.0
     assert standby["reference_power_w"] == 20.0
     assert standby["recent_days"] == 5

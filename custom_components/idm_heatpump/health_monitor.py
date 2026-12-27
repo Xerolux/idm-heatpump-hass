@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import median
-from typing import Any, Final
+from typing import Any, Final, TypeVar, cast
 
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
@@ -19,6 +19,7 @@ from homeassistant.const import EntityCategory
 from .binary_semantics import binary_value_is_on
 from .calculated_sensors import _cop
 from .coordinator import IdmCoordinator
+from .energy_ledger import EnergyLedger
 from .energy_trends import dhw_efficiency_drop, efficiency_drop, mild_day_heater, standby_trend
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .ha_compat import BinarySensorDeviceClass
@@ -240,14 +241,27 @@ def _energy_ledger(coordinator: IdmCoordinator) -> Any | None:
     return getattr(getattr(coordinator, "energy_statistics", None), "ledger", None)
 
 
+_Trend = TypeVar("_Trend")
+
+
+def _trend(ledger: Any, name: str, compute: Callable[[], _Trend]) -> _Trend:
+    """Reuse the same numerical result for checks and entity attributes."""
+    if isinstance(ledger, EnergyLedger):
+        return cast(_Trend, ledger.cached_trend(name, compute))
+    return compute()
+
+
 def _standby_power_risen(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
     """Compare the last week's standby power with the previous month's."""
     ledger = _energy_ledger(coordinator)
     if ledger is None:
         return None
     today: date = ledger.today()
-    records = ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today)
-    return standby_trend(records, today=today).risen
+    return _trend(
+        ledger,
+        "standby_trend",
+        lambda: standby_trend(ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today), today=today),
+    ).risen
 
 
 def _heater_runs_on_mild_days(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
@@ -259,8 +273,11 @@ def _heater_runs_on_mild_days(coordinator: IdmCoordinator, _analysis: Any) -> bo
     if ledger is None:
         return None
     today: date = ledger.today()
-    records = ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today)
-    return mild_day_heater(records, today=today).problem
+    return _trend(
+        ledger,
+        "mild_day_heater",
+        lambda: mild_day_heater(ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today), today=today),
+    ).problem
 
 
 def _efficiency_below_previous_season(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
@@ -268,7 +285,9 @@ def _efficiency_below_previous_season(coordinator: IdmCoordinator, _analysis: An
     ledger = _energy_ledger(coordinator)
     if ledger is None:
         return None
-    return efficiency_drop(ledger.season_records(), ledger.previous_season_records()).problem
+    return _trend(
+        ledger, "efficiency_drop", lambda: efficiency_drop(ledger.season_records(), ledger.previous_season_records())
+    ).problem
 
 
 def _dhw_efficiency_below_last_year(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
@@ -277,8 +296,13 @@ def _dhw_efficiency_below_last_year(coordinator: IdmCoordinator, _analysis: Any)
     if ledger is None:
         return None
     today: date = ledger.today()
-    records = ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today)
-    return dhw_efficiency_drop(records, today=today, days=_DHW_WINDOW_DAYS).problem
+    return _trend(
+        ledger,
+        "dhw_efficiency_drop",
+        lambda: dhw_efficiency_drop(
+            ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today), today=today, days=_DHW_WINDOW_DAYS
+        ),
+    ).problem
 
 
 def _standby_power_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
@@ -286,7 +310,11 @@ def _standby_power_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict
     if ledger is None:
         return {}
     today: date = ledger.today()
-    trend = standby_trend(ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today), today=today)
+    trend = _trend(
+        ledger,
+        "standby_trend",
+        lambda: standby_trend(ledger.day_records(today - timedelta(days=_STANDBY_TREND_DAYS), today), today=today),
+    )
     return {
         "recent_power_w": trend.recent_power_w,
         "reference_power_w": trend.reference_power_w,
@@ -305,8 +333,11 @@ def _mild_day_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str,
     if ledger is None:
         return {}
     today: date = ledger.today()
-    records = ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today)
-    result = mild_day_heater(records, today=today)
+    result = _trend(
+        ledger,
+        "mild_day_heater",
+        lambda: mild_day_heater(ledger.day_records(today - timedelta(days=_MILD_DAY_WINDOW_DAYS), today), today=today),
+    )
     return {
         "heater_kwh": round(result.heater_kwh, 2),
         "mild_days": result.mild_days,
@@ -319,7 +350,9 @@ def _efficiency_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[st
     ledger = _energy_ledger(coordinator)
     if ledger is None:
         return {}
-    result = efficiency_drop(ledger.season_records(), ledger.previous_season_records())
+    result = _trend(
+        ledger, "efficiency_drop", lambda: efficiency_drop(ledger.season_records(), ledger.previous_season_records())
+    )
     return {
         "drop_percent": result.drop_percent,
         "compared_days": result.compared_days,
@@ -332,8 +365,13 @@ def _dhw_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]
     if ledger is None:
         return {}
     today: date = ledger.today()
-    records = ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today)
-    result = dhw_efficiency_drop(records, today=today, days=_DHW_WINDOW_DAYS)
+    result = _trend(
+        ledger,
+        "dhw_efficiency_drop",
+        lambda: dhw_efficiency_drop(
+            ledger.day_records(today - timedelta(days=_DHW_LOOKBACK_DAYS), today), today=today, days=_DHW_WINDOW_DAYS
+        ),
+    )
     return {
         "current_cop": result.current_cop,
         "previous_cop": result.previous_cop,

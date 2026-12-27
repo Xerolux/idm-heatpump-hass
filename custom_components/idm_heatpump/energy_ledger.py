@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, fields
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
@@ -351,6 +351,23 @@ class EnergyLedger:
         self._season_start_month = max(1, min(12, int(season_start_month)))
         self._days: dict[date, DayRecord] = {}
         self._last_save_schedule: float | None = None
+        self._trend_source = self._days
+        self._trend_day: date | None = None
+        self._trends: dict[str, Any] = {}
+
+    def cached_trend(self, name: str, compute: Callable[[], Any]) -> Any:
+        """Share a verdict and its evidence until midnight or a new ledger snapshot.
+
+        Each load and recorded interval replaces the days mapping in _prune.
+        """
+        today = self.today()
+        if self._trend_source is not self._days or self._trend_day != today:
+            self._trend_source = self._days
+            self._trend_day = today
+            self._trends.clear()
+        if name not in self._trends:
+            self._trends[name] = compute()
+        return self._trends[name]
 
     async def async_load(self) -> None:
         """Load persisted days; a failing or foreign store leaves the ledger empty."""

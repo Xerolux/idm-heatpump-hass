@@ -134,40 +134,12 @@ Navigators zusätzlich in der [technischen PV-/GLT-Dokumentation](https://www.id
    - **Automatische Anlagenerkennung**: Nach erfolgreichem Verbindungstest liest der Assistent die Anlagenkonfiguration nur-lesend vom Regler (Modell, aktive Heizkreise, Zonenmodule, Kaskade) und zeigt sie im Review-Schritt; die folgenden Schritte öffnen mit diesen Werten statt mit Standardwerten. Eine gescheiterte Erkennung behält stillschweigend die Standardwerte.
    - **Optionaler Webzugriff**: Gib den lokalen Navigator-Web-PIN ein; bei Verwendung eines Modbus-Proxys aktiviere zusätzlich die Proxy-Option und gib die ursprüngliche Wärmepumpen-Adresse als Web-Host ein
    - **Wärmepumpen-Baureihe**: Wähle auf der Übersicht die Baureihe deiner IDM-Wärmepumpe. Eine Baureihe, die der Regler nicht gemeldet hat, fragt als Nächstes das genaue Modell ab; **Anderes Modell** nimmt einen eingetragenen Namen. Das Modell wird nur vom optionalen Firmware-Vergleich und der Telemetrie genutzt
-   - **Einrichtungstiefe**: Wähle Standard, Erweitert oder Experte; diese steuern den Detailgrad, nicht welche Funktionen verfügbar sind
-   - **Funktionen**: Wähle die Kategorien, die du konfigurieren möchtest, z. B. Anlage, Smart-/Vanilla-Profil, Energie, Health Monitor oder Komfort
-   - **Funktionsseiten**: Gib die angeforderten Sensoren, Heizkreis-Zuordnungen und optionalen Einstellungen an; prüfe die Zuständigkeitsbestätigung, bevor du eine automatische Schreibfunktion aktivierst
-   - **Zonen**: Konfiguriere die Anzahl aktiver Räume für jedes ausgewählte Zonenmodul
-5. Prüfe und bestätige die Konfiguration zum Abschluss. Wie du die Einrichtungstiefe später änderst, steht in [Konfiguration](Configuration).
+   - Aktiviere bei Bedarf **Schreibschutz**, um mit reinem Lesezugriff zu starten.
+5. Speichere die erkannte Anlage. PV, Raumsensoren, KI und KNX erreichst du später über [Konfigurieren](Configuration).
 
 ### Ablauf der Einrichtung
 
-Derselbe Ablauf als Diagramm. Jeder Pfad endet in einem funktionierenden Eintrag — die geführten Stufen verändern nur, wie viel gefragt wird, nie welche Funktionen verfügbar sind:
-
-```mermaid
-flowchart TD
-    add["Integration hinzufügen → IDM Heatpump"] --> start{"Adresse manuell eingeben<br/>oder Netzwerk durchsuchen?"}
-    start -- "manuell" --> prereq{"Modbus TCP am Navigator<br/>aktiviert?"}
-    start -- "Netzwerkscan" --> scan["Subnetz-Formular (voreingestellt aus<br/>den Adaptern von Home Assistant)"]
-    scan --> scanres["Ergebnisliste: IP plus<br/>Reverse-DNS-Name,<br/>keine Modbus-Daten gesendet"]
-    scanres --> prereq
-    prereq -- "nein" --> enable["Am Regler aktivieren:<br/>Gebäudeleittechnik → Modbus TCP"]
-    enable --> conn
-    prereq -- "ja" --> conn["Verbindungsformular: Name, Host, Port 502,<br/>Slave-ID 1, optionaler Web-PIN / Proxy<br/>(Host nach einem Scan vorbelegt)"]
-    conn --> validate{"Verbindung geprüft:<br/>DNS/TCP-Check, Modbus-Sonde,<br/>Web-Login bei gesetztem PIN"}
-    validate -- "Fehler" --> cause["Fehlerformular nennt die Ursache<br/>(siehe Tabelle unten)"]
-    cause --> conn
-    validate -- "Modbus nicht erreichbar,<br/>Web-PIN funktioniert" --> fallback{"Web-only-Modus nutzen?"}
-    fallback -- "ja" --> webonly["Web-only-Eintrag:<br/>Lesen + begrenzte Steuerung,<br/>Modbus-Optionen bleiben erhalten"]
-    fallback -- "Modbus erneut versuchen" --> conn
-    validate -- "ok" --> review["Erkennungs-Review: Navigator-Modell bestätigen,<br/>erkannte Anlage (Kreise, Zonen, Kaskade),<br/>Wärmepumpen-Baureihe wählen, Einrichtungstiefe wählen"]
-    review -- "Standard / Erweitert / Experte" --> features["Funktionskategorien:<br/>Anlage, Profil, Energie, Health,<br/>Komfort, Weiterleitung, KNX"]
-    features --> pages["Funktionsseiten: angeforderte Sensoren,<br/>Heizkreis-Zuordnungen,<br/>Zuständigkeitsbestätigung für Schreibfunktionen"]
-    pages --> zones{"Zonenmodule<br/>ausgewählt?"}
-    zones -- "ja" --> rooms["Zonen: Anzahl aktiver Räume<br/>pro Zonenmodul"]
-    zones -- "nein" --> finish
-    rooms --> finish["Eintrag erstellt — Entitäten erscheinen<br/>nach der ersten erfolgreichen Abfrage"]
-```
+Wähle die gefundene Anlage oder gib die Adresse selbst ein. Aktiviere für den optionalen Webzugriff den Schalter und gib die PIN ein. Nach dem Verbindungstest prüfst du die erkannten Daten. Bei einer unbekannten Baureihe folgt die Modellwahl.
 
 ### Lokaler Navigator-Web-PIN (keine Cloud-2FA)
 
@@ -241,7 +213,7 @@ Manuell: Wiederhole die manuelle Installation (überschreibt die alten Dateien).
 ## Automatische externe Leistungsweiterleitung von Home Assistant
 
 Öffne nach der Installation der Integration den IDM-Heatpump-Eintrag und wähle
-**Neu konfigurieren → Funktionen → Externe Leistungsweiterleitung**. Beim Aktivieren
+**Konfigurieren → Energie, PV & Tarife → Externe Leistungsweiterleitung**. Beim Aktivieren
 der Weiterleitung öffnet sich die Sensor-Zuordnungsseite. Jedes Feld bietet eine
 durchsuchbare Liste vorhandener Home-Assistant-Sensor-Entitäten:
 

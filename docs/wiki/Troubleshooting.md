@@ -1,5 +1,7 @@
 # Troubleshooting
 
+The log filter masks the web PIN in the `auth_code` URL parameter even with mixed case, named placeholders and exception arguments. Check logs for other personal details before sharing.
+
 ## Smart features and beta upgrades
 
 | Symptom | What to check |

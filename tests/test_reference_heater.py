@@ -65,3 +65,9 @@ def test_valid_configs_pass_the_guard() -> None:
     assert ReferenceHeaterConfig(fuel="gas", price=0.0, efficiency_percent=50.0).is_valid() is True
     assert ReferenceHeaterConfig(fuel="oil", price=2.0, efficiency_percent=110.0).is_valid() is True
     assert ReferenceHeaterConfig(fuel="gas", price=0.10, efficiency_percent=90).is_valid() is True
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_heat_and_prices(bad):
+    assert reference_heater_estimate(bad, ReferenceHeaterConfig("gas", 1, 90)) is None
+    assert reference_heater_estimate(20, ReferenceHeaterConfig("gas", bad, 90)) is None

@@ -74,8 +74,7 @@
         "description": "El modo solo web está activo. Configura cada cuánto lee la integración los datos de sensores de la interfaz web del Navigator. Las entidades basadas en Modbus (circuitos de calefacción, zonas, controles escribibles) no están disponibles en este modo."
       },
       "setup_review": {
-        "title": "Sistema IDM detectado",
-        "description": "Se verificaron Modbus y el acceso web local solicitado.\n\n- Endpoint: **{host}:{port}**\n- ID de esclavo: **{slave_id}**\n- Navigator: **{navigator}**\n- Software: **{software}**\n- Acceso web local: **{web}**\n- Instalación detectada: **{plant}**\n\nRevisa el modelo detectado automáticamente. Anúlalo solo cuando la detección sea demostrablemente errónea. Después elige la profundidad de configuración. Cada nivel ofrece todas las funciones mediante pasos guiados cortos."
+        "title": "Sistema IDM detectado"
       },
       "knx_bridge": {
         "title": "Direcciones de grupo KNX (experimental) – {name}",
@@ -637,13 +636,6 @@
       "options": {
         "retry": "Reintentar conexión Modbus",
         "web_only": "Continuar solo con datos web (limitado)"
-      }
-    },
-    "setup_profile": {
-      "options": {
-        "standard": "Estándar",
-        "advanced": "Avanzado",
-        "expert": "Experto"
       }
     },
     "knx_object_group": {

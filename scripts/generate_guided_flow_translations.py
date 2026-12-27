@@ -165,27 +165,7 @@ def update(path: Path) -> None:
         }
         data[root]["error"]["guided_review_required"] = words["review_error"]
         data[root]["error"]["weather_entity_required"] = words["weather_error"]
-    data["selector"]["setup_profile"] = {
-        "options": {
-            "standard": "Standard",
-            "advanced": "Advanced" if lang == "en" else "Erweitert",
-            "expert": "Expert" if lang == "en" else "Experte",
-        }
-    }
-    data["selector"]["guided_level"] = data["selector"]["setup_profile"]
     data["selector"]["guided_features"] = {"options": dict(zip(FEATURES, LABELS[lang], strict=True))}
-    setup = data["config"]["step"]["setup_review"]
-    setup["data_description"]["profile"] = words["mode_description"]
-    if lang == "en":
-        setup["description"] = setup["description"].replace(
-            "Then choose a guided profile or Custom for every option.",
-            "Then choose the setup depth. Every level offers every function through short guided steps.",
-        )
-    else:
-        setup["description"] = setup["description"].replace(
-            "Wähle anschließend ein geführtes Profil oder Benutzerdefiniert für alle Optionen.",
-            "Wähle anschließend die Einrichtungstiefe. Jede Stufe bietet alle Funktionen in kurzen Schritten.",
-        )
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
