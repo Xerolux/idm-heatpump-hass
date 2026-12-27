@@ -44,6 +44,8 @@ Automations can now react to what the heat pump does, with the values of the cha
 
 ### 🐛 Bugfixes
 
+- **Web PIN no longer reaches the log.** The controller's WebSocket URL carries the PIN as `auth_code`, and aiohttp prints that URL when it rejects the handshake. With debug logging on, that text could end up in the log. A filter now replaces the code with `**REDACTED**` in every logged message and exception chain; host and port stay visible.
+
 - **Absent registers no longer invent activity.** With unused-register filtering off, a 255 from an absent compressor, aggregate alarm or hot-water-demand register was decoded as on: false start edges, invented alarm starts and phantom hot-water charges. Sentinel readings now count as no valid state; only an answering register drives the cycle, alarm and charge tracking.
 
 - **HeatpumpMonitor export.** The `export_heatpump_monitor` service reads the heating and hot-water performance factors from the energy statistics totals again. On a Smart-profile entry it stopped with an attribute error instead of returning the snapshot.
