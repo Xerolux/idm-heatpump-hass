@@ -900,6 +900,8 @@ Integration, kein Home-Assistant-Add-on.
 
 ## Assist (Text und Sprache)
 
+Bei „Gibt es eine Störung beim Warmwasser?“ prüft Assist zuerst die Störungsmeldungen. Die Antwort bezieht sich auf die gesamte Anlage. Aus dem Fehlercode allein lässt sich die Ursache nicht ableiten. Assist überspringt ungültige Außenwerte wie −327 °C und nennt echte Frostwerte weiterhin.
+
 Die Integration bringt einen lokalen Assist-Agenten mit (Entität *Assistent*
 unter dem Wärmepumpen-Gerät). Wähle ihn unter **Einstellungen → Geräte &
 Dienste → Assist** als bevorzugten Agenten — oder sprich ihn gezielt an — und

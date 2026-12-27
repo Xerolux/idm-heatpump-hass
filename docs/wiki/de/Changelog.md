@@ -5,6 +5,12 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.1 — 2026-12-27
+
+Die Modellauswahl zeigt die Baureihe und einen verständlichen Feldnamen. Der Link zum KNX-Gruppenadressgenerator funktioniert auch im aufgeklappten Abschnitt. Der Hinweis bei fehlender Modbus-Verbindung erklärt, welche Bedienfunktionen über das Web verfügbar bleiben können und wie du den Schreibschutz aktivierst.
+
+Bei „Gibt es eine Störung beim Warmwasser?“ prüft Assist zuerst die Störungsmeldungen. Die Antwort bezieht sich auf die gesamte Anlage. Aus dem Fehlercode allein lässt sich die Ursache nicht ableiten. Assist überspringt ungültige Außenwerte wie −327 °C und nennt echte Frostwerte weiterhin.
+
 ## v0.44.0 — 2026-12-27
 
 Der Schreibschutz lässt sich direkt bei der Einrichtung aktivieren. Fünf [Konfigurationsbereiche](Configuration) ersetzen die bisherigen Stufen. Aktiviere unter **Anlage & Sicherheit** zusätzlich zu den Zeitprogrammen die Zeitprogramm-Kalender, um bestehende Kalender wieder einzublenden. EEBUS-Schlüssel lassen sich unter **Externe Schnittstellen** einzeln widerrufen. Getestet mit API 2.28.1.

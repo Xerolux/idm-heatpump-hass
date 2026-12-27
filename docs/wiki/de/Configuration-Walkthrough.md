@@ -1,6 +1,6 @@
 # Einrichtung und Konfiguration Schritt für Schritt
 
-Folge der Ersteinrichtung der Reihe nach oder springe direkt zum gewünschten Bereich. Die Bilder zeigen **IDM Heatpump 0.44.0** in Home Assistant 2026.11.0 mit einem simulierten Navigator 10. Adressen, Sensoren und Suchergebnisse sind Beispiele. Verwende die Werte deiner Anlage.
+Folge der Ersteinrichtung der Reihe nach oder springe direkt zum gewünschten Bereich. Die Bilder zeigen **IDM Heatpump 0.44.0–0.44.1** in Home Assistant 2026.11.0 mit einem simulierten Navigator 10. Adressen, Sensoren und Suchergebnisse sind Beispiele. Verwende die Werte deiner Anlage.
 
 <video class="flow-video" controls playsinline preload="none" width="100%" poster="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/de/poster.jpg" aria-label="Einrichtung und Konfiguration Schritt für Schritt"><source src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/de/walkthrough.mp4" type="video/mp4"><track kind="captions" src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/de/walkthrough.vtt" srclang="de" label="Deutsch"></video>
 
@@ -76,7 +76,7 @@ Nutze die Baureihe vom Typenschild. Sie beschreibt die Wärmepumpe für den opti
 
 **Genaues Modell auswählen**
 
-Wenn eine Rückfrage erscheint, wähle die genaue Leistungsvariante aus. In 0.44.0 kann das Feld als `plant_model` erscheinen. Bei einem bereits erkannten Modell derselben Serie entfällt diese Seite.
+Wenn eine Rückfrage erscheint, wähle die genaue Leistungsvariante aus. Bei einem bereits erkannten Modell derselben Serie entfällt diese Seite.
 
 <details class="flow-shot"><summary>Bild 08 · Genaues Modell auswählen</summary>
 
@@ -108,7 +108,7 @@ Nach dem Speichern bietet Home Assistant gegebenenfalls Gerätenamen und Bereich
 
 **Erneut versuchen oder Webzugriff nutzen**
 
-Prüfe zuerst, ob Modbus TCP am Regler aktiviert ist. Kontrolliere dann Host, Port und Slave-ID. Mit PIN kann der Dialog den reinen Webbetrieb anbieten. Das Bild zeigt eine simulierte Ablehnung. Der Hinweis zu Einschränkungen in 0.44.0 ist zu pauschal. Welche Bedienelemente dein Regler unterstützt, steht unter [Lokale Weboberfläche](Local-Web-Interface).
+Prüfe zuerst, ob Modbus TCP am Regler aktiviert ist. Kontrolliere dann Host, Port und Slave-ID. Mit PIN kann der Dialog den reinen Webbetrieb anbieten. Das Bild zeigt eine simulierte Ablehnung. Aktiviere für reines Mitlesen im nächsten Schritt den Schreibschutz. Welche Bedienelemente dein Regler unterstützt, steht unter [Lokale Weboberfläche](Local-Web-Interface).
 
 <details class="flow-shot"><summary>Bild 11 · Erneut versuchen oder Webzugriff nutzen</summary>
 
@@ -288,7 +288,7 @@ Beginne mit den Vorgaben. Das Intervall bestimmt den Aktualisierungstakt, die To
 
 **KNX-Bridge**
 
-Prüfe Senden und Empfangen getrennt. Empfangene Befehle können Einstellungen der Wärmepumpe ändern. Vergleiche Basisadresse und Überschreibungen mit ETS. Zeigt 0.44.0 unter der Adresse einen Formatierungsfehler, öffne den [Gruppenadressgenerator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/) direkt.
+Prüfe Senden und Empfangen getrennt. Empfangene Befehle können Einstellungen der Wärmepumpe ändern. Vergleiche Basisadresse und Überschreibungen mit ETS. Der Link unter der Basisadresse öffnet den [Gruppenadressgenerator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/) direkt.
 
 <details class="flow-shot"><summary>Bild 29 · KNX-Bridge</summary>
 

@@ -324,7 +324,7 @@
               "write_cooldown": "Per-register write cooldown (seconds)"
             },
             "data_description": {
-              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
               "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
               "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
               "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
@@ -435,7 +435,7 @@
       },
       "modbus_failed": {
         "title": "Modbus connection failed",
-        "description": "**The Modbus check for {host} failed.**\n\nOn the Navigator, verify *Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. If this menu is missing or locked, contact your heating installer or iDM service.\n\nThe message above distinguishes whether the TCP endpoint is unreachable or answers without valid IDM register data. Correct the connection details and retry, or continue with **web data only**. You can correct the local web PIN directly below.\n\n**Web-only limitations:** sensor values only; no heating-circuit or zone registers, writable entities, mode control, or error acknowledgement.",
+        "description": "**The Modbus check for {host} failed.**\n\nOn the Navigator, verify *Building management system (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. If this menu is missing or locked, contact your heating installer or iDM service.\n\nThe message above distinguishes whether the TCP endpoint is unreachable or answers without valid IDM register data. Correct the connection details and retry, or continue with **web data only**. You can correct the local web PIN directly below.\n\nWeb-only mode skips Modbus registers. Depending on the controller, you can still change modes and hot water settings or acknowledge faults. Enable write protection on the next screen for monitoring only.",
         "data": {
           "action": "Next step",
           "web_pin": "Local web PIN",
@@ -476,7 +476,7 @@
           "knx_overrides": "Group address overrides"
         },
         "data_description": {
-          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
+          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
           "knx_groups": "Only objects from the selected groups are published and registered.",
           "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
         }
@@ -671,7 +671,7 @@
           "storage_temp_forwarding": "Writes selected Home Assistant temperature sensors to the GLT heat/cold/DHW storage registers.",
           "storage_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
           "storage_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
-          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
           "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
           "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
           "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
@@ -870,7 +870,7 @@
           "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
           "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
           "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
-          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
           "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",
@@ -969,6 +969,13 @@
         "data_description": {
           "plant_model_other": "Enter your model when no series lists it, for example `AERO ALM 6-15`. Letters, digits and simple separators only."
         }
+      },
+      "plant_model": {
+        "title": "Model tepelného čerpadla",
+        "description": "Vyberte přesný model řady {family}.",
+        "data": {
+          "plant_model": "Model tepelného čerpadla"
+        }
       }
     },
     "error": {
@@ -1008,7 +1015,8 @@
       "invalid_subnet": "Not a valid IPv4 subnet, or too large (at most /22). Use a notation like `192.168.1.0/24`.",
       "no_candidates": "No device with an open Modbus TCP port was found. Check that the heat pump is reachable and Modbus TCP is enabled, verify the subnet — or enter the address manually.",
       "telemetry_myidm_required": "Enter the myIDM ID of the IDM plant.",
-      "plant_model_invalid": "Enter the heat pump model with letters, digits and simple separators only, up to 80 characters."
+      "plant_model_invalid": "Enter the heat pump model with letters, digits and simple separators only, up to 80 characters.",
+      "already_configured": "This heat pump is already configured."
     },
     "abort": {
       "already_configured": "This heat pump is already configured.",
@@ -1238,7 +1246,7 @@
               "write_cooldown": "Per-register write cooldown (seconds)"
             },
             "data_description": {
-              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+              "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
               "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
               "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
               "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
@@ -1356,7 +1364,7 @@
           "knx_overrides": "Group address overrides"
         },
         "data_description": {
-          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator]({generator_url}).",
+          "knx_base_address": "Three-level (8/0/0), two-level (8/0) or free (16384) notation. The matching ETS import file comes from the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/).",
           "knx_groups": "Only objects from the selected groups are published and registered.",
           "knx_overrides": "One `register = address` per line, for example `outdoor_temp = 1/2/3`. Lines starting with # are ignored. Leave empty to derive every address from the base address."
         }
@@ -1551,7 +1559,7 @@
           "storage_temp_forwarding": "Writes selected Home Assistant temperature sensors to the GLT heat/cold/DHW storage registers.",
           "storage_temp_forwarding_interval": "How often selected temperatures are checked; state changes are also forwarded immediately.",
           "storage_temp_forwarding_tolerance": "Only write again after the value changed by at least this amount.",
-          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
           "modbus_timeout": "Maximum wait for one Modbus response before the attempt is aborted.",
           "modbus_retries": "Number of retries with exponential backoff before a polling cycle fails.",
           "modbus_message_spacing": "Minimum pause between two Modbus requests, measured from the end of one request to the start of the next. Default 0 seconds: disabled. Helps with controllers or gateways that answer \"device busy\" or drop requests when these arrive back-to-back. The pause applies to every request, so a full polling cycle takes correspondingly longer.",
@@ -1750,7 +1758,7 @@
           "differential_circuits": "Select only installed circuits whose heating system is set to differential temperature control in the Navigator (for example a wood stove). Shows storage, reference, temperature difference and status; removes normal heating controls. No automatic detection.",
           "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
           "predictive_advisor": "Strictly read-only analysis and recommendations: operation reason, anomalies against the plant's own baselines, health and efficiency scores, heating-curve and hot-water window recommendations and a 24-hour plan. Works fully local and deterministic - no AI, cloud or LLM is involved or required. On by default with the Smart profile; disabling removes all of its entities.",
-          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only runs without any Modbus connection: the operating mode and error acknowledgement are controlled through the local web interface; setpoints and further controls still require Modbus. Modbus only never contacts the web interface, even with a PIN configured.",
+          "connection_mode": "Automatic keeps the recommended behaviour: Modbus for registers and writes, the local web supplement for additional values when a PIN is configured. Modbus + web supplement pins both paths on and disables the web-only setup fallback. Web only skips Modbus. Depending on the controller, you can still change modes and supported setpoints or acknowledge faults. Modbus only never contacts the web interface, even with a PIN configured.",
           "ai_url": "Base URL of the local Ollama instance. Leave empty when no local model is used.",
           "ai_model": "Model name requested from the local Ollama instance to select highlights.",
           "ai_language": "Language of the generated reports (de or en).",

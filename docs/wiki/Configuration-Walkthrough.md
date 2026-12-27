@@ -1,6 +1,6 @@
 # Setup and configuration walkthrough
 
-Follow the first connection in order, or jump to the area you need. This guide shows **IDM Heatpump 0.44.0** in Home Assistant 2026.11.0 with a simulated Navigator 10. The addresses, sensors and scan results are examples. Use the values from your own system.
+Follow the first connection in order, or jump to the area you need. This guide shows **IDM Heatpump 0.44.0–0.44.1** in Home Assistant 2026.11.0 with a simulated Navigator 10. The addresses, sensors and scan results are examples. Use the values from your own system.
 
 <video class="flow-video" controls playsinline preload="none" width="100%" poster="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/en/poster.jpg" aria-label="Setup and configuration walkthrough"><source src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/en/walkthrough.mp4" type="video/mp4"><track kind="captions" src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/en/walkthrough.vtt" srclang="en" label="English"></video>
 
@@ -76,7 +76,7 @@ Use the series on the nameplate. It identifies the physical model for optional f
 
 **Select the exact model**
 
-If a series needs clarification, choose the exact output range. In 0.44.0 this field can appear as `plant_model`. A recognized model in the same series can skip this page.
+If a series needs clarification, choose the exact output range. A recognized model in the same series can skip this page.
 
 <details class="flow-shot"><summary>Screenshot 08 · Select the exact model</summary>
 
@@ -108,7 +108,7 @@ After saving, Home Assistant may offer device names and areas. Assign them now o
 
 **Retry or use local web access**
 
-Check that Modbus TCP is enabled on the controller, then check host, port and slave ID. With a PIN, the flow can offer a web-only fallback. This screenshot shows a simulated refusal. The limitations notice in 0.44.0 is too broad. See [local web support](Local-Web-Interface) for the controls available on your controller.
+Check that Modbus TCP is enabled on the controller, then check host, port and slave ID. With a PIN, the flow can offer a web-only fallback. This screenshot shows a simulated refusal. For monitoring only, enable write protection in the next step. See [local web support](Local-Web-Interface) for the controls available on your controller.
 
 <details class="flow-shot"><summary>Screenshot 11 · Retry or use local web access</summary>
 
@@ -288,7 +288,7 @@ Start with defaults. An interval controls the update cadence, and a tolerance fi
 
 **KNX bridge**
 
-Review send and receive permissions separately. Receiving commands can change heat pump settings. Check the base address and overrides against ETS. If 0.44.0 shows a formatting error below the address, open the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/) directly.
+Review send and receive permissions separately. Receiving commands can change heat pump settings. Check the base address and overrides against ETS. The link under the base address opens the [group address generator](https://xerolux.github.io/idm-heatpump-hass/docs/knx-generator/) directly.
 
 <details class="flow-shot"><summary>Screenshot 29 · KNX bridge</summary>
 

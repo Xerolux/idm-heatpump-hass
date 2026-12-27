@@ -144,3 +144,17 @@ def test_french_entity_names_preserve_placeholders_and_translate() -> None:
     assert entity["sensor"]["energy_cop_total"]["name"] == "COP PAC total"
     assert entity["binary_sensor"]["health_low_cop"]["name"] == "COP anormalement bas"
     assert entity["button"]["acknowledge_errors"]["name"] == "Acquitter les erreurs"
+
+
+@pytest.mark.parametrize("translations", [STRINGS, EN, DE])
+def test_setup_dialog_labels_and_knx_field_help(translations: dict) -> None:
+    config = translations["config"]
+    step = config["step"]["plant_model"]
+    assert step["data"]["plant_model"] != "plant_model"
+    assert "{family}" in step["description"]
+    assert config["error"]["already_configured"] == config["abort"]["already_configured"]
+    for section in ("config", "options"):
+        for key, text in _flatten(translations[section]).items():
+            if key.endswith(".data_description.knx_base_address"):
+                assert "/docs/knx-generator/" in text
+                assert "{generator_url}" not in text

@@ -67,7 +67,7 @@
       },
       "modbus_failed": {
         "title": "Conexiune Modbus eșuată",
-        "description": "**Verificarea Modbus pentru {host} a eșuat.**\n\nPe Navigator verifică *Managementul clădirii (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. Dacă acest meniu lipsește sau este blocat, contactează instalatorul tău sau service-ul iDM.\n\nMesajul de mai sus distinge dacă endpoint-ul TCP este inaccesibil sau răspunde fără date de registru IDM valide. Corectează datele de conectare și reîncearcă, sau continuă cu **doar date web**. Poți corecta PIN-ul web local chiar mai jos.\n\n**Limitele modului doar web:** doar valori de senzori; fără registre de circuite de încălzire sau zone, entități inscriptibile, control de mod sau confirmare de erori."
+        "description": "**Verificarea Modbus pentru {host} a eșuat.**\n\nPe Navigator verifică *Managementul clădirii (Gebäudeleittechnik) → Modbus TCP → On (Ein)*. Dacă acest meniu lipsește sau este blocat, contactează instalatorul tău sau service-ul iDM.\n\nMesajul de mai sus distinge dacă endpoint-ul TCP este inaccesibil sau răspunde fără date de registru IDM valide. Corectează datele de conectare și reîncearcă, sau continuă cu **doar date web**. Poți corecta PIN-ul web local chiar mai jos.\n\nModul web nu folosește registrele Modbus. În funcție de controler, poți schimba modul și setările apei calde sau confirma erorile. Pentru a monitoriza doar, activează protecția la scriere la pasul următor."
       },
       "web_only_options": {
         "title": "Setări date web – {name}",
@@ -111,6 +111,13 @@
       "advisor_room_sources": {
         "title": "Surse de temperatură a camerei pentru consultant",
         "description": "Senzori de temperatură opționali doar-citire din Home Assistant pe care consultantul predictiv îi folosește pentru circuitele fără senzor de cameră cablat. Nu se scrie nimic în pompa de căldură; valorile în afara intervalului de plauzibilitate al consultantului sunt ignorate."
+      },
+      "plant_model": {
+        "title": "Modelul pompei de căldură",
+        "description": "Alege modelul exact din seria {family}.",
+        "data": {
+          "plant_model": "Modelul pompei de căldură"
+        }
       }
     },
     "error": {
@@ -148,7 +155,8 @@
       "ai_cloud_daily_limit_reached": "Limita de cereri cloud pentru această zi UTC a fost atinsă.",
       "ai_task_entity_required": "Selectează o entitate ai_task existentă care acceptă generarea de date.",
       "invalid_subnet": "Nu este o subrețea IPv4 validă sau este prea mare (maximum /22). Folosește o notație precum `192.168.1.0/24`.",
-      "no_candidates": "Nu s-a găsit niciun dispozitiv cu portul Modbus TCP deschis. Verifică că pompa de căldură este accesibilă și Modbus TCP activ, verifică subrețeaua — sau introdu adresa manual."
+      "no_candidates": "Nu s-a găsit niciun dispozitiv cu portul Modbus TCP deschis. Verifică că pompa de căldură este accesibilă și Modbus TCP activ, verifică subrețeaua — sau introdu adresa manual.",
+      "already_configured": "Această pompă de căldură este deja configurată."
     },
     "abort": {
       "already_configured": "Această pompă de căldură este deja configurată.",

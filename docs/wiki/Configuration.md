@@ -823,6 +823,8 @@ integration, not a Home Assistant add-on.
 
 ## Assist (text and voice)
 
+For “Any hot water faults?” Assist checks fault indications first. The answer covers the whole plant. A fault code alone does not establish the cause. Assist skips uninitialized outdoor values such as −327 °C and still reports actual frost.
+
 The integration ships a local Assist agent (entity *Assistant* under the heat
 pump device). Select it under **Settings → Devices & Services → Assist** as
 the preferred agent — or address it explicitly — and ask in one of these languages on main: English, German, French, Spanish, Italian, Dutch, Polish, Czech and Romanian.
