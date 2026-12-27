@@ -632,9 +632,11 @@ class IdmAdvisorDesignHeatLoadSensor(IdmCoordinatorEntityBase, SensorEntity):
 class IdmAdvisorOversizeFactorSensor(IdmCoordinatorEntityBase, SensorEntity):
     """Rated heating capacity against the fitted design heat load.
 
-    Offered only when a rated power is configured (the factory gate); a
-    factor above 1 means the heat pump could not cover the design point
-    alone, far below 1 hints at a clearly oversized plant.
+    Offered only when a rated power is configured (the factory gate). The
+    rated capacity is the numerator, so the factor reads as "times the design
+    demand": well above 1 is a plant with more capacity than the design point
+    asks for (oversized), below 1 one that could not cover the design point
+    alone.
     """
 
     def __init__(

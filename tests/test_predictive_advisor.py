@@ -1031,6 +1031,19 @@ def test_oversize_factor_sensor_gates_on_rated_power() -> None:
     assert attributes["design_outdoor_temp"] == -12.0
     assert attributes["write_actions"] is False
 
+    # The direction of the read-out: the rated capacity is in the numerator,
+    # so more installed capacity than the design point needs is a factor
+    # above 1. Twice the design load is an oversized plant; half of it could
+    # not cover the design point alone.
+    oversized = IdmAdvisorOversizeFactorSensor(
+        coordinator, engine, rated_power_kw=2.0 * design_load, design_outdoor_temp_c=-12.0
+    )
+    undersized = IdmAdvisorOversizeFactorSensor(
+        coordinator, engine, rated_power_kw=0.5 * design_load, design_outdoor_temp_c=-12.0
+    )
+    assert oversized.native_value == pytest.approx(2.0)
+    assert undersized.native_value == pytest.approx(0.5)
+
     # Without a design load the factor is unpublished.
     empty_engine, _advisor, _empty_analytics, empty_coordinator = _producer_setup(data={})
     unlearned = IdmAdvisorOversizeFactorSensor(

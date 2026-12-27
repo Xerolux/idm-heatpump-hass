@@ -1163,8 +1163,10 @@ def test_seasonal_entities_publish_carnot_and_degree_day_figures(monkeypatch: py
         assert sensor.available is False
 
 
-def test_reference_heater_entities_gate_on_a_valid_config_and_pin_their_count() -> None:
+def test_reference_heater_entities_gate_on_a_valid_config_and_pin_their_count(monkeypatch: pytest.MonkeyPatch) -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    # Frozen: the entity reads "today" again when the season is summed.
+    _pin_ledger_clock(monkeypatch, dt_util.now())
     today = stats.ledger.today()
     stats.ledger._days = {today: DayRecord(electrical_kwh=40.0, thermal_kwh=100.0, cost_eur=8.0, hours=24.0)}
     # No configuration or an invalid fuel: both entities are not offered (36

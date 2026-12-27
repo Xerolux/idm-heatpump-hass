@@ -292,10 +292,11 @@ the learned COP map itself becomes readable:
 - **Advisor Oversize Factor** — offered only when a rated heating capacity is
   configured (`advisor_rated_power_kw`, in kW of heating capacity, not
   electrical draw; 0 keeps it off): the rated capacity divided by the design
-  heat load. A factor far below 1 hints at a clearly oversized plant; above
-  1 the heat pump could not cover the design point alone. It compares one
-  learned model against a nameplate figure and is a read-out, not a sizing
-  recommendation.
+  heat load. The rated capacity is the numerator, so the factor reads as
+  "times the design demand": well above 1 is a plant with more capacity than
+  the design point asks for (oversized); below 1 the heat pump could not cover
+  the design point alone. It compares one learned model against a nameplate
+  figure and is a read-out, not a sizing recommendation.
 - The **Expected COP** sensor's attributes now carry the full learned
   `cop_curve`: one heat-weighted COP per 2 K outdoor bin with the observed
   hours behind it. Bins with too little evidence stay out, and the attribute

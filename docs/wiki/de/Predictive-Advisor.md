@@ -307,9 +307,11 @@ Modellen, und die gelernte COP-Karte selbst wird lesbar:
   Auslegungspunkt, die Innenreferenz und den gelernten Wärmeverlust.
 - **Advisor-Überdimensionierung** — nur mit konfigurierter Nenn-Heizleistung
   (`advisor_rated_power_kw`, in kW Heizleistung, nicht elektrische Aufnahme;
-  0 schaltet ihn ab): die Nennleistung geteilt durch die Norm-Heizlast. Ein
-  Faktor deutlich unter 1 deutet auf eine klar überdimensionierte Anlage;
-  über 1 könnte die Wärmepumpe den Auslegungspunkt allein nicht abdecken.
+  0 schaltet ihn ab): die Nennleistung geteilt durch die Norm-Heizlast. Die
+  Nennleistung steht im Zähler, der Faktor liest sich also als „Vielfaches des
+  Norm-Heizbedarfs“: deutlich über 1 ist eine Anlage mit mehr Leistung, als
+  der Auslegungspunkt verlangt (überdimensioniert); unter 1 könnte die
+  Wärmepumpe den Auslegungspunkt allein nicht abdecken.
   Er stellt ein gelerntes Modell einer Typenschildangabe gegenüber und ist
   eine Auswertung, keine Auslegungsempfehlung.
 - Die Attribute des **Erwartungs-COP** tragen jetzt die vollständige gelernte
