@@ -4,6 +4,19 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.2
+
+Der Maintainer hat ein direktes Bugfix-Release für #886 und #887 angefordert.
+Betroffen sind die Metadaten berechneter Sensoren und die rein lesende
+Quellenauswahl; Regler-Schreibzugriffe, API-Pin und Konfigurationsoptionen
+ändern sich nicht. Simulierte Registertests reproduzieren die Alias-Kollision
+und prüfen Modbus-Vorrang, beide Eingabereihenfolgen, fehlende Werte sowie die
+Zwischenkreis-Ersatzmessung im reinen Webbetrieb. Ein Test in echtem Home
+Assistant 2026.11.0 prüft die Umrechnung, absolute Temperaturen und dauerhaft
+gewählte Fahrenheit-Einheiten. Physikalische Registerzuordnung der gemeldeten
+Anlage, Historienkorrektur, siebentägiges Soak und Hardware-Smoke bleiben
+unbestätigt.
+
 ## Release-Entscheidung zu 0.44.1
 
 Die Modellauswahl zeigt die Baureihe und einen verständlichen Feldnamen. Der Link zum KNX-Gruppenadressgenerator funktioniert auch im aufgeklappten Abschnitt. Der Hinweis bei fehlender Modbus-Verbindung erklärt, welche Bedienfunktionen über das Web verfügbar bleiben können und wie du den Schreibschutz aktivierst. Die Änderungen betreffen nur die Anzeige. Zugriffsrechte, Einstellungen und Reglerkommunikation bleiben unverändert.
@@ -864,7 +877,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.1` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
+Integration im Quellstand `0.44.2` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

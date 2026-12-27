@@ -243,6 +243,23 @@ Der Sensor wird **nicht verfügbar**, während der Heizkreis ruht (der Regler me
 
 Die **Vorlauf-Abweichung der Wärmepumpe** (`calculated_hp_flow_deviation`) vergleicht den Vorlauf der Wärmepumpe selbst (`hp_flow_temp`, Register 1050) mit dem **höchsten Kreis-Sollwert, der aktuell Vorlauf anfordert**. Ein Register für einen Wärmepumpen-Sollwert existiert nicht (gegen die komplette Navigator-10-Registerkarte verifiziert), deshalb wird der angeforderte Wert aus den aktiven Kreis-Sollwerten abgeleitet — ruhende Kreise mit `0.0` und nicht konfigurierte Kreise mit `-1.0` bleiben außen vor. Der Sensor meldet **ausschließlich im reinen Heizbetrieb** (Register 1090): Während einer Warmwasser-Ladung steigt der Wärmepumpen-Vorlauf auf Ladetemperatur, während die Kreis-Sollwerte ihren Kurvenwerten folgen — diese Differenz als „Abweichung" zu melden wäre irreführend; dasselbe gilt für Kühlen, Abtauen, Standby und Kombinationen, die stattdessen gar keinen Wert melden. Feldbelege: Sonde vom 2026-10-20 auf der Referenzanlage, siehe `docs/dev/open-work-audit.md`.
 
+Die elf berechneten vorzeichenbehafteten Temperaturdifferenzen verwenden die
+Home-Assistant-Geräteklasse `temperature_delta` (#886). Native Werte und
+Entitäts-IDs bleiben unverändert. Eine Differenz von 0,43 °C bzw. K entspricht
+vor der Anzeigerundung 0,774 °F statt 32,774 °F. Die Einheit lässt sich in
+den Entitätseinstellungen wählen. Bereits falsch gespeicherte Historienwerte
+werden nicht automatisch korrigiert.
+
+Bei Anlagen mit Trennwärmetauscher können Wärmepumpenvorlauf und Wärmesenke B125
+(Register 1070 beim Navigator 10) abweichen. Die Vorlauf-Abweichung setzt nicht
+B125 ein und behauptet nicht, der höchste Heizkreis-Sollwert sei ein eigener
+Wärmepumpen-Sollwert. Die Zustandsattribute weisen `flow_temperature_c`,
+`flow_temperature_source` (Modbus oder konkreter Web-Schlüssel),
+`reference_temperature_c`, `reference_kind` und `reference_registers` aus.
+Der Vergleich ist eine Diagnose, kein Nachweis eines Regelfehlers. Die
+physikalische Zuordnung von Register 1050 auf der gemeldeten Anlage muss noch
+zeitgleich bestätigt werden (#887).
+
 ### Optionale Web-Supplement-Sensoren
 
 Wenn **Web-Supplement-Daten** aktiviert sind und eine lokale Navigator-Web-PIN konfiguriert ist, ergänzt die Integration schreibgeschützte Diagnosesensoren aus der lokalen Web-API. Diese Sensoren sind rein ergänzend; die Modbus-Entitäten bleiben die primäre Datenquelle.

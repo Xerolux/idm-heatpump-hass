@@ -1136,6 +1136,7 @@ def _stub_homeassistant() -> None:
         # Device/state class enums
         mod.SensorDeviceClass = MagicMock()
         mod.SensorDeviceClass.TEMPERATURE = "temperature"
+        mod.SensorDeviceClass.TEMPERATURE_DELTA = "temperature_delta"
         mod.SensorDeviceClass.POWER = "power"
         mod.SensorDeviceClass.ENERGY = "energy"
         mod.SensorDeviceClass.HUMIDITY = "humidity"

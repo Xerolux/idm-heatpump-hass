@@ -41,6 +41,21 @@ Warmwasser-Boost sind unter `web_only` nicht verfügbar. Die Weboberfläche bild
 den Boost als Wochenzeitplan ab; dessen Änderung gehört nicht zu den
 unterstützten Steuerungen dieser Integration.
 
+### Vor- und Rücklauf bei hydraulisch getrennten Kreisen
+
+Im Modbus/Web-Mischbetrieb haben gültige native Wärmepumpenregister Vorrang.
+Nur die einfachen Web-Werte B33/B34 dürfen jeweils ein nicht vorhandenes
+Modbus-Register ergänzen. Die separat bereitgestellten Zwischenkreiswerte
+B33/B113 und B34/B114 ersetzen diese Register nicht (#887).
+
+Im reinen Webbetrieb gibt es keine native Modbus-Messung. Die explizite
+Brücke bevorzugt das einfache Vor-/Rücklaufpaar; nur wenn keiner der beiden
+einfachen Werte nutzbar ist, verwendet sie das Zwischenkreispaar als
+Ersatzmessung (#598). Ein unvollständiges einfaches Paar wird nicht mit einer
+Messung aus dem anderen Kreis ergänzt. Die Quelle weist der
+[Vorlauf-Diagnosesensor](Entities) aus. Das beweist keine physikalische
+Gleichheit mit Register 1050 oder der Wärmesenkenmessung.
+
 ## Menüstruktur des Navigator 10
 
 Dieser Menübaum wurde in der über myIDM geöffneten Navigator-10-Oberfläche

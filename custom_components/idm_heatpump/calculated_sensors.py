@@ -279,18 +279,21 @@ CALCULATED_SENSOR_DEFINITIONS: tuple[CalculatedSensorDefinition, ...] = (
         key="calculated_hp_temperature_delta",
         sources=("hp_flow_temp", "hp_return_temp"),
         calculate=_difference("hp_flow_temp", "hp_return_temp"),
+        device_class=SensorDeviceClass.TEMPERATURE_DELTA,
         icon="mdi:thermometer-lines",
     ),
     CalculatedSensorDefinition(
         key="calculated_heat_source_temperature_delta",
         sources=("heat_source_inlet_temp", "heat_source_outlet_temp"),
         calculate=_difference("heat_source_inlet_temp", "heat_source_outlet_temp"),
+        device_class=SensorDeviceClass.TEMPERATURE_DELTA,
         icon="mdi:thermometer-water",
     ),
     CalculatedSensorDefinition(
         key="calculated_dhw_setpoint_deviation",
         sources=("dhw_temp_top", "dhw_setpoint"),
         calculate=_difference("dhw_temp_top", "dhw_setpoint"),
+        device_class=SensorDeviceClass.TEMPERATURE_DELTA,
         icon="mdi:water-thermometer-outline",
     ),
     CalculatedSensorDefinition(
@@ -358,6 +361,7 @@ def flow_deviation_definition(circuit: str) -> CalculatedSensorDefinition:
         # Positive = flow runs above the requested setpoint (overshoot),
         # negative = the circuit does not reach its requested setpoint.
         calculate=_flow_deviation(flow_register, setpoint_register),
+        device_class=SensorDeviceClass.TEMPERATURE_DELTA,
         icon="mdi:thermometer-chevron-up",
         # Belongs next to the other values of its circuit, not on the main device.
         device_scope_source=flow_register,
@@ -612,22 +616,38 @@ _HP_FLOW_DEVIATION_SETPOINT_REGISTERS: Final = tuple(
 )
 
 
-def _hp_flow_deviation(data: Mapping[str, Any]) -> float | None:
-    """Heat-pump flow minus the highest circuit setpoint, heating mode only."""
+def _hp_flow_comparison(data: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Explain the diagnostic's two operands without claiming a controller target."""
     mode = _enum_value(data, _HP_OPERATING_MODE_REGISTER, _HP_OPERATING_MODE_VALID_VALUES)
     if mode != _HP_FLOW_DEVIATION_HEATING_MODE:
         return None
     flow = _temperature(data, _HP_FLOW_DEVIATION_FLOW_REGISTER)
     if flow is None:
         return None
-    setpoints = [
-        value
+    setpoints = {
+        key: value
         for key in _HP_FLOW_DEVIATION_SETPOINT_REGISTERS
         if (value := _temperature(data, key)) is not None and value > _NO_FLOW_REQUEST
-    ]
+    }
     if not setpoints:
         return None
-    return round(flow - max(setpoints), 2)
+    reference = max(setpoints.values())
+    web_source = data.get("web_hp_flow_temperature_source")
+    return {
+        "flow_temperature_c": flow,
+        "flow_temperature_source": f"web:{web_source}" if web_source else "modbus:hp_flow_temp",
+        "reference_temperature_c": reference,
+        "reference_kind": "highest_heating_circuit_flow_setpoint",
+        "reference_registers": [key for key, value in setpoints.items() if value == reference],
+    }
+
+
+def _hp_flow_deviation(data: Mapping[str, Any]) -> float | None:
+    """Heat-pump flow minus the highest circuit setpoint, heating mode only."""
+    comparison = _hp_flow_comparison(data)
+    if comparison is None:
+        return None
+    return round(float(comparison["flow_temperature_c"]) - float(comparison["reference_temperature_c"]), 2)
 
 
 HP_FLOW_DEVIATION_DEFINITION = CalculatedSensorDefinition(
@@ -637,6 +657,8 @@ HP_FLOW_DEVIATION_DEFINITION = CalculatedSensorDefinition(
     # circuits without a flow setpoint satisfy this through their siblings.
     any_of_sources=_HP_FLOW_DEVIATION_SETPOINT_REGISTERS,
     calculate=_hp_flow_deviation,
+    extra_attributes=_hp_flow_comparison,
+    device_class=SensorDeviceClass.TEMPERATURE_DELTA,
     icon="mdi:thermometer-chevron-up",
     # The 0.0 no-request and idle-mode states are normal while the heat pump
     # cycles, so the entity must exist independently of the momentary values.

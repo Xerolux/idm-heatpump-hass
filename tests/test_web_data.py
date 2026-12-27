@@ -1904,10 +1904,10 @@ class TestWebToRegisterAliases:
         assert web_data.web_to_register_value("water_temp_top") == "dhw_temp_top"
         assert web_data.web_to_register_value("compressor_1") == "compressor_status_1"
 
-    def test_intermediate_circuit_values_bridge_to_flow_and_return(self) -> None:
-        """Issue #598: web-only plants with dual-label sensors keep their snapshot."""
-        assert web_data.web_to_register_value("intermediate_flow_temperature") == "hp_flow_temp"
-        assert web_data.web_to_register_value("intermediate_return_temperature") == "hp_return_temp"
+    def test_intermediate_circuit_values_are_not_modbus_aliases(self) -> None:
+        """#887: only the explicit web-only bridge can use the separate loop as a proxy."""
+        assert web_data.web_to_register_value("intermediate_flow_temperature") is None
+        assert web_data.web_to_register_value("intermediate_return_temperature") is None
 
     def test_heating_circuit_web_values_bridge_per_circuit(self) -> None:
         assert web_data.web_to_register_value("flow_temp_HK_D") == "hc_d_flow_temp"

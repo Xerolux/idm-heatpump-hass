@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.2 — 2026-12-27
+
+Temperature differences now convert to Fahrenheit without adding 32. The heat-pump flow diagnostic names the source and reference; distinct intermediate-loop values no longer substitute for missing native Modbus temperatures in mixed mode. No controller settings or entity IDs change.
+
 ## v0.44.1 — 2026-12-27
 
 The model picker names the series and labels the exact model field. The KNX address generator link works in the expanded section. The web fallback explains which controls may remain available and how to enable write protection.

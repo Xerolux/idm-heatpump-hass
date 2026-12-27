@@ -18,6 +18,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.2] - 2026-12-27
+
+### ⚠️ Upgrade notes
+
+- The eleven calculated temperature differences retain their entity IDs and native Celsius values. Home Assistant now uses the temperature-delta device class; Celsius and Kelvin differences are numerically identical, and Fahrenheit is converted without the absolute-temperature offset. Previously recorded erroneous statistics are not rewritten.
+- On plants with a separation heat exchanger, dual-label web temperatures remain separate entities. A missing native HP temperature is no longer filled with a different physical circuit in mixed mode. Web-only installations retain the explicit intermediate-loop proxy when no usable plain flow/return values are available.
+
+### 🐛 Bugfixes
+
+- **Temperature differences (#886).** Flow deviations, heat-pump and source spreads and DHW setpoint deviation use the correct device class.
+- **Heat-pump flow deviation (#887).** Preserve native Modbus precedence; use only matching plain web measurements in mixed mode. Web-only readings no longer mix circuits. Diagnostic attributes identify the source, actual temperature and highest circuit setpoint, not a dedicated controller target. The reported plant's register 1050 still needs field confirmation.
+
 ## [0.44.1] - 2026-12-27
 
 ### ⚠️ Upgrade notes

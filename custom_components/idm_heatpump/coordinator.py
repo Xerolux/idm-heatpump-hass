@@ -1021,6 +1021,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         (#804).
         """
         supplement = self._web_supplement
+        if from_modbus_poll:
+            data.pop("web_hp_flow_temperature_source", None)
         if supplement is None or self.update_interval is None:
             if from_modbus_poll:
                 self._web_fallback_registers.clear()
@@ -1042,6 +1044,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) or self._register_reports_not_present(register_name, data[register_name], data):
                 data[register_name] = value
                 self._web_fallback_registers.add(register_name)
+                if register_name == "hp_flow_temp":
+                    data["web_hp_flow_temperature_source"] = name
         filled = frozenset(self._web_fallback_registers)
         if filled != self._logged_web_fallback:
             self._logged_web_fallback = filled
@@ -1068,14 +1072,31 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from .web_data import web_to_register_value
 
         bridged: dict[str, Any] = {}
-        for name, item in (supplement.sensor_values or {}).items():
+        sensor_values = supplement.sensor_values or {}
+        for name, item in sensor_values.items():
             register_name = web_to_register_value(name)
             if register_name is None:
                 continue
             value = getattr(item, "native_value", None)
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
                 continue
-            bridged[register_name] = int(value) if isinstance(value, bool) else value
+            bridged[register_name] = value
+            if register_name == "hp_flow_temp":
+                bridged["web_hp_flow_temperature_source"] = name
+        # #598: web-only dual-label plants keep the intermediate-loop proxy,
+        # but never mix that loop with a partial plain B33/B34 pair (#887).
+        # In mixed mode the distinct dual-label sensors never fill Modbus HP registers.
+        if "hp_flow_temp" not in bridged and "hp_return_temp" not in bridged:
+            for name, register_name in (
+                ("intermediate_flow_temperature", "hp_flow_temp"),
+                ("intermediate_return_temperature", "hp_return_temp"),
+            ):
+                value = getattr(sensor_values.get(name), "native_value", None)
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                    continue
+                bridged[register_name] = value
+                if register_name == "hp_flow_temp":
+                    bridged["web_hp_flow_temperature_source"] = name
         # Navigator 10 flow setpoints (temperatures.set of the detail frame)
         # and the hot-water setpoint (FW030) have no plain web value entry.
         for circuit in supplement.heating_circuits or ():

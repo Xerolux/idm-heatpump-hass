@@ -4,6 +4,19 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.2 release decision
+
+Maintainer requested a direct patch release for #886 and #887. Scope is
+calculated sensor metadata and read-only input selection/provenance; no
+controller writes, API pin or configuration options change. Simulated
+register tests reproduce the web alias collision and verify native priority,
+both input orders, missing readings and the web-only dual-label proxy. A
+real Home Assistant 2026.11.0 regression exercises offset-free conversion,
+absolute temperatures and persisted Fahrenheit selections. The reported
+plant's native register semantics, historical statistic correction and
+physical behavior remain unverified; the seven-day soak and live-hardware
+candidate smoke are not claimed.
+
 ## 0.44.1 release decision
 
 The model picker names the series and labels the exact model field. The KNX address generator link works in the expanded section. The web fallback explains which controls may remain available and how to enable write protection. These changes affect presentation only. Permissions, stored settings and controller communication are unchanged.
@@ -820,7 +833,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.1` and `idm-heatpump-api` `2.28.1` form the current
+Source-tree integration `0.44.2` and `idm-heatpump-api` `2.28.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

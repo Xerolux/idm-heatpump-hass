@@ -3472,6 +3472,40 @@ class TestWebRegisterBridge:
         # Values without a register alias stay out; non-numeric values too.
         assert "hotgas_temperature" not in bridged
 
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_web_only_prefers_plain_hp_temperatures_without_mixing_circuits(
+        self, mock_hass, mock_config_entry, reverse
+    ):
+        readings = [
+            ("flow_temperature", 38.85),
+            ("return_temperature", 33.56),
+            ("intermediate_flow_temperature", 42.70),
+            ("intermediate_return_temperature", 35.50),
+        ]
+        if reverse:
+            readings.reverse()
+        supplement = IdmWebSupplement(
+            sensor_values={name: IdmWebSensorValue(str(value), value) for name, value in readings}
+        )
+        coordinator = self._web_only_coordinator(mock_hass, mock_config_entry, supplement)
+        result = coordinator._web_register_bridge_data()
+        assert result["hp_flow_temp"] == 38.85
+        assert result["hp_return_temp"] == 33.56
+        assert result["web_hp_flow_temperature_source"] == "flow_temperature"
+
+        # Never compute a spread across different circuits when a plain return is missing.
+        del supplement.sensor_values["return_temperature"]
+        result = coordinator._web_register_bridge_data()
+        assert result["hp_flow_temp"] == 38.85
+        assert "hp_return_temp" not in result
+
+        # Preserve the documented web-only bridge for dual-label-only controllers (#598).
+        del supplement.sensor_values["flow_temperature"]
+        result = coordinator._web_register_bridge_data()
+        assert result["hp_flow_temp"] == 42.70
+        assert result["hp_return_temp"] == 35.50
+        assert result["web_hp_flow_temperature_source"] == "intermediate_flow_temperature"
+
     def test_bridges_flow_setpoints_and_dhw_setpoint(self, mock_hass, mock_config_entry):
         supplement = SimpleNamespace(
             sensor_values={},
@@ -4530,6 +4564,43 @@ class TestWebNotPresentFallback:
         coord._register_by_name = {reg.name: reg for reg in registers}
         coord._web_supplement = IdmWebSupplement(sensor_values=sensor_values)
         return coord
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_hp_fallback_never_substitutes_distinct_intermediate_circuit(self, mock_hass, mock_config_entry, reverse):
+        readings = [
+            ("flow_temperature", 38.85),
+            ("return_temperature", 33.56),
+            ("intermediate_flow_temperature", 42.70),
+            ("intermediate_return_temperature", 35.50),
+        ]
+        if reverse:
+            readings.reverse()
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {name: IdmWebSensorValue(str(value), value) for name, value in readings},
+            registers=(
+                RegisterDef(address=1050, datatype=DataType.FLOAT, name="hp_flow_temp"),
+                RegisterDef(address=1052, datatype=DataType.FLOAT, name="hp_return_temp"),
+            ),
+        )
+        native = {"hp_flow_temp": 40.1, "hp_return_temp": 30.2}
+        assert coord._apply_web_not_present_fallback(dict(native), from_modbus_poll=True) == native
+        sentinel = {"hp_flow_temp": -1.0, "hp_return_temp": -1.0}
+        first = coord._apply_web_not_present_fallback(dict(sentinel), from_modbus_poll=True)
+        assert first["hp_flow_temp"] == 38.85
+        assert first["hp_return_temp"] == 33.56
+        assert first["web_hp_flow_temperature_source"] == "flow_temperature"
+        assert coord._apply_web_not_present_fallback(dict(first)) == first
+        recovered = dict(first, **native)
+        assert coord._apply_web_not_present_fallback(recovered, from_modbus_poll=True) == native
+        assert coord.web_fallback_registers == set()
+
+        # Dual-label sensors remain separate; not-present native registers stay not-present.
+        del coord._web_supplement.sensor_values["flow_temperature"]
+        del coord._web_supplement.sensor_values["return_temperature"]
+        assert coord._apply_web_not_present_fallback(dict(sentinel), from_modbus_poll=True) == sentinel
+        assert coord.web_fallback_registers == set()
 
     def test_flowmeter_fills_the_no_twt_spurious_zero(self, mock_hass, mock_config_entry):
         """The reporter's case: Modbus 0.0 from the -1.0 pattern, web 33.9."""

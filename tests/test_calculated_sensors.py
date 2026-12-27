@@ -111,7 +111,7 @@ def test_entity_metadata_and_unique_id():
 
     assert sensor._attr_unique_id == "test_entry_calculated_hp_temperature_delta"
     assert sensor.entity_description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE
+    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE_DELTA
     assert sensor.entity_description.state_class == SensorStateClass.MEASUREMENT
     assert sensor.entity_description.suggested_display_precision == 1
 
@@ -390,7 +390,7 @@ def test_flow_deviation_metadata():
     assert sensor.entity_description.translation_key == "calculated_hc_flow_deviation"
     assert sensor._attr_translation_placeholders == {"circuit": "A"}
     assert sensor.entity_description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE
+    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE_DELTA
     assert sensor.entity_description.state_class == SensorStateClass.MEASUREMENT
     assert sensor._attr_unique_id == "test_entry_calculated_hc_a_flow_deviation"
 
@@ -498,7 +498,7 @@ def test_hp_flow_deviation_metadata():
 
     assert sensor.entity_description.translation_key == _HP_FLOW_DEVIATION_KEY
     assert sensor.entity_description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
-    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE
+    assert sensor.entity_description.device_class == SensorDeviceClass.TEMPERATURE_DELTA
     assert sensor.entity_description.state_class == SensorStateClass.MEASUREMENT
     assert sensor._attr_unique_id == f"test_entry_{_HP_FLOW_DEVIATION_KEY}"
 
@@ -840,3 +840,42 @@ def test_heating_curve_preview_sensor_projects_from_live_setpoint() -> None:
     assert attrs["slope"] == 0.3
     assert abs(attrs["curve_points"]["-10"] - 51.7) < 0.1
     assert abs(attrs["curve_points"]["0"] - 48.7) < 0.1
+
+
+def test_all_signed_temperature_differences_use_delta_device_class():
+    """#886: only differences may use the offset-free temperature converter."""
+    from custom_components.idm_heatpump.calculated_sensors import (
+        CALCULATED_SENSOR_DEFINITIONS,
+        DIFFERENTIAL_TEMPERATURE_DEFINITIONS,
+        FLOW_DEVIATION_DEFINITIONS,
+        HEATING_CURVE_PREVIEW_DEFINITIONS,
+        HP_FLOW_DEVIATION_DEFINITION,
+    )
+
+    deltas = (*CALCULATED_SENSOR_DEFINITIONS[:3], *FLOW_DEVIATION_DEFINITIONS, HP_FLOW_DEVIATION_DEFINITION)
+    assert len(deltas) == 11
+    for definition in deltas:
+        assert definition.device_class == SensorDeviceClass.TEMPERATURE_DELTA
+        assert definition.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert all(d.device_class == SensorDeviceClass.TEMPERATURE for d in HEATING_CURVE_PREVIEW_DEFINITIONS)
+    assert all(
+        d.device_class is None and d.native_unit_of_measurement == "K" for d in DIFFERENTIAL_TEMPERATURE_DEFINITIONS
+    )
+
+
+def test_hp_flow_deviation_exposes_operands_and_source():
+    coordinator = _hp_flow_coordinator(1, 42.70, {"hc_a_setpoint_flow_temp": 37.95, "hc_c_setpoint_flow_temp": 50.0})
+    coordinator.data["heat_sink_flow_temp"] = 38.85
+    sensor = _entities_by_key(coordinator)[_HP_FLOW_DEVIATION_KEY]
+    assert sensor.native_value == -7.30
+    assert sensor.extra_state_attributes == {
+        "flow_temperature_c": 42.70,
+        "flow_temperature_source": "modbus:hp_flow_temp",
+        "reference_temperature_c": 50.0,
+        "reference_kind": "highest_heating_circuit_flow_setpoint",
+        "reference_registers": ["hc_c_setpoint_flow_temp"],
+    }
+    coordinator.data["web_hp_flow_temperature_source"] = "intermediate_flow_temperature"
+    assert sensor.extra_state_attributes["flow_temperature_source"] == "web:intermediate_flow_temperature"
+    coordinator.data["hp_operating_mode"] = 0
+    assert sensor.extra_state_attributes is None

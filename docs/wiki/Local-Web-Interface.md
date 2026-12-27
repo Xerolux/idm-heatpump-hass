@@ -41,6 +41,21 @@ register writes and the one-shot DHW boost are unavailable in `web_only`.
 The web interface exposes boost as a weekly timetable; rewriting that timetable
 is outside this integration's supported controls.
 
+### Flow and return on separated hydraulic circuits
+
+In mixed Modbus/web operation, valid native HP flow/return registers take
+precedence. Only plain web B33/B34 values may fill a corresponding
+not-present Modbus register. The separately exposed B33/B113 and B34/B114
+intermediate-circuit web values never replace these registers (#887).
+
+In web-only operation there is no native register reading. The explicit
+bridge prefers the plain flow/return pair; only when neither plain reading
+is usable does it use the dual-label intermediate pair as a proxy (#598).
+A partial plain pair is not completed with a value from the other loop.
+The source is identified in the [flow diagnostic](Entities).
+The fallback does not establish a physical equivalence to register 1050 or
+a heat-sink measurement.
+
 ## Navigator 10 menu map
 
 This map was observed in the Navigator 10 interface opened through myIDM on

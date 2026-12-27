@@ -321,6 +321,22 @@ the same applies to cooling, defrost, standby and combined states, which
 report no value instead. Field evidence: 2026-10-20 probe on the reference
 plant, see `docs/dev/open-work-audit.md`.
 
+The eleven calculated signed temperature differences use the Home Assistant
+`temperature_delta` device class (#886). Native values and entity IDs remain
+unchanged; a difference of 0.43 °C or K converts to 0.774 °F before display
+rounding, not 32.774 °F. The unit can be selected in the entity settings.
+Existing incorrect history is not automatically corrected.
+
+On a plant with a separation heat exchanger, HP flow and heat-sink flow B125
+(register 1070 on Navigator 10) may differ. The HP flow deviation does not
+substitute B125 or claim the highest circuit setpoint is a dedicated HP
+target. Its state attributes expose `flow_temperature_c`,
+`flow_temperature_source` (Modbus or the explicit web key),
+`reference_temperature_c`, `reference_kind` and `reference_registers`.
+Use the diagnostic to compare readings, not as evidence of a control fault.
+The actual origin of the native 1050 reading on the reporter's separated-loop
+plant is still to be confirmed (#887).
+
 ### Optional Web Supplement Sensors
 
 When **Web supplement data** is enabled and a local Navigator web PIN is

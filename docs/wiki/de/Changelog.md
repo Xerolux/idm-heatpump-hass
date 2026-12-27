@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.2 — 2026-12-27
+
+Temperaturdifferenzen werden korrekt ohne den Offset von 32 in Fahrenheit umgerechnet. Die Wärmepumpen-Vorlaufabweichung nennt Quelle und Referenzwert; separate Zwischenkreiswerte ersetzen im Mischbetrieb keine fehlenden Modbus-Temperaturen mehr. Regler-Einstellungen und Entitäts-IDs bleiben unverändert.
+
 ## v0.44.1 — 2026-12-27
 
 Die Modellauswahl zeigt die Baureihe und einen verständlichen Feldnamen. Der Link zum KNX-Gruppenadressgenerator funktioniert auch im aufgeklappten Abschnitt. Der Hinweis bei fehlender Modbus-Verbindung erklärt, welche Bedienfunktionen über das Web verfügbar bleiben können und wie du den Schreibschutz aktivierst.

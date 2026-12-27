@@ -993,9 +993,10 @@ WEB_TO_REGISTER_ALIASES: dict[str, str] = {
     "nav20_hc_a_heat_normal_setpoint": "hc_a_room_setpoint_heat_normal",
     "nav20_hc_a_heat_eco_setpoint": "hc_a_room_setpoint_heat_eco",
     "flowmeter": "heat_sink_flow_rate",
+    # Plain B33/B34 only. B33/B113 and B34/B114 are separate physical
+    # sensors (#598, #887), not interchangeable Modbus fallbacks. The
+    # coordinator has an explicit, source-labelled web-only proxy for them.
     "flow_temperature": "hp_flow_temp",
-    "intermediate_flow_temperature": "hp_flow_temp",
-    "intermediate_return_temperature": "hp_return_temp",
     "return_temperature": "hp_return_temp",
     "outside_air_temperature": "outdoor_temp",
     "water_temp_top": "dhw_temp_top",
