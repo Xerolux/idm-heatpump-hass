@@ -3409,7 +3409,8 @@ class TestTimeProgramWiring:
             "host": "192.168.1.100",
             "port": 502,
             "slave_id": 1,
-            "web_pin": "123456",
+            # An intentional fake from the sensitive-data allowlist.
+            "web_pin": "0000",
             **(data or {}),
         }
         entry.options = {
