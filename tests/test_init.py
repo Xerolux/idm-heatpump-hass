@@ -3616,10 +3616,13 @@ class TestTimeProgramWiring:
     async def test_option_with_pin_creates_the_observer_and_forwards_the_calendar(self, mock_hass):
         from homeassistant.const import Platform
 
-        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+        from custom_components.idm_heatpump.const import (
+            CONF_WEB_TIME_PROGRAM_CALENDARS,
+            CONF_WEB_TIME_PROGRAMS,
+        )
 
         mock_hass.config.components = {"calendar", "conversation"}
-        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True})
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True, CONF_WEB_TIME_PROGRAM_CALENDARS: True})
 
         await self._setup(mock_hass, entry)
 
@@ -3629,6 +3632,21 @@ class TestTimeProgramWiring:
         assert entry.runtime_data.cloud_scheduler is not None
         assert entry.runtime_data.cloud_scheduler.subscriber_count == 1
         assert Platform.CALENDAR in self._forwarded(mock_hass)
+
+    async def test_time_programs_without_the_calendar_option_forward_no_calendar(self, mock_hass):
+        """The calendars are their own switch: without it the level sensors
+        exist but the Home Assistant calendar panel stays untouched."""
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
+
+        mock_hass.config.components = {"calendar", "conversation"}
+        entry = self._make_entry(options={CONF_WEB_TIME_PROGRAMS: True})
+
+        await self._setup(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is not None
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
 
     async def test_option_off_creates_no_observer(self, mock_hass):
         from homeassistant.const import Platform
@@ -3739,6 +3757,42 @@ class TestTimeProgramWiring:
     async def test_web_only_entry_creates_the_observer_and_forwards_the_calendar(self, mock_hass):
         from homeassistant.const import Platform
 
+        from custom_components.idm_heatpump.const import (
+            CONF_WEB_TIME_PROGRAM_CALENDARS,
+            CONF_WEB_TIME_PROGRAMS,
+        )
+
+        mock_hass.config.components = {"calendar"}
+        entry = self._make_entry(
+            options={
+                CONF_WEB_TIME_PROGRAMS: True,
+                CONF_WEB_TIME_PROGRAM_CALENDARS: True,
+                "web_enabled": True,
+                "web_scan_interval": 30,
+            }
+        )
+        entry.data["web_only_mode"] = True
+        supplement = MagicMock(spec=IdmWebSupplement)
+        supplement.model_name = "Navigator 10"
+        supplement.software_version = "1.2.3"
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=supplement)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            self._real_optional_platforms(),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        assert entry.runtime_data.time_program_observer is not None
+        assert entry.runtime_data.cloud_scheduler is not None
+        assert entry.runtime_data.cloud_scheduler.subscriber_count == 1
+        assert Platform.CALENDAR in self._forwarded(mock_hass)
+
+    async def test_web_only_time_programs_without_the_calendar_option_forward_no_calendar(self, mock_hass):
+        from homeassistant.const import Platform
+
         from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS
 
         mock_hass.config.components = {"calendar"}
@@ -3758,9 +3812,7 @@ class TestTimeProgramWiring:
             await async_setup_entry(mock_hass, entry)
 
         assert entry.runtime_data.time_program_observer is not None
-        assert entry.runtime_data.cloud_scheduler is not None
-        assert entry.runtime_data.cloud_scheduler.subscriber_count == 1
-        assert Platform.CALENDAR in self._forwarded(mock_hass)
+        assert Platform.CALENDAR not in self._forwarded(mock_hass)
 
     async def test_web_only_entry_without_the_option_creates_no_observer(self, mock_hass):
         from homeassistant.const import Platform

@@ -16,6 +16,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **The time-program calendars move behind their own switch.** *Time-program calendars*, directly below the time-program option, now decides whether the programs appear as calendars in the Home Assistant calendar panel. It ships off; the level sensors and everything else are unchanged, and nothing is ever written to the controller.
+
+- **Calendars return with one switch.** After the update an entry with controller time programs shows the level sensors but no calendars until *Time-program calendars* is turned on; the calendars then reappear with their known entity IDs.
+
+### ✨ New
+
+- **Time-program calendars as their own option.** With *Controller time programs* on, the level sensors report the current level and the next change; *Time-program calendars*, off by default, additionally renders the weekly programs as read-only calendars so the panel stays untouched unless the calendars are asked for. Turning it off removes the calendars again after the next reload.
+
 ## [0.43.0] - 2026-12-27
 
 Automations can now react to what the heat pump does, with the values of the change. The energy statistics learn periods — yesterday, the season with degree days and a reference heater, standby and the backup heater — and the cycle analysis reports how the compressor runs and pauses, with a marker for conspicuous cycling, while the adviser's learned models become readable figures. The controller's weekly time programs are shown in Home Assistant, strictly read-only — and one option can hold the whole integration to read-only.

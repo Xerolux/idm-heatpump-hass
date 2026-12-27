@@ -115,6 +115,7 @@ from .const import (
     CONF_WEB_HOST,
     CONF_WEB_PIN,
     CONF_WEB_SCAN_INTERVAL,
+    CONF_WEB_TIME_PROGRAM_CALENDARS,
     CONF_WEB_TIME_PROGRAMS,
     CONF_WRITE_COOLDOWN,
     CONF_WRITE_PROTECTION,
@@ -184,6 +185,7 @@ from .const import (
     DEFAULT_WEATHER_ENTITY,
     DEFAULT_WEB_ENABLED,
     DEFAULT_WEB_SCAN_INTERVAL,
+    DEFAULT_WEB_TIME_PROGRAM_CALENDARS,
     DEFAULT_WEB_TIME_PROGRAMS,
     DEFAULT_WRITE_COOLDOWN,
     DEFAULT_WRITE_PROTECTION,
@@ -695,11 +697,14 @@ async def _async_setup_web_only_entry(
 
     optional_platforms = await _async_optional_platforms(hass)
     # The web-only entry reaches the same local Navigator interface, so the
-    # read-only time programs are offered here too; the calendar platform is
-    # forwarded only when the observer exists.
+    # read-only time programs are offered here too. The calendar platform is
+    # forwarded only when the observer exists and the calendars are switched
+    # on — they are their own option so they never appear uninvited in the
+    # Home Assistant calendar panel.
     time_program_observer: TimeProgramObserver | None = None
     if entry.options.get(CONF_WEB_TIME_PROGRAMS, DEFAULT_WEB_TIME_PROGRAMS) is True and web_pin_configured(web_pin):
         time_program_observer = TimeProgramObserver(hass, entry, coordinator)
+    calendars_enabled = entry.options.get(CONF_WEB_TIME_PROGRAM_CALENDARS, DEFAULT_WEB_TIME_PROGRAM_CALENDARS) is True
     platforms_to_load = (
         Platform.SENSOR,
         Platform.BINARY_SENSOR,
@@ -711,7 +716,7 @@ async def _async_setup_web_only_entry(
         *(
             platform
             for platform in optional_platforms
-            if platform is not Platform.CALENDAR or time_program_observer is not None
+            if platform is not Platform.CALENDAR or (time_program_observer is not None and calendars_enabled)
         ),
     )
 
@@ -1329,13 +1334,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         # Optional platforms (the Assist agent's conversation platform) join
         # only when their host component could actually be loaded. The
         # calendar platform is additionally gated per entry on the
-        # time-program option.
+        # time-program option and the calendar option — the calendars are
+        # their own switch so they never appear uninvited in the Home
+        # Assistant calendar panel.
+        calendars_enabled = (
+            entry.options.get(CONF_WEB_TIME_PROGRAM_CALENDARS, DEFAULT_WEB_TIME_PROGRAM_CALENDARS) is True
+        )
         platforms: tuple[Platform, ...] = (
             *PLATFORMS,
             *(
                 platform
                 for platform in await _async_optional_platforms(hass)
-                if platform is not Platform.CALENDAR or time_program_observer is not None
+                if platform is not Platform.CALENDAR or (time_program_observer is not None and calendars_enabled)
             ),
         )
 
