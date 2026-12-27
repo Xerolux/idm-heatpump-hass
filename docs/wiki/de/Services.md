@@ -12,6 +12,8 @@ In dieser Integration gibt es mehrere Möglichkeiten, Werte in die Wärmepumpe z
 
 Ist der [Anlagenschreibschutz](Configuration#anlagenschreibschutz) eingeschaltet, werden alle drei Wege mit der Meldung *Der Anlagenschreibschutz ist eingeschaltet; diese Integration schreibt nicht in die Wärmepumpe.* abgelehnt. Die Steuer-Entitäten, `write_register`, `set_system_mode`, `set_external_climate`, `set_external_power`, `set_controller_clock`, `acknowledge_errors` und `start_dhw_boost` verweigern, bevor etwas die Wärmepumpe erreicht – bei Modbus- wie bei reinen Web-Einträgen. Home Assistant zeigt die fehlgeschlagene Aktion; eine Automation, die eine davon aufruft, bricht mit dieser Meldung ab. `cancel_dhw_boost` funktioniert weiter, damit ein früher gestarteter Boost seinen gesicherten Zustand noch zurückgibt. Die schreibgeschützten Aktionen, Berichte und Exporte sind nicht betroffen.
 
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/write-protection-de.png"><img src="../../images/write-protection-de.png" alt="Optionsdialog mit eingeschaltetem Anlagenschreibschutz" width="900" loading="lazy"></a><figcaption><strong>Anlagenschreibschutz in den Optionen</strong> Der Schalter steht auf der Anlagen-Seite der geführten Konfiguration; eingeschaltet wird jeder Schreibzugriff dieser Integration abgelehnt, bevor er die Wärmepumpe erreicht.</figcaption></figure>
+
 ### Wo du schreibbare Steuerelemente in Home Assistant findest
 
 Auf der IDM-Geräteseite erscheinen schreibbare Werte als `number`-, `select`- und

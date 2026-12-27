@@ -174,6 +174,8 @@ die Saison der abgeschlossenen davor gegenüber:
   1 kWh) durch ihre Heizgradtagsumme — der spezifische Wärmebedarf des
   Gebäudes, über Saisons und Sanierungen vergleichbar.
 
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/season-figures-de.png"><img src="../../images/season-figures-de.png" alt="Dashboard der Saisonwerte mit COP-Werten, Carnot-Faktor, Gradtagen, Wärme je Gradtag, Kosten und Anteil des Heizstabs" width="900" loading="lazy"></a><figcaption><strong>Saisonwerte auf einem Dashboard</strong> Die Beispielansicht zeigt die COP-Saisonwerte, den Carnot-Wirkungsgrad, Heizgradtage, Wärme je Gradtag, die Saisonkosten und den Anteil des Heizstabs — Beispielwerte von einer Demo-Anlage.</figcaption></figure>
+
 ### Referenz-Heizungsschätzung
 
 Mit konfigurierter Referenz-Heizung (`reference_heater_fuel`: Gas oder Öl,

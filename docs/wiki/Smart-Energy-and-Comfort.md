@@ -157,6 +157,8 @@ season against the completed one before it:
   their degree-day sum — the building's specific heat demand, comparable
   across seasons and renovations.
 
+<figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/season-figures-en.png"><img src="../images/season-figures-en.png" alt="Season figures dashboard with the season COP values, Carnot factor, degree days, heat per degree day, costs and backup heater share" width="900" loading="lazy"></a><figcaption><strong>Season figures on one dashboard</strong> The example view shows the season COP values, the Carnot efficiency factor, heating degree days, heat per degree day, the season costs and the backup heater share — example values from a demo plant.</figcaption></figure>
+
 ### Reference heater estimate
 
 With a reference heater configured (`reference_heater_fuel`: gas or oil, plus
