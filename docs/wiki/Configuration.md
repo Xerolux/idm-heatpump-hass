@@ -374,7 +374,8 @@ reports it — see [Entities](Entities).)
 | Option | Description | Default |
 |--------|-------------|---------|
 | Web supplement data | Enables the optional local web poll; it becomes active only with a valid PIN | on |
-| Controller time programs | Shows the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) as read-only calendars and level sensors; Navigator 10 with web access only | off |
+| Controller time programs | Reads the controller's weekly time programs (heating circuits, hot water, circulation, utility lock) and shows the current level and the next change as level sensors; Navigator 10 with web access only | off |
+| Time-program calendars | Shows the controller's weekly programs additionally as read-only calendars in the Home Assistant calendar panel; needs Controller time programs switched on | off |
 | Web supplement interval | Separate polling interval for web data | 30 seconds |
 | Web host | Optional separate host for the Navigator web interface, useful when Modbus goes through a proxy | Modbus host |
 
@@ -412,8 +413,10 @@ Interface](Local-Web-Interface) for the complete detection and recovery state
 machine.
 
 On a Navigator 10 with a valid PIN, **Controller time programs** additionally
-shows the controller's weekly programs as read-only calendars and level
-sensors — see [Controller Time Programs](Time-Programs).
+reads the controller's weekly programs and shows the current level and the
+next change as level sensors; **Time-program calendars** decides whether they
+also appear as calendars in the Home Assistant calendar panel — see
+[Controller Time Programs](Time-Programs).
 
 ### Room Temperature Forwarding
 

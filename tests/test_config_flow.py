@@ -273,7 +273,24 @@ class TestBuildOptionsSchema:
         assert defaults[CONF_WEB_TIME_PROGRAMS] is False
         assert flow_module._default_options()[CONF_WEB_TIME_PROGRAMS] is False
 
-    async def test_web_time_programs_survives_a_submit(self):
+    def test_web_time_program_calendars_off_by_default_and_separate(self):
+        """The calendars are their own switch: they never appear in the
+        Home Assistant calendar panel unless they were asked for."""
+        from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAM_CALENDARS as CALENDARS_KEY
+        from custom_components.idm_heatpump.const import DEFAULT_WEB_TIME_PROGRAM_CALENDARS as CALENDARS_DEFAULT
+
+        schema = _build_options_schema({})
+        defaults = _marker_defaults(schema.schema["features"])
+
+        assert CALENDARS_DEFAULT is False
+        assert defaults[CALENDARS_KEY] is False
+        assert flow_module._default_options()[CALENDARS_KEY] is False
+        # The guided web page offers both switches at every level.
+        standard = flow_module._guided_detail_keys("web", "standard")
+        assert CONF_WEB_TIME_PROGRAMS in standard
+        assert CALENDARS_KEY in standard
+
+    async def test_web_time_programs_survive_a_submit_with_calendars(self):
         flow = _make_flow()
         flow._data = {"name": "IDM Test", "host": "192.168.1.100"}
         result = await flow.async_step_options(
@@ -282,11 +299,16 @@ class TestBuildOptionsSchema:
                 CONF_HIDE_UNUSED: True,
                 CONF_HEATING_CIRCUITS: ["a"],
                 CONF_ZONE_COUNT: 0,
-                "features": {CONF_WEB_ENABLED: True, CONF_WEB_TIME_PROGRAMS: True},
+                "features": {
+                    CONF_WEB_ENABLED: True,
+                    CONF_WEB_TIME_PROGRAMS: True,
+                    "web_time_program_calendars": True,
+                },
             }
         )
         assert result["type"] == "create_entry"
         assert flow._options[CONF_WEB_TIME_PROGRAMS] is True
+        assert flow._options["web_time_program_calendars"] is True
 
     def test_guided_web_feature_offers_the_time_program_toggle(self):
         standard = flow_module._guided_detail_keys("web", "standard")

@@ -27,9 +27,18 @@ Enable **Controller time programs** in the integration options (options flow,
 feature section "Web"; or the guided flow's web feature), together with **web
 access** and a stored web PIN. The option is off by default. The first read
 runs on the first per-minute tick after setup — within about a minute — and
-the calendar and the level sensor of every program it finds are created from
-that one read. Until then the entities do not exist; disabling the option
-removes them again (after the next reload).
+the level sensor of every program it finds is created from that one read.
+Until then the entities do not exist; disabling the option removes them
+again (after the next reload).
+
+**The calendars are their own switch.** *Time-program calendars* — directly
+below the time-program option — decides whether the programs also appear as
+calendars in the Home Assistant calendar panel. It is off by default, so the
+panel stays untouched unless the calendars are asked for: with only
+*Controller time programs* on you get the level sensors without any calendar.
+Switching the calendar option off removes the calendars again after the next
+reload; the level sensors keep working either way. Nothing is written to the
+controller in any of these combinations.
 
 ## Entities
 

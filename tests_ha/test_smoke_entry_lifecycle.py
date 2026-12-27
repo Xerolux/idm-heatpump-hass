@@ -1075,7 +1075,11 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
         IdmWebSettingsTree,
     )
 
-    from custom_components.idm_heatpump.const import CONF_WEB_TIME_PROGRAMS, DOMAIN
+    from custom_components.idm_heatpump.const import (
+        CONF_WEB_TIME_PROGRAM_CALENDARS,
+        CONF_WEB_TIME_PROGRAMS,
+        DOMAIN,
+    )
     from custom_components.idm_heatpump.coordinator import IdmCoordinator
 
     # The calendar component registers HTTP views; a mock keeps it installable
@@ -1129,7 +1133,7 @@ async def test_time_program_calendars_and_level_sensors(smoke_hass, patched_clie
         },
         source=SOURCE_USER,
         unique_id=None,
-        options={CONF_WEB_TIME_PROGRAMS: True},
+        options={CONF_WEB_TIME_PROGRAMS: True, CONF_WEB_TIME_PROGRAM_CALENDARS: True},
         discovery_keys={},
         subentries_data={},
     )

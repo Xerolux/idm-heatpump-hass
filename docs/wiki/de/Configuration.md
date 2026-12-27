@@ -407,7 +407,8 @@ Attribut am Sensor *Navigator-Version (Web)* — siehe [Entitäten](Entities).)
 | Option | Beschreibung | Standard |
 |--------|-------------|---------|
 | Web-Supplement-Daten | Aktiviert die optionale lokale Web-Abfrage; sie wird nur mit einem gültigen PIN aktiv | ein |
-| Zeitprogramme des Reglers | Zeigt die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) als schreibgeschützte Kalender und Stufen-Sensoren; nur Navigator 10 mit Web-Zugriff | aus |
+| Zeitprogramme des Reglers | Liest die wöchentlichen Zeitprogramme des Reglers (Heizkreise, Warmwasser, Zirkulation, EVU-Sperre) und zeigt die aktuelle Stufe und den nächsten Wechsel als Stufen-Sensoren; nur Navigator 10 mit Web-Zugriff | aus |
+| Zeitprogramm-Kalender | Zeigt die Regler-Wochenprogramme zusätzlich als schreibgeschützte Kalender im Home-Assistant-Kalender; braucht die eingeschalteten Zeitprogramme des Reglers | aus |
 | Web-Supplement-Intervall | Separates Abfrageintervall für Webdaten | 30 Sekunden |
 | Web-Host | Optionaler separater Host für das Navigator-Webinterface, nützlich, wenn Modbus über einen Proxy läuft | Modbus-Host |
 
@@ -449,9 +450,11 @@ Navigator 2.0 verwendet HTTP, Navigator 10 nutzt WebSocket. Pro-Zonenregelung is
 [Lokales Navigator-Webinterface](Local-Web-Interface) für die vollständige
 Zustandsmaschine aus Erkennung und Wiederherstellung.
 
-Auf einem Navigator 10 mit gültigem PIN zeigt **Zeitprogramme des Reglers**
-zusätzlich die wöchentlichen Programme des Reglers als schreibgeschützte
-Kalender und Stufen-Sensoren — siehe [Zeitprogramme des Reglers](Time-Programs).
+Auf einem Navigator 10 mit gültigem PIN liest **Zeitprogramme des Reglers**
+zusätzlich die wöchentlichen Programme des Reglers und zeigt die aktuelle
+Stufe und den nächsten Wechsel als Stufen-Sensoren; **Zeitprogramm-Kalender**
+bestimmt, ob sie zusätzlich als Kalender im Home-Assistant-Kalender erscheinen
+— siehe [Zeitprogramme des Reglers](Time-Programs).
 
 ### Raumtemperatur-Weiterleitung
 

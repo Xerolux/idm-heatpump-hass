@@ -30,9 +30,19 @@ nicht.
 Flusses), zusammen mit **Web-Zugriff** und einer hinterlegten Web-PIN. Die
 Option ist standardmäßig aus. Der erste Leseversuch läuft beim ersten
 Minuten-Takt nach dem Setup — also nach etwa einer Minute —; aus diesem einen
-Leselauf werden der Kalender und der Stufen-Sensor jedes gefundenen Programms
-erzeugt. Bis dahin existieren die Entitäten nicht; beim Abschalten werden sie
-wieder entfernt (nach dem nächsten Neuladen).
+Leselauf wird der Stufen-Sensor jedes gefundenen Programms erzeugt. Bis dahin
+existieren die Entitäten nicht; beim Abschalten werden sie wieder entfernt
+(nach dem nächsten Neuladen).
+
+**Die Kalender sind ein eigener Schalter.** *Zeitprogramm-Kalender* — direkt
+unter der Zeitprogramm-Option — bestimmt, ob die Programme zusätzlich als
+Kalender im Home-Assistant-Kalender erscheinen. Er ist standardmäßig aus,
+damit das Kalenderpanel unberührt bleibt, solange die Kalender nicht ausdrücklich
+gewünscht sind: Nur mit *Zeitprogramme des Reglers* bekommst du die
+Stufen-Sensoren ohne jeden Kalender. Beim Abschalten des Kalender-Schalters
+verschwinden die Kalender wieder (nach dem nächsten Neuladen); die
+Stufen-Sensoren laufen in beiden Fällen weiter. In keiner dieser
+Kombinationen wird in den Regler geschrieben.
 
 ## Entitäten
 
