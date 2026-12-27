@@ -4600,6 +4600,7 @@ class TestWebNotPresentFallback:
         del coord._web_supplement.sensor_values["flow_temperature"]
         del coord._web_supplement.sensor_values["return_temperature"]
         assert coord._apply_web_not_present_fallback(dict(sentinel), from_modbus_poll=True) == sentinel
+        assert -1.0 in coord.hp_flow_sentinels
         assert coord.web_fallback_registers == set()
 
     def test_flowmeter_fills_the_no_twt_spurious_zero(self, mock_hass, mock_config_entry):

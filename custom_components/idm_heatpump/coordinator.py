@@ -972,6 +972,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             sentinels = getattr(register, "sentinel_values", ())
         return tuple(sentinels or ())
 
+    @property
+    def hp_flow_sentinels(self) -> tuple[int | float | str, ...]:
+        """Identify absent flow readings even when unused registers are shown."""
+        return self._effective_sentinels_of("hp_flow_temp")
+
     def _register_reports_not_present(self, register_name: str, value: Any, data: dict[str, Any]) -> bool:
         """Whether a register reading means "no value" rather than a measurement.
 

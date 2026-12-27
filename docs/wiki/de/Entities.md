@@ -256,9 +256,14 @@ B125 ein und behauptet nicht, der höchste Heizkreis-Sollwert sei ein eigener
 Wärmepumpen-Sollwert. Die Zustandsattribute weisen `flow_temperature_c`,
 `flow_temperature_source` (Modbus oder konkreter Web-Schlüssel),
 `reference_temperature_c`, `reference_kind` und `reference_registers` aus.
-Der Vergleich ist eine Diagnose, kein Nachweis eines Regelfehlers. Die
-physikalische Zuordnung von Register 1050 auf der gemeldeten Anlage muss noch
-zeitgleich bestätigt werden (#887).
+Im Mischbetrieb kann ausschließlich diese Diagnose bei fehlendem WP-Vorlauf
+und fehlendem einfachem Web-Vorlauf den Zwischenkreis B33/B113 aus der
+erfolgreichen Web-Abfrage verwenden. Dann steht in `flow_temperature_source`
+der Wert `web:intermediate_flow_temperature`. Bei 50,90 °C und 38,18 °C
+Sollvorlauf ergibt das +12,72 K. Die hydraulische Trennung kann den Unterschied
+erklären. Er allein belegt keinen Regelfehler. Fehlt im reinen Heizbetrieb
+bei positiver Anforderung auch diese Messung, erscheint `unknown` mit
+`diagnostic_reason: no_usable_flow_temperature` (#887).
 
 ### Optionale Web-Supplement-Sensoren
 

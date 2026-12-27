@@ -508,6 +508,13 @@ class IdmCalculatedSensor(IdmCoordinatorEntityBase, SensorEntity):
         return super().device_info
 
     def _source_usable(self, source: str, data: Mapping[str, Any]) -> bool:
+        # During heating keep the explanation visible even without a measurement.
+        if (
+            self._definition is HP_FLOW_DEVIATION_DEFINITION
+            and source == _HP_FLOW_DEVIATION_FLOW_REGISTER
+            and data.get(_HP_OPERATING_MODE_REGISTER) == _HP_FLOW_DEVIATION_HEATING_MODE
+        ):
+            return True
         if source not in data or source in self.coordinator.unused_registers:
             return False
         value = data[source]
@@ -532,10 +539,34 @@ class IdmCalculatedSensor(IdmCoordinatorEntityBase, SensorEntity):
             return any(self._source_usable(source, data) for source in self._definition.any_of_sources)
         return True
 
+    def _calculation_data(self) -> Mapping[str, Any]:
+        """Keep the separated-loop proxy local to the HP deviation (#887)."""
+        data = self.coordinator.data
+        if self._definition is not HP_FLOW_DEVIATION_DEFINITION:
+            return data
+        key = _HP_FLOW_DEVIATION_FLOW_REGISTER
+        flow = _temperature(data, key)
+        sentinels = self.coordinator.hp_flow_sentinels
+        if flow is not None and flow not in sentinels and key not in self.coordinator.unused_registers:
+            return data
+
+        # The mixed-mode bridge already tried plain B33. Never reuse a cached
+        # supplement after a failed web refresh or alter the web-only pair policy.
+        supplement = self.coordinator.web_supplement
+        proxy = None
+        if self.coordinator.update_interval is not None and self.coordinator.web_alive is True and supplement:
+            entry = supplement.sensor_values.get(_INTERMEDIATE_FLOW)
+            proxy = getattr(entry, "native_value", None)
+        return {
+            **data,
+            key: None if proxy in sentinels else proxy,
+            "web_hp_flow_temperature_source": _INTERMEDIATE_FLOW,
+        }
+
     def _calculate(self) -> float | None:
         if not self._sources_available():
             return None
-        return self._definition.calculate(self.coordinator.data)
+        return self._definition.calculate(self._calculation_data())
 
     @property
     def available(self) -> bool:
@@ -549,7 +580,7 @@ class IdmCalculatedSensor(IdmCoordinatorEntityBase, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         if self._definition.extra_attributes is None or not self._sources_available():
             return None
-        return self._definition.extra_attributes(self.coordinator.data)
+        return self._definition.extra_attributes(self._calculation_data())
 
 
 # ---------------------------------------------------------------------------
@@ -609,6 +640,7 @@ _HP_OPERATING_MODE_VALID_VALUES: Final = frozenset({0, 1, 2, 4, 8})
 #   * Outside the heating phase the curve setpoints persist (the 0.0
 #     "no request" case did not occur once in 24 h with rooms under setpoint),
 #     so the mode gate — not a setpoint gate — is what keeps this sensor honest.
+_INTERMEDIATE_FLOW: Final = "intermediate_flow_temperature"
 _HP_FLOW_DEVIATION_FLOW_REGISTER: Final = "hp_flow_temp"
 _HP_FLOW_DEVIATION_HEATING_MODE: Final = 1
 _HP_FLOW_DEVIATION_SETPOINT_REGISTERS: Final = tuple(
@@ -622,8 +654,6 @@ def _hp_flow_comparison(data: Mapping[str, Any]) -> dict[str, Any] | None:
     if mode != _HP_FLOW_DEVIATION_HEATING_MODE:
         return None
     flow = _temperature(data, _HP_FLOW_DEVIATION_FLOW_REGISTER)
-    if flow is None:
-        return None
     setpoints = {
         key: value
         for key in _HP_FLOW_DEVIATION_SETPOINT_REGISTERS
@@ -631,6 +661,8 @@ def _hp_flow_comparison(data: Mapping[str, Any]) -> dict[str, Any] | None:
     }
     if not setpoints:
         return None
+    if flow is None:
+        return {"diagnostic_reason": "no_usable_flow_temperature"}
     reference = max(setpoints.values())
     web_source = data.get("web_hp_flow_temperature_source")
     return {
@@ -645,7 +677,7 @@ def _hp_flow_comparison(data: Mapping[str, Any]) -> dict[str, Any] | None:
 def _hp_flow_deviation(data: Mapping[str, Any]) -> float | None:
     """Heat-pump flow minus the highest circuit setpoint, heating mode only."""
     comparison = _hp_flow_comparison(data)
-    if comparison is None:
+    if comparison is None or "flow_temperature_c" not in comparison:
         return None
     return round(float(comparison["flow_temperature_c"]) - float(comparison["reference_temperature_c"]), 2)
 
