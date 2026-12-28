@@ -268,7 +268,7 @@ class DhwBoostManager:
             timeout = self._validated_timeout(timeout_minutes)
             data = self.coordinator.data or {}
             unused: frozenset[str] = getattr(self.coordinator, "unused_registers", frozenset())
-            if "dhw_temp_top" in unused:
+            if "dhw_temp_top" in unused:  # pragma: no cover - shadowed by the supported check above
                 raise DhwBoostError(
                     "The current domestic hot water temperature is not available",
                     translation_key="dhw_boost_no_current_temp",
@@ -287,7 +287,7 @@ class DhwBoostManager:
                 self._notify()
                 return
 
-            if "system_mode" in unused or "dhw_setpoint" in unused:
+            if "system_mode" in unused or "dhw_setpoint" in unused:  # pragma: no cover - shadowed by supported
                 raise DhwBoostError(
                     "The system mode or the previous domestic hot water setpoint is not available",
                     translation_key="dhw_boost_no_previous_state",
