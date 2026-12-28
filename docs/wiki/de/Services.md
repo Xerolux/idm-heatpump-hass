@@ -110,6 +110,12 @@ target:
 
 ## set_external_climate
 
+Für `set_external_climate` und `set_external_power` prüft die Integration alle
+Werte und lokalen Schreibintervalle vor dem ersten Schreiben. Bei einer Sperre
+wird kein Messwert gesendet. Senden Sie beim nächsten Aufruf aktuelle Werte.
+Bei einem Verbindungsabbruch während der Übertragung können einzelne Register
+bereits aktualisiert sein.
+
 Schreibt eine externe Raumtemperatur und optional eine relative Luftfeuchtigkeit in die IDM-GLT-Register, ohne dass rohe Modbus-Adressen nötig sind. Die Aktion verwendet die bekannten Registerdefinitionen aus `idm-heatpump-api`, sodass Modellverfügbarkeit, Datentyp und Schreibsicherheitsprüfungen aktiv bleiben.
 
 **Aktion:** `idm_heatpump.set_external_climate`

@@ -802,23 +802,21 @@ fortgeschrittene Nutzer:
   datensparsame Ursachenzähler unter `network_error_reasons`. Siehe
   [Kennzahlen pro Anfrage](Troubleshooting#kennzahlen-pro-anfrage).
 
-- **Schreib-Cooldown (0–600 Sekunden)** gilt je Register. Eine zweite
-  Schreiboperation auf dasselbe Register innerhalb des konfigurierten
-  Intervalls wird abgelehnt, ohne etwas an die Wärmepumpe zu senden; Home
-  Assistant meldet die verbleibende Wartezeit. `0` deaktiviert diesen Schutz
-  vollständig; eine Änderung geschieht auf eigenes Risiko. Unterschiedliche
-  Registeradressen blockieren einander nicht.
+- **Schreib-Cooldown (0–600 Sekunden)** gilt je Registeradresse. Standard sind
+  5 Sekunden. Bei 0 bleibt der separate EEPROM-Schutz aktiv (Standard 60 Sekunden).
 
-Der allgemeine Schreib-Cooldown ist unabhängig vom EEPROM-Schutz der API.
-EEPROM-sensitive Register unterliegen daher weiterhin dem separat
-konfigurierten EEPROM-Intervall und seinen Sicherheitsregeln.
+Für lesbare Modbus-EEPROM-Einstellungen und die Sollwerte und Modi der Zonenräume
+zeigen die Bedienelemente die letzte Auswahl während der Wartezeit vorläufig an.
+Das gilt auch für `set_system_mode` mit bekanntem EEPROM-Register. Die Integration
+merkt sich je Adresse nur die letzte Eingabe. Der Diagnosesensor für den
+Anlagenschreibschutz zeigt in `pending_write_count` die Anzahl und in
+`pending_writes` Register, Wert und nächsten Versuch (`retry_at`, UTC).
 
-Bei einem Moduswechsel am Modbus-Heizkreisthermostat zeigt die Karte die
-Auswahl während der Sperre vorläufig an. Nur die letzte Auswahl wird nach
-Ablauf der Sperre erneut versucht. Ein anderer Modus am Regler, ein weiterer
-erfolgreicher Schreibzugriff auf den Modus oder das Entladen verwirft den
-Auftrag. Bei einem Fehler liest die Integration den Zustand erneut ein.
-
+Vor dem erneuten Schreiben liest die Integration das Register direkt aus.
+Bei geändertem Wert, fehlender Verbindung, Anlagenschreibschutz oder Entladen
+verwirft sie den Auftrag. Aufeinanderfolgende Sperren erlauben höchstens zwei
+weitere Versuche. Bei einem Gerätefehler fordert die Integration aktuelle Daten an.
+Rohschreibzugriffe, Taster und externe Messwerte werden nicht vorgemerkt.
 
 ### Verbindungsmodus
 

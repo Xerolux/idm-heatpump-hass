@@ -120,6 +120,11 @@ target:
 
 ## set_external_climate
 
+For both `set_external_climate` and `set_external_power`, the integration checks
+all values and local write intervals before the first write. A local block
+prevents the whole batch. Supply fresh measurements on the next call.
+A connection failure during transmission can still leave some registers updated.
+
 Writes an external room temperature and optionally relative humidity to the IDM GLT/BMS registers without requiring raw Modbus addresses. The service uses the known register definitions from `idm-heatpump-api`, so model availability, datatype and write-safety checks stay active.
 
 **Service:** `idm_heatpump.set_external_climate`

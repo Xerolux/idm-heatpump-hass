@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .adapter_enums import get_slug_map_and_key
 from .coordinator import IdmCoordinator
 from .entity import IdmEntity, should_add_entity
+from .manual_writes import displayed_value
 from .registers import sort_entity_descriptions
 from .web_control_entities import (
     web_control_heatingcircuit_select_entities,
@@ -77,7 +78,7 @@ class IdmSelect(IdmEntity, SelectEntity):
             return None
         if self.is_writable_control() and self._value_is_sentinel():
             return None
-        raw = self.coordinator.data.get(self._register.name)
+        raw = displayed_value(self.coordinator, self._register)
         if raw is None or isinstance(raw, bool):
             return None
         try:

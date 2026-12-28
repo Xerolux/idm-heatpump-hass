@@ -65,6 +65,7 @@ from .error_messages import (
 from .error_messages import (
     friendly_communication_error as _friendly_communication_error,
 )
+from .manual_writes import ManualWrites
 from .registers import (
     collect_alias_map,
     collect_aliases_from_descriptions,
@@ -393,6 +394,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # still in its sleep phase.
         self._confirmation_refresh_running = False
         self._refreshing_confirmation_tasks: set[asyncio.Task[None]] = set()
+        self.manual_writes = ManualWrites(self)
         self._write_timestamps: dict[int, float] = {}
         self._last_write_error: dict[str, Any] | None = None
         self._web_variant_conflict_logged = False
@@ -1554,6 +1556,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.is_register_unused(reg_name, value):
                 new_unused_registers.add(reg_name)
         self._unused_registers = new_unused_registers
+        self.manual_writes.observe(data)
         self._evaluate_unused_solar_suggestion()
         self._publish_plant_events(data)
 
@@ -2358,11 +2361,37 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await client.save_heatingcircuit_parameter(parameter, value, min_value=minimum, max_value=maximum)
         await self.async_refresh_web_supplement()
 
-    def last_write_time(self, reg: RegisterDef) -> float | None:
-        """Identify intervening writes through other platforms, even to the same value."""
-        return self._write_timestamps.get(reg.address)
-
     async def async_write_register(
+        self,
+        reg: RegisterDef,
+        value: Any,
+        *,
+        allow_custom_register: bool = False,
+        confirm: bool = True,
+        allow_sentinel: bool = False,
+        restoring: bool = False,
+    ) -> Any:
+        async with self.manual_writes.lock:
+            return await self._async_write_checked(
+                reg,
+                value,
+                allow_custom_register=allow_custom_register,
+                confirm=confirm,
+                allow_sentinel=allow_sentinel,
+                restoring=restoring,
+            )
+
+    async def async_write_measurements(self, writes: list[tuple[RegisterDef, float]]) -> None:
+        """Reject a locally blocked GLT batch before any of its samples reach the wire."""
+        async with self.manual_writes.lock:
+            self._refuse_write(False)
+            for reg, value in writes:
+                self._check_cooldown(reg)
+                self.simulate_write(reg, value)
+            for reg, value in writes:
+                await self._async_write_checked(reg, value)
+
+    async def _async_write_checked(
         self,
         reg: RegisterDef,
         value: Any,
@@ -2404,26 +2433,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             restoring=restoring,
         )
 
-    async def async_write_locked(
-        self,
-        reg: RegisterDef,
-        value: Any,
-        *,
-        allow_custom_register: bool = False,
-        confirm: bool = True,
-        allow_sentinel: bool = False,
-        restoring: bool = False,
-    ) -> Any:
-        """Write one register after the API's local write safety has passed.
-
-        ``allow_sentinel`` admits exactly the register's own declared sentinel,
-        which lies outside its valid range: the "no value" state a forwarding
-        hands back to the controller (#819). It relaxes nothing else, and an
-        ordinary value write must never pass it. ``restoring`` marks a write
-        that ends a change this integration started earlier (a hot-water boost
-        or a leased bridge limit); it alone may pass the write protection.
-        """
-        self._refuse_write(restoring)
+    def _check_cooldown(self, reg: RegisterDef) -> None:
         now = time.monotonic()
         last = self._write_timestamps.get(reg.address)
         effective_cooldown = self._write_cooldown_seconds
@@ -2444,6 +2454,28 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "cooldown": f"{effective_cooldown:g}",
                 },
             )
+
+    async def async_write_locked(
+        self,
+        reg: RegisterDef,
+        value: Any,
+        *,
+        allow_custom_register: bool = False,
+        confirm: bool = True,
+        allow_sentinel: bool = False,
+        restoring: bool = False,
+    ) -> Any:
+        """Write one register after the API's local write safety has passed.
+
+        ``allow_sentinel`` admits exactly the register's own declared sentinel,
+        which lies outside its valid range: the "no value" state a forwarding
+        hands back to the controller (#819). It relaxes nothing else, and an
+        ordinary value write must never pass it. ``restoring`` marks a write
+        that ends a change this integration started earlier (a hot-water boost
+        or a leased bridge limit); it alone may pass the write protection.
+        """
+        self._refuse_write(restoring)
+        self._check_cooldown(reg)
         if self.update_interval is None and self._web_write_register_by_name(reg.name, value):
             # Web-only operation: the write goes through the local web
             # interface exactly like the official UI (validated, confirmed
@@ -2504,6 +2536,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # poll confirms it, so it closes the outage clock (and its recovery
         # line) right here.
         self._finish_connection_outage()
+        self.manual_writes.discard(reg.address)
         self._last_write_error = None
         self._clear_confirmed_write_issue(reg)
         self._write_timestamps[reg.address] = time.monotonic()
@@ -2661,6 +2694,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         connectivity repair issue for an entry that no longer existed and kept
         the coordinator alive next to the one a reload had just created.
         """
+        self.manual_writes.close()
         await super().async_shutdown()
         tasks = set(self._refreshing_confirmation_tasks)
         if self._delayed_refresh_task is not None:

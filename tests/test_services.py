@@ -1,6 +1,8 @@
 """Tests for service handlers."""
 
+import asyncio
 from datetime import UTC
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -45,6 +47,14 @@ def _make_coordinator_in_hass(mock_hass, entry_id: str = "entry-1"):
 
     coord = MagicMock(spec=IdmCoordinator)
     coord.async_write_register = AsyncMock()
+
+    coord.manual_writes = SimpleNamespace(lock=asyncio.Lock())
+
+    async def write_measurement(reg, value):
+        await coord.async_write_register(reg, value, allow_custom_register=False)
+
+    coord._async_write_checked = write_measurement
+    coord.async_write_measurements = lambda writes: IdmCoordinator.async_write_measurements(coord, writes)
     coord.get_register = MagicMock(return_value=None)
     coord.client = MagicMock()
     coord.client.write_register = AsyncMock()

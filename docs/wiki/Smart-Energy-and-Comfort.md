@@ -242,6 +242,11 @@ Since 0.33.0 Smart adds three read-only analysis extensions:
 
 ## Optional PV surplus DHW automation
 
+If a local write interval blocks the first boost command, there is nothing to
+restore. The energy manager checks current surplus again on its next cycle
+without starting the normal post-boost cooldown. After a partial start, a
+delayed restoration checks that the register still holds the boost value.
+
 The **automatic PV surplus DHW charging** option is disabled by default. It
 uses the selected external power sensors and only starts the existing
 transactional DHW boost with a temporary DHW setpoint only. The automatic

@@ -19,6 +19,7 @@ from idm_heatpump import RegisterDef
 from .adapter_glt import is_glt_measurement
 from .coordinator import IdmCoordinator
 from .entity import IdmEntity, should_add_entity
+from .manual_writes import displayed_value
 from .registers import sort_entity_descriptions
 from .web_control_entities import (
     web_control_heatingcircuit_number_entities,
@@ -70,7 +71,7 @@ class IdmNumber(IdmEntity, NumberEntity):
             return None
         if self.is_writable_control() and self._value_is_sentinel():
             return None
-        value = self.coordinator.data.get(self._register.name)
+        value = displayed_value(self.coordinator, self._register)
         if value is None or isinstance(value, bool):
             return None
         try:

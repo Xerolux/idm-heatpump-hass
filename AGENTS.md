@@ -37,6 +37,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English/French)
 │   ├── conversation.py               # Conversation platform wiring for the Assist agent
 │   ├── dashboard_generator.py        # Plant dashboard YAML composed from live entity registry IDs
+│   ├── manual_writes.py             # Entry-local pending control values, readback checks and bounded retries
 │   ├── coordinator.py                # DataUpdateCoordinator (polling, web supplement, writes)
 │   ├── entity.py                     # Base entity class (IdmEntity)
 │   ├── device_hierarchy.py           # Opt-in sub-device scopes, placement and registry wiring for the entity hierarchy

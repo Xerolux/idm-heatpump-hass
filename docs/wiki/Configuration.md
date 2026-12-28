@@ -734,22 +734,20 @@ controls in addition to timeout and retry settings:
   downloaded diagnostics. The existing **Modbus request duration (window)** sensor
   also exposes safe network reason counts in `network_error_reasons` from 0.27.1.
   See [per-request troubleshooting](Troubleshooting#per-request-metrics).
-- **Write cooldown (0–600 seconds)** applies per register. A second write to
-  the same register during the configured interval is rejected without sending
-  anything to the heat pump, and Home Assistant reports the remaining wait.
-  `0` completely disables this protection; changing it is at the user's own
-  risk. Different register addresses do not block one another.
+- **Write cooldown (0–600 seconds)** applies per register address and defaults
+  to 5 seconds. At 0 the separate EEPROM guard remains active (default 60 seconds).
 
-The general write cooldown is independent of the API's EEPROM protection.
-EEPROM-sensitive registers can therefore still be subject to the separately
-configured EEPROM interval and its safety rules.
+For readable Modbus EEPROM settings and zone room targets and modes, controls
+display the latest selection provisionally during the wait. This also applies
+to `set_system_mode` with a known EEPROM register. Only the last selection per
+address is kept. The plant write protection diagnostic sensor shows the count
+in `pending_write_count` and the register, value and next attempt time
+(`retry_at`, UTC) in `pending_writes`.
 
-For Modbus heating circuit thermostat mode changes, the card displays the
-selection provisionally during the wait. Only the latest selection is retried
-after the guard expires. A different controller mode, another successful
-write to the mode or unloading discards the request. On failure the
-integration requests a fresh controller reading.
-
+Before retrying, the integration reads the register directly. A changed value,
+loss of connectivity, plant write protection or unloading cancels the request.
+Consecutive guards allow at most two further attempts. A device failure triggers
+a refresh. Raw writes, push buttons and external measurements are never queued.
 
 ### Connection mode
 

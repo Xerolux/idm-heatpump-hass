@@ -1164,7 +1164,16 @@ def _pending_climate():
     climate, coord = _hc_climate(
         {"hc_a_mode": CircuitMode.NORMAL, "hc_a_room_setpoint_heat_normal": 22, "hc_a_room_setpoint_heat_eco": 18}
     )
-    climate.hass = MagicMock()
+    from dataclasses import replace
+
+    from custom_components.idm_heatpump.manual_writes import ManualWrites
+
+    climate._mode_reg = replace(climate._mode_reg, eeprom_sensitive=True)
+    coord.manual_writes = ManualWrites(coord)
+    coord._async_write_checked = coord.async_write_register
+    coord.client.read_register = AsyncMock(return_value=CircuitMode.NORMAL)
+    coord.poll_statistics.consecutive_failures = 0
+    coord.write_protection = False
     coord.get_register.return_value = _make_register("hc_a_room_setpoint_heat_eco")
     coord.config_entry.async_create_background_task.side_effect = lambda hass, coro, name: asyncio.create_task(coro)
     coord.async_write_register.side_effect = RuntimeError(
@@ -1179,31 +1188,31 @@ async def test_deferred_mode_only_applies_latest_intent(outcome):
 
     climate, coord = _pending_climate()
     await climate.async_set_preset_mode(PRESET_ECO)
-    task = climate._retry_task
+    task = coord.manual_writes.pending[climate._mode_reg.address].task
     assert climate.preset_mode == PRESET_ECO
     assert climate.native_target_temperature == 18
     assert coord.data["hc_a_mode"] == CircuitMode.NORMAL
     if outcome == "unload":
-        climate._on_remove_callbacks[-1]()
+        coord.manual_writes.close()
     elif outcome == "undo":
         await climate.async_set_preset_mode(PRESET_NONE)
     elif outcome == "replace":
         await climate.async_set_hvac_mode(HVACMode.OFF)
         assert climate.hvac_mode == HVACMode.OFF
-        assert climate._retry_task is not task
-        task = climate._retry_task
+        assert coord.manual_writes.pending[climate._mode_reg.address].task is not task
+        task = coord.manual_writes.pending[climate._mode_reg.address].task
     elif outcome == "external":
         coord.data["hc_a_mode"] = CircuitMode.OFF
     elif outcome == "other_write":
-        coord.last_write_time.return_value = 99
-    if outcome in ("unload", "undo"):
+        coord.manual_writes.discard(climate._mode_reg.address)
+    if outcome in ("unload", "undo", "other_write"):
         with pytest.raises(asyncio.CancelledError):
             await task
         coord.async_write_register.assert_awaited_once()
         return
     coord.async_write_register.side_effect = RuntimeError("link down") if outcome == "failure" else None
     await task
-    assert climate._pending_mode is None
+    assert not coord.manual_writes.pending
     if outcome in ("external", "other_write"):
         coord.async_write_register.assert_awaited_once()
     else:
@@ -1225,5 +1234,5 @@ async def test_general_cooldown_then_eeprom_is_bounded():
     )
     coord.async_write_register.side_effect = [cooldown, coord.async_write_register.side_effect, None]
     await climate._async_write_mode(CircuitMode.ECO)
-    await climate._retry_task
+    await coord.manual_writes.pending[climate._mode_reg.address].task
     assert coord.async_write_register.await_count == 3
