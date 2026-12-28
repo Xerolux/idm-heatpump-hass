@@ -1,8 +1,10 @@
 """Tests for sensor, binary_sensor, number, select, switch platforms."""
 
 import math
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from idm_heatpump import DataType, RegisterDef
@@ -1238,6 +1240,25 @@ class TestIdmNumber:
         assert isinstance(num.native_value, float)
         assert num.native_value == 48.0
 
+    def test_native_value_none_for_a_boolean_readback(self):
+        """A web value bridged into the snapshot as a boolean is a state flag,
+        never a setpoint the UI may prefill with 1.0/0.0."""
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        coord = _make_coordinator(data={"dhw_target": True})
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+        assert num.native_value is None
+
+    def test_native_value_none_for_an_unparsable_text_readback(self):
+        """A text placeholder in the snapshot reports unknown instead of crashing."""
+        from custom_components.idm_heatpump.number import IdmNumber
+
+        coord = _make_coordinator(data={"dhw_target": "keine Daten"})
+        reg = _make_register("dhw_target", writable=True)
+        num = IdmNumber(coord, reg, _make_desc("dhw_target"))
+        assert num.native_value is None
+
     async def test_async_set_native_value(self):
         from custom_components.idm_heatpump.number import IdmNumber
 
@@ -1493,6 +1514,26 @@ class TestIdmSelect:
         sel = IdmSelect(coord, reg, _make_desc("not_a_slug_mapped_register"))
 
         assert sel._attr_options == ["Normal"]
+
+    def test_option_to_value_skips_excluded_write_values_without_a_slug_map(self):
+        """Without a slug map the reverse lookup must skip excluded enum values:
+        the reserved value stays selectable nowhere and rejects the write."""
+        from custom_components.idm_heatpump.select import IdmSelect
+
+        reg = RegisterDef(
+            address=100,
+            datatype=DataType.UCHAR,
+            name="not_a_slug_mapped_register",
+            writable=True,
+            enum_options={0: "Normal", 255: "Reserved"},
+            exclude_from_write={255},
+        )
+        coord = _make_coordinator()
+        sel = IdmSelect(coord, reg, _make_desc("not_a_slug_mapped_register"))
+
+        assert sel._option_to_value("normal") == 0
+        with pytest.raises(ValueError, match="Unknown option"):
+            sel._option_to_value("reserved")
 
     def test_room_mode_automatic_uses_stable_slug_value(self):
         from custom_components.idm_heatpump.select import IdmSelect
@@ -2174,6 +2215,32 @@ class TestSensorSetupOptionGatedEntities:
             "modbus_request_metrics",
         }
 
+    async def test_bridge_diagnostics_option_adds_the_bridge_sensors(self):
+        from custom_components.idm_heatpump.bridge_entities import FIELDS, BridgeSensor
+        from custom_components.idm_heatpump.const import DOMAIN
+        from custom_components.idm_heatpump.sensor import async_setup_entry
+
+        coord = _make_coordinator()
+        coord.sensor_descriptions = []
+        entry = MagicMock()
+        entry.entry_id = "test_entry"
+        entry.runtime_data.coordinator = coord
+        # No bridge limit manager yet: the diagnostics must answer unknown,
+        # not fabricated values.
+        entry.runtime_data.bridge_limit = None
+        entry.options = {"bridge_diagnostics": True}
+
+        added_entities = []
+        async_add = MagicMock(side_effect=lambda entities: added_entities.extend(entities))
+
+        await async_setup_entry(MagicMock(), entry, async_add)
+
+        bridge = [entity for entity in added_entities if isinstance(entity, BridgeSensor)]
+        assert {entity._attr_unique_id for entity in bridge} == {f"test_entry_bridge_{key}" for key in FIELDS}
+        assert all(entity.native_value is None for entity in bridge)
+        # The diagnostics join the EEBUS sub-device, not the heat pump itself.
+        assert all((DOMAIN, "test_entry_eebus") in entity._attr_device_info["identifiers"] for entity in bridge)
+
 
 class TestCommunicationDiagnosticSensors:
     def test_sensors_stay_available_and_attributes_only_on_failures(self):
@@ -2362,6 +2429,30 @@ class TestWebSensorDefinitionFiltering:
         coord.web_variant = None
         assert nav20_keys()
 
+    def test_nav20_setpoints_of_a_differential_circuit_are_suppressed(self):
+        """Circuit A selected as a differential circuit is served through the
+        differential description set, so its ordinary Navigator 2.0 web
+        setpoints must disappear; clearing the selection brings them back."""
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.web_variant = "nav20"
+        coord.model_name = "Navigator 2.0"
+        coord.active_registers = []
+        coord.web_differential_circuits = frozenset({"a"})
+
+        keys = {item.key for item in _web_sensor_definitions(coord) if item.key.startswith("nav20_")}
+
+        assert "nav20_hc_a_heat_normal_setpoint" not in keys
+        assert "nav20_hc_a_heat_eco_setpoint" not in keys
+        assert "nav20_hc_a_cooling_normal_setpoint" not in keys
+        # Values outside the differential circuit keep working.
+        assert "nav20_dhw_setpoint" in keys
+
+        coord.web_differential_circuits = frozenset()
+        keys = {item.key for item in _web_sensor_definitions(coord) if item.key.startswith("nav20_")}
+        assert "nav20_hc_a_heat_normal_setpoint" in keys
+
     def test_intermediate_circuit_sensors_survive_active_modbus_connection(self):
         """Issue #598: dual-label sensors must exist next to Modbus flow/return.
 
@@ -2476,6 +2567,27 @@ class TestWaterHeaterSetupEntry:
             await water_heater.async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
 
         assert added == web_entities
+
+    async def test_web_only_entry_adds_no_register_backed_card(self):
+        """With web-only operation (`update_interval=None`) the platform stops
+        after the web card: it never looks the DHW registers up, so no
+        register-backed water heater can appear next to it."""
+        from unittest.mock import patch
+
+        from custom_components.idm_heatpump import water_heater
+
+        coord = _make_coordinator()
+        coord.update_interval = None
+        coord.get_register = MagicMock()
+        entry = MagicMock()
+        entry.runtime_data.coordinator = coord
+
+        added: list = []
+        with patch.object(water_heater, "web_water_heater_entities", return_value=[]):
+            await water_heater.async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
+
+        coord.get_register.assert_not_called()
+        assert added == []
 
 
 class TestWaterHeaterEntityEdges:
@@ -2689,6 +2801,83 @@ class TestButtonDeviceInfo:
         assert cancel.extra_state_attributes == {"active": True, "status": "boosting"}
 
 
+class TestButtonBridgeRevokeSetup:
+    """The EEBUS bridge revoke button exists only while a control lease is held."""
+
+    async def test_bridge_diagnostics_with_a_control_hash_adds_the_revoke_button(self):
+        from custom_components.idm_heatpump.bridge_entities import BridgeRevoke
+        from custom_components.idm_heatpump.button import async_setup_entry
+
+        coord = _make_coordinator()
+        coord.get_register = MagicMock(return_value=None)
+        entry = MagicMock()
+        entry.entry_id = "test_entry"
+        entry.runtime_data.coordinator = coord
+        entry.options = {"bridge_diagnostics": True, "bridge_control_hash": "hash"}
+
+        added: list = []
+        await async_setup_entry(MagicMock(), entry, lambda entities: added.extend(entities))
+
+        revoke = [entity for entity in added if isinstance(entity, BridgeRevoke)]
+        assert len(revoke) == 1
+        assert revoke[0]._attr_unique_id == "test_entry_bridge_revoke"
+        assert revoke[0].entry is entry
+
+    async def test_bridge_diagnostics_without_a_control_hash_adds_no_revoke_button(self):
+        """Diagnostics alone never get the revocation: there is nothing to
+        revoke without a locally held control hash."""
+        from custom_components.idm_heatpump.bridge_entities import BridgeRevoke
+        from custom_components.idm_heatpump.button import async_setup_entry
+
+        coord = _make_coordinator()
+        coord.get_register = MagicMock(return_value=None)
+        entry = MagicMock()
+        entry.entry_id = "test_entry"
+        entry.runtime_data.coordinator = coord
+        entry.options = {"bridge_diagnostics": True}
+
+        added: list = []
+        await async_setup_entry(MagicMock(), entry, lambda entities: added.extend(entities))
+
+        assert not [entity for entity in added if isinstance(entity, BridgeRevoke)]
+
+
+class TestKnxResendValuesButton:
+    def test_device_info_joins_the_main_device(self):
+        from custom_components.idm_heatpump.button import IdmKnxResendValuesButton
+        from custom_components.idm_heatpump.const import DOMAIN
+
+        coord = _make_coordinator()
+        button = IdmKnxResendValuesButton(coord)
+
+        assert button._attr_translation_key == "knx_resend_values"
+        assert (DOMAIN, "test_entry") in button.device_info["identifiers"]
+
+    async def test_press_republishes_all_known_values_exactly_once(self):
+        from custom_components.idm_heatpump.button import IdmKnxResendValuesButton
+
+        coord = _make_coordinator()
+        resend = MagicMock()
+        coord.config_entry.runtime_data = SimpleNamespace(knx_bridge=SimpleNamespace(resend_all=resend))
+        button = IdmKnxResendValuesButton(coord)
+
+        await button.async_press()
+
+        resend.assert_called_once_with()
+
+    async def test_press_without_a_running_bridge_raises_a_clear_error(self):
+        from homeassistant.exceptions import HomeAssistantError
+
+        from custom_components.idm_heatpump.button import IdmKnxResendValuesButton
+
+        coord = _make_coordinator()
+        coord.config_entry.runtime_data = SimpleNamespace(knx_bridge=None)
+        button = IdmKnxResendValuesButton(coord)
+
+        with pytest.raises(HomeAssistantError, match="KNX bridge is not enabled or not running"):
+            await button.async_press()
+
+
 # ---------------------------------------------------------------------------
 # Binary sensor platform: optional health-monitor entities
 # ---------------------------------------------------------------------------
@@ -2823,3 +3012,126 @@ class TestBinarySensorConspicuousCyclingSetup:
         await async_setup_entry(MagicMock(), entry, MagicMock(side_effect=added.extend))
 
         assert not [entity for entity in added if isinstance(entity, IdmConspicuousCyclingBinarySensor)]
+
+
+# ---------------------------------------------------------------------------
+# Sensor platform: controller time-program level sensors (Navigator 10 web)
+# ---------------------------------------------------------------------------
+
+
+#: A Navigator 10 weekly program that is ON 06:00-22:00 every day (30-minute slots).
+_HC_A_PROGRAM_DAY = "000000000000" + "1" * 32 + "0000"
+_HC_A_TTW = ",".join([_HC_A_PROGRAM_DAY] * 7)
+
+
+def _hc_a_time_program():
+    from custom_components.idm_heatpump.time_programs import parse_time_program
+
+    return parse_time_program("N2_HC_A_PROGRAM", "6952", "HKA06", "ttw", _HC_A_TTW)
+
+
+class _FakeTimeProgramObserver:
+    """Just the surface of ``TimeProgramObserver`` the level sensor consumes."""
+
+    def __init__(self, programs=()):
+        self.entry = SimpleNamespace(entry_id="tp_entry")
+        self.programs = programs
+        self.last_success = None
+        self.last_error = None
+        self.listeners: list = []
+
+    def add_listener(self, callback):
+        self.listeners.append(callback)
+        return lambda: self.listeners.remove(callback)
+
+    def is_stale(self, now):
+        return False
+
+
+@pytest.fixture
+def _utc_default_zone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin Home Assistant's default zone so program slots are machine-independent."""
+    from homeassistant.util import dt as dt_util
+
+    monkeypatch.setattr(dt_util, "DEFAULT_TIME_ZONE", ZoneInfo("UTC"))
+
+
+def _freeze_now(monkeypatch: pytest.MonkeyPatch, hour: int) -> None:
+    from homeassistant.util import dt as dt_util
+
+    fixed = datetime(2026, 3, 2, hour, 0, tzinfo=UTC)  # a Monday
+
+    def _now(time_zone=None):
+        return fixed if time_zone is None else fixed.astimezone(time_zone)
+
+    monkeypatch.setattr(dt_util, "now", _now)
+
+
+class TestIdmTimeProgramLevelSensorLifecycle:
+    async def test_level_sensor_reports_the_active_controller_level(self, _utc_default_zone, monkeypatch):
+        from custom_components.idm_heatpump.sensor import IdmTimeProgramLevelSensor
+
+        program = _hc_a_time_program()
+        observer = _FakeTimeProgramObserver((program,))
+        observer.last_success = datetime(2026, 3, 2, 7, 0, tzinfo=UTC)
+        sensor = IdmTimeProgramLevelSensor(_make_coordinator(), observer, program)
+        _freeze_now(monkeypatch, 7)
+
+        assert sensor.available is True
+        assert sensor._attr_options == ["reduced", "normal", "comfort", "other"]
+        assert sensor._attr_translation_placeholders == {"circuit": "A"}
+        assert sensor.native_value == "normal"
+
+        attributes = sensor.extra_state_attributes
+        assert attributes["level"] == 1
+        assert attributes["next_level"] == 0
+        assert attributes["next_change"] == datetime(2026, 3, 2, 22, 0, tzinfo=UTC).isoformat()
+        assert attributes["program"] == "N2_HC_A_PROGRAM"
+        assert attributes["param"] == "HKA06"
+        assert attributes["weekly"] is True
+        assert attributes["slot_minutes"] == 30
+        assert attributes["stale"] is False
+        assert attributes["last_error"] is None
+        assert attributes["source"] == "controller"
+
+    async def test_level_sensor_renders_on_observer_updates_and_unsubscribes_on_removal(self):
+        from unittest.mock import patch
+
+        from custom_components.idm_heatpump.sensor import IdmTimeProgramLevelSensor
+
+        program = _hc_a_time_program()
+        observer = _FakeTimeProgramObserver((program,))
+        observer.last_success = datetime(2026, 3, 2, 7, 0, tzinfo=UTC)
+        sensor = IdmTimeProgramLevelSensor(_make_coordinator(), observer, program)
+        sensor.hass = MagicMock()
+
+        await sensor.async_added_to_hass()
+        assert len(observer.listeners) == 1
+
+        # The observer's refresh notification re-renders the entity.
+        with patch.object(sensor, "async_write_ha_state") as re_render:
+            observer.listeners[0]()
+            re_render.assert_called_once_with()
+
+        await sensor.async_will_remove_from_hass()
+        assert observer.listeners == []
+        assert sensor._unsub_observer is None
+        # A second removal (unload after a failed add) must not raise.
+        await sensor.async_will_remove_from_hass()
+
+    async def test_a_renamed_program_reports_unknown_with_no_attributes(self):
+        """A firmware that renames the program must not leave a sensor behind
+        that keeps reporting a level it can no longer read."""
+        from custom_components.idm_heatpump.sensor import IdmTimeProgramLevelSensor
+
+        program = _hc_a_time_program()
+        observer = _FakeTimeProgramObserver((program,))
+        observer.last_success = datetime(2026, 3, 2, 7, 0, tzinfo=UTC)
+        sensor = IdmTimeProgramLevelSensor(_make_coordinator(), observer, program)
+        assert sensor.available is True
+
+        observer.programs = ()
+
+        assert sensor.available is False
+        assert sensor.native_value is None
+        assert sensor.extra_state_attributes == {}

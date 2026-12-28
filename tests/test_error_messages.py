@@ -17,6 +17,7 @@ from custom_components.idm_heatpump.error_messages import (
     friendly_write_error,
     modbus_exception_code,
     scoped_issue_id,
+    web_error_chain_names,
     write_error_detail,
     write_error_placeholders,
 )
@@ -232,3 +233,39 @@ def test_write_protection_refusal_is_classified_by_translation_key() -> None:
     err = HomeAssistantError(translation_domain="idm_heatpump", translation_key="write_protection_active")
     assert error_messages.classify_write_error(err) == "write_protection_active"
     assert "write protection" in error_messages.friendly_write_error("write_protection_active", "hc_a_room_temp")
+
+
+class TestWebErrorChainNames:
+    """Web error paths log only class names, never exception messages.
+
+    The web clients connect with the authentication code in the request URL,
+    so a rejected handshake arrives as a web error raised from an HTTP error
+    whose message prints that URL. Rendering the chain must stay confined to
+    class names or a log line would carry the web PIN.
+    """
+
+    def test_explicit_cause_chain_renders_class_names_only(self) -> None:
+        try:
+            try:
+                raise OSError("403, message='Invalid response status', url='ws://192.0.2.1:61220/?auth_code=135791'")
+            except OSError as cause:
+                raise RuntimeError("web_history_no_session") from cause
+        except RuntimeError as err:
+            names = web_error_chain_names(err)
+
+        assert names == "RuntimeError -> OSError"
+        # No message text travels with the names — the URL (and its PIN) stays out.
+        assert "auth_code" not in names
+        assert "403" not in names
+
+    def test_implicit_context_chain_is_followed_too(self) -> None:
+        try:
+            try:
+                raise OSError("handshake failed")
+            except OSError:
+                raise RuntimeError("web_history_no_session")  # implicit chaining on purpose
+        except RuntimeError as err:
+            assert web_error_chain_names(err) == "RuntimeError -> OSError"
+
+    def test_a_single_error_names_only_itself(self) -> None:
+        assert web_error_chain_names(ValueError("boom")) == "ValueError"
