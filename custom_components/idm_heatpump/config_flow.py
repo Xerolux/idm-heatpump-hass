@@ -307,10 +307,14 @@ STEP_RECONFIGURE_SCHEMA = vol.Schema(
 )
 
 
-def _build_modbus_failed_schema(data: dict[str, Any]) -> vol.Schema:
-    """Build the recovery form shown after a failed Modbus check."""
+def _build_modbus_failed_schema(data: dict[str, Any], action: str = "retry") -> vol.Schema:
+    """Build the recovery form shown after a failed Modbus check.
+
+    ``action`` preselects what the user just chose so an error re-show does
+    not silently reset the dropdown to the default.
+    """
     schema: dict[Any, Any] = {
-        vol.Required("action", default="retry"): SelectSelector(
+        vol.Required("action", default=action): SelectSelector(
             SelectSelectorConfig(
                 options=["retry", "web_only"],
                 mode=SelectSelectorMode.DROPDOWN,
@@ -545,15 +549,20 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     return await self.async_step_scan_results()
 
         default_subnet = await async_get_default_subnet(self.hass) or _DEFAULT_SCAN_SUBNET
+        scan_schema = vol.Schema(
+            {
+                vol.Required(_SCAN_SUBNET, default=default_subnet): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+            }
+        )
+        if user_input is not None:
+            # An error re-show suggests the subnet the user typed instead of
+            # silently falling back to the auto-detected default.
+            scan_schema = self.add_suggested_values_to_schema(scan_schema, {_SCAN_SUBNET: subnet})
         return self.async_show_form(
             step_id="scan",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(_SCAN_SUBNET, default=default_subnet): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT)
-                    ),
-                }
-            ),
+            data_schema=scan_schema,
             errors=errors,
         )
 
@@ -659,6 +668,12 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
             schema: vol.Schema = vol.Schema(
                 {vol.Required(_PLANT_MODEL_TEXT, default=_plant_free_text(self._plant_stored)): str}
             )
+            if errors and user_input:
+                # An error re-show suggests the text the user just typed
+                # instead of silently falling back to the stored model.
+                schema = self.add_suggested_values_to_schema(
+                    schema, {_PLANT_MODEL_TEXT: str(user_input.get(_PLANT_MODEL_TEXT, ""))}
+                )
         else:
             schema = vol.Schema(
                 {
@@ -756,6 +771,17 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                 )
                 options[CONF_TELEMETRY_POLICY] = TELEMETRY_POLICY if enabled else ""
                 return self.async_update_and_abort(entry, options=options)
+        stored_toggle = (
+            entry.options.get(CONF_TELEMETRY) is True and entry.options.get(CONF_TELEMETRY_POLICY) == TELEMETRY_POLICY
+        )
+        if user_input is not None:
+            # An error re-show keeps the consent state the user just submitted
+            # visible instead of falling back to the stored options.
+            shown_toggle = enabled
+            shown_myidm = myidm
+        else:
+            shown_toggle = stored_toggle
+            shown_myidm = known_myidm
         return self.async_show_form(
             step_id="telemetry",
             description_placeholders={
@@ -764,12 +790,8 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
             },
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_TELEMETRY,
-                        default=entry.options.get(CONF_TELEMETRY) is True
-                        and entry.options.get(CONF_TELEMETRY_POLICY) == TELEMETRY_POLICY,
-                    ): BooleanSelector(BooleanSelectorConfig()),
-                    vol.Optional(CONF_TELEMETRY_MYIDM, default=known_myidm): str,
+                    vol.Required(CONF_TELEMETRY, default=shown_toggle): BooleanSelector(BooleanSelectorConfig()),
+                    vol.Optional(CONF_TELEMETRY_MYIDM, default=shown_myidm): str,
                 }
             ),
             errors=errors,
@@ -1119,9 +1141,16 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
             if action == "retry":
                 if self._reconfigure_entry is not None:
                     return await self.async_step_connection()
+                # The stored retry data has no setup_web_access form control,
+                # so suggesting it keeps the toggle the user turned on visible
+                # while every typed value is restored unchanged. The PIN may
+                # have been cleared on this recovery form, and the toggle
+                # follows it: web access needs a PIN.
                 return self.async_show_form(
                     step_id="manual",
-                    data_schema=self.add_suggested_values_to_schema(STEP_USER_DATA_SCHEMA, self._data),
+                    data_schema=self.add_suggested_values_to_schema(
+                        STEP_USER_DATA_SCHEMA, {**self._data, _SETUP_WEB_ACCESS: web_pin_configured(web_pin)}
+                    ),
                     description_placeholders={"wiki_url": _MODBUS_SETUP_URL},
                 )
             if action == "web_only":
@@ -1129,7 +1158,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     errors = {CONF_WEB_PIN: "web_pin_required"}
                     return self.async_show_form(
                         step_id="modbus_failed",
-                        data_schema=_build_modbus_failed_schema(self._data),
+                        data_schema=_build_modbus_failed_schema(self._data, action="web_only"),
                         description_placeholders={"host": host},
                         errors=errors,
                     )
@@ -1154,7 +1183,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     errors = {CONF_WEB_PIN: "invalid_web_pin"}
                     return self.async_show_form(
                         step_id="modbus_failed",
-                        data_schema=_build_modbus_failed_schema(self._data),
+                        data_schema=_build_modbus_failed_schema(self._data, action="web_only"),
                         description_placeholders={"host": host},
                         errors=errors,
                     )
@@ -1166,7 +1195,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     errors = {"base": "web_cannot_connect"}
                     return self.async_show_form(
                         step_id="modbus_failed",
-                        data_schema=_build_modbus_failed_schema(self._data),
+                        data_schema=_build_modbus_failed_schema(self._data, action="web_only"),
                         description_placeholders={"host": host},
                         errors=errors,
                     )

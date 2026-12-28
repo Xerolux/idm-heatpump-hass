@@ -429,7 +429,13 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         )
     if keys is None or CONF_AI_SCHEDULE_REPORT in keys:
         fields[vol.Required(CONF_AI_SCHEDULE_REPORT, default=options.get(CONF_AI_SCHEDULE_REPORT, "daily"))] = (
-            SelectSelector(SelectSelectorConfig(options=list(REPORT_TYPES), mode=SelectSelectorMode.DROPDOWN))
+            SelectSelector(
+                SelectSelectorConfig(
+                    options=list(REPORT_TYPES),
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key="ai_schedule_report",
+                )
+            )
         )
     if keys is None or CONF_AI_URL in keys:
         fields[vol.Optional(CONF_AI_URL, default=options.get(CONF_AI_URL, ""))] = TextSelector(
@@ -613,7 +619,13 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
                 CONF_COMFORT_SCHEDULE_CIRCUIT,
                 default=options.get(CONF_COMFORT_SCHEDULE_CIRCUIT, DEFAULT_COMFORT_SCHEDULE_CIRCUIT),
             )
-        ] = SelectSelector(SelectSelectorConfig(options=list("abcdefg"), mode=SelectSelectorMode.DROPDOWN))
+        ] = SelectSelector(
+            SelectSelectorConfig(
+                options=list("abcdefg"),
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="heating_circuit",
+            )
+        )
     if keys is None or CONF_COMFORT_SCHEDULE_START in keys:
         fields[
             vol.Required(

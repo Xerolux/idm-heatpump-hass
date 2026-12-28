@@ -1377,8 +1377,12 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
         display = {
             **{
                 k: self._options.get("bridge_" + k, default)
-                for k, default in (("client_ip", ""), ("min_w", 0), ("tls_port", 0), ("limit_w", 4200))
+                for k, default in (("min_w", 0), ("tls_port", 0), ("limit_w", 4200))
             },
+            # The stored option is bridge_control_ip (not bridge_client_ip);
+            # a submitted input below overrides it so an error re-show keeps
+            # the address the user just typed.
+            "client_ip": self._options.get("bridge_control_ip", ""),
             **(user_input or {}),
         }
         return self.async_show_form(
@@ -1391,9 +1395,7 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
                         and self._options.get("bridge_control_target") == bridge_target(self._bridge_entry),
                     ): BooleanSelector(BooleanSelectorConfig()),
                     vol.Optional("replace_key", default=False): BooleanSelector(BooleanSelectorConfig()),
-                    vol.Optional("client_ip", default=self._options.get("bridge_control_ip", "")): TextSelector(
-                        TextSelectorConfig()
-                    ),
+                    vol.Optional("client_ip", default=display["client_ip"]): TextSelector(TextSelectorConfig()),
                     vol.Optional("min_w", default=display["min_w"]): _number(0, 20000, "W"),
                     vol.Optional("tls_port", default=display["tls_port"]): _number(0, 65535, ""),
                     vol.Required("limit_w", default=display["limit_w"]): _number(1000, 20000, "W"),

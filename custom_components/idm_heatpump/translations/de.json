@@ -1635,7 +1635,7 @@
     },
     "abort": {
       "already_configured": "Diese Wärmepumpe ist bereits konfiguriert.",
-      "reconfigure_successful": "Verbindungsdaten wurden aktualisiert. Die Integration wird neu gestartet."
+      "reconfigure_successful": "Einstellungen wurden aktualisiert. Die Integration wird neu gestartet."
     }
   },
   "options": {
@@ -4932,6 +4932,14 @@
         "ollama": "Ollama (lokal)",
         "zai": "Z.ai (direkt)",
         "openai": "OpenAI (direkt, alternativ)"
+      }
+    },
+    "ai_schedule_report": {
+      "options": {
+        "daily": "Tagesbericht",
+        "weekly": "Wochenbericht",
+        "health": "Zustandserklärung",
+        "efficiency": "Effizienzerklärung"
       }
     },
     "solar_unused_action": {

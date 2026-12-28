@@ -1635,7 +1635,7 @@
     },
     "abort": {
       "already_configured": "This heat pump is already configured.",
-      "reconfigure_successful": "Connection details updated. The integration will restart."
+      "reconfigure_successful": "Settings updated. The integration will restart."
     }
   },
   "options": {
@@ -4932,6 +4932,14 @@
         "ollama": "Ollama (local)",
         "zai": "Z.ai (direct)",
         "openai": "OpenAI (direct alternative)"
+      }
+    },
+    "ai_schedule_report": {
+      "options": {
+        "daily": "Daily report",
+        "weekly": "Weekly report",
+        "health": "Health explanation",
+        "efficiency": "Efficiency explanation"
       }
     },
     "solar_unused_action": {
