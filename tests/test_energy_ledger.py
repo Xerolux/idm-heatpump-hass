@@ -265,6 +265,10 @@ def test_carnot_factor_guard() -> None:
     # An ideal demand above the real electricity is physically impossible.
     over = DayTotals.from_records([DayRecord(carnot_electrical_kwh=1.0, carnot_thermal_kwh=4.0, carnot_ideal_kwh=1.2)])
     assert over.carnot_factor_percent(0.0) is None
+    # Ideal electricity without observed thermal energy reports no factor either.
+    without_thermal = DayTotals.from_records([DayRecord(carnot_electrical_kwh=1.0, carnot_ideal_kwh=0.5)])
+    assert without_thermal.carnot_factor_percent(0.0) is None
+    assert without_thermal.carnot_factor_percent(0.5) is None
 
 
 def test_heat_cost_requires_reliable_costs() -> None:
@@ -337,6 +341,18 @@ def test_degree_days_without_counted_days() -> None:
     )
     assert warm_only.degree_days == pytest.approx(0.0)
     assert warm_only.counted_days == 1
+
+
+def test_degree_days_skip_days_without_recorded_hours() -> None:
+    """A day that recorded no interval counts neither as counted nor as excluded."""
+    empty = DayRecord(electrical_kwh=1.0, hours=0.0)
+    good = DayRecord(hours=24.0, outdoor_hours=24.0, outdoor_temp_hours=24.0 * 5.0, heating_thermal_kwh=10.0)
+    result = degree_days([(date(2026, 1, 1), empty), (date(2026, 1, 2), good)])
+    assert result.counted_days == 1
+    assert result.excluded_days == 0
+    assert result.degree_days == pytest.approx(15.0)
+    assert result.heat_kwh == pytest.approx(10.0)
+    assert result.heat_per_degree_day == pytest.approx(10.0 / 15.0)
 
 
 # ---------------------------------------------------------------------------
@@ -591,3 +607,15 @@ def test_today_uses_the_local_date() -> None:
     noon = datetime(2026, 12, 26, 12, tzinfo=UTC)
     assert ledger.today(noon) == dt_util.as_local(noon).date()
     assert ledger.today() == dt_util.as_local(dt_util.now()).date()
+
+
+async def test_store_with_non_string_date_keys_ignores_them() -> None:
+    """A store whose day keys are not ISO strings contributes no days."""
+    ledger = make_ledger("int-keys")
+    today = ledger.today()
+    good_day = today - timedelta(days=1)
+    ledger._store.data = {"days": {42: {"hours": 9.0}, good_day.isoformat(): {"hours": 2.0}}}
+    await ledger.async_load()
+    records = ledger.day_records(today - timedelta(days=2), today + timedelta(days=1))
+    assert [day for day, _ in records] == [good_day]
+    assert records[0][1].hours == 2.0

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -1327,3 +1328,221 @@ async def test_sentinel_alarm_and_dhw_demand_are_ignored(monkeypatch) -> None:
     assert analysis.last_dhw_charge_reached_target is None
     assert analysis.last_dhw_charge_ended is None
     assert analysis.dhw_charge_minutes(start + timedelta(seconds=20)) == 0.0
+
+
+def test_sentinel_helper_handles_registers_without_sentinels_and_unhashable_values() -> None:
+    """A register without sentinel metadata answers no sentinel; bad samples stay safe."""
+    assert module._is_sentinel(object(), 255) is False
+    assert module._is_sentinel(SimpleNamespace(sentinel_values={255}), 255) is True
+    assert module._is_sentinel(SimpleNamespace(sentinel_values={255}), 0) is False
+    # An unhashable reading against a set of sentinels must not raise.
+    assert module._is_sentinel(SimpleNamespace(sentinel_values={255}), [255]) is False
+
+
+def test_timestamp_helper_rejects_unusable_persisted_values() -> None:
+    """A corrupt store must not feed the cycle readers unusable timestamps."""
+    assert module._timestamp_to_datetime(True) is None
+    assert module._timestamp_to_datetime("1760000000") is None
+    assert module._timestamp_to_datetime(None) is None
+    assert module._timestamp_to_datetime(float("nan")) is None
+    assert module._timestamp_to_datetime(float("inf")) is None
+    assert module._timestamp_to_datetime(0) == datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def test_compressor_running_reports_the_latest_observed_group_state(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+    now = datetime(2026, 7, 20, 8, 0, tzinfo=UTC)
+
+    # Before any snapshot the aggregate state is undecided, not off.
+    assert analysis.compressor_running is None
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=now)
+    assert analysis.compressor_running is True
+
+    # Without compressor registers there is nothing to report, however the mode answers.
+    without_sources = OperationAnalysis(
+        object(), "entry", lambda name: None, short_cycle_minutes=15, expected_poll_interval=10
+    )
+    without_sources.process_snapshot({"hp_operating_mode": 1}, set(), now=now)
+    assert without_sources.compressor_running is None
+
+
+@pytest.mark.asyncio
+async def test_a_corrupt_record_list_keeps_only_usable_records(monkeypatch) -> None:
+    """Malformed entries and entries with unusable numbers are dropped on load."""
+    valid = (module._utcnow() - timedelta(hours=1)).timestamp()
+    loaded = {
+        "cycle_accounting": 2,
+        "completed_cycle_records": [
+            "junk",  # not a list or tuple
+            [1.0, 2.0, 3.0],  # wrong arity
+            ["not-a-number", 300.0],  # unusable end timestamp
+            [valid, "nonsense"],  # unusable duration
+            [valid, 300.0],  # the one usable record
+        ],
+    }
+    analysis, _store = _analysis(monkeypatch, loaded=loaded)
+    await analysis.async_load()
+
+    records = analysis.cycle_records()
+
+    assert [record.duration_seconds for record in records] == [300.0]
+    assert records[0].ended == datetime.fromtimestamp(valid, tz=UTC)
+
+
+@pytest.mark.asyncio
+async def test_a_non_finite_operating_mode_is_unusable(monkeypatch) -> None:
+    """A NaN operating mode is no mode: it starts no defrost and pauses accounting."""
+    analysis, _store = _analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 7, 20, 8, 0, tzinfo=UTC)
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=now)
+
+    analysis.process_snapshot(
+        {**_snapshot(), "hp_operating_mode": float("nan")}, set(), now=now + timedelta(seconds=10)
+    )
+
+    assert analysis._last_mode is None
+    assert analysis.total_defrost_starts == 0
+
+
+@pytest.mark.asyncio
+async def test_an_unusable_tank_temperature_keeps_the_charge_outcome_unknown(monkeypatch) -> None:
+    """A missing or non-numeric tank-top reading invents no charge outcome."""
+    analysis, _store = _dhw_analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 11, 16, 5, 0, tzinfo=UTC)
+
+    analysis.process_snapshot(_dhw_snapshot(demand=0, top=49.5), set(), now=now)
+    # A charge without any tank-top key never observes a peak.
+    analysis.process_snapshot(
+        {**_snapshot(mode=4), "dhw_demand": 1, "dhw_charge_off_temp": 50.0}, set(), now=now + timedelta(minutes=1)
+    )
+    analysis.process_snapshot(
+        {**_snapshot(mode=4), "dhw_demand": 0, "dhw_charge_off_temp": 50.0}, set(), now=now + timedelta(minutes=30)
+    )
+    assert analysis.last_dhw_charge_reached_target is None
+    assert analysis.dhw_consecutive_charge_failures == 0
+
+    # A tank-top value that is not a number is no reading either.
+    analysis.process_snapshot(
+        {**_snapshot(mode=4), "dhw_demand": 1, "dhw_temp_top": "46.0", "dhw_charge_off_temp": 50.0},
+        set(),
+        now=now + timedelta(minutes=31),
+    )
+    analysis.process_snapshot(
+        {**_snapshot(mode=4), "dhw_demand": 0, "dhw_temp_top": "46.0", "dhw_charge_off_temp": 50.0},
+        set(),
+        now=now + timedelta(minutes=60),
+    )
+    assert analysis.last_dhw_charge_reached_target is None
+    assert analysis.dhw_consecutive_charge_failures == 0
+
+
+@pytest.mark.asyncio
+async def test_zero_length_mode_intervals_record_no_daily_seconds(monkeypatch) -> None:
+    """Duplicate samples at one timestamp add no DHW or defrost seconds to any day."""
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    # The ten-minute poll cadence so the later real intervals accumulate.
+    analysis, _store = _dhw_analysis(monkeypatch)
+    await analysis.async_load()
+    now = datetime(2026, 11, 16, 10, 0, 0, tzinfo=UTC)
+
+    analysis.process_snapshot(_snapshot(mode=4), set(), now=now)
+    analysis.process_snapshot(_snapshot(mode=4), set(), now=now)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=now)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=now)
+
+    assert analysis.mode_durations["dhw"] == 0.0
+    assert analysis.mode_durations["defrost"] == 0.0
+    assert analysis.dhw_minutes_today(now) == 0.0
+    assert analysis.defrost_seconds_today(now) == 0.0
+
+    # Real observed minutes land under their local calendar day.
+    analysis.process_snapshot(_snapshot(mode=4), set(), now=now + timedelta(minutes=10))
+    analysis.process_snapshot(_snapshot(mode=4), set(), now=now + timedelta(minutes=20))
+    assert analysis.dhw_minutes_today(now + timedelta(minutes=20)) == 10.0
+
+
+def test_compressor_starts_today_and_yesterday_split_at_local_midnight(monkeypatch) -> None:
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, _store = _analysis(monkeypatch)
+    before = datetime(2026, 11, 16, 22, 59, 50, tzinfo=UTC)  # 23:59:50 local
+    analysis.process_snapshot(_snapshot(), set(), now=before)
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=before + timedelta(seconds=5))
+    analysis.process_snapshot(_snapshot(), set(), now=before + timedelta(seconds=15))
+    after = datetime(2026, 11, 16, 23, 0, 5, tzinfo=UTC)  # 00:00:05 local on the next day
+    analysis.process_snapshot(_snapshot(compressor=1, mode=1), set(), now=after)
+    query = after + timedelta(minutes=5)
+
+    assert analysis.compressor_starts_today(query) == 1
+    assert analysis.compressor_starts_yesterday(query) == 1
+
+
+def test_defrost_starts_today_and_yesterday_split_at_local_midnight(monkeypatch) -> None:
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, _store = _analysis(monkeypatch)
+    before = datetime(2026, 11, 16, 22, 59, 45, tzinfo=UTC)  # 23:59:45 local
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=before)
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=before + timedelta(seconds=10))
+    analysis.process_snapshot(_snapshot(mode=1), set(), now=before + timedelta(seconds=20))
+    after = datetime(2026, 11, 16, 23, 0, 10, tzinfo=UTC)  # 00:00:10 local on the next day
+    analysis.process_snapshot(_snapshot(mode=8), set(), now=after)
+    query = after + timedelta(minutes=5)
+
+    assert analysis.total_defrost_starts == 2
+    assert analysis.defrost_starts_today(query) == 1
+    assert analysis.defrost_starts_yesterday(query) == 1
+
+
+def test_cycle_window_figures_follow_their_own_windows(monkeypatch) -> None:
+    """Short runs, critical runs and the weekly mean each select their own records."""
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, _store = _analysis(monkeypatch)
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)  # 09:00 local
+
+    def record(hours_ago: float, minutes: float) -> list[float]:
+        return [(now - timedelta(hours=hours_ago)).timestamp(), minutes * 60]
+
+    analysis.completed_cycle_records = [
+        record(2, 5),  # short, critical and inside every window
+        record(3, 20),  # long enough for neither figure
+        record(30, 9),  # short, but outside today and the 24 h window
+        record(48, 12),  # inside the seven-day window only
+    ]
+
+    assert analysis.short_runs_today(now) == 1
+    assert analysis.critical_runs_last_day(now) == 1
+    assert analysis.minutes_per_start_week(now) == (5 + 20 + 9 + 12) / 4
+
+    # Below three runs in the window there is no mean, only silence.
+    fresh, _fresh_store = _analysis(monkeypatch)
+    assert fresh.minutes_per_start_week(now) is None
+
+
+def test_minutes_per_start_month_counts_only_the_current_month(monkeypatch) -> None:
+    local_zone = timezone(timedelta(hours=1))
+    monkeypatch.setattr(module.dt_util, "as_local", lambda value: value.astimezone(local_zone))
+    analysis, _store = _analysis(monkeypatch)
+    now = datetime(2026, 12, 15, 8, 0, tzinfo=UTC)
+
+    def record(days_ago: float, minutes: float) -> list[float]:
+        return [(now - timedelta(days=days_ago)).timestamp(), minutes * 60]
+
+    analysis.completed_cycle_records = [
+        record(1, 10),  # 14 Dec
+        record(3, 20),  # 12 Dec
+        record(5, 40),  # 10 Dec
+        record(20, 90),  # 25 Nov, before the month started
+    ]
+
+    assert analysis.minutes_per_start_month(now) == round((10 + 20 + 40) / 3, 1)
+
+
+def test_dhw_charge_minutes_is_undecided_before_the_first_observation(monkeypatch) -> None:
+    analysis, _store = _analysis(monkeypatch)
+
+    assert analysis.dhw_charge_minutes() is None
