@@ -5060,3 +5060,42 @@ class TestOptimizerStep:
         # Only an explicit retire drops the bridge forecast alongside the mode.
         assert retired["data"]["bridge_forecast"] == {"weather": "weather.home"}
         assert retired["data"]["scan_interval"] == 20
+
+
+class TestFeatureNoticeComparisonBase:
+    """The beta-feature notice compares against previous options in area-edit mode only.
+
+    ``_new_features_enabled`` keeps a single non-area branch for a first setup.
+    That is correct only because both flows that remember the previous options
+    switch to area editing in the very same step: no state can reach the
+    first-setup branch with a snapshot to compare against.
+    """
+
+    async def test_the_reconfigure_features_step_switches_to_area_editing_at_once(self):
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {CONF_AI_ADVISOR: True}
+        with patch.object(flow, "_get_reconfigure_entry", return_value=entry):
+            await flow.async_step_features()
+
+        assert flow._previous_options == {CONF_AI_ADVISOR: True}
+        assert flow._area_edit is True
+
+    async def test_the_options_flow_switches_to_area_editing_in_its_init_step(self):
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options={CONF_AI_ADVISOR: True})
+        flow.config_entry.entry_id = "entry-1"
+
+        await flow.async_step_init()
+
+        assert flow._previous_options == {CONF_AI_ADVISOR: True}
+        assert flow._area_edit is True
+
+    def test_a_first_setup_without_previous_options_needs_the_notice_for_an_enabled_beta_feature(self):
+        flow = _make_flow()
+        flow._options = {CONF_AI_ADVISOR: True}
+
+        assert flow._new_features_enabled() is True
+
+        flow._options = {}
+        assert flow._new_features_enabled() is False

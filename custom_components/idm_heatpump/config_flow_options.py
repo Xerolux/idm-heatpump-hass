@@ -1735,15 +1735,12 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
             CONF_WEATHER_PREHEAT,
             CONF_EXTERNAL_POWER_FORWARDING,
         )
-        if not self._previous_options:
-            return self._options.get(CONF_FEATURE_PROFILE) == FEATURE_PROFILE_SMART or any(
-                self._options.get(flag, False) for flag in flags
-            )
-        return any(
-            self._options.get(flag, False) and not self._previous_options.get(flag, False) for flag in flags
-        ) or (
-            self._options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART
-            and self._previous_options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) != FEATURE_PROFILE_SMART
+        # A snapshot of the previous options only exists after a hub menu was
+        # shown, and showing one switches the flow to area editing above. What
+        # reaches this point is therefore a first setup with nothing to compare
+        # against: every enabled beta feature counts as newly enabled.
+        return self._options.get(CONF_FEATURE_PROFILE) == FEATURE_PROFILE_SMART or any(
+            self._options.get(flag, False) for flag in flags
         )
 
     async def async_step_feature_notice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
