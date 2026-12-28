@@ -21,12 +21,18 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .adapter_enums import get_slug_map_and_key
-from .const import CONNECTION_MODE_WEB_ONLY, resolve_connection_mode
+from .const import CONNECTION_MODE_WEB_ONLY, CircuitMode, resolve_connection_mode
 from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .entity import build_entity_unique_id
 
 _SYSTEM_MODE_SLUGS, _SYSTEM_MODE_KEY = get_slug_map_and_key("system_mode")
+
+#: Circuit modes the web select never offers. "Not configured" (255) is a
+#: status, and the register path refuses to write it
+#: (``exclude_from_write`` of ``hc_x_mode``); without a device choicelist the
+#: web path would otherwise fall back to the whole value table.
+_UNSELECTABLE_CIRCUIT_MODES: frozenset[int] = frozenset({255})
 
 
 def _web_control_active(coordinator: IdmCoordinator) -> bool:
@@ -38,6 +44,27 @@ def _web_control_active(coordinator: IdmCoordinator) -> bool:
         return False
     supplement = coordinator.web_supplement
     return supplement is not None and supplement.web_variant == "nav10"
+
+
+def _web_room_setpoint(circuit: Any) -> Any | None:
+    """Return the heating parameter that sets the circuit's room target in its mode.
+
+    Eco edits the Eco target and leaves the normal one; every other heating
+    mode edits the normal target. The web detail exposes heating parameters
+    only, so a cooling circuit — or one whose mode the integration does not
+    know — has no room target to show. The climate card and the setpoint
+    number share this decision so they cannot disagree (issue #890).
+    """
+    value = getattr(circuit, "mode_value", None)
+    if not isinstance(value, int) or isinstance(value, bool):
+        return None
+    try:
+        mode = CircuitMode(value)
+    except ValueError:
+        return None
+    if mode == CircuitMode.MANUAL_COOL:
+        return None
+    return getattr(circuit, "setpoint_eco" if mode == CircuitMode.ECO else "setpoint_normal", None)
 
 
 def _system_mode_state(coordinator: IdmCoordinator) -> Any:
@@ -284,7 +311,7 @@ class IdmWebDhwSetpointNumber(_IdmWebControlEntityBase, NumberEntity):
 
 
 class IdmWebHeatingCircuitSetpointNumber(_IdmWebControlEntityBase, NumberEntity):
-    """Room setpoint (normal) of one heating circuit, web-only."""
+    """Room setpoint of one heating circuit, web-only: the one its mode uses."""
 
     _attr_icon = "mdi:thermometer"
     _attr_mode = NumberMode.BOX
@@ -309,7 +336,7 @@ class IdmWebHeatingCircuitSetpointNumber(_IdmWebControlEntityBase, NumberEntity)
         return None
 
     def _setpoint(self) -> Any | None:
-        return getattr(self._circuit(), "setpoint_normal", None)
+        return _web_room_setpoint(self._circuit())
 
     @property
     def available(self) -> bool:
@@ -401,7 +428,7 @@ class IdmWebHeatingCircuitModeSelect(_IdmWebControlEntityBase, SelectEntity):
     def options(self) -> list[str]:
         circuit = self._circuit()
         device_keys = {option.key for option in getattr(circuit, "mode_options", ()) or ()}
-        source = device_keys or set(self._slug_map)
+        source = (device_keys or set(self._slug_map)) - _UNSELECTABLE_CIRCUIT_MODES
         return [self._slug_map[key] for key in sorted(source) if key in self._slug_map]
 
     @property
@@ -418,7 +445,7 @@ class IdmWebHeatingCircuitModeSelect(_IdmWebControlEntityBase, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         reverse = {slug: key for key, slug in self._slug_map.items()}
         key = reverse.get(option)
-        if key is None:
+        if key is None or key in _UNSELECTABLE_CIRCUIT_MODES:
             raise ValueError(f"Unknown heating-circuit mode: {option!r}")
         circuit = self._circuit()
         parameter_id = getattr(circuit, "mode_parameter_id", None)

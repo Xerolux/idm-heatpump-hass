@@ -18,6 +18,27 @@ def heating_target_key(data: Mapping[str, Any], circuit: str) -> str:
     return f"hc_{circuit}_room_setpoint_heat_{profile}"
 
 
+def circuit_heats(data: Mapping[str, Any], circuit: str) -> bool:
+    """Whether the circuit's selected mode gives its heating target a meaning.
+
+    A circuit that is switched off or cooling has no heating comfort to track,
+    and a time-program circuit that is currently cooling (active mode 2) has
+    none either. Measuring their room temperature against the heating target
+    fed the baseline behind the heating-curve recommendation with samples from
+    circuits that never heated.
+    """
+    selected = data.get(f"hc_{circuit}_mode")
+    if selected is not None:
+        try:
+            mode = CircuitMode(int(selected))
+        except (TypeError, ValueError):
+            return False
+        if mode in (CircuitMode.OFF, CircuitMode.MANUAL_COOL):
+            return False
+    active = data.get(f"hc_{circuit}_active_mode")
+    return not (isinstance(active, int | float) and not isinstance(active, bool) and int(active) == 2)
+
+
 def room_temperature_celsius(state: Any) -> float | None:
     """Read a mapped HA temperature; absent units retain Celsius compatibility.
 

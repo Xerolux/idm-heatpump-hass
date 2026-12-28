@@ -28,7 +28,7 @@ from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .entity import build_entity_unique_id
 from .temperature_plausibility import is_uninitialized_temperature
-from .web_control_entities import _web_control_active
+from .web_control_entities import _web_control_active, _web_room_setpoint
 
 
 def _usable_web_temperature(value: Any) -> float | None:
@@ -140,12 +140,9 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
         return modes
 
     def _room_target(self) -> Any:
-        circuit = self._circuit()
-        mode = self._controller_mode()
-        if mode is None or mode == CircuitMode.MANUAL_COOL:
-            # The web detail exposes heating parameters only.
-            return None
-        return getattr(circuit, "setpoint_eco" if mode == CircuitMode.ECO else "setpoint_normal", None)
+        # Shared with the web-only setpoint number so the card and the number
+        # never disagree about which target the circuit's mode uses.
+        return _web_room_setpoint(self._circuit())
 
     @property
     def min_temp(self) -> float:

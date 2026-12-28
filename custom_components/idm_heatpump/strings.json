@@ -4990,6 +4990,18 @@
     "preset_mode_unavailable_while_cooling": {
       "message": "Heating circuit {circuit} is currently in cooling mode; preset mode only applies while heating. Switch to heat mode first."
     },
+    "preset_mode_unavailable_while_off": {
+      "message": "Heating circuit {circuit} is switched off. Choose the heat mode before choosing a preset."
+    },
+    "preset_mode_unavailable_on_time_program": {
+      "message": "Heating circuit {circuit} follows its time program. Choose the heat mode before choosing a preset."
+    },
+    "zone_room_preset_mode_unavailable_while_off": {
+      "message": "Zone {zone} room {room} is switched off. Choose the heat mode before choosing a preset."
+    },
+    "zone_room_preset_mode_unavailable_on_time_program": {
+      "message": "Zone {zone} room {room} follows its automatic program. Choose the heat mode before choosing a preset."
+    },
     "write_failed": {
       "message": "Register {register} could not be written. Check the value and try again. Enable debug logging if the problem continues."
     },

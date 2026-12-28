@@ -184,6 +184,10 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
     def _selected_target(self) -> RegisterDef | None:
         return self._target_reg
 
+    def _mode_target_name(self) -> str | None:
+        """The register the selected mode keeps its room target in, if the mode has its own."""
+        return None
+
     @property
     def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
@@ -203,10 +207,17 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
 
         target = self._selected_target()
         if target is None or (target is not self._target_reg and self._usable_temperature(target) is None):
+            # Name the register that is unusable: the Eco or cooling target of
+            # the selected mode. Only a mode the integration does not know
+            # leaves the mode register as the one to report.
+            if target is not None:
+                unsupported = target.name
+            else:
+                unsupported = self._mode_target_name() or self._mode_reg.name
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_not_supported",
-                translation_placeholders={"register": self._mode_reg.name},
+                translation_placeholders={"register": unsupported},
             )
         await self._async_write_target(target, temp)
         _LOGGER.debug("Set %s target temperature to %s", self._attr_unique_id, temp)
@@ -291,6 +302,19 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         else:
             return self._target_reg
         return self.coordinator.get_register(f"hc_{self._circuit.lower()}_room_setpoint_{suffix}")
+
+    def _mode_target_name(self) -> str | None:
+        """The register the selected mode keeps its room target in, if mode-specific.
+
+        Names the unusable register when a write is refused; every other mode,
+        including one the integration does not know, answers ``None``.
+        """
+        mode = self._mode_value()
+        if mode == CircuitMode.ECO:
+            return f"hc_{self._circuit.lower()}_room_setpoint_heat_eco"
+        if mode == CircuitMode.MANUAL_COOL:
+            return f"hc_{self._circuit.lower()}_room_setpoint_cool_normal"
+        return None
 
     async def _async_write_target(self, target: RegisterDef, value: Any) -> None:
         def ensure_profile() -> None:
@@ -405,17 +429,31 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         await self._async_write_mode(val)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        """Set the preset mode, without silently reversing an active cooling circuit.
+        """Set the preset mode without changing how the circuit is operated.
 
         ECO/NORMAL are heating-only register values (see ``hvac_mode``); there
         is no cooling-side ECO. Writing either while the circuit is in
         ``MANUAL_COOL`` would silently switch it from cooling to heating, so
-        that case is rejected instead of overwritten.
+        that case is rejected instead of overwritten. A circuit that is off or
+        follows its time program is rejected for the same reason: the write
+        would start it or leave the program. A preset is a comfort level, not
+        an operating mode — the HVAC mode is the way to change that.
         """
-        if self.hvac_mode == HVACMode.COOL:
+        hvac_mode = self.hvac_mode
+        if hvac_mode == HVACMode.COOL:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="preset_mode_unavailable_while_cooling",
+                translation_placeholders={"circuit": self._circuit},
+            )
+        if hvac_mode in (HVACMode.OFF, HVACMode.AUTO):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "preset_mode_unavailable_while_off"
+                    if hvac_mode == HVACMode.OFF
+                    else "preset_mode_unavailable_on_time_program"
+                ),
                 translation_placeholders={"circuit": self._circuit},
             )
 
@@ -511,6 +549,24 @@ class IdmZoneRoomClimate(IdmClimateBase):
         await self._async_write_mode(val)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Set the comfort level without switching the room on or off its program.
+
+        ECO/COMFORT/NORMAL are manual levels. Written to a room that is off or
+        follows the automatic program they would start it or leave the program,
+        so the HVAC mode has to be chosen first.
+        """
+        hvac_mode = self.hvac_mode
+        if hvac_mode in (HVACMode.OFF, HVACMode.AUTO):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "zone_room_preset_mode_unavailable_while_off"
+                    if hvac_mode == HVACMode.OFF
+                    else "zone_room_preset_mode_unavailable_on_time_program"
+                ),
+                translation_placeholders={"zone": str(self._zone), "room": str(self._room)},
+            )
+
         if preset_mode == PRESET_ECO:
             val = RoomMode.ECO
         elif preset_mode == PRESET_COMFORT:

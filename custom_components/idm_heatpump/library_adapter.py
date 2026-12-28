@@ -512,6 +512,17 @@ def get_library_zone_numbers(zone_idx: int, room_count: int = 6) -> list[dict[st
     return _numbers_from_register_map(zone_regs)
 
 
+#: A zone module room's setpoint. The library lists no bounds for it, and a
+#: number without bounds accepted −999..999 while the thermostat card of the
+#: same register offered 10..35 °C (``IdmClimateBase.min_temp``).
+_ZONE_ROOM_SETPOINT = re.compile(r"zm[0-9]+_room[0-9]+_setpoint")
+
+
+def _number_fallback_range(name: str) -> tuple[float, float]:
+    """The range a number offers when neither the metadata nor the library names one."""
+    return (10.0, 35.0) if _ZONE_ROOM_SETPOINT.fullmatch(name) else (-999, 999)
+
+
 def _numbers_from_register_map(reg_map: dict[str, RegisterDef]) -> list[dict[str, Any]]:
     """Build HA number descriptions from writable non-enum library registers."""
     numbers = []
@@ -525,8 +536,9 @@ def _numbers_from_register_map(reg_map: dict[str, RegisterDef]) -> list[dict[str
             continue
 
         meta = NUMBER_METADATA.get(name, {})
-        min_val = meta.get("min", reg.min_val if reg.min_val is not None else -999)
-        max_val = meta.get("max", reg.max_val if reg.max_val is not None else 999)
+        fallback_min, fallback_max = _number_fallback_range(name)
+        min_val = meta.get("min", reg.min_val if reg.min_val is not None else fallback_min)
+        max_val = meta.get("max", reg.max_val if reg.max_val is not None else fallback_max)
 
         number_name = meta.get("name", _get_german_name(name))
         if is_glt_measurement(name):
