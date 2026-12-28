@@ -11,6 +11,8 @@ body:
 
         Complete every required field. Reports without versions, reproduction steps, logs, or diagnostics are usually impossible to investigate.
 
+        **IDM Web Capture** (https://idmtools.xerolux.de/en/#download) records the raw values of your Navigator without changing anything. Its reference number after the upload is the most useful evidence, so run it before you fill in the form.
+
         **Never post passwords, web PINs, access tokens, public hostnames, serial numbers, or unredacted IP addresses.** The integration diagnostics redact known network fields, but please review files before uploading them.
 
   - type: checkboxes
@@ -200,6 +202,16 @@ body:
       description: |
         Open Settings → Devices & services → IDM Heatpump → three-dot menu → **Download diagnostics** and drag the JSON file here. Review it before uploading. If setup never completed and diagnostics are unavailable, state that explicitly.
       placeholder: Drag the diagnostics JSON here, or explain exactly why it is unavailable.
+    validations:
+      required: true
+
+  - type: input
+    id: web_capture_case
+    attributes:
+      label: IDM Web Capture reference number
+      description: |
+        Download **IDM Web Capture** from https://idmtools.xerolux.de/en/#download — Windows 10/11 x64: https://idmtools.xerolux.de/download/idm-web-capture-1.19.18-windows-x64.zip, extract and start; it updates itself — and run it against your Navigator. It only reads — the local web interface and all known readable Modbus registers — and changes no settings. Upload the capture only with your consent; the tool then shows a reference number (German: *Vorgangsnummer*): 32 characters made of the digits 0-9 and the letters a-f. Enter it here so the maintainer can open your sanitized capture. If you could not run the tool, write "not run" and say why. Never attach a capture or its receipt to this issue.
+      placeholder: "a1b2c3d4e5f60718293a4b5c6d7e8f90"
     validations:
       required: true
 

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "generate_entity_metadata_catalog.py"
 CATALOG = ROOT / "docs" / "dev" / "entity-metadata-catalog.md"
@@ -60,6 +62,30 @@ def test_modbus_transport_issue_template_keeps_runtime_guardrails() -> None:
     assert "supports_shared_connection=False" in template
     assert "Existing config entries and entity Unique IDs need no user migration" in template
     assert "IdmCoordinator.async_write_register" in template
+
+
+def test_report_templates_ask_for_the_web_capture_reference_number() -> None:
+    """Every report form routes the raw values through IDM Web Capture and asks
+    for the number its upload shows, so a report leads straight to the capture."""
+    folder = ROOT / ".github" / "ISSUE_TEMPLATE"
+    forms = ("bug_report.yml", "register_issue.yml", "hardware_compatibility.yml")
+    templates = (*forms, "bug_report.md", "register_issue.md", "hardware_compatibility.md", "field_diagnostics.md")
+
+    for name in templates:
+        text = (folder / name).read_text(encoding="utf-8")
+        assert "IDM Web Capture" in text, name
+        assert "https://idmtools.xerolux.de/en/#download" in text, name
+        assert "https://idmtools.xerolux.de/download/idm-web-capture-" in text, name
+        assert "Vorgangsnummer" in text, name
+        assert "32 characters" in text, name
+        assert "Never attach a capture" in text, name
+
+    for name in forms:
+        form = yaml.safe_load((folder / name).read_text(encoding="utf-8"))
+        fields = {item["id"]: item for item in form["body"] if "id" in item}
+        field = fields["web_capture_case"]
+        assert field["type"] == "input", name
+        assert field["validations"]["required"] is True, name
 
 
 def test_open_work_audit_separates_local_work_from_external_blockers() -> None:

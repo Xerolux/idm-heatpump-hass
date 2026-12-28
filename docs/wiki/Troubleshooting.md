@@ -551,10 +551,11 @@ Please include:
   `modbus-connection` and `tmodbus` versions.
 - Active heating circuits, zone modules, PV, Solar, ISC and Cascade flags.
 - The redacted diagnostics export.
+- The reference number of an [IDM Web Capture](https://idmtools.xerolux.de/en/#download) upload. The tool reads the Navigator's local web interface and all known readable Modbus registers without changing anything, and shows the 32-character number after its consent-based upload; it is the fastest route from a report to the raw values.
 - Relevant log lines around the first error.
 - Whether the problem is read-only, a failed write, an unavailable register or an unexpected value.
 
-Do not include private IP addresses, hostnames, serial numbers, installer/customer data or unredacted network details.
+Do not include private IP addresses, hostnames, serial numbers, installer/customer data or unredacted network details, and never a capture or its upload receipt — captures reach the maintainer through the upload.
 
 ## 👩‍💻 For Developers (Mock Tests)
 
