@@ -16,6 +16,24 @@ target cancellation. The API pin and all write protection remain unchanged.
 No physical controller sign-off or seven-day soak is claimed. Field
 confirmation of the previous #887 and #890 fixes remains open.
 
+On the same day the maintainer ordered a function audit of all modules after
+four patch releases in two days. Its result is merged into this patch by pull
+request, so the pull request's CI matrix covers the whole release. The audit
+found that the 0.44.0 split of the configuration flow into four modules was
+measured by a gate that covered only one of them; the gate now requires full
+line coverage of the whole integration and of all four flow modules. The
+local gate on the release commit measured 22,703 statements with none missed,
+4,982 unit tests (two POSIX-only script tests run in CI instead) and 40
+real-Home-Assistant tests, with mypy strict and ruff clean; nine defensive
+guards carry a documented exclusion. The defect with the widest reach — the
+energy area could not be saved with an unset power source in 0.44.0 to
+0.44.3 — was reproduced and its fix confirmed with the genuine Home Assistant
+2026.11.0 frontend over a simulated Navigator 10, and read-only on a v0.44.3
+installation. Two points are documented rather than fixed: a time-program
+circuit that is currently cooling still shows its heating target, and KNX
+commands with deferred UI selections for one register are serialized with the
+later write winning. No physical controller was written.
+
 ## 0.44.3 release decision
 
 On 28 December 2026 the maintainer authorized a direct stable patch with a

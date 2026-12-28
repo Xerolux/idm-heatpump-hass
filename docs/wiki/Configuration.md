@@ -165,7 +165,7 @@ sources per heating circuit, the humidity source, the storage temperature
 sources, the advisor room sources, the weather entity, the energy price
 sensor, the PV forecast sensor, the AI task entity and the forecast sources
 of the bridge and the optimizer. An unset power source offers nothing in its
-picker. In 0.44.0 to 0.44.4 it offered an empty suggestion instead, and
+picker. In 0.44.0 to 0.44.3 it offered an empty suggestion instead, and
 saving the energy area then failed with an entity validation error whenever
 a power source was left unset.
 

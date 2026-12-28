@@ -11,6 +11,15 @@ The heating-circuit thermostat waits for a settled profile before accepting
 its target. A pending temperature edit is cancelled if the profile no longer
 matches. Separate setpoint number entities and write protection are unchanged.
 
+The energy area saves again when a power source is left unset, and every
+entity picker in the options can be cleared. Presets are refused for a
+circuit or zone room that is off or on its time program, the web-only cards
+follow the circuit mode, deferred selections survive the controller's echo
+of the previous value, dialogs keep submitted values and the web-only
+fallback keeps the typed model and paused sources. A full function audit
+closed the remaining gaps; CI now requires 100 % line coverage of the
+integration and of all four configuration-flow modules.
+
 ## v0.44.3 — 2026-12-28
 
 Eco and manual cooling use the appropriate room targets. The write protection

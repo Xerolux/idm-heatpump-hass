@@ -656,7 +656,7 @@ object, so an empty value inside a section is sent and validated. A cleared enti
   becomes the suggestion and an unset one gets no marker at all — never a `default` (the user could not
   clear it) and never an empty suggestion (the frontend starts the field with `""`, sends it back inside
   the section and the entity selector rejects the whole area; an unset power source made the energy area
-  unsavable in 0.44.0 to 0.44.4). `test_no_built_form_offers_an_empty_suggestion` in
+  unsavable in 0.44.0 to 0.44.3). `test_no_built_form_offers_an_empty_suggestion` in
   `tests/test_config_flow.py` walks every built form.
 - **A form shown again keeps what was submitted.** Build a re-shown form from the submitted or stored
   data with `add_suggested_values_to_schema` — the recovery form, the manual step on a retry, the scan

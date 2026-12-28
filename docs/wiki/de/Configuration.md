@@ -171,7 +171,7 @@ betrifft die Raumtemperatur-Quellen je Heizkreis, die Luftfeuchte-Quelle, die
 Speichertemperatur-Quellen, die Raumquellen des Advisors, die Wetter-Entität,
 den Strompreis-Sensor, den PV-Prognose-Sensor, die KI-Task-Entität und die
 Prognosequellen der Bridge und des Optimierers. Eine nicht gesetzte
-Leistungsquelle bietet in ihrer Auswahlliste nichts an. In 0.44.0 bis 0.44.4
+Leistungsquelle bietet in ihrer Auswahlliste nichts an. In 0.44.0 bis 0.44.3
 bot sie stattdessen einen leeren Vorschlag an, und das Speichern des
 Energie-Bereichs scheiterte dann mit einer Entitäts-Prüfmeldung, wann immer
 eine Leistungsquelle nicht gesetzt war.
