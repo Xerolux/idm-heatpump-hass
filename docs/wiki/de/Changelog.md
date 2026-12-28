@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.5 — 2026-12-28
+
+Der Sensor *Smart Grid Status* protokolliert keine Warnung mehr bei jedem Poll, solange das EVU-Sperrzeitprogramm des Reglers eingeschaltet ist. Ein solcher Navigator 10 antwortet auf Register 90 mit 255 — dem Sentinel „kein Wert", keiner fünften Ampelstufe. Die Integration pinnt `idm-heatpump-api` 2.28.2, das diesen Sentinel deklariert; der Sensor ist dann schlicht nicht verfügbar, und die Sperre selbst wird über den Sensor *EVU Sperre* gelesen.
+
 ## v0.44.4 — 2026-12-28
 
 Die Heizkreis-Thermostatkarte nimmt Sollwerte erst an, wenn das gewählte

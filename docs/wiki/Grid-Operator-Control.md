@@ -79,6 +79,41 @@ All of these are read-only. An automation can record when the utility lock
 engages or how often the controller reports a grid-driven demand reason — no
 write reaches the plant.
 
+### Smart Grid status while the utility lock program is enabled
+
+A Navigator 10 (firmware `T_NAV10_20.24-2612-g4a01f6db0`) answers **255** on
+register 90 for as long as the utility lock program (the controller's
+`EVU002` program) is enabled, with and without lock windows
+([field report #894](https://github.com/Xerolux/idm-heatpump-hass/issues/894),
+recorded in the [findings register](Findings-and-Documentation)). 255 is the
+controller's "no value" answer for a one-byte register, not a fifth level:
+the official table documents only the four traffic-light states, and the
+technical guide (iDM 812184, section 3.1) derives the traffic light from two
+digital inputs, an active utility lock included, so a lock in force reads
+*Red* (`0`).
+
+While the register answers 255:
+
+- The **Smart grid status** sensor is unavailable — or shows the raw value
+  when **Hide unused sensors** is off. Nothing is logged about it since
+  integration 0.44.5 with `idm-heatpump-api` 2.28.2; before that the library
+  rejected the value on every poll and logged a
+  [warning](Troubleshooting), with the same unavailable sensor.
+- Whether the lock is in force is read from `evu_lock` (*Utility lock*) and
+  `web_ew_evu_lock_contact`, not from `smart_grid_status`.
+- The derived consumers treat the value as no sample: *PV surplus operation*
+  then relies on `pv_surplus` alone, the Smart Energy Optimizer and the
+  Predictive Advisor record no grid state, and the KNX bridge sends nothing for
+  the object. With **Hide unused sensors** off, the bridge sends the raw value
+  like for every other register.
+- Every other unavailable entity has a different cause; this register affects
+  the Smart Grid status sensor alone. Many unavailable entities are normal:
+  a simulated single-circuit Navigator 10 has 47 of 261, for the optional
+  modules it does not have.
+
+Whether other controllers or firmware versions answer 255 under the lock
+program is an open question; report it with a diagnostics download.
+
 ---
 
 ## What the integration offers — and what it deliberately does not

@@ -4,6 +4,37 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.5
+
+Der Maintainer hat diesen direkten Stable-Patch für die Feldmeldung #894
+beauftragt. Ein Navigator 10 mit eingeschaltetem EVU-Sperrzeitprogramm des
+Reglers antwortet auf Register 90 mit 255; mit `idm-heatpump-api` 2.28.1
+verwarf die Bibliothek diesen Wert bei jedem Poll und schrieb eine Warnung.
+API 2.28.2 deklariert 255 als Sentinel „kein Wert" des Registers — die
+dokumentierten Ampelzustände bleiben 0, 1, 2 und 4, und eine aktive Sperre
+liest sich als *Rot* (iDM 812184, Abschnitt 3.1). Ein Regressionstest steuert
+den eigenen Client der Integration über die echte Registerkarte: Mit 2.28.1
+bringt er die gemeldete Warnzeile hervor, mit 2.28.2 liefert der geprüfte Poll
+den Wert und es wird nichts protokolliert. Weitere Tests halten fest, dass 3,
+5 und 254 bei allen drei Reglerfamilien der Adresse 90 verworfen bleiben, dass
+die PV-Überschuss-Diagnose und der Optimierer den Wert als fehlenden Messwert
+behandeln und dass die Registerkarte den Sentinel aufführt.
+
+Im echten Home Assistant 2026.11.0 über einem simulierten Navigator 10 mit auf
+255 gezwungenem Register 90 enthält das Protokoll von 0.44.4 mit API 2.28.1
+die Warnung und das dieses Releases mit API 2.28.2 nicht; in beiden Läufen ist
+der Sensor *Smart Grid Status* nicht verfügbar, und die Menge der nicht
+verfügbaren Entitäten ist dieselbe — 48 von 261 gegenüber 47 im Referenzlauf
+ohne den erzwungenen Wert. Das lokale Gate auf dem Release-Commit maß
+22.703 Statements ohne verpasste Zeile, 4.987 Unit-Tests (zwei nur unter
+POSIX lauffähige Skript-Tests laufen stattdessen in CI), das Config-Flow-Gate
+bei 100 %, 40 echte-HA-Tests, mypy strict über 112 Dateien und ruff sauber.
+Kein Integrationscode, keine Entitäts-ID, keine Option und kein Schreibpfad
+hat sich geändert; das Release ist der neue Bibliotheks-Pin mit seinen Tests
+und seiner Dokumentation. Dem Maintainer stand kein realer Regler mit
+EVU-Sperrzeitprogramm zur Verfügung; die Bestätigung an der meldenden Anlage
+bleibt offen, ebenso #887 und #890.
+
 ## Release-Entscheidung zu 0.44.4
 
 Der Maintainer hat diesen direkten Stable-Patch für den reproduzierten
@@ -920,7 +951,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.4` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
+Integration im Quellstand `0.44.5` und `idm-heatpump-api` `2.28.2` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

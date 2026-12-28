@@ -225,6 +225,8 @@ missing from the latest successful web snapshot remain unavailable.
 ### Missing entities
 
 - Make sure the corresponding **heating circuits** and **zones** are enabled in the configuration
+- An entity that Home Assistant shows as *restored* or "no longer provided" was created by an earlier integration version and is not provided anymore; its current counterpart, if it has one, lives under another entity ID. Delete the restored entity.
+- Many unavailable entities are normal on a plant without optional modules: a simulated single-circuit Navigator 10 has 47 of 261
 - Reconfigure the integration
 - Restart Home Assistant
 
@@ -235,6 +237,13 @@ missing from the latest successful web snapshot remain unavailable.
 - If possible, state the value shown on the Navigator at the same time. A plausible but different value is as important as an obviously absurd number.
 - Do not assume every `254`, `255` or `-1` is corrupt: these are valid unavailable sentinels only where the register metadata declares them.
 - Report the case as a [bug](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md). Maintainers should compare the exact FC03/FC04 address/count and raw words in batch and individual reads before changing datatype or address metadata.
+
+### "returned an invalid value during individual validation" in the log
+
+The library logs this warning when a register answers a value its documentation does not describe: none of the listed states, or outside the documented range. It reads the register again on its own, leaves it out of that update and makes its entity unavailable; repeats are logged at debug level until the register reads a valid value again.
+
+- Compare the value with the controller display and the [register map](Modbus-Register). An undocumented state is worth a [bug report](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md) with a diagnostics download.
+- One case is settled: `smart_grid_status` (address 90) answering `255` while the utility lock program is enabled is the "no value" answer, not a fault. Since integration 0.44.5 with `idm-heatpump-api` 2.28.2 nothing is logged and the *Smart grid status* sensor is simply unavailable; see [Grid-operator control](Grid-Operator-Control#smart-grid-status-while-the-utility-lock-program-is-enabled).
 
 ### Compare values with the Navigator GLT Monitor
 

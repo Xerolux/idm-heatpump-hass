@@ -255,6 +255,30 @@ class TestReadRegister:
         assert reg.datatype == DataType.FLOAT
         assert await client.read_register(reg) == 33.9
 
+    async def test_smart_grid_status_no_value_sentinel_passes_the_validated_read(self, client_and_tcp, caplog):
+        """Issue #894: a Navigator 10 answers 255 on register 90 for as long as the
+        utility lock program is enabled. The real map declares 255 as the UCHAR
+        "no value" sentinel, so the validated poll hands it to the unused-register
+        rule instead of dropping it with a warning on every read. A value that is
+        neither a state nor the sentinel is still rejected."""
+        import logging
+
+        from idm_heatpump.registers import get_register
+
+        client, tcp = client_and_tcp
+        reg = get_register("smart_grid_status")
+        assert reg.address == 90
+
+        with caplog.at_level(logging.WARNING, logger="idm_heatpump.client"):
+            tcp.read_input_registers.return_value = _mock_read_result([255])
+            assert await client.read_batch([reg]) == {"smart_grid_status": 255}
+        assert client.get_register_outcomes()["smart_grid_status"]["status"] == "ok"
+        assert not [record for record in caplog.records if "smart_grid_status" in record.getMessage()]
+
+        tcp.read_input_registers.return_value = _mock_read_result([3])
+        assert await client.read_batch([reg]) == {}
+        assert client.get_register_outcomes()["smart_grid_status"]["status"] == "suspect"
+
     async def test_read_reconnects_when_disconnected(self, client_and_tcp):
         client, tcp = client_and_tcp
         tcp.connected = False

@@ -4,6 +4,35 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.5 release decision
+
+The maintainer ordered this direct stable patch for field report #894. A
+Navigator 10 with the controller's utility lock program enabled answers 255 on
+register 90; with `idm-heatpump-api` 2.28.1 the library rejected that value on
+every poll and logged a warning. API 2.28.2 declares 255 as the register's
+"no value" sentinel — the documented traffic-light states stay 0, 1, 2 and 4,
+and an active lock reads *Red* (iDM 812184, section 3.1). A regression test
+drives the integration's own client over the real register map: with 2.28.1 it
+reproduces the reported warning line, with 2.28.2 the validated poll returns
+the value and nothing is logged. Further tests pin that 3, 5 and 254 stay
+rejected on all three controller families of address 90, that the PV surplus
+diagnostic and the optimizer treat the value as no sample, and that the
+register reference lists the sentinel.
+
+On genuine Home Assistant 2026.11.0 over a simulated Navigator 10 with
+register 90 forced to 255, the log of 0.44.4 with API 2.28.1 carries the
+warning and this release with API 2.28.2 does not; in both runs the *Smart
+grid status* sensor is unavailable and the set of unavailable entities is the
+same, 48 of 261 against 47 on the baseline without the forced value. The
+local gate on the release commit measured 22,703 statements with no missed
+line, 4,987 unit tests (two POSIX-only script tests run in CI instead), the
+configuration-flow gate at 100 %, 40 real-Home-Assistant tests, mypy strict
+over 112 files and ruff clean. No integration code, entity ID, option or
+write path changed; the release is the new library pin with its tests and
+documentation. No physical controller with the utility lock program was
+available to the maintainer; confirmation on the reporting plant remains
+open, as do #887 and #890.
+
 ## 0.44.4 release decision
 
 The maintainer requested this direct stable patch for the reproduced
@@ -872,7 +901,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.4` and `idm-heatpump-api` `2.28.1` form the current
+Source-tree integration `0.44.5` and `idm-heatpump-api` `2.28.2` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

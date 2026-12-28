@@ -18,6 +18,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.5] - 2026-12-28
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** Entity IDs, option keys and write paths stay unchanged, as do the Home Assistant 2026.11.0 minimum. The integration now pins `idm-heatpump-api` 2.28.2; Home Assistant installs it with the update. The *Smart grid status* sensor is unavailable, without a logged warning, while the utility lock program is enabled on the controller.
+
+### 🐛 Bugfixes
+
+- **Smart grid status under the utility lock program.** A Navigator 10 with the controller's utility lock program enabled answers 255 on register 90. The library rejected that value on every poll and logged a warning, and the sensor stayed unavailable. 255 is the "no value" sentinel, not a fifth state; it is now declared as such (#894).
+
+### 💼 Maintenance
+
+- **Library pin and tests.** `idm-heatpump-api` 2.28.2 declares the sentinel and the register reference lists it. Tests pin that the integration's own client passes the value without a warning, that every other undocumented value stays rejected and that the derived consumers ignore it. No integration code changed.
+
 ## [0.44.4] - 2026-12-28
 
 ### ⚠️ Upgrade notes

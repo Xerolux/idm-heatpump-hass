@@ -160,7 +160,9 @@ async def test_observe_without_app(monkeypatch):
     from custom_components.idm_heatpump.bridge_api import BridgeLimit
 
     c.get_register.return_value = NS(enum_options={0: "Red", 1: "Yellow", 2: "Green", 4: "Supergreen"})
-    for val in (1, 1, 2, 4, 4, None, 1):
+    # 255 is the "no value" sentinel a controller answers while the utility lock
+    # program is enabled (#894): it is no state, so it does not end the gap.
+    for val in (1, 1, 2, 4, 4, None, 255, 1):
         c.data["smart_grid_status"] = val
         opt.poll_grid()
     assert [x["kind"] for x in opt.events] == ["baseline", "sg", "sg", "gap", "baseline"]
