@@ -101,3 +101,33 @@ def test_build_plant_report_handles_missing_trackers() -> None:
     assert "No energy statistics recorded yet." in report["report_markdown"]
     assert "No operating analysis recorded yet." in report["report_markdown"]
     assert report["write_actions"] is False
+
+
+def test_build_plant_report_renders_unusable_measurements_as_missing() -> None:
+    """Non-numeric and non-finite tracker values must not reach the report
+    as figures; the report renders them as absent instead."""
+    statistics = _statistics()
+    statistics.total_electrical_kwh = "not a number"  # ValueError inside _rounded
+    statistics.total_thermal_kwh = object()  # TypeError inside _rounded
+    statistics.month_electrical_kwh = float("nan")
+    statistics.month_thermal_kwh = float("inf")
+    statistics.today_electrical_kwh = float("-inf")
+
+    report = module.build_plant_report(SimpleNamespace(energy_statistics=statistics, operation_analysis=None))
+
+    assert report["energy"]["electrical_kwh_total"] is None
+    assert report["energy"]["thermal_kwh_total"] is None
+    assert report["energy"]["electrical_kwh_month"] is None
+    assert report["energy"]["thermal_kwh_month"] is None
+    assert report["energy"]["electrical_kwh_today"] is None
+    assert "Electrical:" not in report["report_markdown"]
+
+
+def test_rounded_helper_rejects_unconvertible_and_non_finite_values() -> None:
+    assert module._rounded("broken") is None
+    assert module._rounded(object()) is None
+    assert module._rounded(float("nan")) is None
+    assert module._rounded(float("inf")) is None
+    assert module._rounded(float("-inf")) is None
+    assert module._rounded(None) is None
+    assert module._rounded(True) is None

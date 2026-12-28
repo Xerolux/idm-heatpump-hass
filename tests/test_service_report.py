@@ -94,3 +94,34 @@ def test_finite_helper_excludes_nonnumeric_controller_values() -> None:
     assert _finite("nan") is None
     assert _finite(-1) is None  # unavailable sentinel
     assert _finite("2.5") == 2.5
+
+
+def test_installer_report_marks_unused_and_unwired_readings_as_absent() -> None:
+    """Readings the plant cannot have must not look like measurements.
+
+    An unused register is a configuration fact, an unwired temperature input
+    answers inside the API's uninitialized band (around -327 °C) — both are
+    exported as explicitly absent, while a live fault register answering
+    False stays in the report as the healthy reading it is.
+    """
+    coordinator = MagicMock()
+    coordinator.data = {
+        "outdoor_temp": 5.0,  # register unused in this plant
+        "hp_flow_temp": -500.0,  # unwired input: uninitialized controller memory
+        "hp_sum_alarm": True,  # fault register unused in this plant
+        "booster_fault": False,  # live fault register answering healthy
+    }
+    coordinator.operation_analysis = None
+    coordinator.energy_statistics = None
+    coordinator.poll_statistics = SimpleNamespace(
+        last_success=None, consecutive_failures=0, total_polls=0, total_failures=0
+    )
+    coordinator.unused_registers = {"outdoor_temp", "hp_sum_alarm"}
+    versions = RuntimeVersions("0.17.2-b1", "2.1.2", "4.12.1", "0.6.2", "2026.9.1", "3.14.2")
+
+    report = build_service_report(coordinator, versions)
+
+    assert report["temperatures_c"]["outdoor_temp"] is None
+    assert report["temperatures_c"]["hp_flow_temp"] is None
+    assert report["fault_register_readings"]["hp_sum_alarm"] is None
+    assert report["fault_register_readings"]["booster_fault"] is False

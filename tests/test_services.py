@@ -27,8 +27,10 @@ from custom_components.idm_heatpump.services import (
     _handle_export_ai_dashboard,
     _handle_export_knx_group_addresses,
     _handle_generate_ai_report,
+    _handle_generate_plant_report,
     _handle_get_logged_history,
     _handle_get_statistic_history,
+    _handle_resend_knx_values,
     _handle_set_controller_clock,
     _handle_set_external_climate,
     _handle_set_external_power,
@@ -302,6 +304,23 @@ class TestSetSystemMode:
         coord.async_write_register.assert_called_once()
         coord.async_web_set_system_mode.assert_not_called()
 
+    async def test_known_writable_mode_register_goes_through_the_manual_write_path(self, mock_hass):
+        """A writable model register is written with readback and bounded
+        retries (async_manual_write), not as a raw one-shot register write."""
+        from idm_heatpump import DataType, RegisterDef
+
+        coord = _make_coordinator_in_hass(mock_hass)
+        reg = RegisterDef(address=1005, datatype=DataType.UCHAR, name="system_mode", writable=True)
+        coord.get_register = MagicMock(return_value=reg)
+        call = MagicMock()
+        call.data = {"mode": "automatic"}
+
+        with patch("custom_components.idm_heatpump.services.async_manual_write", AsyncMock()) as manual_write:
+            await _handle_set_system_mode(mock_hass, call)
+
+        manual_write.assert_awaited_once_with(coord, reg, 1)
+        coord.async_write_register.assert_not_called()
+
     async def test_invalid_mode_raises(self, mock_hass):
         _make_coordinator_in_hass(mock_hass)
         call = MagicMock()
@@ -430,6 +449,40 @@ class TestSetControllerClock:
 
         with pytest.raises(ServiceValidationError):
             await _handle_set_controller_clock(mock_hass, call)
+
+    async def test_clock_write_error_is_translated(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        coord.web_supplement = MagicMock()
+        coord.web_supplement.web_variant = "nav10"
+        client = MagicMock()
+        client.set_datetime = AsyncMock(side_effect=Exception("connection lost"))
+        coord._web_write_client = MagicMock(return_value=client)
+        coord.async_refresh_web_supplement = AsyncMock()
+        call = MagicMock()
+        call.data = {}
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_set_controller_clock(mock_hass, call)
+
+        assert exc_info.value.translation_key == "write_connection_failed"
+        coord.async_refresh_web_supplement.assert_not_awaited()
+
+    async def test_already_translated_clock_error_is_reraised_unchanged(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        coord.web_supplement = MagicMock()
+        coord.web_supplement.web_variant = "nav20"
+        sentinel = HomeAssistantError(translation_domain=DOMAIN, translation_key="write_protection_active")
+        client = MagicMock()
+        client.set_datetime = AsyncMock(side_effect=sentinel)
+        coord._web_write_client = MagicMock(return_value=client)
+        call = MagicMock()
+        call.data = {}
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_set_controller_clock(mock_hass, call)
+
+        assert exc_info.value is sentinel
+        coord.async_refresh_web_supplement.assert_not_awaited()
 
 
 class TestAcknowledgeErrorsWebRouting:
@@ -662,6 +715,53 @@ class TestWriteRegister:
         call.data = data
         result = await _handle_write_register(mock_hass, call)
         assert result["success"] is True
+
+    async def test_writes_bool_from_a_truthy_string(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        call = MagicMock()
+        call.data = {"address": 1005, "value": "on", "datatype": "bool", "acknowledge_risk": True}
+
+        result = await _handle_write_register(mock_hass, call)
+
+        coord.async_write_register.assert_awaited_once()
+        assert coord.async_write_register.await_args.args[1] is True
+        assert result["value"] == "True"
+
+    async def test_writes_bool_from_a_number_without_string_parsing(self, mock_hass):
+        """A numeric value is coerced with bool() — 7 means True here."""
+        coord = _make_coordinator_in_hass(mock_hass)
+        call = MagicMock()
+        call.data = {"address": 1005, "value": 7, "datatype": "bool", "acknowledge_risk": True}
+
+        await _handle_write_register(mock_hass, call)
+
+        assert coord.async_write_register.await_args.args[1] is True
+
+    async def test_unparseable_bool_string_is_rejected(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        call = MagicMock()
+        call.data = {"address": 1005, "value": "vielleicht", "datatype": "bool", "acknowledge_risk": True}
+
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await _handle_write_register(mock_hass, call)
+
+        assert exc_info.value.translation_key == "invalid_value"
+        assert exc_info.value.translation_placeholders["value"] == "vielleicht"
+        assert exc_info.value.translation_placeholders["datatype"] == "bool"
+        coord.async_write_register.assert_not_awaited()
+
+    async def test_non_finite_float_is_rejected(self, mock_hass):
+        """Infinity is not a value a register can carry; it must not reach the wire."""
+        coord = _make_coordinator_in_hass(mock_hass)
+        call = MagicMock()
+        call.data = {"address": 1000, "value": "inf", "datatype": "float", "acknowledge_risk": True}
+
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await _handle_write_register(mock_hass, call)
+
+        assert exc_info.value.translation_key == "invalid_value"
+        assert exc_info.value.translation_placeholders["datatype"] == "float"
+        coord.async_write_register.assert_not_awaited()
 
 
 class TestGetCoordinatorMultipleDevices:
@@ -1277,6 +1377,67 @@ class TestGetCoordinatorEntityTargets:
 
         assert exc_info.value.translation_key == "entry_not_loaded"
 
+    def _device_registry(self, devices):
+        class _Registry:
+            def __init__(self):
+                self.lookups = []
+
+            def async_get(self, device_id):
+                self.lookups.append(device_id)
+                return devices.get(device_id)
+
+        return _Registry()
+
+    def _device(self, *config_entries):
+        dev = MagicMock()
+        dev.config_entries = list(config_entries)
+        return dev
+
+    async def test_device_id_list_resolves_the_owning_entry(self, mock_hass):
+        """Target routing through the device registry: unknown devices and
+        devices of other integrations are skipped, the IDM entry wins."""
+        coord_a = self._coordinator()
+        coord_b = self._coordinator()
+        mock_hass.config_entries.async_entries = MagicMock(
+            return_value=[self._loaded_entry("entry-a", coord_a), self._loaded_entry("entry-b", coord_b)]
+        )
+        registry = self._device_registry(
+            {
+                "device-unknown": None,
+                "device-foreign": self._device("other-entry"),
+                "device-b": self._device("other-entry", "entry-b"),
+            }
+        )
+
+        call = MagicMock()
+        call.data = {"device_id": ["device-unknown", "device-foreign", "device-b"]}
+
+        with patch("homeassistant.helpers.device_registry.async_get", return_value=registry):
+            result = await _get_coordinator(mock_hass, call)
+
+        assert result is coord_b
+        assert registry.lookups == ["device-unknown", "device-foreign", "device-b"]
+
+    async def test_device_id_string_resolves_the_owning_entry(self, mock_hass):
+        """A YAML call can pass one device_id as a bare string; with two
+        entries loaded this is only resolvable through the device branch."""
+        coord_a = self._coordinator()
+        coord_b = self._coordinator()
+        mock_hass.config_entries.async_entries = MagicMock(
+            return_value=[self._loaded_entry("entry-a", coord_a), self._loaded_entry("entry-b", coord_b)]
+        )
+        registry = self._device_registry({"device-a": self._device("entry-a")})
+
+        call = MagicMock()
+        call.data = {"device_id": "device-a"}
+
+        with patch("homeassistant.helpers.device_registry.async_get", return_value=registry):
+            result = await _get_coordinator(mock_hass, call)
+
+        # Without the device branch this call would answer
+        # multiple_entries_select_entry instead of the targeted entry.
+        assert result is coord_a
+
 
 class TestTranslatedWriteErrorPassThrough:
     """Already-translated HomeAssistantErrors must not be re-wrapped."""
@@ -1347,6 +1508,20 @@ class TestWebOnlyDetection:
         with pytest.raises(HomeAssistantError) as ack_exc:
             await _handle_acknowledge_errors(mock_hass, ack_call)
         assert ack_exc.value.translation_key == "write_connection_failed"
+
+    async def test_web_only_mode_reraises_translated_errors_unchanged(self, mock_hass):
+        """A translated error from the web interface keeps its own key and
+        is not re-classified as a Modbus write failure."""
+        coord = _make_coordinator_in_hass(mock_hass)
+        coord.config_entry.options = {"connection_mode": "web_only"}
+        sentinel = HomeAssistantError(translation_domain=DOMAIN, translation_key="web_session_expired")
+        coord.async_web_set_system_mode = AsyncMock(side_effect=sentinel)
+
+        call = MagicMock(data={"mode": "standby"})
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_set_system_mode(mock_hass, call)
+
+        assert exc_info.value is sentinel
 
 
 class TestWriteRegisterEncodedRegisters:
@@ -1426,6 +1601,46 @@ class TestExportKnxGroupAddressesGroupFallback:
 
         assert {row["register"] for row in response["objects"]} == set(registers)
         assert response["count"] == len(registers)
+
+
+class TestResendKnxValues:
+    """The republish service queues known values through the running bridge."""
+
+    async def test_queues_every_known_value_through_the_bridge(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        bridge = MagicMock()
+        bridge.resend_all = MagicMock(return_value=654)
+        bridge.diagnostics = MagicMock(return_value={"queued_total": 654})
+        coord.config_entry.runtime_data.knx_bridge = bridge
+        call = MagicMock()
+        call.data = {}
+
+        result = await _handle_resend_knx_values(mock_hass, call)
+
+        assert result == {"queued": 654, "diagnostics": {"queued_total": 654}}
+        bridge.resend_all.assert_called_once_with()
+        bridge.diagnostics.assert_called_once_with()
+
+    async def test_a_bridge_without_diagnostics_still_answers_the_queue_count(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        coord.config_entry.runtime_data.knx_bridge = SimpleNamespace(resend_all=lambda: 3)
+        call = MagicMock()
+        call.data = {}
+
+        result = await _handle_resend_knx_values(mock_hass, call)
+
+        assert result == {"queued": 3, "diagnostics": {}}
+
+    async def test_refuses_when_no_bridge_is_running(self, mock_hass):
+        coord = _make_coordinator_in_hass(mock_hass)
+        coord.config_entry.runtime_data.knx_bridge = None
+        call = MagicMock()
+        call.data = {}
+
+        with pytest.raises(HomeAssistantError) as exc_info:
+            await _handle_resend_knx_values(mock_hass, call)
+
+        assert "KNX bridge is not enabled" in str(exc_info.value)
 
 
 # ---------------------------------------------------------------------------
@@ -1708,6 +1923,96 @@ class TestSnoozeAnomaly:
         await _handle_unsnooze_anomaly(mock_hass, _ai_call("entry-1", reason="spread_above_baseline"))
 
         assert advisor.is_snoozed("spread_above_baseline") is False
+
+    async def test_snooze_rejects_an_unknown_entry(self, mock_hass):
+        """An explicitly named entry that does not exist is not silently
+        rerouted to another plant's advisor."""
+        mock_hass.config_entries.async_get_entry = MagicMock(return_value=None)
+
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await _handle_snooze_anomaly(mock_hass, _ai_call("missing", reason="spread_above_baseline"))
+
+        assert exc_info.value.translation_key == "advisor_disabled"
+
+    async def test_unsnooze_rejects_a_reason_that_is_not_snoozed(self, mock_hass):
+        advisor = _real_advisor()
+        mock_hass.config_entries.async_get_entry = MagicMock(return_value=_advisor_entry(advisor=advisor))
+
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await _handle_unsnooze_anomaly(mock_hass, _ai_call("entry-1", reason="spread_above_baseline"))
+
+        assert exc_info.value.translation_key == "advisor_bad_reason"
+        assert advisor.is_snoozed("spread_above_baseline") is False
+
+
+class TestGeneratePlantReport:
+    """The plant summary report answers for the explicitly selected entry."""
+
+    async def test_reports_the_observed_trackers_of_a_loaded_entry(self, mock_hass):
+        from homeassistant.config_entries import ConfigEntryState
+
+        coordinator = SimpleNamespace(
+            energy_statistics=_plant_report_statistics(),
+            operation_analysis=None,
+        )
+        entry = SimpleNamespace(
+            entry_id="entry-1",
+            domain=DOMAIN,
+            state=ConfigEntryState.LOADED,
+            runtime_data=SimpleNamespace(coordinator=coordinator),
+        )
+        mock_hass.config_entries.async_get_entry = MagicMock(return_value=entry)
+
+        report = await _handle_generate_plant_report(mock_hass, _ai_call())
+
+        assert report["observation_scope"] == "since_trackers_enabled"
+        assert report["write_actions"] is False
+        assert report["prediction"] is False
+        assert report["energy"]["electrical_kwh_total"] == 1000.0
+        assert report["operation"] == {}
+        assert "Electrical: 1000.0 kWh" in report["report_markdown"]
+        assert "No operating analysis recorded yet." in report["report_markdown"]
+
+    async def test_rejects_an_entry_that_is_not_loaded(self, mock_hass):
+        from homeassistant.config_entries import ConfigEntryState
+
+        entry = SimpleNamespace(
+            entry_id="entry-1",
+            domain=DOMAIN,
+            state=ConfigEntryState.SETUP_ERROR,
+            runtime_data=SimpleNamespace(coordinator=SimpleNamespace()),
+        )
+        mock_hass.config_entries.async_get_entry = MagicMock(return_value=entry)
+
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await _handle_generate_plant_report(mock_hass, _ai_call())
+
+        assert exc_info.value.translation_key == "entry_not_loaded"
+
+
+def _plant_report_statistics() -> SimpleNamespace:
+    """The persistent energy statistics the plant report reads."""
+    return SimpleNamespace(
+        total_electrical_kwh=1000.0,
+        total_thermal_kwh=3000.0,
+        month_electrical_kwh=200.0,
+        month_thermal_kwh=600.0,
+        today_electrical_kwh=10.0,
+        today_thermal_kwh=30.0,
+        heating_electrical_kwh=600.0,
+        heating_thermal_kwh=2400.0,
+        dhw_electrical_kwh=400.0,
+        dhw_thermal_kwh=600.0,
+        total_cop=3.0,
+        heating_cop_total=4.0,
+        dhw_cop_total=1.5,
+        carnot_factor_season=32.0,
+        degree_days_season=None,
+        total_cost=300.0,
+        total_co2_kg=350.0,
+        total_pv_self_consumed_kwh=100.0,
+        reference_heater_cost_season=None,
+    )
 
 
 @pytest.mark.parametrize("action", ["send_telemetry", "check_firmware"])

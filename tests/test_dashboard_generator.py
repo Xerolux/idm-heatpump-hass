@@ -223,3 +223,17 @@ def test_flow_card_and_knx_resend_button_inclusion() -> None:
     assert flow_cards[0]["entities"]["cop"] == "sensor.idm_cop"
     diag = next(v for v in dashboard["views"] if v["path"] == "idm-diagnostics")
     assert "button.idm_knx_resend" in diag["cards"][0]["entities"]
+
+
+def test_flow_card_is_omitted_when_the_plant_has_no_flow_entities() -> None:
+    """A plant without flow-card entities gets no empty flow card, even when
+    the dashboard is generated with include_flow_card=True."""
+    assert PlantDashboardBuilder("test_entry", _registry({}), ["a"]).flow_card() is None
+
+    # Every overview sensor key is also a flow-card key, so a plant whose only
+    # entity is a climate card has no flow entities at all: the overview view
+    # collapses to its markdown intro and is dropped instead of shipping an
+    # empty custom:heatpump-flow-card.
+    entities = {("climate", "test_entry_climate_hc_a"): "climate.heating_a"}
+    dashboard = build_plant_dashboard("test_entry", _registry(entities), ["a"], include_flow_card=True)
+    assert [view["path"] for view in dashboard["views"]] == ["idm-heating"]
