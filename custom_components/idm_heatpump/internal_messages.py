@@ -186,6 +186,6 @@ def format_internal_message(code: float | str | None) -> str | None:
     if text is None:
         return None
     message_code = _message_code(code)
-    if message_code is None:
+    if message_code is None:  # pragma: no cover - internal_message_text already answered for this code
         return None
     return f"{message_code:03d} - {text}"

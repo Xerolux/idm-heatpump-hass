@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.components.conversation import ConversationInput
 
+from custom_components.idm_heatpump import assist_agent
 from custom_components.idm_heatpump.assist_agent import (
     IdmHeatpumpConversationEntity,
     _match_language,
@@ -306,6 +307,16 @@ async def test_status_answer_reports_an_unreadable_mode() -> None:
     entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
     answer = await _answer(entity, "Wie ist der Status?", "de")
     assert "Betriebsmodus gerade nicht lesen" in answer
+
+
+async def test_status_answer_falls_back_to_the_bare_mode_without_an_explanation(monkeypatch) -> None:
+    """If the reason composer cannot explain a readable mode, the answer still names the mode."""
+    entity = IdmHeatpumpConversationEntity(_coordinator({"hp_operating_mode": 1}), None)
+    monkeypatch.setattr(assist_agent, "compose_operation_reason", lambda *_args, **_kwargs: None)
+
+    answer = await _answer(entity, "Wie ist der Status?", "de")
+
+    assert "Betriebsmodus" in answer
 
 
 async def test_a_negative_non_outdoor_temperature_is_not_spoken() -> None:
