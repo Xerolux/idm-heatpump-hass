@@ -204,7 +204,7 @@ def _normalize_sensor_value(value: Any) -> IdmWebSensorValue:
     if match is not None:
         try:
             parsed = float(match.group(1).replace(",", "."))
-        except ValueError:
+        except ValueError:  # pragma: no cover - the unit suffix pattern only matches float syntax
             parsed = None
         if parsed is not None and math.isfinite(parsed):
             return IdmWebSensorValue(value=text_value, native_value=parsed, unit=unit or match.group(2))

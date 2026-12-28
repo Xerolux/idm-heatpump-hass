@@ -116,6 +116,20 @@ def test_device_info_stays_on_the_main_device() -> None:
     assert entity.device_info is coordinator.device_info.return_value
 
 
+def test_device_info_follows_the_subdevice_the_hierarchy_assigns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The clock defers to the hierarchy: a scope assigned to its key wins over the main device."""
+    coordinator = _coordinator(_live_status())
+    entity = web_status_sensor_entities(coordinator)[0]
+    subdevice = object()
+    monkeypatch.setattr(
+        web_status_entities,
+        "build_subdevice_info",
+        lambda _coordinator, key: subdevice if key == "web_controller_clock" else None,
+    )
+
+    assert entity.device_info is subdevice
+
+
 @pytest.mark.parametrize(("month", "offset_hours"), [(1, 1), (7, 2)])
 def test_navigator_wall_time_uses_plant_timezone(monkeypatch, month: int, offset_hours: int) -> None:
     plant_zone = ZoneInfo("Europe/Berlin")
