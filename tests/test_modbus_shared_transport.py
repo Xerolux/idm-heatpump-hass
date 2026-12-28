@@ -180,6 +180,14 @@ def test_shared_modbus_supported_without_version(
     assert shared_modbus_supported(_hass()) is False
 
 
+def test_an_unparseable_ha_version_keeps_the_private_socket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A version string without a major.minor.patch prefix is treated as absent."""
+    monkeypatch.setattr(sys.modules["homeassistant.const"], "__version__", "dev", raising=False)
+    assert shared_modbus_supported(_hass()) is False
+
+
 # --- factory -----------------------------------------------------------------
 
 
@@ -417,6 +425,50 @@ async def test_shared_transport_requires_unit_before_io() -> None:
     transport = SharedModbusUnitTransport(_hass(), _entry(), _endpoint())
     with pytest.raises(IdmConnectionError, match="not acquired"):
         await transport.read_holding_registers(address=1, count=1)
+
+
+def test_the_transport_reports_the_endpoint_it_was_built_for() -> None:
+    """The immutable endpoint definition stays reachable before any connect()."""
+    endpoint = _endpoint()
+    transport = SharedModbusUnitTransport(_hass(), _entry(), endpoint)
+
+    assert transport.endpoint is endpoint
+    assert transport.connected is False
+
+
+async def test_connect_without_the_shared_api_raises_the_connection_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A loadable-but-absent modbus component fails the claim as a connection error."""
+    from custom_components.idm_heatpump import modbus_shared_transport
+
+    def _fail_import(name: str) -> Any:
+        raise ImportError("pymodbus is not installed on this partial install")
+
+    monkeypatch.setattr(modbus_shared_transport, "import_module", _fail_import)
+    transport = SharedModbusUnitTransport(_hass(), _entry(), _endpoint())
+
+    with pytest.raises(IdmConnectionError, match="shared Modbus connection API is unavailable"):
+        await transport.connect()
+
+    assert transport.connected is False
+
+
+async def test_connect_is_idempotent_while_the_claim_is_held(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A second connect() keeps the existing claim instead of double-claiming."""
+    unit = _FakeSharedUnit(connected=True)
+    harness = _SharedModbusHarness(unit)
+    harness.install(monkeypatch)
+    harness.with_ha_version(monkeypatch, "2026.10.2")
+    transport = SharedModbusUnitTransport(_hass(), _entry(), _endpoint())
+
+    await transport.connect()
+    await transport.connect()
+
+    assert len(harness.get_unit_calls) == 1
+    assert transport.connected is True
 
 
 # --- client factory ------------------------------------------------------------

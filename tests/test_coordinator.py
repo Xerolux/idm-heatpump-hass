@@ -3050,6 +3050,14 @@ class TestScanIntervalSelfDiagnosis:
 
         assert coord.suggested_scan_interval_seconds() is None
 
+    def test_suggestion_with_a_non_positive_interval_is_none(self, mock_hass, mock_config_entry):
+        """A zero/negative interval would divide the comparison; answer no suggestion."""
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry)
+        coord.update_interval = timedelta(seconds=0)
+        coord._poll_duration_history.append(9.5)
+
+        assert coord.suggested_scan_interval_seconds() is None
+
     def test_suggestion_derives_from_the_recorded_p95(self, mock_hass, mock_config_entry):
         """p95 9.5 s ÷ 0.8 = 11.875 s → next 5 s step = 15 s."""
         coord, _ = _make_coordinator(mock_hass, mock_config_entry)
@@ -3297,6 +3305,19 @@ class TestTransientZeroGuard:
 
         assert "energy_total" not in data
         assert coordinator.transient_zero_suppressed == 1
+
+    @pytest.mark.parametrize("bad", ["0.0", True])
+    def test_non_numeric_counter_reading_is_left_alone(self, mock_hass, mock_config_entry, bad):
+        """A text placeholder or bool on a lifetime counter is not a zero reading."""
+        coordinator = self._coordinator(mock_hass, mock_config_entry)
+        coordinator.data = {"energy_heating": 40482.83}
+
+        data = {"energy_heating": bad}
+        coordinator._suppress_transient_counter_zeros(data)
+
+        assert data["energy_heating"] == bad
+        assert coordinator.transient_zero_suppressed == 0
+        assert coordinator.counter_jitter_suppressed == 0
 
     def test_web_lifetime_counter_zero_is_suppressed(self, mock_hass, mock_config_entry):
         coordinator = self._coordinator(mock_hass, mock_config_entry)
@@ -4194,6 +4215,38 @@ class TestWebCounterGuardProgress:
         assert guarded is incoming
         assert coordinator.transient_zero_suppressed == 0
 
+    def test_a_foreign_previous_entry_never_counts_as_jitter(self, mock_hass, mock_config_entry):
+        """Only real IdmWebSensorValue history can hold a counter at its old value."""
+        coordinator, _ = _make_coordinator(mock_hass, mock_config_entry)
+        coordinator._web_supplement = IdmWebSupplement(
+            sensor_values={"heat_quantity_heating_total": SimpleNamespace(native_value=500.0)}
+        )
+        incoming = IdmWebSupplement(
+            sensor_values={"heat_quantity_heating_total": IdmWebSensorValue("499.98", 499.98, "kWh")}
+        )
+
+        guarded = coordinator._suppress_transient_web_counter_zeros(incoming)
+
+        # Not comparable history: the new reading passes through untouched.
+        assert guarded is incoming
+        assert guarded.sensor_values["heat_quantity_heating_total"].native_value == 499.98
+        assert coordinator.counter_jitter_suppressed == 0
+
+    def test_a_previous_valueless_entry_never_counts_as_jitter(self, mock_hass, mock_config_entry):
+        """A placeholder (native_value None) is no previous reading to hold on to."""
+        coordinator, _ = _make_coordinator(mock_hass, mock_config_entry)
+        coordinator._web_supplement = IdmWebSupplement(
+            sensor_values={"heat_quantity_heating_total": IdmWebSensorValue("---", None)}
+        )
+        incoming = IdmWebSupplement(
+            sensor_values={"heat_quantity_heating_total": IdmWebSensorValue("499.98", 499.98, "kWh")}
+        )
+
+        guarded = coordinator._suppress_transient_web_counter_zeros(incoming)
+
+        assert guarded is incoming
+        assert coordinator.counter_jitter_suppressed == 0
+
 
 class TestWebRegisterBridgeGuards:
     def test_non_numeric_value_on_a_mapped_name_is_not_bridged(self, mock_hass, mock_config_entry):
@@ -4711,6 +4764,36 @@ class TestWebNotPresentFallback:
         coord._apply_web_not_present_fallback(real, from_modbus_poll=True)
         assert coord.web_fallback_registers == set()
 
+    def test_a_placeholder_web_value_never_fills_its_register(self, mock_hass, mock_config_entry):
+        """The web page answering "---" (native_value None) fills nothing (#532)."""
+        coord = self._coordinator_with_web(
+            mock_hass,
+            mock_config_entry,
+            {"outside_air_temperature": IdmWebSensorValue("---", None)},
+            registers=(RegisterDef(address=1000, datatype=DataType.FLOAT, name="outdoor_temp"),),
+        )
+        data = {"outdoor_temp": 5.0}
+
+        result = coord._apply_web_not_present_fallback(data)
+
+        assert result["outdoor_temp"] == 5.0
+        assert coord.web_fallback_registers == set()
+
+    def test_flow_sentinels_survive_an_empty_register_name_index(self, mock_hass, mock_config_entry):
+        """The sentinel lookup falls back to scanning the register list.
+
+        A register map without its derived name index (setup not finished) must
+        still report hp_flow_temp's not-present pattern, or the web proxy and
+        unused filters would treat the sentinel as a real measurement.
+        """
+        flow_reg = RegisterDef(address=1050, datatype=DataType.FLOAT, name="hp_flow_temp", sentinel_values=(-1.0,))
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry)
+        coord._registers = [flow_reg]
+        coord._register_by_name = {}
+
+        assert coord.hp_flow_sentinels == (-1.0,)
+        assert coord._effective_sentinels_of("unknown_register") == ()
+
     def test_filled_registers_are_logged_once_until_the_set_changes(self, mock_hass, mock_config_entry, caplog):
         """#804: the reporter's log carried the same line on every poll and web refresh."""
         from custom_components.idm_heatpump.web_data import IdmWebSensorValue
@@ -5156,6 +5239,38 @@ class TestWriteProtection:
         assert errinfo.value.translation_key == "write_reserved_registers"
         client.write_register.assert_not_awaited()
 
+    async def test_custom_register_writes_still_avoid_the_live_signal_addresses(self, mock_hass, mock_config_entry):
+        """allow_custom_register never writes onto the GLT signal slots it resolves.
+
+        The reserved set gains the addresses of the controller's live inputs
+        (smart_grid_status / evu_lock) from the register map itself, so a
+        custom write aimed at that address is refused before any transport
+        call — while the same register name stays writable on its own.
+        """
+        from homeassistant.exceptions import HomeAssistantError
+
+        signal = RegisterDef(address=2222, datatype=DataType.FLOAT, name="smart_grid_status")
+        target = RegisterDef(address=2222, datatype=DataType.FLOAT, name="custom_glt_signal", writable=True)
+        coordinator, client = _make_coordinator(
+            mock_hass, mock_config_entry, registers=[target, signal], write_cooldown_seconds=0
+        )
+        assert coordinator.get_register("smart_grid_status") is signal
+
+        # The plain write path allows the name; the custom path must not.
+        await coordinator.async_write_register(target, 1.0)
+        client.write_register.assert_awaited_once_with(target, 1.0)
+
+        with pytest.raises(HomeAssistantError) as errinfo:
+            await coordinator.async_write_register(target, 2.0, allow_custom_register=True)
+
+        assert errinfo.value.translation_key == "write_reserved_registers"
+        client.write_register.assert_awaited_once()
+        # Unrelated addresses stay writable through the custom path.
+        other = RegisterDef(address=2230, datatype=DataType.FLOAT, name="other_glt_signal", writable=True)
+        coordinator._register_by_name[other.name] = other
+        await coordinator.async_write_register(other, 3.0, allow_custom_register=True)
+        assert client.write_register.await_count == 2
+
     async def test_unprotected_entry_writes_unchanged(self, mock_hass, mock_config_entry):
         register = _writable_test_register()
         coordinator, client = _make_coordinator(mock_hass, mock_config_entry, registers=[register])
@@ -5306,4 +5421,48 @@ async def test_cyclic_measurements_and_triggers_are_never_replayed(mock_hass, mo
     assert err.value.translation_key == "write_cooldown_active"
     assert not coord.manual_writes.pending
     client.write_register.assert_awaited_once()
+    await coord.async_shutdown()
+
+
+async def test_a_poll_during_the_in_flight_retry_does_not_cancel_the_transmission(mock_hass, mock_config_entry):
+    """The pending write survives a superseding poll while its retry is sending.
+
+    manual_writes.observe() discards a pending selection once the controller
+    reports a different value — but never the transmission that is in flight
+    under the write lock, or a slow poll would cancel a write already on the
+    wire and leave the user's setpoint half-applied.
+    """
+    coord, client = _make_coordinator(mock_hass, mock_config_entry, write_cooldown_seconds=0)
+    coord.data = {"dhw_setpoint": 48}
+    coord.last_update_success = True
+    coord.async_request_refresh = AsyncMock()
+    mock_config_entry.async_create_background_task.side_effect = lambda hass, coro, name: asyncio.create_task(coro)
+    reg = RegisterDef(1032, DataType.UCHAR, "dhw_setpoint", writable=True, eeprom_sensitive=True)
+    guard = ValueError("EEPROM-sensitive register was written too recently (try again in 0.0s)")
+
+    attempts = {"n": 0}
+
+    def scripted_write_safety(reg, value, dry_run=True):
+        # Called for the submit attempt and both retry attempts: the first two
+        # hit the EEPROM cooldown guard, the third is the deferred write.
+        attempts["n"] += 1
+        if attempts["n"] <= 2:
+            raise guard
+        # Runs inside the retry task while it holds the write lock: a poll
+        # answering 99 would discard the pending write if it were not the
+        # active sender.
+        assert reg.address in coord.manual_writes.pending
+        coord.manual_writes.observe({"dhw_setpoint": 99.0})
+
+    client.simulate_write.side_effect = scripted_write_safety
+    client.read_register = AsyncMock(return_value=48)
+
+    await coord.manual_writes.submit(reg, 49)
+    task = coord.manual_writes.pending[reg.address].task
+    await task
+
+    # The in-flight transmission was kept and delivered the user's value.
+    client.write_register.assert_awaited_once_with(reg, 49)
+    assert not coord.manual_writes.pending
+    assert coord.manual_writes.diagnostics() == {}
     await coord.async_shutdown()

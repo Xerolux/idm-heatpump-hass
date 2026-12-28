@@ -428,6 +428,30 @@ async def test_apply_plan_skips_the_update_when_the_selection_did_not_change(
     coordinator.async_request_refresh.assert_awaited_once()
 
 
+async def test_schedule_replan_is_silent_after_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A KNX bridge stopping during teardown must not re-arm a debounce task."""
+    manager, coordinator = _plan_manager(monkeypatch, [], [])
+
+    await manager.async_shutdown()
+    manager.schedule_replan()
+
+    assert manager._refresh_task is None
+    manager._hass.async_create_task.assert_not_called()
+    assert coordinator.applied == []
+
+
+async def test_registry_event_is_silent_after_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A late registry event after shutdown must not schedule another re-plan."""
+    manager, coordinator = _plan_manager(monkeypatch, [], [])
+
+    await manager.async_shutdown()
+    manager._handle_registry_event(MagicMock(data={"entity_id": "entry_hp_flow_temp"}))
+
+    assert manager._refresh_task is None
+    manager._hass.async_create_task.assert_not_called()
+    assert coordinator.applied == []
+
+
 # ---------------------------------------------------------------------------
 # ensure_entity_aware_polling: only a genuine coordinator gets a manager
 # ---------------------------------------------------------------------------
