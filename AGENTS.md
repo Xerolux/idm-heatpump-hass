@@ -163,6 +163,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_changelog_consolidation.py
 │   ├── test_changelog_style.py        # Release-notes style: upgrade-notes block first, closed header set, 60-word bullets (sections after 0.23.0)
 │   ├── test_config_flow.py
+│   ├── test_config_flow_input_retention.py  # A config-flow form shown again keeps the submitted values
 │   ├── test_connection_entities.py
 │   ├── test_dashboard_generator.py
 │   ├── test_const.py
@@ -465,6 +466,12 @@ assertion. CI runs it as the `smoke` job on every push and pull request.
 It needs the same runtime as the mypy check above (Home Assistant plus the
 manifest requirements installed in `test_ha/`).
 
+Fill every form the smoke tests submit through the `frontend` fixture in
+`tests_ha/conftest.py` (`frontend_submission`, `frontend.CLEARED`), never with bare `{}`
+sections or hand-typed `""` values: the fixture applies the frontend's rules above, so a
+submission that passes there is what a browser sends. Submitting `{}` sections hid the
+empty-suggestion defect until the fixture existed.
+
 ### Linting
 ```bash
 ruff check custom_components tests
@@ -637,6 +644,30 @@ The config flow (defined in `config_flow.py`) has these steps:
 5. **modbus_failed**: Offer web-only operation when a web PIN is available.
 6. **reconfigure**: Edit the connection or model, run diagnostics or open the shared configuration areas.
 7. **options_flow**: Plant and safety, energy and tariffs, sensors and forwarding, advice and AI, external interfaces. Explicit revocation manages bridge keys.
+
+### Form rules the frontend imposes
+
+The Home Assistant frontend starts every field from the schema's `suggested_value` and only then from its
+`default`. On submit it drops an empty string **only at the top level**; a section goes out as one
+object, so an empty value inside a section is sent and validated. A cleared entity picker fires
+`undefined`, which is left out of the submission. Four rules follow from that, each pinned by tests:
+
+- **Entity pickers prefill through `_entity_field_prefill`** (`config_flow_schemas.py`): a stored value
+  becomes the suggestion and an unset one gets no marker at all — never a `default` (the user could not
+  clear it) and never an empty suggestion (the frontend starts the field with `""`, sends it back inside
+  the section and the entity selector rejects the whole area; an unset power source made the energy area
+  unsavable in 0.44.0 to 0.44.4). `test_no_built_form_offers_an_empty_suggestion` in
+  `tests/test_config_flow.py` walks every built form.
+- **A form shown again keeps what was submitted.** Build a re-shown form from the submitted or stored
+  data with `add_suggested_values_to_schema` — the recovery form, the manual step on a retry, the scan
+  subnet, the telemetry consent, the bridge client address, the free-text plant model.
+  `tests/test_config_flow_input_retention.py` renders each form through `rendered_defaults` and asserts
+  the values.
+- **The web-only fallback keeps the entry's choices.** A typed model override is stored, paused
+  forwardings keep their sources (`_keep_inactive_sources`), and an explicit Modbus connection mode
+  returns to `auto` so that the chosen web-only operation takes effect.
+- **A form without a field keeps the stored value.** `_reconfigure_model_override` treats an absent model
+  field as unchanged instead of resetting the override.
 
 ---
 
