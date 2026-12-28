@@ -64,8 +64,8 @@ must be limited to documented safe registers.
   automation also synchronizes these claims before validation. Historical
   release decisions, changelogs and release evidence keep their published
   versions; older installations must use their own tagged manifest.
-- `pytest tests/ -v --tb=short --cov=custom_components/idm_heatpump --cov-report=term-missing --cov-fail-under=95`
-- `pytest tests/ -q --cov=custom_components.idm_heatpump.config_flow --cov-fail-under=100`
+- `pytest tests/ -v --tb=short --cov=custom_components/idm_heatpump --cov-report=term-missing --cov-fail-under=100`
+- `pytest tests/ -q --cov=custom_components.idm_heatpump.config_flow --cov=custom_components.idm_heatpump.config_flow_options --cov=custom_components.idm_heatpump.config_flow_schemas --cov=custom_components.idm_heatpump.config_flow_probe --cov-fail-under=100`
 - `pytest tests_ha/ -v --tb=short` against the real minimum supported Home Assistant runtime.
 - `ruff check custom_components/idm_heatpump tests tests_ha`
 - `ruff format custom_components/idm_heatpump tests tests_ha --check`

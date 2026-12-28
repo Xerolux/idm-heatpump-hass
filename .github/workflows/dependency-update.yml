@@ -254,7 +254,8 @@ jobs:
         run: python scripts/check_documentation_language.py
 
       # The same gates ci.yml enforces: a dependency bump must not quietly cost
-      # the coverage the quality scale requires.
+      # coverage. The integration is covered to 100 %, and the config-flow gate
+      # measures all four modules the flow lives in.
       - name: Run unit tests
         if: steps.summary.outputs.updated == 'true'
         run: |
@@ -262,7 +263,7 @@ jobs:
             --tb=short \
             --cov=custom_components/idm_heatpump \
             --cov-report=term-missing \
-            --cov-fail-under=95
+            --cov-fail-under=100
 
       - name: Check config flow coverage
         if: steps.summary.outputs.updated == 'true'
@@ -270,6 +271,9 @@ jobs:
           pytest tests/ \
             -q \
             --cov=custom_components.idm_heatpump.config_flow \
+            --cov=custom_components.idm_heatpump.config_flow_options \
+            --cov=custom_components.idm_heatpump.config_flow_schemas \
+            --cov=custom_components.idm_heatpump.config_flow_probe \
             --cov-report=term-missing \
             --cov-fail-under=100
 
