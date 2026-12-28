@@ -331,3 +331,26 @@ async def test_native_task_accepts_structured_checks():
         text = await cloud.async_ha_task_report(MagicMock(), task_options(), "en", {})
     assert json.loads(text) == result
     assert call.call_args.kwargs["structure"](result) == result
+
+
+def test_oversized_projected_payload_fails_closed_before_any_request():
+    """A projection that would exceed the payload bound is refused, never truncated."""
+    big = 10**300  # json writes every digit, so such a field inflates the payload
+    projected_groups = cloud.cloud_facts({})
+    facts = {
+        group: {name: big for name in names} for group, names in projected_groups.items() if isinstance(names, dict)
+    }
+    assert len(json.dumps(cloud.cloud_facts(facts)).encode()) > 12000
+
+    with pytest.raises(cloud.AdvisorError, match="ai_invalid_response"):
+        cloud.report_input("en", facts)
+
+
+async def test_native_task_rejects_an_unserializable_structured_payload():
+    """A NaN the AI task smuggled into the structure cannot become stored text."""
+    result = {"summary": [float("nan")], "top_action": "coverage"}
+    with (
+        patch.object(ai_task, "async_generate_data", AsyncMock(return_value=SimpleNamespace(data=result))),
+        pytest.raises(cloud.AdvisorError, match="ai_invalid_response"),
+    ):
+        await cloud.async_ha_task_report(MagicMock(), task_options(), "en", {})

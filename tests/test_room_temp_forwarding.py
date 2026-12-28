@@ -1559,6 +1559,18 @@ class TestForwardingControls:
         assert forwarder.master_enabled is True
         assert any("Could not load persisted" in record.getMessage() for record in caplog.records)
 
+    async def test_load_controls_ignores_a_document_that_is_not_a_mapping(self):
+        """A corrupt storage document restores the defaults instead of crashing."""
+        coord, _reg = _make_coordinator()
+        forwarder = self._forwarder(_multi_source_hass({}), coord)
+        forwarder._store.data = ["corrupted", "document"]
+
+        await forwarder.async_load_controls()
+
+        assert forwarder.master_enabled is True
+        assert forwarder._disabled_sources == set()
+        assert forwarder._controls_loaded is True
+
     async def test_save_controls_survives_a_broken_store(self, caplog):
         coord, _reg = _make_coordinator()
         forwarder = self._forwarder(_multi_source_hass({}), coord)
@@ -1649,6 +1661,14 @@ class TestRoomForwardingEntities:
         assert attributes["season_start"] == "10-01"
         assert attributes["season_end"] == "04-30"
         assert attributes["in_season"] in (True, False)  # today decides; labels are asserted above
+
+    def test_season_label_renders_a_border_or_none_when_unset(self):
+        """The attribute helper renders MM-DD, and None for an unset border."""
+        from custom_components.idm_heatpump.room_forwarding_entities import _season_label
+
+        assert _season_label((10, 1)) == "10-01"
+        assert _season_label((3, 17)) == "03-17"
+        assert _season_label(None) is None
 
     async def test_source_switch_reflects_and_drives_the_forwarder(self):
         from custom_components.idm_heatpump.room_forwarding_entities import (

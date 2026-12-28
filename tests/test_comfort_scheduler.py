@@ -356,3 +356,51 @@ async def test_protection_never_writes_a_new_comfort_target(monkeypatch: pytest.
 
     write.assert_not_awaited()
     assert schedule._active is False
+
+
+async def test_evaluation_skips_a_coordinator_that_failed_its_last_poll(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed poll serves stale register values; nothing is written from them."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, coordinator = _scheduler()
+
+    coordinator.last_update_success = False
+    await schedule.async_evaluate_once(now=_at(7))
+
+    write.assert_not_awaited()
+    assert schedule._active is False
+    assert schedule._previous is None
+
+
+async def test_evaluation_skips_a_register_the_controller_marks_unused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A circuit the controller reports unused has no setpoint to comfort-write."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, coordinator = _scheduler()
+
+    coordinator.unused_registers = frozenset({schedule.register_name})
+    await schedule.async_evaluate_once(now=_at(7))
+
+    write.assert_not_awaited()
+    assert schedule._active is False
+    assert schedule._previous is None
+
+
+async def test_target_is_snapped_to_the_register_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The controller's setpoint resolution snaps the requested comfort target."""
+    write = AsyncMock()
+    monkeypatch.setattr(module, "async_write_translated", write)
+    schedule, coordinator = _scheduler()
+    coordinator.get_register.return_value = SimpleNamespace(name=schedule.register_name, step=0.5)
+    schedule._windows = module.parse_schedule_rows("a,06:00,09:00,21.3", {"a"})
+    coordinator.data[schedule.register_name] = 20.0
+
+    await schedule.async_evaluate_once(now=_at(7))
+
+    write.assert_awaited_once()
+    assert write.await_args.args[2] == 21.5
+    assert schedule._active_target == 21.5

@@ -1309,3 +1309,90 @@ async def test_restart_after_delayed_restore_keeps_controller_edits(monkeypatch,
     assert (coord.data["dhw_setpoint"], coord.data["system_mode"]) == (51, 2)
     assert not coord.write_restoring
     assert store.saved[-1]["active"] is False
+
+
+async def test_supported_requires_a_polling_coordinator(monkeypatch):
+    """Without a poll interval the manager has no fresh reading to start from."""
+    manager, coordinator, _store = await _manager(monkeypatch)
+    assert manager.supported is True
+
+    coordinator.update_interval = None
+
+    assert manager.supported is False
+
+
+async def test_cancel_without_setup_loads_persisted_state_first(monkeypatch):
+    """Cancelling before any setup reads the store once, then reports the idle state."""
+    store = FakeStore()
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: store)
+    coordinator = FakeCoordinator()
+    manager = DhwBoostManager(coordinator)
+    assert manager._setup_complete is False
+
+    await manager.async_cancel()
+
+    assert manager._setup_complete is True
+    assert manager.last_reason == "not_active"
+    assert manager.status == "idle"
+    assert not any(event[0] == "write" for event in coordinator.events)
+
+
+async def test_cancel_with_an_unreadable_store_reports_storage_unavailable(monkeypatch):
+    """A boost cannot be cancelled while the persisted state cannot be read."""
+    store = FakeStore()
+    store.async_load = AsyncMock(side_effect=OSError("corrupt"))
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: store)
+    manager = DhwBoostManager(FakeCoordinator())
+
+    with _raises_boost_error("dhw_boost_storage_unavailable"):
+        await manager.async_cancel()
+
+    assert store.saved == []
+
+
+async def test_stale_polls_pause_enforcement(monkeypatch):
+    """During a Modbus outage the last snapshot is served; enforcement must wait."""
+    manager, coordinator, _store = await _manager(monkeypatch)
+    await manager.async_start(target_temperature=60, timeout_minutes=30)
+    coordinator.data["dhw_setpoint"] = 48
+    coordinator.last_update_success = False
+
+    await manager._async_evaluate()
+
+    assert manager.active is True
+    assert manager.status == "active"
+    assert coordinator.data["dhw_setpoint"] == 48, "no enforcement write on stale data"
+
+
+async def test_recovery_waits_when_the_setpoint_readback_is_unused(monkeypatch):
+    """A delayed rollback must not write before it can read the register back."""
+    manager, coordinator, _store = await _manager(monkeypatch)
+    await manager.async_start(target_temperature=60, timeout_minutes=30)
+    coordinator.fail_write_name = "dhw_setpoint"  # persistent refusal
+    with _raises_boost_error("dhw_boost_restore_failed"):
+        await manager.async_cancel()
+    assert manager.status == "recovery_required"
+    writes_before = len([event for event in coordinator.events if event[0] == "write"])
+
+    coordinator.unused_registers = frozenset({"dhw_setpoint"})
+    await manager._async_evaluate()
+
+    assert manager.status == "recovery_required"
+    assert len([event for event in coordinator.events if event[0] == "write"]) == writes_before
+
+
+async def test_an_unused_control_register_is_reported_as_unsupported(monkeypatch):
+    """The supported gate rejects any unused control register before start inspects one.
+
+    ``supported`` intersects ``unused_registers`` with the control registers and
+    answers False first, so the per-register checks inside ``async_start`` are
+    defensive duplicates that never fire; the user sees one consistent error.
+    """
+    manager, coordinator, _store = await _manager(monkeypatch)
+    coordinator.unused_registers = frozenset({"dhw_temp_top"})
+
+    with _raises_boost_error("dhw_boost_unsupported"):
+        await manager.async_start(target_temperature=60, timeout_minutes=30)
+
+    assert not manager.active
+    assert not any(event[0] == "write" for event in coordinator.events)
