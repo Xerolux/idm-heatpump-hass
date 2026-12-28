@@ -5,6 +5,10 @@ Empfehlungsebene für Ihre Wärmepumpe. Er beobachtet die Messdaten, lernt,
 wie sich Ihre Anlage verhält, und wandelt das in nachvollziehbare
 Empfehlungen — er verändert niemals selbst etwas an der Wärmepumpe.
 
+Im ausdrücklich eingestellten Eco-Modus vergleicht der Berater die Raumtemperatur
+mit dem Eco-Sollwert. Fehlt dieser Wert, entfällt die Abweichung. Bereits
+gespeicherte Messpunkte bleiben unverändert.
+
 > Die NAV10-Regelung bleibt jederzeit die führende Regelung. Der Advisor
 > berät; jede Änderung an der Anlage ist Ihre bewusste Aktion über die
 > regulären Steuer-Entitäten.

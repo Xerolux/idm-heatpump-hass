@@ -9,6 +9,14 @@ from typing import Any
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureConverter
 
+from .const import CircuitMode
+
+
+def heating_target_key(data: Mapping[str, Any], circuit: str) -> str:
+    """An explicit Eco selection must never borrow the normal heating target."""
+    profile = "eco" if data.get(f"hc_{circuit}_mode") == CircuitMode.ECO else "normal"
+    return f"hc_{circuit}_room_setpoint_heat_{profile}"
+
 
 def room_temperature_celsius(state: Any) -> float | None:
     """Read a mapped HA temperature; absent units retain Celsius compatibility.

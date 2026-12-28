@@ -23,6 +23,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import CircuitMode
 from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .entity import build_entity_unique_id
@@ -110,7 +111,6 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
         assert entry is not None
         self._hc_id = hc_id
         self._hierarchy_key = f"hc_{hc_id}_mode"
-        self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
         self._attr_unique_id = build_entity_unique_id(entry.entry_id, f"web_climate_hc_{hc_id}")
         self._attr_translation_key = "web_hc_climate"
         self._attr_translation_placeholders = {"circuit": hc_id.upper()}
@@ -123,9 +123,33 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
     def available(self) -> bool:
         return super().available and self._circuit() is not None
 
+    def _controller_mode(self) -> CircuitMode | None:
+        value = getattr(self._circuit(), "mode_value", None)
+        if not isinstance(value, int) or isinstance(value, bool):
+            return None
+        try:
+            return CircuitMode(value)
+        except ValueError:
+            return None
+
+    @property
+    def hvac_modes(self) -> list[HVACMode]:
+        modes = [HVACMode.OFF, HVACMode.HEAT]
+        if any(option.key == CircuitMode.MANUAL_COOL for option in getattr(self._circuit(), "mode_options", ())):
+            modes.append(HVACMode.COOL)
+        return modes
+
+    def _room_target(self) -> Any:
+        circuit = self._circuit()
+        mode = self._controller_mode()
+        if mode is None or mode == CircuitMode.MANUAL_COOL:
+            # The web detail exposes heating parameters only.
+            return None
+        return getattr(circuit, "setpoint_eco" if mode == CircuitMode.ECO else "setpoint_normal", None)
+
     @property
     def min_temp(self) -> float:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         minimum = getattr(setpoint, "min_value", None)
         if not isinstance(minimum, bool) and isinstance(minimum, (int, float)) and math.isfinite(float(minimum)):
             return float(minimum)
@@ -133,7 +157,7 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
 
     @property
     def max_temp(self) -> float:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         maximum = getattr(setpoint, "max_value", None)
         if not isinstance(maximum, bool) and isinstance(maximum, (int, float)) and math.isfinite(float(maximum)):
             return float(maximum)
@@ -145,16 +169,12 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
 
     @property
     def native_target_temperature(self) -> float | None:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
-        value = getattr(setpoint, "value", None)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            return None
-        numeric = float(value)
-        return numeric if math.isfinite(numeric) else None
+        setpoint = self._room_target()
+        return _usable_web_temperature(getattr(setpoint, "value", None))
 
     @property
     def target_temperature_step(self) -> float:
-        raw_increment = getattr(getattr(self._circuit(), "setpoint_normal", None), "increment", None)
+        raw_increment = getattr(self._room_target(), "increment", None)
         if isinstance(raw_increment, str):
             raw_increment = raw_increment.strip()
         try:
@@ -165,38 +185,32 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
 
     @property
     def hvac_mode(self) -> HVACMode | None:
-        value = getattr(self._circuit(), "mode_value", None)
-        if value is None or isinstance(value, bool):
+        mode = self._controller_mode()
+        if mode is None:
             return None
-        try:
-            mode_int = int(value)
-        except (TypeError, ValueError, OverflowError):
-            return None
-        if mode_int == 0:
+        if mode == CircuitMode.OFF:
             return HVACMode.OFF
-        self._last_heat_mode = mode_int
+        if mode == CircuitMode.MANUAL_COOL:
+            return HVACMode.COOL
+        self._last_heat_mode = int(mode)
         return HVACMode.HEAT
 
     @property
     def hvac_action(self) -> HVACAction | None:
-        circuit = self._circuit()
-        value = getattr(circuit, "mode_value", None)
-        pump = getattr(circuit, "pump_active", None)
-        if value is None or isinstance(value, bool):
+        mode = self._controller_mode()
+        if mode is None:
             return None
-        try:
-            mode_int = int(value)
-        except (TypeError, ValueError, OverflowError):
-            return None
-        if mode_int == 0:
+        if mode == CircuitMode.OFF:
             return HVACAction.OFF
-        return HVACAction.HEATING if pump is True else HVACAction.IDLE
+        if getattr(self._circuit(), "pump_active", None) is not True:
+            return HVACAction.IDLE
+        return HVACAction.COOLING if mode == CircuitMode.MANUAL_COOL else HVACAction.HEATING
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         parameter = getattr(setpoint, "parameter_id", None)
         if not parameter:
             return
@@ -208,12 +222,16 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        if hvac_mode not in self._attr_hvac_modes:
+        if hvac_mode not in self.hvac_modes:
             raise ValueError(f"Unsupported HVAC mode: {hvac_mode}")
         parameter = getattr(self._circuit(), "mode_parameter_id", None)
         if not parameter:
             return
-        mode = 0 if hvac_mode == HVACMode.OFF else self._last_heat_mode or 2
+        mode = {
+            HVACMode.OFF: int(CircuitMode.OFF),
+            HVACMode.HEAT: self._last_heat_mode,
+            HVACMode.COOL: int(CircuitMode.MANUAL_COOL),
+        }[hvac_mode]
         await self.coordinator.async_web_set_heatingcircuit_parameter(parameter, float(mode))
 
     async def async_turn_on(self) -> None:

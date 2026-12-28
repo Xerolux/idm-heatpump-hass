@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .advisor_analytics import AdvisorAnalytics, DailyBaseline
-from .advisor_inputs import room_temperature_celsius
+from .advisor_inputs import heating_target_key, room_temperature_celsius
 from .const import THERMAL_POWER_REGISTERS, HeatPumpStatus, select_thermal_power
 from .predictive_advisor import (
     _ROOM_TEMP_RANGE,
@@ -418,7 +418,7 @@ class AdvisorEngine:
                 self._advisor.retract(f"heating_curve_{value_circuit}_{_day_stamp(current)}")
                 continue
             room_temp = self._room_temp_for(value_circuit, data)
-            room_setpoint = _number(data.get(f"hc_{value_circuit}_room_setpoint_heat_normal"))
+            room_setpoint = _number(data.get(heating_target_key(data, value_circuit)))
             if room_temp is not None and room_setpoint is not None and room_setpoint > 5.0:
                 self._analytics.observe_metric(f"room_deviation_{value_circuit}", room_temp - room_setpoint, current)
 
@@ -508,7 +508,7 @@ class AdvisorEngine:
             self._analytics.observe_heating(room - outdoor, thermal, current)
         for circuit in heating_circuits:
             room_temp = self._room_temp_for(circuit, data)
-            room_setpoint = _number(data.get(f"hc_{circuit}_room_setpoint_heat_normal"))
+            room_setpoint = _number(data.get(heating_target_key(data, circuit)))
             circuit_flow = _number(data.get(f"hc_{circuit}_flow_temp"))
             if (
                 outdoor is not None
@@ -1197,7 +1197,7 @@ class AdvisorEngine:
         """Actual room sensor and normal heating reference, with no synthetic fallback."""
         data = self._coordinator.data or {}
         room, circuit = self._primary_room_temp(data)
-        target = _number(data.get(f"hc_{circuit}_room_setpoint_heat_normal")) if circuit else None
+        target = _number(data.get(heating_target_key(data, circuit))) if circuit else None
         return room, target if target is not None and 5 <= target <= 35 else None
 
     def planning_parameters(self) -> tuple[float | None, float, float | None]:

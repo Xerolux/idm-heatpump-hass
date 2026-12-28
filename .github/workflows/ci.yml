@@ -25,7 +25,7 @@ jobs:
         home-assistant-version:
           # Keep the declared minimum and exercise the current stable release.
           - "2026.11.0"
-          - "2026.12.2"
+          - "2026.12.3"
         api-dependency-mode:
           - manifest-pinned
           - api-main
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        home-assistant-version: ["2026.11.0", "2026.12.2"]
+        home-assistant-version: ["2026.11.0", "2026.12.3"]
     env:
       HA_VERSION: ${{ matrix.home-assistant-version }}
     steps:

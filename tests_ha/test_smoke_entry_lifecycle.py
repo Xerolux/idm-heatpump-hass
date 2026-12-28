@@ -1312,3 +1312,166 @@ async def test_real_configuration_sections(smoke_hass, patched_client, smoke_ent
         result = await entries.options.async_configure(fid, submitted)
         assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
         await smoke_hass.async_block_till_done()
+
+
+async def test_climate_eco_target_and_deferred_mode(smoke_hass, patched_client, smoke_entry, fake_client) -> None:
+    """Check actual HA state, service routing and unload during EEPROM protection (#890)."""
+    values = {"hc_a_mode": 3, "hc_a_room_setpoint_heat_normal": 22.0, "hc_a_room_setpoint_heat_eco": 18.0}
+    fake_client.read_batch.side_effect = lambda registers: {
+        register.name: values.get(register.name, 20.0) for register in registers
+    }
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    entity_id = registry.async_get_entity_id("climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_a")
+    state = smoke_hass.states.get(entity_id)
+    assert state.attributes["temperature"] == 18
+    assert state.attributes["min_temp"] == 10
+    assert state.attributes["max_temp"] == 25
+    await smoke_hass.services.async_call(
+        "climate", "set_temperature", {"entity_id": entity_id, "temperature": 18.5}, blocking=True
+    )
+    assert fake_client.write_register.await_args.args[0].name == "hc_a_room_setpoint_heat_eco"
+    fake_client.simulate_write.side_effect = RuntimeError(
+        "EEPROM-sensitive register 'hc_a_mode' was written too recently (try again in 52.3s)"
+    )
+    await smoke_hass.services.async_call(
+        "climate", "set_preset_mode", {"entity_id": entity_id, "preset_mode": "none"}, blocking=True
+    )
+    assert smoke_hass.states.get(entity_id).attributes["temperature"] == 22
+    assert smoke_entry.runtime_data.coordinator.data["hc_a_mode"] == 3
+    sensor_id = registry.async_get_entity_id(
+        "binary_sensor", smoke_entry.domain, f"{smoke_entry.entry_id}_write_protection_active"
+    )
+    status = smoke_hass.states.get(sensor_id)
+    assert status.attributes["pending_write_count"] == 1
+    assert status.attributes["pending_writes"]["hc_a_mode"]["value"] == 2
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    assert not [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+
+
+@pytest.mark.parametrize("fail", [False, True])
+async def test_climate_retry_readback(smoke_hass, patched_client, smoke_entry, fake_client, fail) -> None:
+    """The card follows the controller after a deferred service call succeeds or fails."""
+    values = {"hc_c_mode": 2, "hc_c_room_setpoint_heat_normal": 22.0, "hc_c_room_setpoint_heat_eco": 18.0}
+    fake_client.detect_model.return_value.active_heating_circuits = ["c"]
+    fake_client.read_batch.side_effect = lambda registers: {
+        register.name: values.get(register.name, 20.0) for register in registers
+    }
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    entity_id = registry.async_get_entity_id("climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_c")
+    assert smoke_hass.states.get(entity_id).attributes["temperature"] == 22
+    fake_client.simulate_write.side_effect = [
+        RuntimeError("EEPROM-sensitive register 'hc_c_mode' was written too recently (try again in 0.1s)"),
+        None,
+    ]
+    completed = asyncio.Event()
+
+    async def write(register, value, **kwargs):
+        completed.set()
+        if fail:
+            raise ConnectionError("controller unavailable")
+        values[register.name] = value
+
+    fake_client.write_register.side_effect = write
+    fake_client.read_register.side_effect = lambda reg: values[reg.name]
+    await smoke_hass.services.async_call(
+        "climate", "set_preset_mode", {"entity_id": entity_id, "preset_mode": "eco"}, blocking=True
+    )
+    assert smoke_hass.states.get(entity_id).attributes["temperature"] == 18
+    fake_client.write_register.assert_not_awaited()
+    await asyncio.wait_for(completed.wait(), timeout=5)
+    await smoke_hass.async_block_till_done()
+    fake_client.write_register.assert_awaited_once()
+    assert values["hc_c_mode"] == (2 if fail else 3)
+    assert smoke_hass.states.get(entity_id).attributes["temperature"] == (22 if fail else 18)
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_manual_setpoint_shared_across_number_and_climate(smoke_hass, patched_client, smoke_entry, fake_client):
+    """Two cards share one intention and respect a controller change between polls."""
+    values = {"hc_a_mode": 2, "hc_a_room_setpoint_heat_normal": 22.0}
+    fake_client.read_batch.side_effect = lambda regs: {r.name: values.get(r.name, 20.0) for r in regs}
+    fake_client.read_register.side_effect = lambda reg: values[reg.name]
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    climate = registry.async_get_entity_id("climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_a")
+    number = next(
+        e.entity_id
+        for e in er.async_entries_for_config_entry(registry, smoke_entry.entry_id)
+        if e.entity_id.startswith("number.") and e.unique_id.endswith("_hc_a_room_setpoint_heat_normal")
+    )
+    guard = ValueError("EEPROM-sensitive register was written too recently (try again in 0.3s)")
+    fake_client.simulate_write.side_effect = [guard, guard, None]
+    await smoke_hass.services.async_call(
+        "climate", "set_temperature", {"entity_id": climate, "temperature": 21}, blocking=True
+    )
+    assert float(smoke_hass.states.get(number).state) == 21
+    await smoke_hass.services.async_call("number", "set_value", {"entity_id": number, "value": 20}, blocking=True)
+    assert smoke_hass.states.get(climate).attributes["temperature"] == 20
+    coordinator = smoke_entry.runtime_data.coordinator
+    assert len(coordinator.manual_writes.pending) == 1
+    values["hc_a_room_setpoint_heat_normal"] = 23
+    await asyncio.wait_for(next(iter(coordinator.manual_writes.pending.values())).task, timeout=5)
+    await smoke_hass.async_block_till_done()
+    fake_client.write_register.assert_not_awaited()
+    assert not coordinator.manual_writes.pending
+    assert smoke_hass.states.get(climate).attributes["temperature"] == 23
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_real_options_preserve_write_guards_and_sources(smoke_hass, patched_client, smoke_entry, fake_client):
+    """Round-trip non-default controls through HA, options persistence and reload."""
+    from custom_components.idm_heatpump.config_flow_options import _AREAS
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    entries.async_update_entry(
+        smoke_entry,
+        options={
+            "write_protection": True,
+            "write_cooldown": 0,
+            "eeprom_write_interval": 125,
+            "heating_circuits": ["a", "c"],
+            "room_temp_forwarding_entities": {"c": ["sensor.room"]},
+            "room_temp_forwarding_offsets": {"c": 1.5},
+            "advisor_room_temp_entities": {"a": "sensor.living"},
+            "ai_advisor": False,
+            "ai_openai_key": "fixture",
+            "ai_zai_key": "retained",
+            "zone_count": 2,
+            "zone_rooms": {"0": 2, "1": 3},
+        },
+    )
+    await smoke_hass.async_block_till_done()
+    for area, groups in _AREAS.items():
+        menu = await entries.options.async_init(smoke_entry.entry_id)
+        fid = menu["flow_id"]
+        form = await entries.options.async_configure(fid, {"next_step_id": area})
+        inputs = {g: {} for g in groups if g}
+        if area == "advice":
+            inputs["provider"] = {"ai_openai_key": "-"}
+        result = await entries.options.async_configure(fid, form["data_schema"](inputs))
+        assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
+        await smoke_hass.async_block_till_done()
+        options = smoke_entry.options
+        assert options["write_protection"] is True
+        assert options["write_cooldown"] == 0 and options["eeprom_write_interval"] == 125
+        assert options["room_temp_forwarding_entities"] == {"c": ["sensor.room"]}
+        assert options["room_temp_forwarding_offsets"] == {"c": 1.5}
+        assert options["advisor_room_temp_entities"] == {"a": "sensor.living"}
+        assert options["ai_zai_key"] == "retained"
+        assert {int(k): v for k, v in options["zone_rooms"].items()} == {0: 2, 1: 3}
+    assert smoke_entry.options["ai_openai_key"] == ""
+    await entries.async_reload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    coordinator = smoke_entry.runtime_data.coordinator
+    assert coordinator.write_protection and coordinator.poll_statistics.write_cooldown_seconds == 0
+    assert fake_client.eeprom_write_interval == 125
+    fake_client.write_register.assert_not_awaited()
+    assert await entries.async_unload(smoke_entry.entry_id)

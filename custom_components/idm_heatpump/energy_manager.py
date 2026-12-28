@@ -249,6 +249,12 @@ class EnergyManager:
                 preserve_system_mode=True,
             )
         except DhwBoostError as err:
+            if err.translation_key in ("write_cooldown_active", "write_eeprom_blocked") and not manager.active:
+                # The first command never left the client. Re-evaluate the
+                # live surplus next cycle instead of charging a full boost.
+                self._waiting_for_end = False
+                await self._async_save()
+                return False
             _LOGGER.warning("IDM energy manager could not start DHW boost: %s", err)
             # Keep the persisted reservation. The next idle evaluation starts the cooldown.
             return False

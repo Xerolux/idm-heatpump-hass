@@ -416,8 +416,11 @@ async def test_manual_writes_cannot_replace_bridge_ownership(limit_lab):
     await issue(lab, "4200")
     c = lab.manager.coordinator
     c.config_entry = lab.entry
-    # The unbound coordinator method runs the write-protection refusal first;
-    # this namespace stands in for a coordinator with the option off.
+    from custom_components.idm_heatpump.manual_writes import ManualWrites
+
+    # Exercise the real serialization and reserved-address checks.
+    c.manual_writes = ManualWrites(c)
+    c._async_write_checked = IdmCoordinator._async_write_checked.__get__(c)
     c._refuse_write = lambda restoring: None
     c.async_write_locked = AsyncMock()
     from homeassistant.exceptions import HomeAssistantError

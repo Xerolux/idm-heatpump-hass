@@ -27,6 +27,7 @@ from .const import (
 )
 from .coordinator import IdmCoordinator
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
+from .manual_writes import ManualWrites
 
 
 def connection_sensor_entities(coordinator: IdmCoordinator) -> list[ConnectionSensorEntity]:
@@ -202,7 +203,11 @@ class IdmWriteProtectionBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntit
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        queue = getattr(self.coordinator, "manual_writes", None)
+        pending = queue.diagnostics() if isinstance(queue, ManualWrites) else {}
         return {
+            "pending_write_count": len(pending),
+            "pending_writes": pending,
             # With the protection on, setup starts no automatic writer; without
             # it the forwarders, comfort schedulers, energy manager and bridge
             # control run as configured.

@@ -28,7 +28,7 @@ Open **Configure** or **Reconfigure → Features**. The menu shows write protect
 - **Plant & safety** controls write protection, heating circuits, polling and web time programs. Keep circuit A selected. The calendar has a separate switch.
 - **Energy, PV & tariffs** groups price and forecast sources, season start, reference fuel, price and efficiency. Expand the PV and power sections for automatic hot water and forwarding.
 - **Sensors & forwarding** contains room sources, offsets, season dates, humidity, storage sensors and KNX.
-- **Advice & AI** groups predictive advice, room sources, AI, health monitoring and Smart Energy Optimizer observation. Expand provider settings for consent and limits.
+- **Advice & AI** groups predictive advice, room sources, AI, health monitoring and Smart Energy Optimizer observation. Expand provider settings for consent and limits. Leave a key blank to retain it or enter `-` to delete it, even with AI disabled.
 - **External interfaces** manages EEBUS read and control keys separately. Use **Revoke access** and select the keys to remove.
 
 Use **Reconfigure → Connection** for the endpoint and PIN. Connection diagnostics leave the settings unchanged.
@@ -734,15 +734,20 @@ controls in addition to timeout and retry settings:
   downloaded diagnostics. The existing **Modbus request duration (window)** sensor
   also exposes safe network reason counts in `network_error_reasons` from 0.27.1.
   See [per-request troubleshooting](Troubleshooting#per-request-metrics).
-- **Write cooldown (0–600 seconds)** applies per register. A second write to
-  the same register during the configured interval is rejected without sending
-  anything to the heat pump, and Home Assistant reports the remaining wait.
-  `0` completely disables this protection; changing it is at the user's own
-  risk. Different register addresses do not block one another.
+- **Write cooldown (0–600 seconds)** applies per register address and defaults
+  to 5 seconds. At 0 the separate EEPROM guard remains active (default 60 seconds).
 
-The general write cooldown is independent of the API's EEPROM protection.
-EEPROM-sensitive registers can therefore still be subject to the separately
-configured EEPROM interval and its safety rules.
+For readable Modbus EEPROM settings and zone room targets and modes, controls
+display the latest selection provisionally during the wait. This also applies
+to `set_system_mode` with a known EEPROM register. Only the last selection per
+address is kept. The plant write protection diagnostic sensor shows the count
+in `pending_write_count` and the register, value and next attempt time
+(`retry_at`, UTC) in `pending_writes`.
+
+Before retrying, the integration reads the register directly. A changed value,
+loss of connectivity, plant write protection or unloading cancels the request.
+Consecutive guards allow at most two further attempts. A device failure triggers
+a refresh. Raw writes, push buttons and external measurements are never queued.
 
 ### Connection mode
 

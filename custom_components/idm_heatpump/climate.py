@@ -36,6 +36,7 @@ from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .differential_circuits import configured_differential_circuits
 from .entity import async_write_translated, build_device_info
+from .manual_writes import displayed_value
 from .temperature_plausibility import is_uninitialized_temperature
 from .web_climate_entities import web_climate_entities
 
@@ -134,7 +135,12 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         data = self.coordinator.data
         if not data:
             return False
-        for reg in (self._mode_reg, self._target_reg):
+        # A usable Eco/cooling target may exist without a normal setpoint.
+        # Keep mode selection available if the active target alone is absent.
+        target = self._selected_target()
+        if target is None or target.name not in data or target.name in self.coordinator.unused_registers:
+            target = self._target_reg
+        for reg in (self._mode_reg, target):
             if reg.name not in data:
                 return False
             if reg.name in self.coordinator.unused_registers:
@@ -142,7 +148,7 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         return True
 
     async def _async_write_register(self, reg: RegisterDef, value: Any, *, action_label: str) -> None:
-        await async_write_translated(self.coordinator, reg, value, action_label=action_label)
+        await async_write_translated(self.coordinator, reg, value, action_label=action_label, manual=True)
 
     def _usable_temperature(self, reg: RegisterDef | None) -> float | None:
         """Return one register value that is safe to publish as a temperature.
@@ -159,7 +165,7 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         data = self.coordinator.data
         if reg is None or not data:
             return None
-        value = data.get(reg.name)
+        value = displayed_value(self.coordinator, reg)
         if value is None or reg.name in self.coordinator.unused_registers:
             return None
         if is_uninitialized_temperature(value):
@@ -175,10 +181,13 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         """Return the current temperature."""
         return self._usable_temperature(self._current_reg)
 
+    def _selected_target(self) -> RegisterDef | None:
+        return self._target_reg
+
     @property
     def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
-        return self._usable_temperature(self._target_reg)
+        return self._usable_temperature(self._selected_target())
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature.
@@ -192,7 +201,14 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         if temp is None:
             return
 
-        await self._async_write_register(self._target_reg, temp, action_label="set target temperature for")
+        target = self._selected_target()
+        if target is None or (target is not self._target_reg and self._usable_temperature(target) is None):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_not_supported",
+                translation_placeholders={"register": self._mode_reg.name},
+            )
+        await self._async_write_register(target, temp, action_label="set target temperature for")
         _LOGGER.debug("Set %s target temperature to %s", self._attr_unique_id, temp)
 
     async def _async_write_mode(self, value: int) -> None:
@@ -256,11 +272,36 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         # well, although no circuit water was moving.
         self._active_mode_register = f"hc_{circuit.lower()}_active_mode"
 
+    def _mode_value(self) -> Any:
+        return displayed_value(self.coordinator, self._mode_reg)
+
+    def _selected_target(self) -> RegisterDef | None:
+        mode = self._mode_value()
+        if mode is not None and (isinstance(mode, bool) or mode not in tuple(CircuitMode)):
+            return None
+        if mode == CircuitMode.ECO:
+            suffix = "heat_eco"
+        elif mode == CircuitMode.MANUAL_COOL:
+            suffix = "cool_normal"
+        else:
+            return self._target_reg
+        return self.coordinator.get_register(f"hc_{self._circuit.lower()}_room_setpoint_{suffix}")
+
+    @property
+    def min_temp(self) -> float:
+        target = self._selected_target()
+        return target.min_val if target and target.min_val is not None else self._attr_min_temp
+
+    @property
+    def max_temp(self) -> float:
+        target = self._selected_target()
+        return target.max_val if target and target.max_val is not None else self._attr_max_temp
+
     @property
     def hvac_mode(self) -> HVACMode | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = self._mode_value()
         if val == CircuitMode.OFF:
             return HVACMode.OFF
         if val == CircuitMode.TIMED:
@@ -275,7 +316,7 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
     def preset_mode(self) -> str | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = self._mode_value()
         if val == CircuitMode.ECO:
             return PRESET_ECO
         if val in (CircuitMode.NORMAL, CircuitMode.MANUAL_HEAT):
@@ -391,7 +432,7 @@ class IdmZoneRoomClimate(IdmClimateBase):
     def hvac_mode(self) -> HVACMode | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = displayed_value(self.coordinator, self._mode_reg)
         if val == RoomMode.OFF:
             return HVACMode.OFF
         if val == RoomMode.AUTOMATIC:
@@ -404,7 +445,7 @@ class IdmZoneRoomClimate(IdmClimateBase):
     def preset_mode(self) -> str | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = displayed_value(self.coordinator, self._mode_reg)
         if val == RoomMode.ECO:
             return PRESET_ECO
         if val == RoomMode.COMFORT:

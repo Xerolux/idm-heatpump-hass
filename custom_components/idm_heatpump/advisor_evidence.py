@@ -13,7 +13,7 @@ from typing import Any
 
 from homeassistant.helpers.storage import Store
 
-from .advisor_inputs import room_temperature_celsius
+from .advisor_inputs import heating_target_key, room_temperature_celsius
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -303,7 +303,9 @@ def _sample(coordinator: Any, circuits: tuple[str, ...], now: float) -> dict[str
         room = _number(data.get(room_key)) if room_key not in unused else None
         if isinstance(mapped, Mapping) and isinstance(entity := mapped.get(circuit), str) and entity:
             room = _number(room_temperature_celsius(coordinator.hass.states.get(entity)))
-        target = result[f"hc_{circuit}_room_setpoint_heat_normal"]
+        key = heating_target_key(data, circuit)
+        target = _number(data.get(key)) if key not in unused else None
+        result[f"hc_{circuit}_heating_target"] = target
         deviation = (
             room - target if room is not None and target is not None and 0 <= room <= 50 and 5 <= target <= 35 else None
         )
@@ -334,7 +336,13 @@ class AnalysisHistory:
             *(
                 f"hc_{c}_{suffix}"
                 for c in self.circuits
-                for suffix in ("heating_curve", "room_temp", "room_setpoint_heat_normal")
+                for suffix in (
+                    "heating_curve",
+                    "room_temp",
+                    "mode",
+                    "room_setpoint_heat_normal",
+                    "room_setpoint_heat_eco",
+                )
             ),
         )
 
@@ -610,7 +618,10 @@ class AnalysisHistory:
             ):
                 continue
             outdoor = _number(after.get("outdoor_temp"))
-            target = _number(after.get(f"hc_{circuit}_room_setpoint_heat_normal"))
+            # Older samples only recorded the normal target.
+            target = _number(
+                after.get(f"hc_{circuit}_heating_target", after.get(f"hc_{circuit}_room_setpoint_heat_normal"))
+            )
             counters = [_number(row.get(key)) for row in (before, after) for key in _COUNTERS]
             if outdoor is None or target is None or any(value is None for value in counters):
                 continue

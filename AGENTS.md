@@ -7,7 +7,7 @@ This file provides guidance for AI assistants working on this codebase.
 **IDM Heatpump** is a Home Assistant custom integration for controlling and monitoring IDM Navigator 1.0 / 1.7 / 2.0 / 10 / Pro heat pumps via Modbus TCP and an optional local web supplement (the 1.x controllers are served over Modbus coils, the 2.0/10/Pro families over the register map plus the web interface). It is an unofficial community project providing 100% local control (no cloud dependency).
 
 - **Domain**: `idm_heatpump`
-- **Current Version**: `0.44.2` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
+- **Current Version**: `0.44.3` (source-tree manifest; [latest stable release](https://github.com/Xerolux/idm-heatpump-hass/releases/latest))
 - **Quality Scale**: Platinum (self-assessed against Home Assistant's integration quality scale: every rule done or legitimately exempt, pinned by `tests/test_quality_scale.py`)
 - **License**: MIT
 - **Min HA Version**: 2026.11.0 (the 2026.8.1–2026.10 line stays on integration 0.24.x)
@@ -37,6 +37,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── assist_agent.py               # Deterministic local Assist agent (conversation entity, German/English/French)
 │   ├── conversation.py               # Conversation platform wiring for the Assist agent
 │   ├── dashboard_generator.py        # Plant dashboard YAML composed from live entity registry IDs
+│   ├── manual_writes.py             # Entry-local pending control values, readback checks and bounded retries
 │   ├── coordinator.py                # DataUpdateCoordinator (polling, web supplement, writes)
 │   ├── entity.py                     # Base entity class (IdmEntity)
 │   ├── device_hierarchy.py           # Opt-in sub-device scopes, placement and registry wiring for the entity hierarchy

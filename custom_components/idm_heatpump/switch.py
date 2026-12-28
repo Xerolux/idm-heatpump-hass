@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import IdmCoordinator
 from .entity import IdmEntity, should_add_entity
+from .manual_writes import displayed_value
 from .registers import sort_entity_descriptions
 from .room_forwarding_entities import room_forwarding_switch_entities
 from .room_temp_forwarding import RoomTempForwarder
@@ -50,7 +51,7 @@ class IdmSwitch(IdmEntity, SwitchEntity):
             return False
         if self.is_writable_control() and self._value_is_sentinel():
             return None
-        value = self.coordinator.data.get(self._register.name)
+        value = displayed_value(self.coordinator, self._register)
         return bool(value) if value is not None else False
 
     async def _async_turn(self, state: bool) -> None:

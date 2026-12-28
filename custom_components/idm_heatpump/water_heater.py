@@ -28,6 +28,7 @@ from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .entity import async_write_translated, build_device_info
 from .ha_compat import WaterHeaterEntityFeature
+from .manual_writes import displayed_value
 from .temperature_plausibility import is_uninitialized_temperature
 from .web_climate_entities import web_water_heater_entities
 
@@ -123,7 +124,7 @@ class IdmWaterHeater(CoordinatorEntity[IdmCoordinator], WaterHeaterEntity):
         data = self.coordinator.data
         if not data:
             return None
-        value = data.get(reg.name)
+        value = displayed_value(self.coordinator, reg)
         if value is None or reg.name in self.coordinator.unused_registers:
             return None
         if is_uninitialized_temperature(value):
@@ -172,5 +173,6 @@ class IdmWaterHeater(CoordinatorEntity[IdmCoordinator], WaterHeaterEntity):
             self._target_reg,
             temp,
             action_label="set the water heater target temperature for",
+            manual=True,
         )
         _LOGGER.debug("Set water heater target temperature to %s", temp)

@@ -264,6 +264,12 @@ Seit 0.33.0 ergänzt Smart drei nur lesende Analyse-Erweiterungen:
 
 ## Optionale PV-Überschuss-Warmwasser-Automation
 
+Blockiert eine lokale Zeitsperre schon den ersten Boost-Befehl, gibt es nichts
+zurückzustellen. Der Energiemanager prüft im nächsten Zyklus erneut den aktuellen
+Überschuss. Die normale Pause nach einem Boost beginnt in diesem Fall nicht.
+Bei einem teilweise ausgeführten Start prüft die Integration vor einer verzögerten
+Rückstellung, ob der betreffende Wert noch dem Boost entspricht.
+
 Die Option **Automatisches PV-Überschuss-Warmwasser-Laden** ist
 standardmäßig deaktiviert. Sie nutzt die ausgewählten externen
 Leistungssensoren und startet nur den bestehenden transaktionalen

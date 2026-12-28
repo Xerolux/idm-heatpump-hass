@@ -368,3 +368,29 @@ def scoped_issue_id(entry_id: str | None, issue_id: str) -> str:
     and clearing it also clears the first entry's issue.
     """
     return f"{issue_id}_{entry_id}" if entry_id else issue_id
+
+
+# Leave a small margin after a locally reported cooldown. The displayed
+# remaining time is rounded, so retrying at the exact value can still arrive a
+# fraction too early and need another avoidable attempt.
+WRITE_RETRY_MARGIN: float = 0.1
+MAX_WRITE_RETRY_DELAY: float = 3600.0
+_EEPROM_RETRY_PATTERN = re.compile(r"try again in\s*([0-9]+(?:\.[0-9]+)?)s", re.IGNORECASE)
+
+
+def retry_delay_from_write_error(err: Exception, *, eeprom_fallback: float | None = None) -> float | None:
+    """Return a safe retry delay for local write guards, never device errors."""
+    if getattr(err, "translation_key", None) == "write_cooldown_active":
+        placeholders = getattr(err, "translation_placeholders", {})
+        try:
+            return min(MAX_WRITE_RETRY_DELAY, max(0.0, float(placeholders["remaining"])))
+        except (KeyError, TypeError, ValueError):
+            return None
+    if classify_write_error(err) != "write_eeprom_blocked":
+        return None
+    match = _EEPROM_RETRY_PATTERN.search(str(err))
+    if match is not None:
+        return min(MAX_WRITE_RETRY_DELAY, max(0.0, float(match.group(1))))
+    if eeprom_fallback is None or eeprom_fallback <= 0:
+        return None
+    return min(MAX_WRITE_RETRY_DELAY, eeprom_fallback)

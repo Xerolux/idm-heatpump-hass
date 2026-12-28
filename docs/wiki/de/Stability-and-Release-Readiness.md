@@ -4,6 +4,16 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.3
+
+Der Maintainer hat für diesen direkten Stable-Patch am 28. Dezember 2026
+eine Ausnahme vom siebentägigen Beobachtungszeitraum und der Hardwarefreigabe
+genehmigt. Die Prüfungen verwenden echtes Home Assistant mit simuliertem
+Navigator. Sie decken unter anderem den Wechsel zwischen Eco und Normal,
+konkurrierende Bedienung, Schreibsperren, Rückstellungen und das Speichern
+von Optionen ab. Die Prüfung an den gemeldeten Anlagen für #887 und #890
+steht noch aus. Die Ausnahme gilt nur für diese Version.
+
 ## Release-Entscheidung zu 0.44.2
 
 Der Maintainer hat ein direktes Bugfix-Release für #886 und #887 angefordert.
@@ -877,7 +887,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.2` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
+Integration im Quellstand `0.44.3` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

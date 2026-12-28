@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .coordinator import IdmCoordinator
-from .error_messages import classify_write_error
+from .error_messages import classify_write_error, write_error_placeholders
 from .temperature_plausibility import is_uninitialized_temperature
 
 #: Translation keys that mean "this write came too soon", not "this write
@@ -202,7 +202,19 @@ class DhwBoostManager:
         self.previous_mode = self._safe_int(stored.get("previous_mode"))
         self.previous_setpoint = self._safe_int(stored.get("previous_setpoint"))
         self._setpoint_restored = stored.get("setpoint_restored") is True
-        self.last_reason = "startup_recovery"
+        self.last_reason = (
+            "start_failed_rollback"
+            if stored.get("last_reason") in ("start_failed", "start_failed_rollback")
+            or stored.get("status") == "starting"
+            else "startup_recovery"
+        )
+        if stored.get("status") == "recovery_required" and stored.get("last_reason") in (
+            "manual_cancel",
+            "target_reached",
+            "timeout",
+            "integration_unload",
+        ):
+            self.last_reason = str(stored["last_reason"])
         # Old snapshots describe the manual, hot-water-only boost.
         self.preserve_system_mode = stored.get("preserve_system_mode") is True
         self.uses_onetime_demand = stored.get("uses_onetime_demand") is True
@@ -317,16 +329,42 @@ class DhwBoostManager:
             self._subscribe()
             self._notify()
 
+            setpoint_sent = False
             try:
-                await self._async_write("dhw_setpoint", target)
+                await self._async_write_paced("dhw_setpoint", target)
+                setpoint_sent = True
                 if onetime:
                     previous_demand = self._onetime_demand_readback()
                     if previous_demand is not True:
-                        await self._async_write(_ONETIME_DEMAND_REGISTER, True)
+                        await self._async_write_paced(_ONETIME_DEMAND_REGISTER, True)
                         self._owns_onetime_demand = previous_demand is False
                 elif not self.preserve_system_mode:
-                    await self._async_write("system_mode", _HOT_WATER_ONLY_MODE)
+                    await self._async_write_paced("system_mode", _HOT_WATER_ONLY_MODE)
             except Exception as err:
+                if isinstance(err, _WritePaced):
+                    # A local guard positively excludes delivery. Never create
+                    # ownership of a value we did not send, even after restart.
+                    self.preserve_system_mode = True
+                    if not setpoint_sent:
+                        self.active = False
+                        self.status = "idle"
+                        self.last_reason = "start_blocked"
+                        await self._async_save()
+                        self._notify()
+                        cause = err.__cause__
+                        if isinstance(cause, HomeAssistantError):
+                            raise DhwBoostError(
+                                "Boost start is waiting for the register interval",
+                                translation_key=cause.translation_key,
+                                translation_placeholders=cause.translation_placeholders,
+                            ) from cause
+                        raise DhwBoostError(
+                            "Boost start is waiting for the EEPROM interval",
+                            translation_key="write_eeprom_blocked",
+                            translation_placeholders=write_error_placeholders(
+                                "dhw_setpoint", cause if isinstance(cause, Exception) else err
+                            ),
+                        ) from err
                 self.status = "start_failed"
                 self.last_reason = "start_failed"
                 await self._async_save()
@@ -525,6 +563,30 @@ class DhwBoostManager:
                 "The stored recovery state is incomplete",
                 translation_key="dhw_boost_invalid_recovery_state",
             )
+
+        # A failed start (including older persisted snapshots) may never
+        # have touched either register. A delayed rollback must still match.
+        if self.status == "recovery_required" and self.last_reason in (
+            "start_failed_rollback",
+            "manual_cancel",
+            "target_reached",
+            "timeout",
+            "integration_unload",
+        ):
+            if self.last_reason == "start_failed_rollback":
+                reason = "start_failed_rollback"
+            data = self.coordinator.data or {}
+            if not self._has_current_poll() or data.get("dhw_setpoint") is None:
+                raise DhwBoostError("Waiting for fresh boost readback", translation_key="dhw_boost_restore_failed")
+            if "dhw_setpoint" in self.coordinator.unused_registers or (
+                not self.preserve_system_mode
+                and (data.get("system_mode") is None or "system_mode" in self.coordinator.unused_registers)
+            ):
+                raise DhwBoostError("Waiting for valid boost readback", translation_key="dhw_boost_restore_failed")
+            if data.get("dhw_setpoint") != self.target_temperature:
+                self._setpoint_restored = True
+            if data.get("system_mode") != _HOT_WATER_ONLY_MODE:
+                self.preserve_system_mode = True
 
         already_pending = self.status == "recovery_required" and self.last_reason == reason
         self.last_reason = reason

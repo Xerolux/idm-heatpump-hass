@@ -193,6 +193,8 @@ def test_heating_climate_adds_current_target_mode_and_status(monkeypatch: pytest
         "hp_operating_mode",
         "hc_a_mode",
         "hc_a_room_setpoint_heat_normal",
+        "hc_a_room_setpoint_heat_eco",
+        "hc_a_room_setpoint_cool_normal",
         "hc_a_room_temp",
         "hc_b_mode",
     }
@@ -206,6 +208,8 @@ def test_heating_climate_adds_current_target_mode_and_status(monkeypatch: pytest
     assert {
         "hc_a_mode",
         "hc_a_room_setpoint_heat_normal",
+        "hc_a_room_setpoint_heat_eco",
+        "hc_a_room_setpoint_cool_normal",
         "hc_a_room_temp",
         "hp_operating_mode",
     } <= required

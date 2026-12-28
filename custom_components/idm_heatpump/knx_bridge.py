@@ -18,7 +18,6 @@ import asyncio
 import contextlib
 import logging
 import math
-import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -31,7 +30,8 @@ from idm_heatpump import DataType, RegisterDef
 
 from .const import DOMAIN
 from .coordinator import IdmCoordinator
-from .error_messages import classify_write_error, friendly_write_error, write_error_detail
+from .error_messages import WRITE_RETRY_MARGIN, classify_write_error, friendly_write_error, write_error_detail
+from .error_messages import retry_delay_from_write_error as _retry_delay_from_write_error
 from .knx_catalog import KNX_OBJECTS, KnxObject, object_for_register, resolve_group_addresses
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,13 +56,6 @@ DEFAULT_WRITE_DEBOUNCE: float = 1.0
 # after that startup race instead of leaving incoming group addresses inactive
 # until the IDM integration is reloaded manually.
 KNX_EVENT_REGISTRATION_RETRY_SECONDS: float = 5.0
-
-# Leave a small margin after a locally reported cooldown. The displayed
-# remaining time is rounded, so retrying at the exact value can still arrive a
-# fraction too early and need another avoidable attempt.
-WRITE_RETRY_MARGIN: float = 0.1
-MAX_WRITE_RETRY_DELAY: float = 3600.0
-_EEPROM_RETRY_PATTERN = re.compile(r"try again in\s*([0-9]+(?:\.[0-9]+)?)s", re.IGNORECASE)
 
 # A value we just published comes back from a mirroring device or a
 # visualisation often enough that writing it straight back would loop.
@@ -694,24 +687,6 @@ class KnxBridge:
         finally:
             if self._write_tasks.get(register_name) is current_task:
                 self._write_tasks.pop(register_name, None)
-
-
-def _retry_delay_from_write_error(err: Exception, *, eeprom_fallback: float | None = None) -> float | None:
-    """Return a safe retry delay for local write guards, never device errors."""
-    if getattr(err, "translation_key", None) == "write_cooldown_active":
-        placeholders = getattr(err, "translation_placeholders", {})
-        try:
-            return min(MAX_WRITE_RETRY_DELAY, max(0.0, float(placeholders["remaining"])))
-        except (KeyError, TypeError, ValueError):
-            return None
-    if classify_write_error(err) != "write_eeprom_blocked":
-        return None
-    match = _EEPROM_RETRY_PATTERN.search(str(err))
-    if match is not None:
-        return min(MAX_WRITE_RETRY_DELAY, max(0.0, float(match.group(1))))
-    if eeprom_fallback is None or eeprom_fallback <= 0:
-        return None
-    return min(MAX_WRITE_RETRY_DELAY, eeprom_fallback)
 
 
 def _catalogue_objects(groups: tuple[str, ...] | None) -> list[KnxObject]:

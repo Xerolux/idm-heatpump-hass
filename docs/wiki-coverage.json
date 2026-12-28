@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "81c5b05aea6daba1b36c2563eaf20fa3779cd4007425826145a255caf7ece046"
+      "reviewed_source_sha256": "2750098c2638839819cf62384c9f6c35a72fc22590ea22fb8c6eecf8e8e86075"
     },
     {
       "feature": "Model and register semantics",
@@ -53,6 +53,7 @@
       "feature": "Polling, transport and recovery",
       "sources": [
         "custom_components/idm_heatpump/coordinator.py",
+        "custom_components/idm_heatpump/manual_writes.py",
         "custom_components/idm_heatpump/modbus_client.py",
         "custom_components/idm_heatpump/modbus_shared_transport.py",
         "custom_components/idm_heatpump/modbus_transport.py",
@@ -69,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "3de8eee296d602b204768ab98dbaa4bc53fb95f6a2d4cc4bca924fcc6b798904"
+      "reviewed_source_sha256": "bc461a1a620ff2eef6af3ef3f002aeb2ac0c0b629ea70b6a74033715472643eb"
     },
     {
       "feature": "Core entities and device placement",
@@ -90,7 +91,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "cfbb67f8f3b9f5d2327f5bac7c8c376429211ec27b937ee700ec39f9b93f33da"
+      "reviewed_source_sha256": "c28f87191ded9c99c63a418812ac154b74632d77db268199e0cf8ed6391cea79"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -111,7 +112,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "798ecaa069484c751e95603ddb3cda0b7c41386cdc80fcd38bf6e0be777ecb30"
+      "reviewed_source_sha256": "85ee9abfa97b3ea9c8af4ce99dfceee23ac050e263e11778f4ee975669af663f"
     },
     {
       "feature": "Energy and operating analysis",
@@ -162,7 +163,7 @@
         "Smart-Energy-and-Comfort.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "93a77f0956f2529c4d0f945a5794366b6388ab69a3cebb7c15ba34db0a6161bd"
+      "reviewed_source_sha256": "7e73f3e518abb7ac7767d1ea2380f34a9eb6666b9a313eb3f801a3de97f52375"
     },
     {
       "feature": "Predictive evidence and local Assist",
@@ -183,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "6323446a3140d259ffce94de34d413693d77211f55a246d2d03807e4c09b0ead"
+      "reviewed_source_sha256": "76dd69d0e21ff2d7b317d7de7255255cad934c34a01447f051bd052a73edb49f"
     },
     {
       "feature": "Experimental reports and providers",
@@ -218,7 +219,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "0a5c979aa2999a0737b2677e0705ab1d81dd32786a730017a7d96edfbe8beb70"
+      "reviewed_source_sha256": "cd71ed2cf1e5c74430ea2ef965c381ca1b3e9e4aed574272f3a59ce324c2eed4"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -230,7 +231,7 @@
         "KNX-Bridge.md",
         "KNX-Generator.md"
       ],
-      "reviewed_source_sha256": "e74fb4c261b9e5d2464b674c6aca27171fc1e00f4138ab86e4ecb0f17767eafb"
+      "reviewed_source_sha256": "35f6fe4f9dfa6ffa7e4ccb0377473ad05a4f3f1edcb24a27292bc8750d14aba8"
     },
     {
       "feature": "Consent, plant reports and firmware observations",
@@ -259,7 +260,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "738a71ce04af4d56f61395a69fc6af7be98663493961bff8481da06a14d8b76e"
+      "reviewed_source_sha256": "41455c8cb4e268b425aa6af16ae31b45a6f5dc33b6d603a49f1b959a828590ec"
     },
     {
       "feature": "Controller time programs",

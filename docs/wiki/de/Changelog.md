@@ -5,6 +5,15 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.3 — 2026-12-28
+
+Eco und manuelles Kühlen verwenden den passenden Raumsollwert. Während einer
+Schreibsperre zeigt der Diagnosesensor vorgemerkte Eingaben. Vor dem erneuten
+Schreiben prüft die Integration den Reglerwert. Ein bereits beim ersten
+Befehl blockierter Warmwasser-Boost löst keine Rückstellung aus. Die
+Vorlaufdiagnose kann den gekennzeichneten Zwischenkreis verwenden.
+Anbieterschlüssel lassen sich auch bei deaktiviertem KI-Berater löschen.
+
 ## v0.44.2 — 2026-12-27
 
 Temperaturdifferenzen werden korrekt ohne den Offset von 32 in Fahrenheit umgerechnet. Die Wärmepumpen-Vorlaufabweichung nennt Quelle und Referenzwert; separate Zwischenkreiswerte ersetzen im Mischbetrieb keine fehlenden Modbus-Temperaturen mehr. Regler-Einstellungen und Entitäts-IDs bleiben unverändert.

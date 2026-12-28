@@ -53,6 +53,7 @@ from .knx_catalog import (
     InvalidGroupAddressError,
     resolve_group_addresses,
 )
+from .manual_writes import async_manual_write
 from .predictive_advisor import ANOMALY_REASONS, PredictiveAdvisor
 from .telemetry import RESULT_ACCEPTED
 from .web_history import (
@@ -397,6 +398,9 @@ async def _async_write_register(
 ) -> None:
     """Write a known register and expose communication failures consistently."""
     try:
+        if reg.name in ("system_mode", "system_mode_17") and not allow_custom_register:
+            await async_manual_write(coordinator, reg, value)
+            return
         await coordinator.async_write_register(
             reg,
             value,
@@ -731,6 +735,19 @@ def _writable_library_register(coordinator: IdmCoordinator, register_name: str) 
     return reg
 
 
+async def _async_write_measurements(coordinator: IdmCoordinator, writes: list[tuple[RegisterDef, float]]) -> None:
+    try:
+        await coordinator.async_write_measurements(writes)
+    except HomeAssistantError:
+        raise
+    except Exception as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key=classify_write_error(err),
+            translation_placeholders=write_error_placeholders(", ".join(reg.name for reg, _ in writes), err),
+        ) from err
+
+
 async def _handle_set_external_climate(hass: HomeAssistant, call: ServiceCall) -> None:
     """Write external room temperature and optional humidity via known GLT registers."""
     coordinator = await _get_coordinator(hass, call)
@@ -765,8 +782,7 @@ async def _handle_set_external_climate(hass: HomeAssistant, call: ServiceCall) -
             )
         writes.append((_writable_library_register(coordinator, "ext_humidity"), humidity))
 
-    for reg, value in writes:
-        await _async_write_register(coordinator, reg, value)
+    await _async_write_measurements(coordinator, writes)
 
 
 async def _handle_set_external_power(hass: HomeAssistant, call: ServiceCall) -> None:
@@ -804,8 +820,7 @@ async def _handle_set_external_power(hass: HomeAssistant, call: ServiceCall) -> 
             )
         writes.append((reg, value))
 
-    for reg, value in writes:
-        await _async_write_register(coordinator, reg, value)
+    await _async_write_measurements(coordinator, writes)
 
 
 async def _handle_resend_knx_values(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:

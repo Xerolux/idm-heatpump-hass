@@ -5185,3 +5185,125 @@ async def test_reserved_overlap_and_web_cooldown(mock_hass, mock_config_entry):
         await coordinator.async_write_register(safe, 1)
     assert err.value.translation_key == "write_cooldown_active"
     coordinator._web_write_register_by_name.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "names", [("pv_surplus", "house_consumption", "battery_soc"), ("hc_a_ext_room_temp", "ext_humidity")]
+)
+@pytest.mark.parametrize("cause", ["cooldown", "invalid"])
+async def test_batch_preflight_rejects_late_failure_before_first_write(mock_hass, mock_config_entry, names, cause):
+    import time
+
+    coord, client = _make_coordinator(mock_hass, mock_config_entry)
+    regs = [RegisterDef(1600 + i * 2, DataType.FLOAT, name, writable=True) for i, name in enumerate(names)]
+    if cause == "cooldown":
+        coord._write_timestamps[regs[-1].address] = time.monotonic()
+    else:
+        client.simulate_write.side_effect = [None] * (len(regs) - 1) + [ValueError("invalid value")]
+    with pytest.raises(Exception) as err:
+        await coord.async_write_measurements([(r, 1.0) for r in regs])
+    if cause == "cooldown":
+        assert err.value.translation_key == "write_cooldown_active"
+    else:
+        assert isinstance(err.value, ValueError)
+    client.write_register.assert_not_awaited()
+    assert not coord.manual_writes.pending
+
+
+@pytest.mark.parametrize(
+    "outcome", ["success", "read_failed", "changed", "poll_change", "protection", "offline", "superseded"]
+)
+async def test_manual_guarded_setpoint_readback_and_diagnostics(mock_hass, mock_config_entry, outcome):
+    from custom_components.idm_heatpump.connection_entities import IdmWriteProtectionBinarySensor
+    from custom_components.idm_heatpump.manual_writes import displayed_value
+
+    coord, client = _make_coordinator(mock_hass, mock_config_entry, write_cooldown_seconds=0)
+    coord.data = {"dhw_setpoint": 48}
+    coord.last_update_success = True
+    coord.async_request_refresh = AsyncMock()
+    mock_config_entry.async_create_background_task.side_effect = lambda hass, coro, name: asyncio.create_task(coro)
+    reg = RegisterDef(1032, DataType.UCHAR, "dhw_setpoint", writable=True, eeprom_sensitive=True)
+    guard = ValueError("EEPROM-sensitive register was written too recently (try again in 0.0s)")
+    client.simulate_write.side_effect = [guard, guard, None]
+    client.read_register = AsyncMock(return_value=48)
+    sensor = IdmWriteProtectionBinarySensor(coord)
+    await coord.manual_writes.submit(reg, 49)
+    await coord.manual_writes.submit(reg, 51)
+    task = coord.manual_writes.pending[reg.address].task
+    assert displayed_value(coord, reg) == 51 and coord.data[reg.name] == 48
+    attrs = sensor.extra_state_attributes
+    assert attrs["pending_write_count"] == 1
+    assert attrs["pending_writes"][reg.name]["value"] == 51
+    assert attrs["pending_writes"][reg.name]["retry_at"]
+    if outcome == "read_failed":
+        client.read_register.side_effect = ConnectionError()
+    elif outcome == "changed":
+        client.read_register.return_value = 52
+    elif outcome == "poll_change":
+        coord.manual_writes.observe({reg.name: 52})
+    elif outcome == "protection":
+        coord._write_protection = True
+    elif outcome == "offline":
+        coord.last_update_success = False
+    elif outcome == "superseded":
+        await coord.async_write_register(reg, 50, confirm=False)
+    if outcome in ("poll_change", "superseded"):
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    else:
+        await task
+    assert sensor.extra_state_attributes["pending_write_count"] == 0
+    if outcome in ("success", "superseded"):
+        client.write_register.assert_awaited_once_with(reg, 51 if outcome == "success" else 50)
+    else:
+        client.write_register.assert_not_awaited()
+    await coord.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    "name,eeprom",
+    [
+        ("hc_a_heating_curve", True),
+        ("system_mode", True),
+        ("solar_mode", True),
+        ("zm1_room1_mode", False),
+        ("zm1_room1_setpoint", False),
+        ("dhw_charge_on_temp", True),
+        ("hc_g_parallel_shift", True),
+        ("hc_c_room_setpoint_heat_eco", True),
+        ("hc_b_room_setpoint_cool_normal", True),
+    ],
+)
+async def test_deliberate_controls_share_the_retry_path(mock_hass, mock_config_entry, name, eeprom):
+    coord, client = _make_coordinator(mock_hass, mock_config_entry)
+    coord.data = {name: 1}
+    coord.last_update_success = True
+    mock_config_entry.async_create_background_task.side_effect = lambda hass, coro, name: asyncio.create_task(coro)
+    reg = RegisterDef(1234, DataType.FLOAT, name, writable=True, eeprom_sensitive=eeprom)
+    await coord.async_write_register(reg, 1, confirm=False)
+    await coord.manual_writes.submit(reg, 1)
+    assert not coord.manual_writes.pending
+    await coord.manual_writes.submit(reg, 2)
+    assert coord.manual_writes.diagnostics()[name]["value"] == 2
+    assert coord.data[name] == 1
+    await coord.manual_writes.submit(reg, 1)
+    assert not coord.manual_writes.pending
+    client.write_register.assert_awaited_once()
+    await coord.async_shutdown()
+
+
+@pytest.mark.parametrize("name", ["pv_surplus", "hc_a_ext_room_temp", "demand_onetime_dhw", "ext_humidity"])
+async def test_cyclic_measurements_and_triggers_are_never_replayed(mock_hass, mock_config_entry, name):
+    from homeassistant.exceptions import HomeAssistantError
+
+    coord, client = _make_coordinator(mock_hass, mock_config_entry)
+    coord.data = {name: 1}
+    coord.last_update_success = True
+    reg = RegisterDef(1234, DataType.FLOAT, name, writable=True)
+    await coord.async_write_register(reg, 1, confirm=False)
+    with pytest.raises(HomeAssistantError) as err:
+        await coord.manual_writes.submit(reg, 2)
+    assert err.value.translation_key == "write_cooldown_active"
+    assert not coord.manual_writes.pending
+    client.write_register.assert_awaited_once()
+    await coord.async_shutdown()

@@ -703,6 +703,8 @@ class PredictiveAdvisor:
             for suffix in (
                 "active_mode",
                 "heating_curve",
+                "mode",
+                "room_setpoint_heat_eco",
                 "room_setpoint_heat_normal",
                 "flow_temp",
                 "setpoint_flow_temp",

@@ -453,3 +453,13 @@ async def test_noop_and_failed_starts_retain_the_automatic_cooldown(monkeypatch,
     assert not await manager.async_evaluate_once()
     boost.async_start.assert_awaited_once()
     assert manager._store.data["blocked_until"] is not None
+
+
+async def test_paced_start_does_not_consume_a_full_automatic_cooldown(monkeypatch):
+    manager, boost = await _automatic_manager(monkeypatch)
+    boost.async_start.side_effect = module.DhwBoostError("wait", translation_key="write_eeprom_blocked")
+    assert not await manager.async_evaluate_once()
+    assert not manager._store.data["waiting_for_end"]
+    assert manager._store.data["blocked_until"] is None
+    await manager.async_evaluate_once()
+    assert boost.async_start.await_count == 2

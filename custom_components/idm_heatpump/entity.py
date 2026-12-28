@@ -23,6 +23,7 @@ from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info, is_configured_heating_circuit_register
 from .entity_names import translation_for_register
 from .error_messages import classify_write_error, write_error_detail, write_error_placeholders
+from .manual_writes import async_manual_write
 from .temperature_plausibility import is_uninitialized_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -92,6 +93,7 @@ async def async_write_translated(
     *,
     action_label: str,
     restoring: bool = False,
+    manual: bool = False,
 ) -> None:
     """Write one register, reporting failures through the translation contract.
 
@@ -107,6 +109,8 @@ async def async_write_translated(
     try:
         if restoring:
             await coordinator.async_write_register(register, value, restoring=True)
+        elif manual:
+            await async_manual_write(coordinator, register, value)
         else:
             await coordinator.async_write_register(register, value)
     except HomeAssistantError:
@@ -117,7 +121,8 @@ async def async_write_translated(
         raise
     except Exception as err:
         translation_key = classify_write_error(err)
-        _LOGGER.error(
+        log = _LOGGER.debug if translation_key == "write_eeprom_blocked" else _LOGGER.error
+        log(
             "Could not %s %s (%s); Home Assistant will show the actionable %s message",
             action_label,
             register.name,
@@ -187,7 +192,7 @@ class IdmEntity(IdmCoordinatorEntityBase):
 
     async def _async_write_register(self, value: Any, *, action_label: str) -> None:
         """Write a value to this entity's register with centralized error handling."""
-        await async_write_translated(self.coordinator, self._register, value, action_label=action_label)
+        await async_write_translated(self.coordinator, self._register, value, action_label=action_label, manual=True)
 
     def is_writable_control(self) -> bool:
         """Whether this entity is a writable control that stays available under sentinel."""

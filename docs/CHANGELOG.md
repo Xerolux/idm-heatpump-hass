@@ -18,6 +18,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.3] - 2026-12-28
+
+### ⚠️ Upgrade notes
+
+- **Control changes can wait.** Readable EEPROM settings and zone room controls now retain the latest selection during a local write interval. The plant write protection sensor lists pending values and retry times. Unloading clears them. Raw writes, push buttons and measurements are excluded.
+- **No migration required.** Entity IDs, the Home Assistant 2026.11.0 minimum and API 2.28.1 stay unchanged. This direct stable patch has a documented maintainer exception for the seven-day soak and physical controller verification. Field confirmation remains open for #887 and #890.
+
+### 🐛 Bugfixes
+
+- **Heating circuits (#890).** Thermostats display and edit the Eco target in explicit Eco mode and the cooling target in manual cooling. Web-only cards distinguish cooling from heating. The advisor uses the Eco target for new observations and explanations.
+- **Delayed writes.** All cards for the same register share the latest selection. A fresh read before retry protects changes made on the controller. An unreadable or changed value cancels the request. The EEPROM interval and plant write protection remain in force.
+- **Hot water.** A locally blocked first boost write leaves no restoration pending and does not consume an automatic charging cooldown. Deferred rollback checks which values the boost still owns.
+- **External measurements.** Power and climate actions check local guards for the whole batch before transmission. Network failures may still interrupt a batch in progress.
+- **Heat-pump flow (#887).** When native and plain web flow are unavailable, the mixed-mode deviation diagnostic can use a labelled intermediate-loop reading. It identifies the source and keeps the separate register readings intact.
+- **Advisor settings.** Entering a dash now removes a provider key even when the AI advisor is disabled. A blank field preserves the existing key.
+
 ## [0.44.2] - 2026-12-27
 
 ### ⚠️ Upgrade notes

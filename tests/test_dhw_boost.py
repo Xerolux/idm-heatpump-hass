@@ -1238,3 +1238,74 @@ async def test_write_protected_cancel_still_ends_a_running_boost(monkeypatch) ->
     assert coordinator.data["system_mode"] == 1
     assert coordinator.data["dhw_setpoint"] == 48
     assert coordinator.write_restoring == [True, True]
+
+
+@pytest.mark.parametrize("onetime", [True, False])
+@pytest.mark.parametrize("eeprom", [True, False])
+async def test_blocked_first_write_has_no_rollback_or_delayed_ownership(monkeypatch, onetime, eeprom):
+    from unittest.mock import AsyncMock
+
+    from homeassistant.exceptions import HomeAssistantError
+
+    manager, coord, store = await _manager(monkeypatch, onetime=onetime)
+    err = (
+        RuntimeError("EEPROM-sensitive register was written too recently (try again in 52.3s)")
+        if eeprom
+        else HomeAssistantError(translation_key="write_cooldown_active")
+    )
+    coord.async_write_register = AsyncMock(side_effect=err)
+    with _raises_boost_error("write_eeprom_blocked" if eeprom else "write_cooldown_active"):
+        await manager.async_start(target_temperature=60, timeout_minutes=30)
+    assert not manager.active and not store.saved[-1]["active"]
+    coord.data.update(dhw_setpoint=51, system_mode=2)
+    await manager._async_evaluate()
+    await manager.async_shutdown()
+    coord.async_write_register.assert_awaited_once()
+    assert coord.data["dhw_setpoint"] == 51 and coord.data["system_mode"] == 2
+
+
+@pytest.mark.parametrize("override", [True, False])
+async def test_partial_paced_boost_only_restores_unmodified_owned_setpoint(monkeypatch, override):
+    from homeassistant.exceptions import HomeAssistantError
+
+    manager, coord, store = await _manager(monkeypatch)
+    write = coord.async_write_register
+
+    async def blocked(reg, value, **kwargs):
+        if reg.name == "system_mode" or kwargs.get("restoring"):
+            raise HomeAssistantError(translation_key="write_cooldown_active")
+        await write(reg, value, **kwargs)
+
+    coord.async_write_register = blocked
+    with _raises_boost_error("dhw_boost_start_failed_rollback_incomplete"):
+        await manager.async_start(target_temperature=60, timeout_minutes=30)
+    assert store.saved[-1]["preserve_system_mode"]
+    coord.data["system_mode"] = 2
+    if override:
+        coord.data["dhw_setpoint"] = 51
+    coord.async_write_register = write
+    await manager._async_evaluate()
+    assert not manager.active and coord.data["system_mode"] == 2
+    assert coord.data["dhw_setpoint"] == (51 if override else 48)
+
+
+@pytest.mark.parametrize("reason", ["start_failed_rollback", "manual_cancel", "timeout"])
+async def test_restart_after_delayed_restore_keeps_controller_edits(monkeypatch, reason):
+    stored = {
+        "active": True,
+        "status": "recovery_required",
+        "last_reason": reason,
+        "previous_setpoint": 48,
+        "target_temperature": 60,
+        "previous_mode": 1,
+    }
+    store = FakeStore(loaded=stored)
+    monkeypatch.setattr(module, "Store", lambda *args, **kwargs: store)
+    coord = FakeCoordinator()
+    coord.data.update(dhw_setpoint=51, system_mode=2)
+    manager = DhwBoostManager(coord)
+    await manager.async_setup()
+    assert not manager.active
+    assert (coord.data["dhw_setpoint"], coord.data["system_mode"]) == (51, 2)
+    assert not coord.write_restoring
+    assert store.saved[-1]["active"] is False

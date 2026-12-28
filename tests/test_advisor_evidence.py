@@ -445,3 +445,18 @@ def test_nonzero_changes_are_rendered_with_context_and_not_called_savings() -> N
     text = evidence.render_analysis(result, "en")
     assert "Electrical energy" in text and "outdoor temperature" in text
     assert "does not establish a cause or savings" in text
+
+
+def test_eco_deviation_uses_selected_target_and_skips_missing_eco() -> None:
+    history = _history()
+    coord = history.coordinator
+    coord.last_update_success = True
+    coord.poll_statistics.last_success = datetime.fromtimestamp(100, UTC)
+    coord.data.update(hc_a_mode=3, hc_a_room_temp=18, hc_a_room_setpoint_heat_normal=22, hc_a_room_setpoint_heat_eco=18)
+    assert {"hc_a_mode", "hc_a_room_setpoint_heat_eco"} <= set(history.required_registers)
+    row = evidence._sample(coord, ("a",), 100)
+    assert row["hc_a_room_deviation_k"] == 0
+    assert row["hc_a_heating_target"] == 18
+    assert row["hc_a_room_setpoint_heat_normal"] == 22
+    coord.unused_registers.add("hc_a_room_setpoint_heat_eco")
+    assert evidence._sample(coord, ("a",), 101)["hc_a_room_deviation_k"] is None
