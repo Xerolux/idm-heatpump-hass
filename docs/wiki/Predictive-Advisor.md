@@ -8,6 +8,11 @@ recommendations — it never changes anything on the heat pump by itself.
 In explicit Eco mode the advisor compares room temperature with the Eco target.
 A missing Eco target leaves the deviation unknown. Existing samples are unchanged.
 
+The advisor compares room temperatures against their targets — in deviation
+observations, the comfort reading and the explanations — only for circuits
+that currently heat. A circuit that is switched off, cools manually, has an
+unknown mode or is currently cooling on its time program is excluded.
+
 > The Navigator controller remains the leading regulator at all times. The
 > advisor advises; every change to the plant is your explicit action on the
 > regular control entities.

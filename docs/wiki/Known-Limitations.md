@@ -23,6 +23,10 @@
 - For the raw `write_register` service, users must acknowledge the risk
   explicitly. No automatic hard-block prevents frequent EEPROM writes — treat
   unknown addresses with care.
+- KNX commands and deferred selections made in the UI for the same register
+  are queued separately. Both use the same guarded write path and are
+  serialized; the later write wins. A pending selection is discarded when the
+  readback shows a value it does not expect.
 
 ## Single Device per Configuration Entry
 
@@ -45,6 +49,7 @@
 - Navigator 2.0 and Navigator Pro remain dependent on complete community diagnostics across firmware variants.
 - A responding probe address alone may not prove an optional feature exists; unavailable sentinels are considered where hardware evidence exists.
 - What the controller does with a value in `electric_heater_power` (76) is only partly observed: on the maintainer's Navigator 10 a write of 0.10 and 0.20 kW at night without surplus (2026-12-23, with the owner's consent) was accepted and returned and moved nothing in the Modbus map. The *PV Leistung* page, the behaviour under real surplus and values near a heating-element stage are unobserved; iDM documents a use only for the native Fronius Ohmpilot path ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). See [Smart Energy & Comfort](Smart-Energy-and-Comfort#electric-heater-power-register-76).
+- A heating circuit that follows its time program and is currently cooling keeps showing its heating target on the number card and the web-only cards, while the thermostat's `hvac_action` does report cooling for it. The cooling/heating meaning of the circuit's active mode has no field observation yet, so no mode-dependent target is derived from it (inferred from the register map; not field-verified).
 - See [Stability & Release Readiness](Stability-and-Release-Readiness) for the current blockers before removing the beta label.
 - Zone module configuration is adjustable via options after initial setup
 - Rooms without a physical sensor may return `-1.0` as a value (marked as unavailable)

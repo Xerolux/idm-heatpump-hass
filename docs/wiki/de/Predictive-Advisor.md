@@ -9,6 +9,12 @@ Im ausdrücklich eingestellten Eco-Modus vergleicht der Berater die Raumtemperat
 mit dem Eco-Sollwert. Fehlt dieser Wert, entfällt die Abweichung. Bereits
 gespeicherte Messpunkte bleiben unverändert.
 
+Raumtemperaturen vergleicht der Berater mit ihren Sollwerten — in den
+Abweichungsbeobachtungen, der Komfortablesung und den Erklärungen — nur für
+Heizkreise, die gerade heizen. Ein Heizkreis, der aus ist, manuell kühlt, eine
+unbekannte Betriebsart hat oder gerade auf seinem Zeitprogramm kühlt, bleibt
+außen vor.
+
 > Die NAV10-Regelung bleibt jederzeit die führende Regelung. Der Advisor
 > berät; jede Änderung an der Anlage ist Ihre bewusste Aktion über die
 > regulären Steuer-Entitäten.

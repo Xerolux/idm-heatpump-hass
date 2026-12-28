@@ -67,7 +67,10 @@ invalid readings are excluded instead of being estimated.
 
 Both electrical and thermal power registers must provide valid samples.
 Counters resume with new valid intervals after a gap; they do not reconstruct
-energy consumed while Home Assistant was offline. Daily and monthly periods
+energy consumed while Home Assistant was offline. A persisted day record whose
+timestamp or counter is too large for a floating-point number counts as
+unusable after a restart; it no longer breaks the ledger or the cycle,
+defrost and operating-share figures. Daily and monthly periods
 follow the Home Assistant timezone and reset on the next observed snapshot.
 In beta 6, the daily PV estimate resets with the other daily values, and the
 power registers remain in the polling plan even if their raw entities are

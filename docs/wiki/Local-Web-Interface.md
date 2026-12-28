@@ -36,7 +36,15 @@ controller returns the corresponding values. Existing Modbus cooling controls
 take precedence when present.
 
 Navigator 10/Pro web controls validate writes against the controller's declared
-ranges. Differential-temperature circuits omit room controls. Raw Modbus
+ranges. On the heating-circuit cards the edited target follows the circuit
+mode ([#890](https://github.com/Xerolux/idm-heatpump-hass/issues/890)): Eco
+edits the Eco room target and leaves the normal one, every other heating mode
+edits the normal target. The web detail exposes heating parameters only, so a
+circuit that cools manually — or whose mode the integration does not know —
+has no room target to show: the setpoint card is unavailable then, and the
+climate card shares this decision so the two cannot disagree. The circuit
+mode dropdown does not offer the controller's *not configured* value.
+Differential-temperature circuits omit room controls. Raw Modbus
 register writes and the one-shot DHW boost are unavailable in `web_only`.
 The web interface exposes boost as a weekly timetable; rewriting that timetable
 is outside this integration's supported controls.

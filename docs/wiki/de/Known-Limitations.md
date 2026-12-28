@@ -26,6 +26,11 @@
 - Bei der rohen `write_register`-Aktion müssen Nutzer das Risiko ausdrücklich
   bestätigen. Kein automatischer Hard-Block verhindert häufige
   EEPROM-Schreibvorgänge — gehe mit unbekannten Adressen sorgfältig um.
+- KNX-Befehle und im UI vorgemerkte Auswahlen für dasselbe Register werden
+  getrennt vorgehalten. Beide laufen über denselben gesicherten Schreibpfad und
+  werden nacheinander ausgeführt; der spätere Schreibzugriff gewinnt. Eine
+  wartende Auswahl wird verworfen, wenn das Rücklesen einen Wert zeigt, den sie
+  nicht erwartet.
 
 ## Ein Gerät pro Konfigurationseintrag
 
@@ -48,6 +53,7 @@
 - Navigator 2.0 und Navigator Pro bleiben abhängig von vollständigen Community-Diagnosen über Firmware-Varianten hinweg.
 - Eine antwortende Probe-Adresse allein beweist nicht zwingend, dass ein optionales Feature existiert; Sentinelwerte für Nicht-Verfügbarkeit werden berücksichtigt, wo Hardware-Nachweise existieren.
 - Was der Regler mit einem Wert in `electric_heater_power` (76) tut, ist nur teilweise beobachtet: Auf dem Navigator 10 des Maintainers wurde ein Schreibzugriff mit 0,10 und 0,20 kW nachts ohne Überschuss (2026-12-23, mit Einverständnis des Besitzers) angenommen und zurückgegeben und bewegte nichts in der Modbus-Karte. Die Seite *PV Leistung*, das Verhalten bei echtem Überschuss und Werte nahe einer Heizstabstufe sind unbeobachtet; iDM dokumentiert eine Verwendung nur für den nativen Fronius-Ohmpilot-Weg ([#839](https://github.com/Xerolux/idm-heatpump-hass/issues/839)). Siehe [Smart Energy & Comfort](Smart-Energy-and-Comfort#leistung-des-e-heizstabs-register-76).
+- Ein Heizkreis, der seinem Zeitprogramm folgt und gerade kühlt, zeigt seinen Heizsollwert weiter auf der Zahl-Karte und den Web-only-Karten, während die `hvac_action` des Thermostats für ihn Kühlen meldet. Die Kühl-/Heiz-Bedeutung des aktiven Modus des Kreises ist noch nicht beobachtet, darum wird kein betriebsartabhängiger Sollwert daraus abgeleitet (aus der Registerkarte gefolgert; nicht an der Anlage verifiziert).
 - Siehe [Stabilität & Release-Reife](Stability-and-Release-Readiness) für die aktuellen Blocker, bevor das Beta-Label entfernt wird.
 - Die Zonenmodul-Konfiguration ist nach der Ersteinrichtung über die Optionen anpassbar
 - Räume ohne physischen Sensor können `-1.0` als Wert liefern (als nicht verfügbar markiert)
