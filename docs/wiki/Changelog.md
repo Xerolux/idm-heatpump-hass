@@ -5,6 +5,13 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.6 — 2026-12-28
+
+Heating-circuit thermostats show Normal and Eco presets only while heating.
+Manual cooling, Off and time-program modes omit the unavailable options.
+The existing write guards, setpoint limits and separate number entities are
+unchanged.
+
 ## v0.44.5 — 2026-12-28
 
 The *Smart grid status* sensor no longer logs a warning on every poll while the controller's utility lock program is enabled. Such a Navigator 10 answers 255 on register 90 — the "no value" sentinel, not a fifth traffic-light state. The integration pins `idm-heatpump-api` 2.28.2, which declares that sentinel; the sensor is then simply unavailable, and the lock itself is read from the *Utility lock* sensor.

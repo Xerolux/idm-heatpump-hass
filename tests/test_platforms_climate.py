@@ -1309,3 +1309,25 @@ async def test_pending_climate_target_cancelled_if_profile_changes_before_retry(
     assert not coord.manual_writes.pending
     assert climate.native_target_temperature == 18
     coord.async_request_refresh.assert_awaited_once()
+
+
+def test_heating_circuit_advertises_presets_only_while_heating():
+    from homeassistant.components.climate import PRESET_ECO, PRESET_NONE, ClimateEntityFeature
+
+    climate, coord = _hc_climate({"hc_a_mode": CircuitMode.NORMAL})
+    for mode in (
+        CircuitMode.NORMAL,
+        CircuitMode.MANUAL_COOL,
+        CircuitMode.OFF,
+        CircuitMode.TIMED,
+        255,
+        CircuitMode.ECO,
+        CircuitMode.MANUAL_HEAT,
+    ):
+        coord.data["hc_a_mode"] = mode
+        heating = mode in (CircuitMode.NORMAL, CircuitMode.ECO, CircuitMode.MANUAL_HEAT)
+        assert bool(climate.supported_features & ClimateEntityFeature.PRESET_MODE) == heating
+        assert climate.preset_modes == ([PRESET_NONE, PRESET_ECO] if heating else None)
+        assert climate.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
+        assert climate.supported_features & ClimateEntityFeature.TURN_ON
+        assert climate.supported_features & ClimateEntityFeature.TURN_OFF

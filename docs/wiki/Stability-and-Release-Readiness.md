@@ -4,6 +4,16 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.6 release decision
+
+This narrow presentation fix follows the maintainer's standing authorization
+for tested bugfix releases. It makes the advertised preset capability agree
+with the existing heating-circuit service guard. Unit tests cover the mode
+matrix; the HA service regression uses a simulated Navigator 10 and checks
+published attributes across mode changes. The register map, protection and
+write paths are untouched. No physical test or seven-day soak is claimed;
+a controller-specific cooling availability signal is still unverified.
+
 ## 0.44.5 release decision
 
 The maintainer ordered this direct stable patch for field report #894. A
@@ -901,7 +911,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.5` and `idm-heatpump-api` `2.28.2` form the current
+Source-tree integration `0.44.6` and `idm-heatpump-api` `2.28.2` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

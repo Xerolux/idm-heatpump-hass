@@ -789,6 +789,9 @@ the controller still reports the value from before the last write, the
 selection is cancelled with a warning in the log instead of being written; any
 value other than the expected one cancels it too.
 
+Preset choices in a heating-circuit thermostat are available only in heating
+modes. No per-circuit cooling capability is inferred from a stored setpoint.
+
 For a heating-circuit thermostat, the selected and delivered temperature
 profiles must agree before the target can be written. A deferred target is
 cancelled if its profile no longer matches. The existing per-register

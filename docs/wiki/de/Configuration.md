@@ -862,6 +862,9 @@ Schreibvorgang, verwirft die Integration die Auswahl mit einer Warnung im
 Protokoll, statt sie zu schreiben; jeder andere als der erwartete Wert
 verwirft sie ebenfalls.
 
+Voreinstellungen im Heizkreis-Thermostat stehen nur bei Heizmodi zur
+Verfügung. Ein gespeicherter Kühl-Sollwert belegt keine Kühlfreigabe.
+
 Beim Heizkreis-Thermostat müssen das gewählte und das zuletzt übertragene
 Temperaturprofil vor der Sollwertänderung übereinstimmen. Ein vorgemerkter
 Sollwert wird bei abweichendem Profil verworfen. Die Schreibintervalle pro

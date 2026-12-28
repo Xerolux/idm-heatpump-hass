@@ -1647,3 +1647,61 @@ async def test_climate_temperature_rejected_during_deferred_profile_change(
     assert values["hc_c_room_setpoint_heat_eco"] == (20 if fail else 12)
     assert state().attributes["temperature"] == temperature
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_heating_circuit_preset_capability_follows_mode(smoke_hass, patched_client, smoke_entry, fake_client):
+    """Actual HA state advertises only currently usable climate service features (#890)."""
+    from homeassistant.components.climate import ClimateEntityFeature
+    from homeassistant.exceptions import HomeAssistantError
+
+    values = {
+        "hc_c_mode": 2,
+        "hc_c_room_setpoint_heat_normal": 22.0,
+        "hc_c_room_setpoint_heat_eco": 18.0,
+        "hc_c_room_setpoint_cool_normal": 24.0,
+    }
+    fake_client.detect_model.return_value.active_heating_circuits = ["c"]
+    fake_client.read_batch.side_effect = lambda regs: {r.name: values.get(r.name, 20.0) for r in regs}
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    entity_id = registry.async_get_entity_id("climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_c")
+    coordinator = smoke_entry.runtime_data.coordinator
+
+    async def write(reg, value, **kwargs):
+        values[reg.name] = value
+
+    fake_client.write_register.side_effect = write
+
+    def state():
+        return smoke_hass.states.get(entity_id)
+
+    presets = ClimateEntityFeature.PRESET_MODE
+    assert state().attributes["supported_features"] & presets
+    assert state().attributes["preset_modes"] == ["none", "eco"]
+    for raw, hvac_mode, target in [(5, "cool", 24), (0, "off", 22), (1, "auto", 22), (2, "heat", 22)]:
+        values["hc_c_mode"] = raw
+        await coordinator.async_refresh()
+        await smoke_hass.async_block_till_done()
+        attrs = state().attributes
+        assert state().state == hvac_mode
+        assert attrs["temperature"] == target
+        assert bool(attrs["supported_features"] & presets) == (hvac_mode == "heat")
+        if hvac_mode != "heat":
+            assert not attrs.get("preset_modes")
+            assert not attrs.get("preset_mode")
+            with pytest.raises(HomeAssistantError):
+                await smoke_hass.services.async_call(
+                    "climate", "set_preset_mode", {"entity_id": entity_id, "preset_mode": "eco"}, blocking=True
+                )
+            fake_client.write_register.assert_not_awaited()
+        else:
+            assert attrs["preset_modes"] == ["none", "eco"]
+    await smoke_hass.services.async_call(
+        "climate", "set_preset_mode", {"entity_id": entity_id, "preset_mode": "eco"}, blocking=True
+    )
+    assert fake_client.write_register.await_args.args[0].name == "hc_c_mode"
+    assert values["hc_c_mode"] == 3
+    assert state().attributes["temperature"] == 18
+    assert state().attributes["supported_features"] & presets
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)

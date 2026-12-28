@@ -368,6 +368,19 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         return None
 
     @property
+    def supported_features(self) -> ClimateEntityFeature:
+        """Advertise presets only when selecting one cannot switch HVAC mode."""
+        features = self._attr_supported_features
+        if self.hvac_mode != HVACMode.HEAT:
+            features &= ~ClimateEntityFeature.PRESET_MODE
+        return features
+
+    @property
+    def preset_modes(self) -> list[str] | None:
+        """Follow the current displayed heating profile, including queued modes."""
+        return self._attr_preset_modes if self.hvac_mode == HVACMode.HEAT else None
+
+    @property
     def preset_mode(self) -> str | None:
         if not self.coordinator.data:
             return None

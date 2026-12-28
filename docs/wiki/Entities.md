@@ -790,6 +790,12 @@ or cools manually — in the first two cases a preset would start the circuit
 or take it off its program. The HVAC mode of the thermostat remains the way
 to change how the circuit is operated.
 
+Only heating modes expose the preset capability and choices. Off, time-program,
+manual cooling and unknown modes omit them; the existing setter guards still
+reject inappropriate direct actions. The cooling Eco number is a stored
+setpoint, not a separate manual operating mode. Modbus-only mode availability
+is not inferred from that setpoint.
+
 If the displayed profile differs from the last delivered mode, a thermostat
 temperature request is refused with a retry hint until the transition settles.
 A queued thermostat target is checked again before delivery; it is not

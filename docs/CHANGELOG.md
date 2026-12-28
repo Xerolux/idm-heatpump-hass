@@ -18,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.6] - 2026-12-28
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** The Home Assistant minimum, API pin, existing entity IDs, device control and write protection are unchanged. The heating-circuit thermostat exposes heating presets only when the mode allows them.
+
+### 🐛 Bugfixes
+
+- **Thermostat presets (#890).** Hide the unsupported preset capability and choices during manual cooling, Off and the time program. Restore them when the circuit returns to a heating mode. This does not infer a cooling Eco operating mode from the existence of a cooling setpoint register.
+
 ## [0.44.5] - 2026-12-28
 
 ### ⚠️ Upgrade notes

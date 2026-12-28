@@ -667,6 +667,12 @@ Voreinstellung den Heizkreis starten oder aus seinem Programm nehmen. Der
 HVAC-Modus des Thermostats bleibt der Weg, um zu ändern, wie der Heizkreis
 betrieben wird.
 
+Nur Heizmodi bieten die Voreinstellungen an. Bei Aus, Zeitprogramm,
+manuellem Kühlen und unbekannter Betriebsart blendet die Karte sie aus; die
+Schreibprüfungen bleiben aktiv. Der separate Kühl-Eco-Sollwert ist ein
+gespeicherter Sollwert, keine eigene manuelle Betriebsart. Aus ihm lässt sich
+die verfügbare Modbus-Betriebsart nicht ableiten.
+
 Weicht das angezeigte Profil vom zuletzt übertragenen Modus ab, lehnt die
 Thermostatkarte eine Sollwertänderung mit einem Wartehinweis ab. Vor dem
 verzögerten Schreiben wird ein vorgemerkter Thermostat-Sollwert erneut geprüft;
