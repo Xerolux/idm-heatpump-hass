@@ -80,6 +80,42 @@ Alle genannten Entitäten sind lesend. Eine Automation kann festhalten, wann
 die EVU-Sperre greift oder wie oft der Regler einen netzseitigen
 Anforderungsgrund meldet — es erreicht kein Schreibzugriff die Anlage.
 
+### Smart-Grid-Status bei eingeschaltetem EVU-Sperrzeitprogramm
+
+Ein Navigator 10 (Firmware `T_NAV10_20.24-2612-g4a01f6db0`) antwortet auf
+Register 90 mit **255**, solange das EVU-Sperrzeitprogramm (das Programm
+`EVU002` des Reglers) eingeschaltet ist — mit und ohne Sperrzeiten
+([Feldmeldung #894](https://github.com/Xerolux/idm-heatpump-hass/issues/894),
+festgehalten im [Erkenntnisregister](Findings-and-Documentation)). 255 ist die
+Antwort „kein Wert" des Reglers für ein Ein-Byte-Register, keine fünfte Stufe:
+Die offizielle Tabelle dokumentiert nur die vier Ampelzustände, und die
+technische Anleitung (iDM 812184, Abschnitt 3.1) leitet die Ampel aus zwei
+digitalen Eingängen ab, eine aktive EVU-Sperre eingeschlossen — eine greifende
+Sperre liest sich also als *Rot* (`0`).
+
+Solange das Register 255 antwortet:
+
+- Der Sensor **Smart Grid Status** ist nicht verfügbar — oder zeigt den
+  Rohwert, wenn **Unbenutzte Sensoren ausblenden** aus ist. Seit der
+  Integration 0.44.5 mit `idm-heatpump-api` 2.28.2 wird dazu nichts
+  protokolliert; vorher verwarf die Bibliothek den Wert bei jedem Poll und
+  schrieb eine [Warnung](Troubleshooting), bei ebenso nicht verfügbarem Sensor.
+- Ob die Sperre greift, ist an `evu_lock` („EVU Sperre") und
+  `web_ew_evu_lock_contact` zu lesen, nicht am `smart_grid_status`.
+- Die abgeleiteten Verbraucher behandeln den Wert als fehlenden Messwert:
+  *PV-Überschussbetrieb* stützt sich dann allein auf `pv_surplus`, der Smart
+  Energy Optimizer und der Predictive Advisor verzeichnen keinen Netzstatus,
+  und die KNX-Bridge sendet für das Objekt nichts. Bei ausgeschaltetem
+  **Unbenutzte Sensoren ausblenden** sendet die Brücke den Rohwert wie bei
+  jedem anderen Register.
+- Jede andere nicht verfügbare Entität hat eine andere Ursache; dieses Register
+  betrifft allein den Smart-Grid-Status-Sensor. Viele nicht verfügbare
+  Entities sind normal: Ein simulierter Navigator 10 mit einem Heizkreis hat
+  47 von 261, für die optionalen Module, die er nicht hat.
+
+Ob andere Regler oder Firmware-Versionen unter dem Sperrzeitprogramm mit 255
+antworten, ist eine offene Frage; melde es mit einem Diagnose-Download.
+
 ---
 
 ## Was die Integration bietet — und was sie bewusst nicht bietet

@@ -204,6 +204,30 @@ def test_system_mode_selector_options_pass_api_validation(model_info: IdmModelIn
         assert IdmModbusClient._suspect_reason(reg, value) is None
 
 
+@pytest.mark.parametrize("model_name", [MODEL_NAVIGATOR_20, MODEL_NAVIGATOR_10, MODEL_NAVIGATOR_PRO])
+def test_smart_grid_status_passes_its_no_value_sentinel(model_name: str) -> None:
+    """Issue #894: a Navigator 10 answers 255 on register 90 for as long as the
+    utility lock program is enabled. 255 is the UCHAR "no value" sentinel, not a
+    fifth traffic light: the library must pass it through its validated poll so
+    the unused-register rule reports the entity as unavailable, quietly. Every
+    other undocumented value stays rejected."""
+    from idm_heatpump import IdmModbusClient
+
+    model_info = IdmModelInfo(**{**vars(_navigator_10()), "model_name": model_name})
+    sensors = _platform_descriptions(model_info)["sensor"]
+    reg = next(item["register"] for item in sensors if item["register"].name == "smart_grid_status")
+
+    # Only the validation rule is asked; no client is built and nothing is sent.
+    assert reg.address == 90
+    assert set(reg.enum_options) == {0, 1, 2, 4}
+    for state in (0, 1, 2, 4):
+        assert IdmModbusClient._suspect_reason(reg, state) is None
+    assert 255 in reg.effective_sentinel_values
+    assert IdmModbusClient._suspect_reason(reg, 255) is None
+    for value in (3, 5, 254):
+        assert IdmModbusClient._suspect_reason(reg, value) == "not_in_enum"
+
+
 @pytest.mark.parametrize("model_info", [_navigator_20(), _navigator_10()])
 def test_forwarding_sentinel_passes_api_validation_only_on_request(model_info: IdmModelInfo) -> None:
     """Issue #819: room temperature forwarding writes each circuit's declared "no value"

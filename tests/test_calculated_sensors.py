@@ -615,6 +615,18 @@ def test_pv_surplus_smart_grid_green_is_not_surplus():
     assert sensor.is_on is False
 
 
+def test_pv_surplus_ignores_the_smart_grid_no_value_sentinel():
+    """Issue #894: a controller with the utility lock program enabled answers 255 on
+    register 90, the UCHAR "no value" sentinel. It is no traffic light — neither
+    Supergreen nor a fault — so it decides nothing while the heat pump runs."""
+    state = evaluate_pv_surplus_state({"smart_grid_status": 255, "hp_operating_mode": 1})
+
+    assert state.surplus_available is None
+    assert state.surplus_sources == ()
+    assert state.heat_pump_running is True
+    assert state.is_on is None
+
+
 def test_pv_surplus_power_register_preferred_over_operating_mode():
     sensor = _pv_entities(_coordinator({"pv_surplus": 1.5, "power_consumption_hp": 0.0, "hp_operating_mode": 1}))[0]
 

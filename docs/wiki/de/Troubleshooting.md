@@ -234,6 +234,8 @@ Siehe [Lokale Weboberfläche](Local-Web-Interface) für die Grenzen je Modell.
 ### Fehlende Entitäten
 
 - Stelle sicher, dass die entsprechenden **Heizkreise** und **Zonen** in der Konfiguration aktiviert sind
+- Eine Entität, die Home Assistant als *wiederhergestellt* oder „wird nicht mehr bereitgestellt" zeigt, wurde von einer früheren Integrationsversion angelegt und wird nicht mehr bereitgestellt; ihr heutiges Gegenstück hat, falls es eines gibt, eine andere Entitäts-ID. Lösche die wiederhergestellte Entität.
+- Viele nicht verfügbare Entitäten sind an einer Anlage ohne optionale Module normal: Ein simulierter Navigator 10 mit einem Heizkreis hat 47 von 261
 - Konfiguriere die Integration neu
 - Starte Home Assistant neu
 
@@ -244,6 +246,13 @@ Siehe [Lokale Weboberfläche](Local-Web-Interface) für die Grenzen je Modell.
 - Gib nach Möglichkeit den Wert an, den der Navigator gleichzeitig angezeigt hat. Ein plausibler, aber abweichender Wert ist genauso wichtig wie eine offensichtlich absurde Zahl.
 - Geh nicht davon aus, dass jeder Wert `254`, `255` oder `-1` fehlerhaft ist: Es sind nur dort gültige „nicht verfügbar“-Sentinels, wo die Register-Metadaten sie als solche ausweisen.
 - Melde den Fall als [Bug](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md). Maintainer sollten die exakte FC03/FC04-Adresse/-Anzahl und die Rohwörter in Stapel- und Einzellesevorgängen vergleichen, bevor sie Datentyp- oder Adress-Metadaten ändern.
+
+### „returned an invalid value during individual validation“ im Protokoll
+
+Die Bibliothek schreibt diese Warnung, wenn ein Register einen Wert meldet, den ihre Dokumentation nicht beschreibt: keinen der aufgeführten Zustände oder außerhalb des dokumentierten Bereichs. Sie liest das Register allein noch einmal, lässt es bei dieser Aktualisierung weg und setzt seine Entität auf nicht verfügbar; Wiederholungen werden bis zu einem wieder gültigen Wert auf Debug-Ebene protokolliert.
+
+- Vergleiche den Wert mit der Anzeige des Reglers und der [Registerkarte](Modbus-Register). Ein nicht dokumentierter Zustand ist eine [Fehlermeldung](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md) mit Diagnose-Download wert.
+- Ein Fall ist geklärt: `smart_grid_status` (Adresse 90) antwortet mit `255`, solange das EVU-Sperrzeitprogramm eingeschaltet ist — das ist die Antwort „kein Wert", kein Fehler. Seit der Integration 0.44.5 mit `idm-heatpump-api` 2.28.2 wird dazu nichts protokolliert, und der Sensor *Smart Grid Status* ist schlicht nicht verfügbar; siehe [Steuerung durch den Netzbetreiber](Grid-Operator-Control#smart-grid-status-bei-eingeschaltetem-evu-sperrzeitprogramm).
 
 ### Werte mit dem GLT-Monitor des Navigators vergleichen
 

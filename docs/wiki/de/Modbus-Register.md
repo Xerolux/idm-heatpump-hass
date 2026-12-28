@@ -200,7 +200,7 @@ geräteabhängiges Verhalten stehen unter
 <!-- BEGIN GENERATED REGISTER REFERENCE -->
 ## Vollständiger Registerkatalog
 
-> Generiert aus `idm-heatpump-api[web]==2.28.1`. Bearbeite diesen Abschnitt nicht manuell.
+> Generiert aus `idm-heatpump-api[web]==2.28.2`. Bearbeite diesen Abschnitt nicht manuell.
 
 Dieser maximale Katalog enthält **687 logische Registerdefinitionen**: alle Heizkreise A–G, zehn Zonenmodule mit jeweils acht Räumen sowie Solar-, ISC-, PV-, Kaskaden- und Navigator-10-Erweiterungen. Die Integration wählt daraus nur die Teilmenge aus, die auf der erkannten Installation unterstützt und aktiviert ist.
 
@@ -219,7 +219,7 @@ Die deutsche Beschreibung dient der Identifikation; der Registername in Codeform
 | 84–85 | Batterie Entladung | `battery_discharge` | FLOAT | kW | RW | — |
 | 86 | Batterie SOC | `battery_soc` | INT16 | % | RW | Nicht verfügbar: `-1`, API min 0 / max 100 |
 | 88–89 | PV Zielwert | `pv_target_value` | FLOAT | kW | RW | — |
-| 90 | Smart Grid Status | `smart_grid_status` | UCHAR | — | R | `0` = Red · `1` = Yellow · `2` = Green · `4` = Supergreen |
+| 90 | Smart Grid Status | `smart_grid_status` | UCHAR | — | R | `0` = Red · `1` = Yellow · `2` = Green · `4` = Supergreen, Nicht verfügbar: `255` |
 
 ### 1000–1199 · System & Wärmepumpe (64)
 
@@ -932,7 +932,7 @@ Die deutsche Beschreibung dient der Identifikation; der Registername in Codeform
 
 ## Navigator 1.7 (eigene Protokollfamilie)
 
-> Ebenfalls aus `idm-heatpump-api[web]==2.28.1` generiert.
+> Ebenfalls aus `idm-heatpump-api[web]==2.28.2` generiert.
 
 Die Regler Navigator 1.0/1.7 verwenden ein anderes Registerlayout: Dieselbe Adresse kann einen anderen Datenpunkt tragen als im Katalog oben. Diese Familie hat daher eine eigene Tabelle mit **154** Definitionen (davon 83 beschreibbar). Der offizielle RW-Holding-Block von ma_de_812049 Rev.1 steuert 79 beschreibbare, EEPROM-empfindliche Parameter bei (Betriebsarten, Raum-/Vorlaufsollwerte, Heizkurven, Grenzen, Bivalenzpunkte, Solar-Betriebsart, Warmwasser-Sollwert); das PV-Supplement erscheint nur, wenn der Regler die Adresse 74 beantwortet. Eine Zonenmodul-Steuerung existiert in dieser Familie nicht.
 
