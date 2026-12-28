@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "6196e2eb90d4940aad5767a09edcc83ae9b127e756a8362bd4d25119390c24ec"
+      "reviewed_source_sha256": "9bbcec2b887098bcc9db622139bd1a2a04b5ddfebd3bc28da4e56aa4f1f7fd9e"
     },
     {
       "feature": "Model and register semantics",
@@ -47,7 +47,7 @@
         "Supported-Devices.md",
         "Protocol-Capabilities.md"
       ],
-      "reviewed_source_sha256": "3f5d1b5e6ec211764999b3ee2297b6f78cb7fbe6d510a52bef829484b003a0d5"
+      "reviewed_source_sha256": "e9f6bc3d5db0a6c4fe932c7087a3c5bbf9ec4ab1fbd6725a63b14c10160265e1"
     },
     {
       "feature": "Polling, transport and recovery",
@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "c40eb56815321acf6428911e5ab8bad43a31aad78771c2d4e277fe6fb67047ac"
+      "reviewed_source_sha256": "3ad6290fe15aab4d121c98ad219b5fcb9b670d5ef4534b9d57c5742748c2a5aa"
     },
     {
       "feature": "Core entities and device placement",
@@ -91,7 +91,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "989c7d0a022b10f0a234af38c123b19a6dd62a174ede49ec21108f3fae26cf21"
+      "reviewed_source_sha256": "c2d1546304d61f9cab684a72821c213ff0ea3dc0f3f01414287ede65362fac8d"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -112,7 +112,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "85ee9abfa97b3ea9c8af4ce99dfceee23ac050e263e11778f4ee975669af663f"
+      "reviewed_source_sha256": "efe4297433114dccc3a36e717cf4780eef8fbad4d3de7af58478b02d74231184"
     },
     {
       "feature": "Energy and operating analysis",
@@ -133,7 +133,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "5c263d9403189895616fce62f3ed3fe0cc4991aa25da3a2a21d451c03bfc7da2"
+      "reviewed_source_sha256": "88fbd905e50dfdd0215e37b379f249640c1012993a3e6fa08f72cfea66cef01f"
     },
     {
       "feature": "External climate and power forwarding",
@@ -163,7 +163,7 @@
         "Smart-Energy-and-Comfort.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "7e73f3e518abb7ac7767d1ea2380f34a9eb6666b9a313eb3f801a3de97f52375"
+      "reviewed_source_sha256": "d720260d89ff56968e537a4d6dfcaa7ed31b4abf9e4bfe4e17d21dcf0cfd1ba5"
     },
     {
       "feature": "Predictive evidence and local Assist",
@@ -184,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "76dd69d0e21ff2d7b317d7de7255255cad934c34a01447f051bd052a73edb49f"
+      "reviewed_source_sha256": "7773a531db6b2ecfb9016641e544a6cefb6c4533c4f6e4d6052657757a07fc65"
     },
     {
       "feature": "Experimental reports and providers",
@@ -219,7 +219,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "cd71ed2cf1e5c74430ea2ef965c381ca1b3e9e4aed574272f3a59ce324c2eed4"
+      "reviewed_source_sha256": "eb9a3b0bb1ab30a04e9d0d626a10c2f92821c713ae12334fa410343c40e6f6fe"
     },
     {
       "feature": "KNX bridge and catalog",
