@@ -28,7 +28,7 @@ Open **Configure** or **Reconfigure → Features**. The menu shows write protect
 - **Plant & safety** controls write protection, heating circuits, polling and web time programs. Keep circuit A selected. The calendar has a separate switch.
 - **Energy, PV & tariffs** groups price and forecast sources, season start, reference fuel, price and efficiency. Expand the PV and power sections for automatic hot water and forwarding.
 - **Sensors & forwarding** contains room sources, offsets, season dates, humidity, storage sensors and KNX.
-- **Advice & AI** groups predictive advice, room sources, AI, health monitoring and Smart Energy Optimizer observation. Expand provider settings for consent and limits.
+- **Advice & AI** groups predictive advice, room sources, AI, health monitoring and Smart Energy Optimizer observation. Expand provider settings for consent and limits. Leave a key blank to retain it or enter `-` to delete it, even with AI disabled.
 - **External interfaces** manages EEBUS read and control keys separately. Use **Revoke access** and select the keys to remove.
 
 Use **Reconfigure → Connection** for the endpoint and PIN. Connection diagnostics leave the settings unchanged.

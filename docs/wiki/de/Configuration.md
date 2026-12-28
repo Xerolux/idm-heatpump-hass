@@ -29,7 +29,7 @@ Socket zurück. Siehe [Verbindungsdiagnose](#versionspaarung-von-integration-und
 - **Anlage & Sicherheit** enthält Schreibschutz, Heizkreise, Abfrageintervall und Web-Zeitprogramme. Lass Heizkreis A ausgewählt. Der Kalender hat einen eigenen Schalter.
 - **Energie, PV & Tarife** bündelt Tarif, Prognose, Saisonstart sowie Brennstoff, Preis und Wirkungsgrad der Referenzheizung. Für automatisches Warmwasser und Leistungsweiterleitung öffnest du die jeweiligen Abschnitte.
 - **Sensoren & Weiterleitungen** enthält Raumquellen, Korrekturwerte, Saisonfenster, Luftfeuchte, Speichersensoren und KNX.
-- **Berater & KI** umfasst Prognosen, Raumquellen, KI, Anlagenzustand und die Beobachtung im Smart Energy Optimizer. Einwilligung und Budget findest du beim Anbieter.
+- **Berater & KI** umfasst Prognosen, Raumquellen, KI, Anlagenzustand und die Beobachtung im Smart Energy Optimizer. Einwilligung und Budget findest du beim Anbieter. Ein leeres Schlüsselfeld behält den gespeicherten Wert. Mit `-` löschst du ihn auch bei deaktivierter KI.
 - **Externe Schnittstellen** verwaltet Lese- und Steuerschlüssel für EEBUS getrennt. Wähle unter **Zugriff widerrufen** die zu entfernenden Schlüssel aus.
 
 Adresse und PIN änderst du unter **Neu konfigurieren → Verbindung**. Die Verbindungsdiagnose lässt die Einstellungen unverändert.

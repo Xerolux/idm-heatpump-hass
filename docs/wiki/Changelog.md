@@ -5,6 +5,14 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.3 — 2026-12-28
+
+Eco and manual cooling use the appropriate room targets. The write protection
+sensor lists pending selections. The integration checks the controller before
+retrying. A blocked first hot water boost command no longer triggers recovery.
+Flow diagnostics can identify an intermediate-loop fallback. Provider keys
+can be removed while the AI advisor is disabled.
+
 ## v0.44.2 — 2026-12-27
 
 Temperature differences now convert to Fahrenheit without adding 32. The heat-pump flow diagnostic names the source and reference; distinct intermediate-loop values no longer substitute for missing native Modbus temperatures in mixed mode. No controller settings or entity IDs change.

@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "046b2f563c86d059338401d1219ddff63119f316e66efaa051f6dcf4c44d0dbc"
+      "reviewed_source_sha256": "2750098c2638839819cf62384c9f6c35a72fc22590ea22fb8c6eecf8e8e86075"
     },
     {
       "feature": "Model and register semantics",
@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "e01bd58dc3d4ba10fcbcc0d7320f65ffff64e0f98e511f6543cb0dbcc9511261"
+      "reviewed_source_sha256": "bc461a1a620ff2eef6af3ef3f002aeb2ac0c0b629ea70b6a74033715472643eb"
     },
     {
       "feature": "Core entities and device placement",
@@ -91,7 +91,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "9725d3a3216ee9324a41ce65eccdfa56ade3530f02f5e3eddb1dabe9cb8c1526"
+      "reviewed_source_sha256": "c28f87191ded9c99c63a418812ac154b74632d77db268199e0cf8ed6391cea79"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -112,7 +112,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "4b583609476af1b978dbbfa4003aee3f2adcae03b734c71b49995334989e572d"
+      "reviewed_source_sha256": "85ee9abfa97b3ea9c8af4ce99dfceee23ac050e263e11778f4ee975669af663f"
     },
     {
       "feature": "Energy and operating analysis",

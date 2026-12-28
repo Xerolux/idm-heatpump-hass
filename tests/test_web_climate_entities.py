@@ -398,3 +398,27 @@ async def test_web_eco_uses_its_own_parameter_and_limits():
         assert climate.native_target_temperature is None
         await climate.async_set_temperature(temperature=19)
     coord.async_web_set_heatingcircuit_parameter.assert_awaited_once()
+
+
+async def test_web_cooling_does_not_replace_the_last_heating_selection():
+    import pytest
+    from idm_heatpump import IdmWebHeatingCircuitChoice
+
+    coord = _coordinator()
+    climate = web_climate_entities(coord)[0]
+    with pytest.raises(ValueError):
+        await climate.async_set_hvac_mode(HVACMode.COOL)
+    choices = (*_circuit("A").mode_options, IdmWebHeatingCircuitChoice(5, "manual_cooling"))
+    _supplement_with_circuits(coord, _circuit_a_with(mode_value=5, mode_options=choices, pump_active=True))
+    assert climate.hvac_mode is HVACMode.COOL
+    assert climate.hvac_action is HVACAction.COOLING
+    assert climate.native_target_temperature is None
+    await climate.async_set_hvac_mode(HVACMode.COOL)
+    coord.async_web_set_heatingcircuit_parameter.assert_awaited_once_with("HKA01", 5.0)
+    await climate.async_set_hvac_mode(HVACMode.HEAT)
+    coord.async_web_set_heatingcircuit_parameter.assert_awaited_with("HKA01", 2.0)
+    _supplement_with_circuits(coord, _circuit_a_with(mode_value=255, pump_active=True))
+    assert climate.hvac_mode is climate.hvac_action is climate.native_target_temperature is None
+    coord.async_web_set_heatingcircuit_parameter.reset_mock()
+    await climate.async_set_temperature(temperature=22.0)
+    coord.async_web_set_heatingcircuit_parameter.assert_not_awaited()

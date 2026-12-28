@@ -4,6 +4,15 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.3 release decision
+
+On 28 December 2026 the maintainer authorized a direct stable patch with a
+version-specific exception for the seven-day soak and hardware sign-off.
+Real Home Assistant tests use a simulated Navigator. The suite covers Eco
+and normal targets, competing controls, write guards, recovery and option
+persistence. Confirmation from the installations in #887 and #890 remains
+open. This decision applies only to 0.44.3.
+
 ## 0.44.2 release decision
 
 Maintainer requested a direct patch release for #886 and #887. Scope is
@@ -833,7 +842,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.2` and `idm-heatpump-api` `2.28.1` form the current
+Source-tree integration `0.44.3` and `idm-heatpump-api` `2.28.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

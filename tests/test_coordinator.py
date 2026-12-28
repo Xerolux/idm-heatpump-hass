@@ -5281,6 +5281,8 @@ async def test_deliberate_controls_share_the_retry_path(mock_hass, mock_config_e
     mock_config_entry.async_create_background_task.side_effect = lambda hass, coro, name: asyncio.create_task(coro)
     reg = RegisterDef(1234, DataType.FLOAT, name, writable=True, eeprom_sensitive=eeprom)
     await coord.async_write_register(reg, 1, confirm=False)
+    await coord.manual_writes.submit(reg, 1)
+    assert not coord.manual_writes.pending
     await coord.manual_writes.submit(reg, 2)
     assert coord.manual_writes.diagnostics()[name]["value"] == 2
     assert coord.data[name] == 1

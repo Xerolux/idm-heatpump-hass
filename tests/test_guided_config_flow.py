@@ -443,3 +443,14 @@ def test_every_area_control_has_bilingual_labels_and_a_single_location() -> None
                 "zone_9_rooms",
                 "room_temp_forwarding_offset_g",
             } <= seen
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_area_provider_key_changes_are_independent_of_advisor_switch(enabled: bool) -> None:
+    flow = _options_flow({"ai_advisor": enabled, "ai_openai_key": "previous", "ai_zai_key": "untouched"})
+    await flow.async_step_init()
+    for value, expected in (("", "previous"), ("replacement", "replacement"), ("-", "")):
+        saved = await flow.async_step_advice({"ai_advisor": enabled, "provider": {"ai_openai_key": value}})
+        assert saved["data"]["ai_openai_key"] == expected
+        assert saved["data"]["ai_zai_key"] == "untouched"
+        assert saved["data"]["ai_advisor"] is enabled

@@ -1422,3 +1422,56 @@ async def test_manual_setpoint_shared_across_number_and_climate(smoke_hass, patc
     assert not coordinator.manual_writes.pending
     assert smoke_hass.states.get(climate).attributes["temperature"] == 23
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_real_options_preserve_write_guards_and_sources(smoke_hass, patched_client, smoke_entry, fake_client):
+    """Round-trip non-default controls through HA, options persistence and reload."""
+    from custom_components.idm_heatpump.config_flow_options import _AREAS
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    entries.async_update_entry(
+        smoke_entry,
+        options={
+            "write_protection": True,
+            "write_cooldown": 0,
+            "eeprom_write_interval": 125,
+            "heating_circuits": ["a", "c"],
+            "room_temp_forwarding_entities": {"c": ["sensor.room"]},
+            "room_temp_forwarding_offsets": {"c": 1.5},
+            "advisor_room_temp_entities": {"a": "sensor.living"},
+            "ai_advisor": False,
+            "ai_openai_key": "fixture",
+            "ai_zai_key": "retained",
+            "zone_count": 2,
+            "zone_rooms": {"0": 2, "1": 3},
+        },
+    )
+    await smoke_hass.async_block_till_done()
+    for area, groups in _AREAS.items():
+        menu = await entries.options.async_init(smoke_entry.entry_id)
+        fid = menu["flow_id"]
+        form = await entries.options.async_configure(fid, {"next_step_id": area})
+        inputs = {g: {} for g in groups if g}
+        if area == "advice":
+            inputs["provider"] = {"ai_openai_key": "-"}
+        result = await entries.options.async_configure(fid, form["data_schema"](inputs))
+        assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
+        await smoke_hass.async_block_till_done()
+        options = smoke_entry.options
+        assert options["write_protection"] is True
+        assert options["write_cooldown"] == 0 and options["eeprom_write_interval"] == 125
+        assert options["room_temp_forwarding_entities"] == {"c": ["sensor.room"]}
+        assert options["room_temp_forwarding_offsets"] == {"c": 1.5}
+        assert options["advisor_room_temp_entities"] == {"a": "sensor.living"}
+        assert options["ai_zai_key"] == "retained"
+        assert {int(k): v for k, v in options["zone_rooms"].items()} == {0: 2, 1: 3}
+    assert smoke_entry.options["ai_openai_key"] == ""
+    await entries.async_reload(smoke_entry.entry_id)
+    await smoke_hass.async_block_till_done()
+    coordinator = smoke_entry.runtime_data.coordinator
+    assert coordinator.write_protection and coordinator.poll_statistics.write_cooldown_seconds == 0
+    assert fake_client.eeprom_write_interval == 125
+    fake_client.write_register.assert_not_awaited()
+    assert await entries.async_unload(smoke_entry.entry_id)

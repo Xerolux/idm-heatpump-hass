@@ -643,7 +643,7 @@ In den übrigen Modi einschließlich Zeitprogramm bearbeitet die Karte den
 Normalwert Heizen (`hc_{x}_room_setpoint_heat_normal`). Das Zeitprogramm gibt
 hier keine aktive Eco-Phase an. Fehlt der gewählte Wert, bleibt das Ziel leer.
 Die reine Web-Karte verwendet in Eco den Eco-Heizparameter und bietet beim
-manuellen Kühlen keinen Heizsollwert an.
+manuellen Kühlen keinen Heizsollwert an. Kühlen ist nur auswählbar, wenn der Regler es als Betriebsart anbietet.
 
 `hc_{x}_mode` steuert Aus, Zeitprogramm, Normal, Eco, manuelles Heizen und
 manuelles Kühlen. Die Raumtemperatur stammt aus `hc_{x}_room_temp`, die

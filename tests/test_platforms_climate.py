@@ -1236,3 +1236,17 @@ async def test_general_cooldown_then_eeprom_is_bounded():
     await climate._async_write_mode(CircuitMode.ECO)
     await coord.manual_writes.pending[climate._mode_reg.address].task
     assert coord.async_write_register.await_count == 3
+
+
+async def test_eco_card_survives_missing_normal_and_rejects_unknown_mode():
+    from homeassistant.exceptions import HomeAssistantError
+
+    climate, coord = _hc_climate({"hc_a_mode": CircuitMode.ECO, "hc_a_room_setpoint_heat_eco": 18})
+    coord.get_register.return_value = _make_register("hc_a_room_setpoint_heat_eco")
+    assert climate.available
+    assert climate.native_target_temperature == 18
+    coord.data.update(hc_a_mode=255, hc_a_room_setpoint_heat_normal=22)
+    assert climate.native_target_temperature is None
+    with pytest.raises(HomeAssistantError):
+        await climate.async_set_temperature(temperature=20)
+    coord.async_write_register.assert_not_awaited()

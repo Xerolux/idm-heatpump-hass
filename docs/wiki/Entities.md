@@ -768,7 +768,7 @@ Heating circuits A–G display and edit the same target. Eco uses
 Other modes, including the time program, edit the normal heating target
 (`hc_{x}_room_setpoint_heat_normal`). The time program does not identify an
 active Eco phase here. An unavailable target stays blank. The web-only card
-uses the Eco heating parameter in Eco and exposes no heating target during manual cooling.
+uses the Eco heating parameter in Eco and exposes no heating target during manual cooling. Cooling is selectable only when listed by the controller.
 
 `hc_{x}_mode` selects Off, Time Program, Normal, Eco, Manual Heat or Manual Cool.
 Room temperature comes from `hc_{x}_room_temp` and activity from

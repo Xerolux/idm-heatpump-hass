@@ -135,7 +135,12 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         data = self.coordinator.data
         if not data:
             return False
-        for reg in (self._mode_reg, self._target_reg):
+        # A usable Eco/cooling target may exist without a normal setpoint.
+        # Keep mode selection available if the active target alone is absent.
+        target = self._selected_target()
+        if target is None or target.name not in data or target.name in self.coordinator.unused_registers:
+            target = self._target_reg
+        for reg in (self._mode_reg, target):
             if reg.name not in data:
                 return False
             if reg.name in self.coordinator.unused_registers:
@@ -272,6 +277,8 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
 
     def _selected_target(self) -> RegisterDef | None:
         mode = self._mode_value()
+        if mode is not None and (isinstance(mode, bool) or mode not in tuple(CircuitMode)):
+            return None
         if mode == CircuitMode.ECO:
             suffix = "heat_eco"
         elif mode == CircuitMode.MANUAL_COOL:

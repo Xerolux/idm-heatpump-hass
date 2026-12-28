@@ -880,13 +880,18 @@ _OPTIONAL_FLOW_STEPS: tuple[tuple[str, Callable[[dict[str, Any]], bool]], ...] =
 )
 
 
-def _validate_ai_options(stored: dict[str, Any], submitted: dict[str, Any]) -> None:
-    """Keep masked keys and apply identical provider checks to both forms."""
+def _normalize_provider_keys(submitted: dict[str, Any]) -> None:
+    """Blank retains an existing credential. A dash explicitly deletes it."""
     for key in CLOUD_KEYS:
         if not submitted.get(key):
             submitted.pop(key, None)
         elif submitted[key] == "-":
             submitted[key] = ""
+
+
+def _validate_ai_options(stored: dict[str, Any], submitted: dict[str, Any]) -> None:
+    """Keep masked keys and apply identical provider checks to both forms."""
+    _normalize_provider_keys(submitted)
     merged = {**stored, **submitted}
     if not merged.get(CONF_AI_UNVERIFIED_TEXT):
         return
@@ -1183,7 +1188,9 @@ def _apply_area(area: str, stored: dict[str, Any], submitted: dict[str, Any]) ->
             ai_fields.update({key: submitted.get("provider", {}).get(key, "") for key in CLOUD_KEYS})
             if candidate.get(CONF_AI_ADVISOR):
                 _validate_ai_options(stored, ai_fields)
-                candidate.update(ai_fields)
+            else:
+                _normalize_provider_keys(ai_fields)
+            candidate.update(ai_fields)
         except AdvisorError as err:
             errors["base"] = str(err)
     return candidate, errors

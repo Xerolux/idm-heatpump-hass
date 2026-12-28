@@ -96,6 +96,10 @@ class ManualWrites:
                     or (reg.max_val is not None and value > reg.max_val)
                 ):
                     raise
+                # The register already contains this value. A duplicate
+                # service call during the guard must not spend an EEPROM cycle.
+                if original == value:
+                    return
                 entry = c.config_entry
                 assert entry is not None
                 item = PendingWrite(
