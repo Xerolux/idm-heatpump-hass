@@ -21,9 +21,11 @@ All notable changes to this project will be documented in this file.
 ### ⚠️ Upgrade notes
 
 - **No migration required.** Entity IDs, option keys, the Home Assistant 2026.11.0 minimum and API 2.28.1 stay unchanged. Clearing an entity picker in the options now removes that source instead of restoring it.
+- **Energy area saves without all power sources.** An unset external power source no longer blocks saving the energy area with an entity validation error. Existing settings are kept.
 
 ### 🐛 Bugfixes
 
+- **Energy area saves again.** The external power pickers offered an empty source as a suggestion; inside the power section the frontend sends that back as an empty string, which the entity selector rejects. Saving the area failed for every plant with an unset power source. An unset source now offers nothing.
 - **Setpoints follow the circuit mode.** A heating circuit or zone room that is off or on its time program refuses preset changes with a hint instead of writing an unusable target. Web-only cards offer the Eco target in Eco mode and no room target while cooling. The advisor evaluates room temperatures only for circuits that currently heat.
 - **Deferred selections survive the controller's echo.** After an accepted write the controller can answer with the previous value for a poll or two. Such a selection is no longer cancelled as changed on the controller; it is delivered and confirmed by a strict readback.
 - **Dialogs keep what you typed.** A retry after a failed Modbus check keeps the web-access toggle with the PIN. The recovery form, the subnet scan, the telemetry consent, the bridge client address and the free-text plant model keep submitted values after an error. Two dropdowns show translated labels, and the reconfigure message fits every path.

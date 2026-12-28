@@ -690,7 +690,52 @@ class TestForwardingEntityFieldDefaults:
             "electric_heater_power",
             "grid_power",
         ):
-            assert markers[f"external_power_forwarding_{key}"].default is vol.UNDEFINED
+            marker = markers[f"external_power_forwarding_{key}"]
+            assert marker.default is vol.UNDEFINED
+            # Nor a suggestion: an empty one is sent back as "" inside the
+            # power section, where the entity selector rejects it.
+            assert marker.description is None
+
+    def test_no_built_form_offers_an_empty_suggestion(self):
+        """The frontend starts a field from an empty suggestion with "" and sends that back inside a section."""
+        from custom_components.idm_heatpump.config_flow_options import (
+            _AREAS,
+            _area_schema,
+            _build_advisor_room_sources_schema,
+            _build_humidity_forwarding_schema,
+            _build_knx_bridge_schema,
+            _build_storage_temp_forwarding_schema,
+            _optimizer_schema,
+        )
+
+        options = {CONF_HEATING_CIRCUITS: ["a", "d"], CONF_ZONE_COUNT: 2}
+        schemas = [_area_schema(area, options) for area in _AREAS]
+        schemas += [
+            _build_options_schema({}),
+            _build_options_schema({CONF_DYNAMIC_PRICE_ENTITY: "sensor.tariff"}),
+            _build_advisor_room_sources_schema({CONF_HEATING_CIRCUITS: ["a"]}),
+            _build_humidity_forwarding_schema({}),
+            _build_room_temp_forwarding_schema({CONF_HEATING_CIRCUITS: ["a"]}),
+            _build_storage_temp_forwarding_schema({}),
+            _build_external_power_forwarding_schema({}),
+            _build_knx_bridge_schema({}),
+            _optimizer_schema({}),
+        ]
+
+        def markers(schema):
+            for marker, validator in schema.schema.items():
+                yield marker
+                # A section wraps its inner schema; the stub maps it to that schema.
+                if isinstance(validator, vol.Schema):
+                    yield from markers(validator)
+
+        offered = {
+            str(marker.schema)
+            for schema in schemas
+            for marker in markers(schema)
+            if (getattr(marker, "description", None) or {}).get("suggested_value") == ""
+        }
+        assert offered == set()
 
 
 class TestBuildZonesSchema:

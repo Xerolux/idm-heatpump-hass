@@ -20,20 +20,27 @@ from __future__ import annotations
 import shutil
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any, Final
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant import loader
 from homeassistant.config_entries import SOURCE_USER, ConfigEntries, ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from idm_heatpump import IdmModelInfo
 
 from custom_components.idm_heatpump.const import DOMAIN
+from custom_components.idm_heatpump.ha_compat import vol
 from custom_components.idm_heatpump.modbus_client import IdmModbusConnectionClient
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+#: A field the user cleared: the frontend omits it instead of sending a value.
+CLEARED: Final = object()
+_UNCHANGED: Final = object()
 
 
 def make_fake_client() -> MagicMock:
@@ -79,6 +86,63 @@ def _expose_custom_components(config_dir: Path) -> None:
         # Windows without symlink privilege: the integration is small enough
         # that a per-session copy is cheaper than fighting the filesystem.
         shutil.copytree(REPO_ROOT / "custom_components" / DOMAIN, link)
+
+
+def frontend_submission(schema: Any, change: dict[str, Any] | None = None, *, nested: bool = False) -> dict[str, Any]:
+    """What the frontend submits for ``schema`` with ``change`` applied.
+
+    ``computeInitialHaFormData`` starts every field with its ``suggested_value``
+    or its ``default``, and a section goes along when it is required or any of
+    its fields started with a value. The submit step (``step-flow-form``) then
+    drops every top-level field whose value is ``undefined`` or ``""``: a field
+    the user cleared (the entity picker answers ``undefined``) as much as one
+    that started empty. Inside a section nothing drops an empty string; it is
+    sent, and the backend validates it. A bare ``{}`` therefore means "cleared"
+    for every field that carries a suggestion instead of a default, which is
+    what lets a source be removed (#489). Pass ``CLEARED`` as a changed value
+    to omit a field the user cleared.
+    """
+    edited = change or {}
+    data: dict[str, Any] = {}
+    for marker, validator in schema.schema.items():
+        name = marker.schema
+        value = edited.get(name, _UNCHANGED)
+        if isinstance(validator, section):
+            inner = frontend_submission(validator.schema, value if isinstance(value, dict) else {}, nested=True)
+            if inner or isinstance(marker, vol.Required):
+                data[name] = inner
+            continue
+        if value is not _UNCHANGED:
+            if value is not CLEARED:
+                data[name] = value
+        else:
+            description = getattr(marker, "description", None) or {}
+            default = getattr(marker, "default", vol.UNDEFINED)
+            if description.get("suggested_value") is not None:
+                data[name] = description["suggested_value"]
+            elif default is not vol.UNDEFINED:
+                data[name] = default() if callable(default) else default
+            elif isinstance(marker, vol.Required):
+                raise AssertionError(f"required field {name!r} has no value the frontend could start with")
+        if not nested and data.get(name) == "":
+            del data[name]
+    return data
+
+
+class Frontend:
+    """Builds the submission the Home Assistant frontend would send."""
+
+    #: Pass as a changed value for a field the user cleared.
+    CLEARED: Final = CLEARED
+
+    def __call__(self, schema: Any, change: dict[str, Any] | None = None) -> dict[str, Any]:
+        return frontend_submission(schema, change)
+
+
+@pytest.fixture
+def frontend() -> Frontend:
+    """Build a submission the way the frontend does; see ``frontend_submission``."""
+    return Frontend()
 
 
 @pytest.fixture

@@ -758,9 +758,12 @@ def _build_external_power_forwarding_schema(options: dict[str, Any]) -> vol.Sche
         schema_dict[
             vol.Optional(
                 f"external_power_forwarding_{key}",
-                # Suggestions prefill the selector without restoring a removed
-                # selection when the frontend omits the cleared field (#489).
-                description={"suggested_value": str(configured_entities.get(key, "")).strip()},
+                # A stored source is a suggestion, so a cleared picker stays
+                # cleared (#489). An unset one gets nothing: the frontend
+                # starts a field from an empty suggestion with "" and sends
+                # that back inside a section, where the entity selector
+                # rejects it and the whole area becomes unsavable.
+                **_entity_field_prefill(str(configured_entities.get(key, ""))),
             )
         ] = _EXTERNAL_POWER_SENSOR_SELECTOR
     return vol.Schema(
