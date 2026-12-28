@@ -11,6 +11,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.idm_heatpump import config_flow as flow_module
+from custom_components.idm_heatpump.bridge_api import bridge_key_hash, bridge_target
 from custom_components.idm_heatpump.config_flow import (
     _LEGACY_OPTION_KEYS,
     _OPTIONS_SECTION_KEYS,
@@ -41,6 +42,8 @@ from custom_components.idm_heatpump.const import (
     CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
     CONF_ADVISOR_PV_FORECAST_ENTITY,
     CONF_ADVISOR_RATED_POWER_KW,
+    CONF_AI_ADVISOR,
+    CONF_COMFORT_SCHEDULE_TARGET,
     CONF_COMFORT_WINDOWS,
     CONF_COMMUNICATION_DIAGNOSTICS,
     CONF_CONNECTION_MODE,
@@ -4558,3 +4561,502 @@ class TestSeasonalFiguresOptions:
         assert flow._options[CONF_REFERENCE_HEATER_FUEL] == "gas"
         assert flow._options[CONF_REFERENCE_HEATER_PRICE] == 0.09
         assert flow._options[CONF_REFERENCE_HEATER_EFFICIENCY] == 85.0
+
+
+class TestConfigurationAreaSaves:
+    """Each configuration area stages its own section and never touches the others.
+
+    These tests pin the 0.44.3 persistence rules on the area forms: editing one
+    area preserves the mappings and grants owned by other areas, a rejected
+    submission stages nothing, and a validation re-show carries the typed
+    section values back as suggestions.
+    """
+
+    def _options_flow(self, options: dict[str, Any]) -> IdmHeatpumpOptionsFlow:
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options=options)
+        flow.config_entry.entry_id = "entry-1"
+        return flow
+
+    async def test_sensors_area_stores_humidity_and_storage_sources_without_touching_room_sources(self):
+        """A sources-only submit maps the two global channels and keeps the room mapping."""
+        flow = self._options_flow(
+            {
+                CONF_SCAN_INTERVAL: 20,
+                CONF_HEATING_CIRCUITS: ["a"],
+                CONF_ROOM_TEMP_FORWARDING: True,
+                CONF_ROOM_TEMP_FORWARDING_ENTITIES: {"a": ["sensor.room"]},
+            }
+        )
+        await flow.async_step_init()
+        result = await flow.async_step_sensors(
+            {
+                "sources": {
+                    "humidity_forwarding_entity": " sensor.humidity ",
+                    "storage_temp_forwarding_dhw_top": " sensor.tank_top ",
+                }
+            }
+        )
+        assert result["type"] == "create_entry"
+        assert result["data"]["humidity_forwarding_entity"] == "sensor.humidity"
+        assert result["data"][CONF_STORAGE_TEMP_FORWARDING_ENTITIES] == {"dhw_top": "sensor.tank_top"}
+        # The untouched room-forwarding mapping survives the area edit.
+        assert result["data"][CONF_ROOM_TEMP_FORWARDING_ENTITIES] == {"a": ["sensor.room"]}
+        assert result["data"][CONF_SCAN_INTERVAL] == 20
+
+    async def test_sensors_area_knx_section_stores_base_address_groups_and_overrides(self):
+        """The knx section of the sensors area saves the whole ETS mapping."""
+        flow = self._options_flow({CONF_HEATING_CIRCUITS: ["a"], CONF_KNX_OVERRIDES: {}})
+        await flow.async_step_init()
+        result = await flow.async_step_sensors(
+            {
+                "knx": {
+                    CONF_KNX_BRIDGE: True,
+                    CONF_KNX_BASE_ADDRESS: "3/0/0",
+                    CONF_KNX_GROUPS: ["solar"],
+                    CONF_KNX_OVERRIDES: "outdoor_temp = 1/2/3",
+                }
+            }
+        )
+        # Enabling the KNX bridge is a new beta feature and asks for acknowledgement.
+        assert result["step_id"] == "feature_notice"
+        result = await flow.async_step_feature_notice({"confirm_new_features": True})
+        assert result["type"] == "create_entry"
+        assert result["data"][CONF_KNX_BRIDGE] is True
+        assert result["data"][CONF_KNX_BASE_ADDRESS] == "3/0/0"
+        assert result["data"][CONF_KNX_GROUPS] == ["solar"]
+        assert result["data"][CONF_KNX_OVERRIDES] == {"outdoor_temp": "1/2/3"}
+
+    async def test_sensors_area_knx_section_requires_at_least_one_group(self):
+        """Without a served group the section is rejected and nothing is staged."""
+        flow = self._options_flow({CONF_HEATING_CIRCUITS: ["a"]})
+        await flow.async_step_init()
+        result = await flow.async_step_sensors(
+            {"knx": {CONF_KNX_BASE_ADDRESS: "3/0/0", CONF_KNX_OVERRIDES: "outdoor_temp = 1/2/3"}}
+        )
+        assert result["type"] == "form"
+        assert result["step_id"] == "sensors"
+        assert result["errors"] == {"base": "no_knx_groups"}
+        assert CONF_KNX_GROUPS not in flow._options
+        assert CONF_KNX_OVERRIDES not in flow._options
+
+    async def test_energy_area_power_section_stores_forwarding_and_signs(self):
+        """The power section maps sources and signs; an unrelated area key survives."""
+        flow = self._options_flow(
+            {
+                CONF_HEATING_CIRCUITS: ["a"],
+                CONF_SEASON_START_MONTH: 10,
+                CONF_EXTERNAL_POWER_GRID_SIGN: "export",
+            }
+        )
+        await flow.async_step_init()
+        result = await flow.async_step_energy(
+            {
+                "power": {
+                    CONF_EXTERNAL_POWER_FORWARDING: True,
+                    "external_power_forwarding_grid_power": " sensor.grid ",
+                    "external_power_forwarding_pv_production": "sensor.pv",
+                    CONF_EXTERNAL_POWER_BATTERY_SIGN: "invert",
+                    CONF_EXTERNAL_POWER_PV_ZERO_WORKAROUND: True,
+                }
+            }
+        )
+        assert result["step_id"] == "feature_notice"
+        result = await flow.async_step_feature_notice({"confirm_new_features": True})
+        assert result["type"] == "create_entry"
+        assert result["data"][CONF_EXTERNAL_POWER_FORWARDING] is True
+        assert result["data"][CONF_EXTERNAL_POWER_FORWARDING_ENTITIES] == {
+            "grid_power": "sensor.grid",
+            "pv_production": "sensor.pv",
+        }
+        assert result["data"][CONF_EXTERNAL_POWER_BATTERY_SIGN] == "invert"
+        assert result["data"][CONF_EXTERNAL_POWER_PV_ZERO_WORKAROUND] is True
+        # The grid sign was not part of this edit and must not be reset.
+        assert result["data"][CONF_EXTERNAL_POWER_GRID_SIGN] == "export"
+        assert result["data"][CONF_SEASON_START_MONTH] == 10
+
+    async def test_energy_area_power_section_rejects_a_grid_meter_nothing_can_derive_from(self):
+        """A grid meter with explicit surplus and house sources would feed nothing."""
+        flow = self._options_flow({CONF_HEATING_CIRCUITS: ["a"]})
+        await flow.async_step_init()
+        result = await flow.async_step_energy(
+            {
+                "power": {
+                    CONF_EXTERNAL_POWER_FORWARDING: True,
+                    "external_power_forwarding_grid_power": "sensor.grid",
+                    "external_power_forwarding_pv_surplus": "sensor.net",
+                    "external_power_forwarding_house_consumption": "sensor.house",
+                }
+            }
+        )
+        assert result["type"] == "form"
+        assert result["step_id"] == "energy"
+        assert result["errors"] == {"base": "grid_power_unused"}
+        # The rejected submission is not staged into the stored options.
+        assert CONF_EXTERNAL_POWER_FORWARDING not in flow._options
+        assert CONF_EXTERNAL_POWER_FORWARDING_ENTITIES not in flow._options
+
+    async def test_advice_area_optimizer_mode_change_requires_the_acknowledgement(self):
+        """Switching the optimizer on without typing PROGNOSE is rejected."""
+        flow = self._options_flow({CONF_HEALTH_MONITOR: False})
+        await flow.async_step_init()
+        result = await flow.async_step_advice({"mode": "observe"})
+        assert result["type"] == "form"
+        assert result["step_id"] == "advice"
+        assert result["errors"] == {"base": "optimizer_ack"}
+        assert "optimizer_mode" not in flow._options
+        assert CONF_HEALTH_MONITOR in flow._options
+
+    async def test_advice_area_stores_a_confirmed_optimizer_mode_and_its_sources(self):
+        """A confirmed mode stores the optimizer triple; the dropdown key itself is not saved."""
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        result = await flow.async_step_advice(
+            {"mode": "observe", "optimizer": {"ack": "PROGNOSE", "weather": "weather.home"}}
+        )
+        assert result["type"] == "create_entry"
+        assert result["data"]["optimizer_mode"] == "observe"
+        assert result["data"]["optimizer_sources"] == {"weather": "weather.home"}
+        assert result["data"]["optimizer_settings"]["alerts"] is False
+        # The dropdown and the acknowledgement live only inside the optimizer keys.
+        assert "mode" not in result["data"]
+        assert "ack" not in result["data"]
+
+    async def test_advice_area_rejects_an_unusable_ai_endpoint(self):
+        """An invalid Ollama endpoint raises the translated AdvisorError on the area form."""
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        result = await flow.async_step_advice(
+            {
+                "ai_advisor": True,
+                "provider": {"ai_unverified_text": True, "ai_provider": "ollama", "ai_url": "ftp://invalid"},
+            }
+        )
+        assert result["type"] == "form"
+        assert result["step_id"] == "advice"
+        assert result["errors"] == {"base": "invalid_ai_endpoint"}
+        # The rejected AI settings are not staged into the stored options.
+        assert CONF_AI_ADVISOR not in flow._options
+
+    async def test_area_validation_error_offers_the_submitted_section_values_back(self):
+        """A validation re-show carries the typed section values as suggestions (0.44.1 class)."""
+        flow = self._options_flow({"heating_circuits": ["a"]})
+        await flow.async_step_init()
+
+        class _Section:
+            """Stand-in for Home Assistant's section wrapper, whose .schema is the nested schema."""
+
+            def __init__(self, schema: vol.Schema) -> None:
+                self.schema = schema
+
+            def __call__(self, value: Any) -> Any:
+                return self.schema(value)
+
+        nested_calls: list[tuple[Any, dict[str, Any]]] = []
+        returned: list[Any] = []
+
+        def _add_suggestions(schema: Any, values: dict[str, Any]) -> Any:
+            nested_calls.append((schema, dict(values)))
+            rebuilt = vol.Schema(dict(schema.schema))
+            returned.append(rebuilt)
+            return rebuilt
+
+        with (
+            patch(
+                "custom_components.idm_heatpump.config_flow_options.section",
+                lambda schema, options=None: _Section(schema),
+            ),
+            patch.object(flow, "add_suggested_values_to_schema", side_effect=_add_suggestions),
+            patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show,
+        ):
+            result = await flow.async_step_plant(
+                {"comfort": {"comfort_schedule_windows": "invalid", "comfort_schedule_target": 22.0}}
+            )
+
+        assert result["step_id"] == "plant"
+        assert result["errors"] == {"base": "invalid_comfort_windows"}
+        assert CONF_COMFORT_SCHEDULE_TARGET not in flow._options
+        # The nested section's submitted values were offered back as suggestions.
+        assert nested_calls[0][1] == {"comfort_schedule_windows": "invalid", "comfort_schedule_target": 22.0}
+        # The re-shown form's comfort section carries the rebuilt schema.
+        reshowed = show.call_args.kwargs["data_schema"]
+        assert reshowed is returned[1]
+        comfort_section = next(
+            value for marker, value in reshowed.schema.items() if getattr(marker, "schema", None) == "comfort"
+        )
+        assert isinstance(comfort_section, _Section)
+        assert comfort_section.schema is returned[0]
+
+
+class TestBridgeAccessSteps:
+    """Grant, rotate and revoke the experimental bridge keys through the interfaces menu.
+
+    Only explicit revocation may remove a stored grant (0.44.0), so a disabled
+    submit with a stored key must point at the revoke step instead of silently
+    keeping or dropping it.
+    """
+
+    def _options_flow(self, options: dict[str, Any], entry_id: str = "entry-1") -> IdmHeatpumpOptionsFlow:
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options=options)
+        flow.config_entry.entry_id = entry_id
+        flow.config_entry.data = {"host": "192.168.1.100", "port": 502, "slave_id": 1}
+        return flow
+
+    async def test_bridge_api_form_offers_a_new_key_and_the_entry_id(self):
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+            result = await flow.async_step_bridge_api()
+        assert result["step_id"] == "bridge_api"
+        placeholders = show.call_args.kwargs["description_placeholders"]
+        assert placeholders["entry_id"] == "entry-1"
+        assert placeholders["bridge_key"] == flow._bridge_key
+        markers = _marker_defaults(show.call_args.kwargs["data_schema"])
+        assert markers["enable"] is False
+        assert markers["replace_key"] is False
+        assert markers["diagnostics"] is False
+        assert markers["rotation"] is False
+        assert markers["forecast_consent"] is False
+        assert markers["standstill"] == 0
+
+    async def test_bridge_api_grant_stores_the_hash_and_the_consented_forecast(self):
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        await flow.async_step_bridge_api()
+        result = await flow.async_step_bridge_api(
+            {
+                "enable": True,
+                "forecast_consent": True,
+                "weather": "weather.home",
+                "pv": "sensor.pv",
+                "standstill": 30,
+                "diagnostics": True,
+                "rotation": True,
+            }
+        )
+        assert result["type"] == "create_entry"
+        assert result["data"]["bridge_key_hash"] == bridge_key_hash(flow._bridge_key)
+        assert result["data"]["bridge_forecast"] == {"weather": "weather.home", "pv": "sensor.pv"}
+        assert result["data"]["bridge_rotation"] is True
+        assert result["data"]["bridge_standstill"] == 30
+        assert result["data"]["bridge_diagnostics"] is True
+
+    async def test_bridge_api_disable_clears_the_key_and_every_grant(self):
+        """A disabled submit clears leftover grants even when no key is stored."""
+        flow = self._options_flow(
+            {
+                "scan_interval": 20,
+                "bridge_forecast": {"weather": "weather.home"},
+                "bridge_rotation": True,
+                "bridge_diagnostics": True,
+                "bridge_standstill": 15,
+            }
+        )
+        await flow.async_step_init()
+        await flow.async_step_bridge_api()
+        result = await flow.async_step_bridge_api({"enable": False})
+        assert result["type"] == "create_entry"
+        # Nothing granted, nothing left stored — the data grants are cleared with the switch.
+        assert result["data"] == {"scan_interval": 20}
+
+    async def test_bridge_api_disable_with_a_stored_key_requires_explicit_revocation(self):
+        flow = self._options_flow({"scan_interval": 20, "bridge_key_hash": "stored-read-hash"})
+        await flow.async_step_init()
+        result = await flow.async_step_bridge_api({"enable": False})
+        assert result["type"] == "form"
+        assert result["step_id"] == "bridge_api"
+        assert result["errors"] == {"enable": "use_revoke"}
+        assert flow._options["bridge_key_hash"] == "stored-read-hash"
+
+    async def test_reconfigure_bridge_grant_updates_the_existing_entry(self):
+        """The same grant step is reachable from a reconfigure flow and binds the key there."""
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {}
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_update_and_abort", update_and_abort),
+        ):
+            hub = await flow.async_step_features()
+            assert hub["step_id"] == "features"
+            interfaces = await flow.async_step_interfaces()
+            assert interfaces["step_id"] == "interfaces"
+            assert interfaces["menu_options"] == ["bridge_api", "bridge_control", "revoke"]
+            with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+                await flow.async_step_bridge_api()
+            key = show.call_args.kwargs["description_placeholders"]["bridge_key"]
+            assert show.call_args.kwargs["description_placeholders"]["entry_id"] == "entry-1"
+            result = await flow.async_step_bridge_api({"enable": True})
+
+        assert result["type"] == "abort"
+        options = update_and_abort.call_args.kwargs["options"]
+        assert options["bridge_key_hash"] == bridge_key_hash(key)
+        update_and_abort.assert_called_once_with(entry, data_updates=entry.data, options=flow._options)
+
+    async def test_bridge_control_form_prefills_stored_values_and_offers_a_new_key(self):
+        flow = self._options_flow({"bridge_control_ip": "192.168.1.50", "bridge_limit_w": 5000})
+        await flow.async_step_init()
+        with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+            result = await flow.async_step_bridge_control()
+        assert result["step_id"] == "bridge_control"
+        placeholders = show.call_args.kwargs["description_placeholders"]
+        assert placeholders["entry_id"] == "entry-1"
+        assert placeholders["control_key"] == flow._control_key
+        markers = _marker_defaults(show.call_args.kwargs["data_schema"])
+        assert markers["enable"] is False
+        assert markers["replace_key"] is False
+        assert markers["client_ip"] == "192.168.1.50"
+        assert markers["min_w"] == 0
+        assert markers["tls_port"] == 0
+        assert markers["limit_w"] == 5000
+
+    async def test_bridge_control_grant_stores_bound_key_ip_and_limit(self):
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        await flow.async_step_bridge_control()
+        result = await flow.async_step_bridge_control(
+            {"enable": True, "client_ip": "192.168.1.50", "limit_w": 4500, "min_w": 1200, "tls_port": 2443}
+        )
+        assert result["type"] == "create_entry"
+        data = result["data"]
+        first_hash = data["bridge_control_hash"]
+        assert first_hash == bridge_key_hash(flow._control_key)
+        assert data["bridge_control_target"] == bridge_target(flow.config_entry)
+        assert data["bridge_control_ip"] == "192.168.1.50"
+        assert data["bridge_limit_w"] == 4500
+        assert data["bridge_min_w"] == 1200
+        assert data["bridge_tls_port"] == 2443
+
+        # A second grant without replacement keeps the displayed key valid and
+        # drops the optional bounds that were left out this time.
+        result = await flow.async_step_bridge_control({"enable": True, "client_ip": "192.168.1.50", "limit_w": 4600})
+        assert result["type"] == "create_entry"
+        assert result["data"]["bridge_control_hash"] == first_hash
+        assert result["data"]["bridge_limit_w"] == 4600
+        assert "bridge_min_w" not in result["data"]
+        assert "bridge_tls_port" not in result["data"]
+
+    async def test_bridge_control_rejects_public_peers_bad_ports_and_unusable_ranges(self):
+        flow = self._options_flow({})
+        await flow.async_step_init()
+        await flow.async_step_bridge_control()
+        rejected = await flow.async_step_bridge_control({"enable": True, "client_ip": "8.8.8.8", "limit_w": 4200})
+        assert rejected["step_id"] == "bridge_control"
+        assert rejected["errors"] == {"client_ip": "bridge_client_ip"}
+        rejected = await flow.async_step_bridge_control(
+            {"enable": True, "client_ip": "192.168.1.50", "tls_port": 80, "limit_w": 4200}
+        )
+        assert rejected["errors"] == {"tls_port": "bridge_port"}
+        rejected = await flow.async_step_bridge_control(
+            {"enable": True, "client_ip": "192.168.1.50", "min_w": 500, "limit_w": 4200}
+        )
+        assert rejected["errors"] == {"min_w": "bridge_range"}
+        rejected = await flow.async_step_bridge_control(
+            {"enable": True, "client_ip": "192.168.1.50", "min_w": 5000, "limit_w": 4200}
+        )
+        assert rejected["errors"] == {"min_w": "bridge_range"}
+        # No rejected submission stored a grant.
+        assert "bridge_control_hash" not in flow._options
+
+    async def test_bridge_control_disable_without_a_stored_key_finishes_immediately(self):
+        flow = self._options_flow({"scan_interval": 20})
+        await flow.async_step_init()
+        result = await flow.async_step_bridge_control({"enable": False, "client_ip": "192.168.1.50", "limit_w": 4200})
+        assert result["type"] == "create_entry"
+        assert result["data"] == {"scan_interval": 20}
+
+    async def test_bridge_control_disable_with_a_stored_key_points_to_revocation(self):
+        flow = self._options_flow(
+            {"bridge_control_hash": "stored-control-hash", "bridge_control_ip": "192.168.1.50", "bridge_limit_w": 4200}
+        )
+        await flow.async_step_init()
+        await flow.async_step_bridge_control()
+        result = await flow.async_step_bridge_control({"enable": False})
+        assert result["type"] == "form"
+        assert result["step_id"] == "bridge_control"
+        assert result["errors"] == {"enable": "use_revoke"}
+        assert flow._options["bridge_control_hash"] == "stored-control-hash"
+
+    async def test_revoke_removes_only_the_selected_grants(self):
+        flow = self._options_flow(
+            {
+                "scan_interval": 20,
+                "bridge_key_hash": "read-hash",
+                "bridge_forecast": {"weather": "weather.home"},
+                "bridge_diagnostics": True,
+                "bridge_rotation": True,
+                "bridge_standstill": 10,
+                "bridge_control_hash": "control-hash",
+                "bridge_control_ip": "192.168.1.50",
+                "bridge_limit_w": 4200,
+                "bridge_min_w": 1000,
+                "bridge_tls_port": 2443,
+                "bridge_control_target": "target",
+            }
+        )
+        await flow.async_step_init()
+        with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+            form = await flow.async_step_revoke()
+        assert form["step_id"] == "revoke"
+        markers = _marker_defaults(show.call_args.kwargs["data_schema"])
+        assert markers["read"] is False
+        assert markers["control"] is False
+
+        result = await flow.async_step_revoke({"read": True, "control": False})
+        assert result["type"] == "create_entry"
+        data = result["data"]
+        for key in ("bridge_key_hash", "bridge_forecast", "bridge_diagnostics", "bridge_rotation", "bridge_standstill"):
+            assert key not in data
+        for key, value in (
+            ("bridge_control_hash", "control-hash"),
+            ("bridge_control_ip", "192.168.1.50"),
+            ("bridge_limit_w", 4200),
+            ("bridge_min_w", 1000),
+            ("bridge_tls_port", 2443),
+            ("bridge_control_target", "target"),
+        ):
+            assert data[key] == value
+        assert data["scan_interval"] == 20
+
+        result = await flow.async_step_revoke({"read": False, "control": True})
+        assert result["type"] == "create_entry"
+        assert result["data"] == {"scan_interval": 20}
+
+
+class TestOptimizerStep:
+    """The dedicated optimizer step confirms, stores and retires the mode."""
+
+    def _options_flow(self, options: dict[str, Any]) -> IdmHeatpumpOptionsFlow:
+        flow = IdmHeatpumpOptionsFlow()
+        flow.config_entry = MagicMock(title="IDM", options=options)
+        flow.config_entry.entry_id = "entry-1"
+        return flow
+
+    async def test_optimizer_step_confirms_stores_and_retires(self):
+        flow = self._options_flow({"bridge_forecast": {"weather": "weather.home"}, "scan_interval": 20})
+        await flow.async_step_init()
+        with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+            form = await flow.async_step_optimizer()
+        assert form["step_id"] == "optimizer"
+        assert show.call_args.kwargs["errors"] == {}
+
+        rejected = await flow.async_step_optimizer({"mode": "observe"})
+        assert rejected["step_id"] == "optimizer"
+        assert rejected["errors"] == {"base": "optimizer_ack"}
+        assert "optimizer_mode" not in flow._options
+
+        saved = await flow.async_step_optimizer({"mode": "observe", "ack": "PROGNOSE", "weather": "weather.home"})
+        assert saved["type"] == "create_entry"
+        assert flow._options["optimizer_mode"] == "observe"
+        assert flow._options["optimizer_sources"] == {"weather": "weather.home"}
+        assert "optimizer_settings" in flow._options
+
+        retired = await flow.async_step_optimizer({"mode": "off"})
+        assert retired["type"] == "create_entry"
+        for key in ("optimizer_mode", "optimizer_sources", "optimizer_settings"):
+            assert key not in retired["data"]
+        # Only an explicit retire drops the bridge forecast alongside the mode.
+        assert retired["data"]["bridge_forecast"] == {"weather": "weather.home"}
+        assert retired["data"]["scan_interval"] == 20
