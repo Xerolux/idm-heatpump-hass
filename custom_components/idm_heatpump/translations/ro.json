@@ -1137,8 +1137,14 @@
       }
     },
     "climate": {
+      "heating_circuit": {
+        "name": "Heating Circuit {circuit}"
+      },
       "web_hc_climate": {
         "name": "Circuit de încălzire {circuit} (Web)"
+      },
+      "zone_room": {
+        "name": "Zone {zone} Room {room}"
       }
     },
     "conversation": {
@@ -1334,6 +1340,9 @@
       },
       "hc_operating_mode": {
         "name": "Modul de funcționare circuit {circuit}"
+      },
+      "solar_mode": {
+        "name": "Mod solar"
       },
       "solar_operating_mode_17": {
         "name": "Solar operating mode"
@@ -1883,6 +1892,9 @@
       "fault_charging_pump_2_intermediate": {
         "name": "Charging pump 2 intermediate circuit fault"
       },
+      "fault_heat_source_circuit": {
+        "name": "Heat source circuit fault"
+      },
       "fault_heat_source_pressure_switch": {
         "name": "Heat source pressure switch fault"
       },
@@ -2168,11 +2180,17 @@
       "web_demand_reason": {
         "name": "Motivul cererii (Web)"
       },
+      "web_dhw_circulation_active": {
+        "name": "Circulația apei calde (Web)"
+      },
       "web_dhw_status_info": {
         "name": "Informații stare apă caldă (Web)"
       },
       "web_diff_temp_buffer_temp": {
         "name": "Senzor reglaj diferențial (B84, Web)"
+      },
+      "web_diff_temp_pump_active": {
+        "name": "Pompă reglaj diferențial (Web)"
       },
       "web_diff_temp_pump_signal": {
         "name": "Semnal pompă reglaj diferențial (M88, Web)"
@@ -2499,6 +2517,9 @@
       }
     },
     "water_heater": {
+      "water_heater": {
+        "name": "Domestic Hot Water"
+      },
       "web_water_heater": {
         "name": "Apă caldă (Web)"
       }

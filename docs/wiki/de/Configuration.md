@@ -163,6 +163,19 @@ SOC entfernt auch die optionale SOC-Bedingung im HA-Energiemanager. Es wird kein
 Ersatzwert ins Register geschrieben. SOC mit Nachkommastellen wird akzeptiert
 und für den ganzzahligen GLT-Eingang gerundet.
 
+Die übrigen Entitätsauswahlen in den Optionen verhalten sich jetzt genauso
+([#489](https://github.com/Xerolux/idm-heatpump-hass/issues/489)): Eine
+gespeicherte Auswahl wird als Vorschlag angeboten, und wer die Auswahlliste
+leert und speichert, entfernt die Quelle, statt sie wiederherzustellen. Das
+betrifft die Raumtemperatur-Quellen je Heizkreis, die Luftfeuchte-Quelle, die
+Speichertemperatur-Quellen, die Raumquellen des Advisors, die Wetter-Entität,
+den Strompreis-Sensor, den PV-Prognose-Sensor, die KI-Task-Entität und die
+Prognosequellen der Bridge und des Optimierers. Eine nicht gesetzte
+Leistungsquelle bietet in ihrer Auswahlliste nichts an. In 0.44.0 bis 0.44.3
+bot sie stattdessen einen leeren Vorschlag an, und das Speichern des
+Energie-Bereichs scheiterte dann mit einer Entitäts-Prüfmeldung, wann immer
+eine Leistungsquelle nicht gesetzt war.
+
 Die Kategorie **Externe Leistungsweiterleitung** ordnet bestehende
 Home-Assistant-Sensoren PV-Überschuss, PV-Produktion, Hausverbrauch, Batterie
 Laden/Entladen, Batterie-SOC und Heizstab-Leistung zu. Der
@@ -717,7 +730,9 @@ konfigurieren**.
      dem IDM-Katalog (168 Modelle, 14 Baureihen) oder nimmt ein eingetragenes
      Modell für nicht gelistete Anlagen. Die Auswahl speist den optionalen
      Firmware-Vergleich und die Anlagen-Telemetrie; sie erreicht die
-     Wärmepumpe nie.
+     Wärmepumpe nie. Ein Verbindungsformular ohne Modellfeld behält das
+     gespeicherte Override, statt den Eintrag auf die automatische Erkennung
+     zurückzusetzen.
    - **Aktuelle Verbindung testen** führt eine schreibgeschützte Prüfung mit
      den gespeicherten Einstellungen durch. Es wird nichts gespeichert und
      niemals in Modbus-Register geschrieben.
@@ -751,6 +766,15 @@ wiederholen.
 Ein falscher Web-PIN wird beim Ändern der Verbindung direkt abgelehnt. Bleibt
 das Feld leer, bleibt der Eintrag im reinen Modbus-Betrieb.
 
+Ein Formular, das nach einem Fehler erneut gezeigt wird, behält deine
+Eingaben. Das betrifft das Wiederherstellungsformular nach einer
+fehlgeschlagenen Modbus-Prüfung (gewählte Aktion und Web-PIN bleiben
+eingetragen), das manuelle Formular beim Wiederholungsversuch (der
+Web-Zugriff-Schalter bleibt an, solange ein PIN eingetragen ist, und geht aus,
+wenn der PIN geleert wurde), den eingegebenen Teilnetz-Wert des Netzscans,
+die Telemetrie-Zustimmung (Schalter und myIDM-ID), die Client-IP-Adresse im
+Bridge-Steuerungsformular und das frei eingetragene Anlagenmodell.
+
 Schlägt Modbus fehl, während ein gültiger Web-PIN vorliegt, bietet der Fluss
 den reinen Web-Betrieb an und listet dessen Einschränkungen klar auf.
 **Modbus-Verbindung erneut versuchen** führt zurück zum richtigen
@@ -758,7 +782,16 @@ Neukonfigurationsformular; das Zurückschalten aus dem reinen Web-Betrieb
 löscht die Fallback-Kennzeichnung nach einer erfolgreichen Modbus-Prüfung.
 Bestehende Heizkreis-, Zonen- und erweiterte Modbus-Optionen bleiben
 erhalten, während der reine Web-Betrieb aktiv ist, und stehen nach der
-Wiederherstellung von Modbus wieder zur Verfügung.
+Wiederherstellung von Modbus wieder zur Verfügung — einschließlich der
+Quellen aktuell pausierter Weiterleitungen. Ein eingetragenes Modell-Override
+wird auch auf diesem Weg gespeichert, wo es früher still verworfen wurde. Da
+der gewählte reine Web-Betrieb wirksam werden muss, geht eine ausdrückliche
+Verbindungsart **Modbus + Web-Ergänzung** oder **Nur Modbus** hier auf
+**Automatisch** zurück. Ein später erfolgreicher Verbindungstest beendet den
+reinen Web-Betrieb wie bisher. Nach jeder Neukonfiguration lautet die
+Bestätigung *Einstellungen aktualisiert. Die Integration wird neu
+gestartet.*; die KI-Berichtart-Auswahl und die Komfort-Heizkreis-Auswahl
+zeigen übersetzte Beschriftungen.
 
 Verwende **Konfigurieren** (das Zahnrad-Symbol in der Eintragszeile) oder
 **Neu konfigurieren → Funktionen konfigurieren**, um das vollständige
@@ -814,9 +847,20 @@ Anlagenschreibschutz zeigt in `pending_write_count` die Anzahl und in
 
 Vor dem erneuten Schreiben liest die Integration das Register direkt aus.
 Bei geändertem Wert, fehlender Verbindung, Anlagenschreibschutz oder Entladen
-verwirft sie den Auftrag. Aufeinanderfolgende Sperren erlauben höchstens zwei
+verwirft sie den Auftrag. Ein Echo des eigenen Schreibvorgangs jedoch nicht:
+Nach dem Schreiben kann der Regler für ein oder zwei Abfragen noch den
+vorherigen Wert melden, und während eine Auswahl wartet, zählen sowohl der
+geschriebene Wert als auch der Wert davor als unverändert. Jede andere
+Lesung zählt weiterhin als anderswo gemachte Änderung und verwirft die
+Auswahl. Aufeinanderfolgende Sperren erlauben höchstens zwei
 weitere Versuche. Bei einem Gerätefehler fordert die Integration aktuelle Daten an.
 Rohschreibzugriffe, Taster und externe Messwerte werden nicht vorgemerkt.
+
+Bevor die verzögerte Auswahl endgültig geschrieben wird, liest die Integration
+das Register zurück. Meldet der Regler dann noch den Wert von vor dem letzten
+Schreibvorgang, verwirft die Integration die Auswahl mit einer Warnung im
+Protokoll, statt sie zu schreiben; jeder andere als der erwartete Wert
+verwirft sie ebenfalls.
 
 Beim Heizkreis-Thermostat müssen das gewählte und das zuletzt übertragene
 Temperaturprofil vor der Sollwertänderung übereinstimmen. Ein vorgemerkter

@@ -11,6 +11,16 @@ Die Heizkreis-Thermostatkarte nimmt Sollwerte erst an, wenn das gewählte
 Temperaturprofil feststeht. Ein vorgemerkter Sollwert wird bei Profilwechsel
 verworfen. Separate Sollwert-Entitäten und Schreibschutz bleiben unverändert.
 
+Der Energie-Bereich lässt sich wieder speichern, wenn eine Leistungsquelle
+unsetzt bleibt, und jede Entitätsauswahl in den Optionen lässt sich leeren.
+Voreinstellungen werden an einem aus- oder zeitprogrammierten Kreis bzw.
+Zonenraum abgelehnt, die Web-only-Karten folgen der Kreis-Betriebsart,
+vorgemerkte Auswahlen überstehen das Echo des Vorwerts durch den Regler,
+Dialoge behalten eingegebene Werte, und der Web-only-Fallback behält das
+getippte Modell und pausierte Quellen. Eine vollständige Funktionsprüfung
+schloss die verbliebenen Lücken; CI verlangt jetzt 100 % Zeilenabdeckung der
+Integration und aller vier Konfigurationsfluss-Module.
+
 ## v0.44.3 — 2026-12-28
 
 Eco und manuelles Kühlen verwenden den passenden Raumsollwert. Während einer

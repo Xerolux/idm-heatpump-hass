@@ -82,6 +82,18 @@ def _session_with_answer(query, latest, newer_observed, *, series="nav10_20"):
     return session
 
 
+_NAV10_QUERY = {
+    "navigator": "navigator_10",
+    "navigator_model": "Navigator 10",
+    "heatpump_model": "AERO ALM",
+    "firmware": "NAV10_20.24-9",
+}
+
+
+def _nav10_session(latest="NAV10_20.24-11", newer_observed=True):
+    return _session_with_answer(_NAV10_QUERY, latest, newer_observed)
+
+
 @pytest.mark.parametrize(
     ("model", "installed", "latest", "family", "controller"),
     [
@@ -293,6 +305,38 @@ async def test_restart_restores_last_answer_without_contacting_the_server():
     firmware.stop()
 
 
+async def test_startup_publishes_the_restored_answer_to_registered_listeners():
+    """An entity that subscribed before the observer started learns the restored answer."""
+    firmware, entry, _ = make_firmware()
+    entry.data[FIRMWARE_RESULT_DATA_KEY] = dict(STORED_ANSWER)
+    listener = MagicMock()
+    firmware.async_add_firmware_listener(listener)
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval"),
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession") as session,
+    ):
+        assert await firmware.async_start()
+        session.assert_not_called()
+    listener.assert_called_once()
+    assert firmware.firmware_result["latest_firmware"] == "NAV10_20.24-11"
+    firmware.stop()
+
+
+async def test_startup_with_unreadable_entry_data_stays_scheduled():
+    """A corrupt entry store never breaks the startup; the observer just has no old answer."""
+    firmware, entry, _ = make_firmware()
+    entry.data = None
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval"),
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession") as session,
+    ):
+        assert await firmware.async_start()
+        session.assert_not_called()
+    assert firmware.firmware_result["status"] == "scheduled"
+    assert "next_check" in firmware.firmware_result
+    firmware.stop()
+
+
 async def test_answer_is_saved_and_kept_until_a_newer_one_replaces_it():
     firmware, entry, coordinator = make_firmware()
     coordinator.firmware_version = "NAV10_20.24-9"
@@ -327,6 +371,54 @@ async def test_answer_is_saved_and_kept_until_a_newer_one_replaces_it():
     assert entry.data[FIRMWARE_RESULT_DATA_KEY]["latest_firmware"] == "NAV10_20.24-12"
 
 
+async def test_a_completed_check_survives_an_unreadable_entry_store():
+    """The catalog answer is still reported when nothing can be written to entry.data."""
+    firmware, entry, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    entry.data = None
+    with patch(
+        "custom_components.idm_heatpump.firmware_observations.async_get_clientsession",
+        return_value=_nav10_session(),
+    ):
+        assert await firmware.async_refresh_firmware() == "completed"
+    assert firmware.firmware_result["latest_firmware"] == "NAV10_20.24-11"
+    assert firmware.check_state == "completed"
+
+
+async def test_a_completed_check_survives_a_missing_entry_updater():
+    """Without a usable config-entries API nothing is stored, but the check stays complete."""
+    firmware, entry, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    firmware._hass.config_entries.async_update_entry = None
+    with patch(
+        "custom_components.idm_heatpump.firmware_observations.async_get_clientsession",
+        return_value=_nav10_session(),
+    ):
+        assert await firmware.async_refresh_firmware() == "completed"
+    assert FIRMWARE_RESULT_DATA_KEY not in entry.data
+    assert FIRMWARE_CHECK_DATA_KEY not in entry.data
+    assert firmware.check_status()["last_outcome"] == "completed"
+
+
+async def test_a_failing_persistence_is_logged_and_keeps_the_check_outcome():
+    """A broken registry must not break the firmware check itself."""
+    firmware, _, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    firmware._hass.config_entries.async_update_entry.side_effect = RuntimeError("registry gone")
+    with (
+        patch(
+            "custom_components.idm_heatpump.firmware_observations.async_get_clientsession",
+            return_value=_nav10_session(),
+        ),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        assert await firmware.async_refresh_firmware() == "completed"
+    # Both persistence attempts (result and check outcome) failed safely.
+    assert logger.debug.call_count == 2
+    assert all(call.kwargs["exc_info"] is True for call in logger.debug.call_args_list)
+    assert firmware.check_status()["last_outcome"] == "completed"
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -348,6 +440,17 @@ def test_mistyped_fields_fall_back_to_none_but_keep_the_answer():
     assert restored["latest_firmware"] is None
     assert restored["observations"] is None
     assert restored["newer_observed"] is True
+
+
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [(True, None), (False, None), (3.0, 3)],
+)
+def test_stored_observation_counts_are_type_checked_before_restoring(stored, expected):
+    """Booleans are not counts; a whole-number float restores as its integer."""
+    restored = _restorable_result(STORED_ANSWER | {"observations": stored})
+    assert restored is not None
+    assert restored["observations"] == expected
 
 
 async def test_stop_keeps_the_notice_but_withdrawal_clears_notice_and_stored_answer():
@@ -444,6 +547,79 @@ async def test_a_catalog_answer_is_reported_as_completed():
     status = firmware.check_status()
     assert status["last_outcome"] == "completed"
     assert status["last_check"] == firmware.firmware_result["last_checked"]
+
+
+async def test_an_answer_from_another_series_is_discarded():
+    """A cross-series answer never becomes an observation of this plant."""
+    firmware, entry, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    session = _session_with_answer(_NAV10_QUERY, "NAV10_19.23-5", True, series="nav10_19")
+    with (
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession", return_value=session),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        assert await firmware.async_refresh_firmware() == "unavailable"
+    assert firmware.firmware_result.get("status") is None
+    assert FIRMWARE_RESULT_DATA_KEY not in entry.data
+    assert firmware.check_status()["last_error_reason"] == "series_mismatch"
+    assert logger.debug.call_args.args[0] == (
+        "IDM firmware catalog answer left the installed series; the last observation is kept"
+    )
+
+
+async def test_an_answer_with_an_unknown_status_is_discarded():
+    firmware, entry, coordinator = make_firmware()
+    coordinator.firmware_version = "NAV10_20.24-9"
+    session = _nav10_session()
+    response = session.post.return_value.__aenter__.return_value
+    response.json.return_value["status"] = "withdrawn"
+    with patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession", return_value=session):
+        assert await firmware.async_refresh_firmware() == "unavailable"
+    assert firmware.firmware_result.get("status") is None
+    assert FIRMWARE_RESULT_DATA_KEY not in entry.data
+    assert firmware.check_status()["last_error_reason"] == "unknown_status"
+
+
+async def test_a_timeout_is_reported_as_unavailable_without_a_result():
+    firmware, _, _ = make_firmware()
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(side_effect=TimeoutError())
+    context.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.post.return_value = context
+    with (
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession", return_value=session),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        assert await firmware.async_refresh_firmware() == "unavailable"
+    assert firmware.check_status()["last_error_reason"] == "timeout"
+    assert firmware.check_status()["consecutive_failures"] == 1
+    assert firmware.firmware_result.get("status") is None
+    # Only the fixed phrase is logged, never endpoint or query details.
+    assert logger.debug.call_args.args == (
+        "IDM firmware observations unavailable (TimeoutError); local plant operation is unaffected",
+    )
+
+
+async def test_invalid_json_from_the_catalog_is_reported_as_unavailable():
+    firmware, _, _ = make_firmware()
+    response = MagicMock(status=200)
+    response.json = AsyncMock(side_effect=ValueError("not json"))
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=response)
+    context.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.post.return_value = context
+    with (
+        patch("custom_components.idm_heatpump.firmware_observations.async_get_clientsession", return_value=session),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        assert await firmware.async_refresh_firmware() == "unavailable"
+    assert firmware.check_status()["last_error_reason"] == "invalid_json"
+    assert firmware.check_status()["consecutive_failures"] == 1
+    assert logger.debug.call_args.args == (
+        "IDM firmware observations unavailable (ValueError); local plant operation is unaffected",
+    )
 
 
 @pytest.mark.parametrize("status", [204, 302, 400, 429, 500, 503])
@@ -807,6 +983,48 @@ async def test_withdrawing_consent_drops_the_stored_check():
         await firmware.async_options_updated(None, entry)
     assert FIRMWARE_CHECK_DATA_KEY not in entry.data
     del coordinator
+
+
+async def test_withdrawal_without_a_working_updater_cannot_partially_remove_the_entry():
+    """No usable config-entries API, no removal: the entry stays whole, never half-cleared."""
+    firmware, entry, _ = make_firmware()
+    entry.data = {
+        FIRMWARE_RESULT_DATA_KEY: dict(STORED_ANSWER),
+        FIRMWARE_CHECK_DATA_KEY: {"outcome": "completed", "checked_at": "2026-11-09T12:00:00+00:00"},
+    }
+    entry.options[CONF_FIRMWARE_CHECK] = False
+    entry.options.pop(CONF_FIRMWARE_CONSENT_AT, None)
+    firmware._hass.config_entries.async_update_entry = None
+    with (
+        patch("custom_components.idm_heatpump.firmware_notice.ir.async_get"),
+        patch("custom_components.idm_heatpump.firmware_notice.clear_notices"),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        await firmware.async_options_updated(None, entry)
+    logger.debug.assert_not_called()
+    assert FIRMWARE_RESULT_DATA_KEY in entry.data
+    assert FIRMWARE_CHECK_DATA_KEY in entry.data
+
+
+async def test_a_failing_entry_removal_during_withdrawal_is_logged_and_leaves_the_entry():
+    firmware, entry, _ = make_firmware()
+    entry.data = {
+        FIRMWARE_RESULT_DATA_KEY: dict(STORED_ANSWER),
+        FIRMWARE_CHECK_DATA_KEY: {"outcome": "completed", "checked_at": "2026-11-09T12:00:00+00:00"},
+    }
+    entry.options[CONF_FIRMWARE_CHECK] = False
+    entry.options.pop(CONF_FIRMWARE_CONSENT_AT, None)
+    firmware._hass.config_entries.async_update_entry.side_effect = RuntimeError("registry gone")
+    with (
+        patch("custom_components.idm_heatpump.firmware_notice.ir.async_get"),
+        patch("custom_components.idm_heatpump.firmware_notice.clear_notices"),
+        patch("custom_components.idm_heatpump.firmware_observations._LOGGER") as logger,
+    ):
+        await firmware.async_options_updated(None, entry)
+    assert logger.debug.call_count == 1
+    assert logger.debug.call_args.kwargs["exc_info"] is True
+    assert FIRMWARE_RESULT_DATA_KEY in entry.data
+    assert FIRMWARE_CHECK_DATA_KEY in entry.data
 
 
 async def test_consecutive_failures_and_error_reason_reset_on_success():

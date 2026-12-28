@@ -254,3 +254,38 @@ def test_combined_defrost_edges_are_independent_of_named_modes():
     assert _events(_snapshot(mode=9), _snapshot(mode=8)) == []
     assert _events(_snapshot(mode=9), _snapshot(mode=1)) == [{"type": DEFROST_ENDED}]
     assert _events(_snapshot(mode=255), _snapshot(mode=1)) == []
+
+
+def test_a_register_without_sentinel_metadata_filters_nothing() -> None:
+    """Without sentinel metadata nothing counts as absent; the plain decode decides."""
+    registers = {key: SimpleNamespace(name=key) for key in _REGISTERS}
+
+    def detect(previous: Any, current: Any) -> list[dict[str, Any]]:
+        return detect_plant_events(previous, current, set(), registers.get)
+
+    # A register that carries no sentinel values cannot hide the running bit.
+    assert detect(_snapshot(), _snapshot(compressor=1)) == [{"type": COMPRESSOR_STARTED, "compressors_on": [1]}]
+    # The absent-compressor reading 255 is decoded as "on" instead, so the
+    # edge is reported the same way - visible instead of silently dropped.
+    started = detect(_snapshot(), _snapshot(compressor=255))
+    assert started == [{"type": COMPRESSOR_STARTED, "compressors_on": [1]}]
+
+
+def test_an_unhashable_reading_is_no_sentinel_and_no_edge() -> None:
+    """A reading the sentinel lookup cannot hash is kept, decoded, and no edge lies."""
+    registers = {key: SimpleNamespace(name=key, sentinel_values={255}) for key in _REGISTERS}
+
+    def detect(previous: Any, current: Any) -> list[dict[str, Any]]:
+        return detect_plant_events(previous, current, set(), registers.get)
+
+    # The undecodable list reading is not a sentinel and decodes to "off",
+    # so no compressor start is fabricated - and nothing raises.
+    assert detect(_snapshot(), {**_snapshot(), "compressor_status_1": [1]}) == []
+    assert detect(_snapshot(), _snapshot(compressor=1)) == [{"type": COMPRESSOR_STARTED, "compressors_on": [1]}]
+
+
+def test_a_non_numeric_message_change_still_fires_the_change_event() -> None:
+    """A message the code cannot parse as a number fires the edge without code or text."""
+    before = _snapshot(message=0.0)
+    after = {**_snapshot(), "internal_message": "F23"}
+    assert _events(before, after) == [{"type": INTERNAL_MESSAGE_CHANGED}]

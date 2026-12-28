@@ -35,7 +35,17 @@ Normal und Eco von Heizkreis A als Sensoren anzeigen. Die Entitäten lesen die
 vom Regler gemeldeten Werte. Vorhandene Modbus-Kühlregler haben Vorrang.
 
 Web-Steuerungen für Navigator 10/Pro prüfen Schreibwerte gegen die vom Regler
-angegebenen Grenzen. Differenztemperaturgeregelte Kreise erhalten keine
+angegebenen Grenzen. Auf den Heizkreis-Karten folgt der bearbeitete Sollwert
+der Heizkreis-Betriebsart
+([#890](https://github.com/Xerolux/idm-heatpump-hass/issues/890)): In Eco wird
+der Eco-Raumsollwert bearbeitet und der normale unverändert gelassen, in jeder
+anderen Heiz-Betriebsart der normale Sollwert. Der Web-Detailabruf liefert nur
+Heizparameter, darum hat ein Heizkreis, der manuell kühlt oder dessen
+Betriebsart die Integration nicht kennt, keinen anzeigbaren Raumsollwert: Die
+Sollwertkarte ist dann nicht verfügbar, und die Climate-Karte teilt sich diese
+Entscheidung, damit beide nicht auseinanderlaufen. Die Betriebsart-Auswahl des
+Heizkreises bietet den Wert *nicht konfiguriert* des Reglers nicht mehr an.
+Differenztemperaturgeregelte Kreise erhalten keine
 Raumsteuerungen. Rohe Modbus-Registerschreibzugriffe und der einmalige
 Warmwasser-Boost sind unter `web_only` nicht verfügbar. Die Weboberfläche bildet
 den Boost als Wochenzeitplan ab; dessen Änderung gehört nicht zu den

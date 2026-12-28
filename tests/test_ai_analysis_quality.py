@@ -15,7 +15,7 @@ from custom_components.idm_heatpump.advisor_engine import _bucket_hourly_kwh, _c
 from custom_components.idm_heatpump.advisor_inputs import room_temperature_celsius
 from custom_components.idm_heatpump.advisor_operation_reason import compose_operation_reason
 from custom_components.idm_heatpump.ai_cloud import cloud_facts
-from custom_components.idm_heatpump.ai_learning import LearningHistory
+from custom_components.idm_heatpump.ai_learning import LearningHistory, deviation_significance
 from tests.test_advisor_engine import T0, _engine
 from tests.test_ai_advisor import manager
 
@@ -239,3 +239,13 @@ def test_assist_energy_uses_available_thermal_register_and_labels_instantaneous_
     answer = agent._answer("energy", "en")
     assert "thermal power: 6 kW" in answer
     assert "Instantaneous COP: 3" in answer
+
+
+def test_deviation_significance_bands_use_inclusive_upper_bounds() -> None:
+    """The significance band drives the report wording, so its borders are pinned."""
+    assert deviation_significance(1.49) == "normal"
+    assert deviation_significance(1.5) == "notable"
+    assert deviation_significance(-2.49) == "notable"
+    assert deviation_significance(2.5) == "significant"
+    assert deviation_significance(float("nan")) is None
+    assert deviation_significance("garbage") is None

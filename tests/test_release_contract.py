@@ -86,6 +86,19 @@ def test_ci_tests_pinned_and_compatible_api_dependencies() -> None:
     assert "idm-heatpump-api.git@main" in quality
 
 
+#: The config flow lives in four modules since 0.44.0 split it. A gate on
+#: ``config_flow.py`` alone measured the remainder and let the 0.44.1 and
+#: 0.44.3 setup-dialog bugs through, so every workflow gate names all four.
+CONFIG_FLOW_MODULES = ("config_flow", "config_flow_options", "config_flow_schemas", "config_flow_probe")
+
+
+def _assert_full_coverage_gates(workflow: str) -> None:
+    """Both coverage gates run at 100 % and the config-flow one sees every module."""
+    assert "--cov-fail-under=95" not in workflow
+    for module in CONFIG_FLOW_MODULES:
+        assert f"--cov=custom_components.idm_heatpump.{module}" in workflow, f"{module} is not measured by the gate"
+
+
 def test_ci_and_release_share_complete_python_quality_workflow() -> None:
     ci = _read(ROOT / ".github" / "workflows" / "ci.yml")
     release = _read(ROOT / ".github" / "workflows" / "release.yml")
@@ -102,6 +115,8 @@ def test_ci_and_release_share_complete_python_quality_workflow() -> None:
     assert "from modbus_connection.tmodbus import ModbusConnection" in quality
     assert "pytest tests/" in quality
     assert "--cov=custom_components/idm_heatpump" in quality
+    assert quality.count("--cov-fail-under=100") == 2
+    _assert_full_coverage_gates(quality)
     assert 'home-assistant-version: "2026.11.0"' in release
     assert "api-dependency-mode: manifest-pinned" in release
 
@@ -261,8 +276,8 @@ def test_dependency_update_runs_the_quality_gate_before_merging() -> None:
     assert "ruff format custom_components/idm_heatpump tests tests_ha --check" in gate
     assert "mypy custom_components/idm_heatpump" in gate
     assert "python scripts/check_documentation_language.py" in gate
-    assert "--cov-fail-under=95" in gate
-    assert "--cov-fail-under=100" in gate
+    assert gate.count("--cov-fail-under=100") == 2
+    _assert_full_coverage_gates(gate)
     assert "home-assistant/actions/hassfest" in gate
     assert "pytest tests_ha/ -v --tb=short" in gate
     # The gate runs against the Home Assistant the release workflow validates.

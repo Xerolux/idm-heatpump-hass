@@ -17,6 +17,26 @@ Sollwertänderungen. API-Pin und sämtliche Schreibsperren bleiben erhalten.
 Eine Hardwarefreigabe und siebentägige Beobachtung sind nicht erfolgt.
 Die Feldbestätigung der früheren Fixes für #887 und #890 bleibt offen.
 
+Am selben Tag beauftragte der Maintainer nach vier Patch-Releases in zwei
+Tagen eine Funktionsprüfung aller Module. Ihr Ergebnis wird per Pull Request
+in diesen Patch gemergt, sodass die CI-Matrix des Pull Requests das gesamte
+Release abdeckt. Die Prüfung fand, dass die Aufteilung des Konfigurationsflusses
+in vier Module seit 0.44.0 von einem Gate gemessen wurde, das nur eines davon
+abdeckte; das Gate verlangt jetzt volle Zeilenabdeckung der gesamten Integration
+und aller vier Fluss-Module. Das lokale Gate auf dem Release-Commit maß 22.703
+Statements ohne eine verpasste Zeile, 4.982 Unit-Tests (zwei POSIX-only-Skripttests
+laufen stattdessen in CI) und 40 Tests im echten Home Assistant, mit sauberem
+mypy strict und ruff; neun defensive guards tragen eine dokumentierte Ausnahme.
+Der Fehler mit der größten Wirkung – der Energie-Bereich ließ sich in 0.44.0 bis
+0.44.3 nicht speichern, wenn eine Leistungsquelle ungesetzt war – wurde
+nachgestellt und seine Korrektur mit dem echten Home-Assistant-2026.11.0-Frontend
+über einem simulierten Navigator 10 bestätigt, zusätzlich rein lesend auf einer
+Installation mit 0.44.3. Zwei Punkte sind dokumentiert statt behoben: Ein
+Zeitprogramm-Heizkreis, der gerade kühlt, zeigt weiter seinen Heizsollwert, und
+KNX-Befehle mit vorgemerkten UI-Auswahl für ein Register werden nacheinander
+ausgeführt, wobei der spätere Schreibzugriff gewinnt. Es wurde kein physischer
+Regler geschrieben.
+
 ## Release-Entscheidung zu 0.44.3
 
 Der Maintainer hat für diesen direkten Stable-Patch am 28. Dezember 2026

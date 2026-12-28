@@ -2278,7 +2278,7 @@
           "hot_water_and_heating": "Hot Water & Heating",
           "heat_source_pool": "Heat Source / Pool"
         },
-        "name": "Solar mode"
+        "name": "Solární režim"
       },
       "solar_operating_mode_17": {
         "state": {
@@ -3186,7 +3186,7 @@
         "name": "Důvod požadavku (Web)"
       },
       "web_dhw_circulation_active": {
-        "name": "Hot water circulation (Web)"
+        "name": "Cirkulace teplé vody (Web)"
       },
       "web_dhw_status_info": {
         "name": "Stavová informace teplé vody (Web)"
@@ -3195,7 +3195,7 @@
         "name": "Čidlo diferenciální regulace (B84, Web)"
       },
       "web_diff_temp_pump_active": {
-        "name": "Differential temp. control pump (Web)"
+        "name": "Čerpadlo diferenciální regulace (Web)"
       },
       "web_diff_temp_pump_signal": {
         "name": "Signál čerpadla diferenciální regulace (M88, Web)"

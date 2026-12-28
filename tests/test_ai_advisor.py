@@ -587,3 +587,71 @@ async def test_schedule_loop_keeps_waiting_without_a_next_run():
     assert spins >= 3
     assert obj.status == "idle"
     assert obj.report is None
+
+
+def test_a_clean_full_coverage_report_has_no_highlights_section():
+    """Nothing to highlight: no flagged checks, full coverage, no observed figures."""
+    facts = {
+        "purpose": "daily",
+        "period": {
+            "start_utc": "2026-10-11T00:00:00+00:00",
+            "end_utc": "2026-10-12T00:00:00+00:00",
+            "energy_counter_coverage_percent": 100.0,
+        },
+        "current": {"connected": True, "outdoor_temp": 5.0},
+        "health_checks_current": {check.key: False for check in ai.HEALTH_CHECKS},
+    }
+
+    text = ai.fact_report(facts, "en")
+
+    assert "without AI interpretation" in text
+    assert "#### Highlights" not in text
+    assert "Flagged measurement checks: 0" in text
+    assert "Checks without sufficient data: 0" in text
+
+
+def test_an_unknown_time_zone_falls_back_to_utc_learning():
+    """A configured zone the runtime cannot resolve degrades to UTC, not a crash."""
+    hass = SimpleNamespace(config=SimpleNamespace(time_zone="Mars/Olympus_Mons"))
+    coord = coordinator()
+
+    advisor = ai.AiAdvisor(hass, coord.config_entry, coord)
+
+    assert advisor.learning.timezone == UTC
+
+
+async def test_start_uses_the_background_task_home_assistant_returned():
+    """When HA's factory hands back a real task, the adviser adopts it as scheduler."""
+    obj = manager()
+    obj._options[ai.CONF_AI_INTERVAL] = 1
+    created: list[asyncio.Task] = []
+
+    class _BackgroundHass:
+        @staticmethod
+        def async_create_background_task(coro, name=None):
+            task = asyncio.ensure_future(coro)
+            created.append(task)
+            return task
+
+    obj._hass = _BackgroundHass()
+    obj.start()
+
+    await asyncio.sleep(0)
+    assert created and created[0] is obj._scheduler
+    await obj.async_stop()
+    assert obj._scheduler is None
+
+
+def test_an_unrenderable_recommendation_title_is_skipped():
+    """One recommendation with an unfilled placeholder must not break the facts."""
+    obj = manager()
+    obj._coordinator.config_entry.runtime_data.predictive_advisor = SimpleNamespace(
+        active_recommendations=[
+            SimpleNamespace(title_key="anomaly_flow_rate_low", title_values={"percent": "15"}),
+            SimpleNamespace(title_key="anomaly_flow_rate_low", title_values={"percent": "5", "days": "7"}),
+        ]
+    )
+
+    facts = obj.build_facts("daily", time.time())
+
+    assert facts["local_recommendations"] == ["Der Heizkreis-Volumenstrom liegt 5 % unter der 7-Tage-Baseline"]

@@ -323,6 +323,30 @@ class TestWebAgainstModbus:
         assert resolution.model_name == NAV10
         assert resolution.firmware_version == "NAV10_20.24"
 
+    def test_a_web_correction_restores_the_stored_firmware_of_the_confirmed_model(self):
+        """A stored firmware survives a conflict whose correction lands on its model.
+
+        The probe said Navigator 2.0 and the stored entry said Navigator 10, so
+        the stored firmware was set aside as stale. The web then proves the
+        Navigator 10 family without carrying a firmware string of its own — the
+        stored value belongs to the now-confirmed model and is restored instead
+        of being dropped.
+        """
+        resolution = _resolve(
+            fresh=DetectionResult(model_name=NAV20, model_info=_info(NAV20)),
+            stored=StoredDetection(navigator_version=NAV10, software_version="NAV10_20.24"),
+            web=_web(model_name=NAV10, web_variant="nav10"),
+        )
+
+        assert resolution.model_name == NAV10
+        assert resolution.firmware_version == "NAV10_20.24"
+        assert resolution.data_updates == {
+            CONF_DETECTED_NAVIGATOR_VERSION: NAV10,
+            CONF_DETECTED_WEB_VARIANT: "nav10",
+            CONF_DETECTED_SOFTWARE_VERSION: "NAV10_20.24",
+        }
+        assert resolution.data_removals == frozenset()
+
     def test_a_nav10_firmware_string_corrects_a_failed_modbus_probe(self):
         """Some Navigator 10 firmwares refuse register 4108, so the probe says 2.0.
 

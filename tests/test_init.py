@@ -1,6 +1,9 @@
 """Tests for __init__.py (async_setup, async_setup_entry, async_unload_entry)."""
 
 import contextlib
+import logging
+import sys
+from types import ModuleType
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -3832,3 +3835,603 @@ class TestTimeProgramWiring:
 
         assert entry.runtime_data.time_program_observer is None
         assert Platform.CALENDAR not in self._forwarded(mock_hass)
+
+
+class TestReferenceHeaterFromOptions:
+    """The reference heater is configured only for a known fuel."""
+
+    def test_builds_the_config_for_a_known_fuel(self):
+        from custom_components.idm_heatpump import _reference_heater_from_options
+        from custom_components.idm_heatpump.const import (
+            CONF_REFERENCE_HEATER_EFFICIENCY,
+            CONF_REFERENCE_HEATER_FUEL,
+            CONF_REFERENCE_HEATER_PRICE,
+        )
+        from custom_components.idm_heatpump.reference_heater import ReferenceHeaterConfig
+
+        config = _reference_heater_from_options(
+            {
+                CONF_REFERENCE_HEATER_FUEL: " Oil ",
+                CONF_REFERENCE_HEATER_PRICE: 0.09,
+                CONF_REFERENCE_HEATER_EFFICIENCY: 85,
+            }
+        )
+
+        assert isinstance(config, ReferenceHeaterConfig)
+        assert config.fuel == "oil"
+        assert config.price == 0.09
+        assert config.efficiency_percent == 85.0
+
+
+class TestStartEntryTelemetry:
+    """A refused or failing telemetry start is removed from the runtime data."""
+
+    async def test_a_refused_firmware_check_is_removed_from_the_runtime_data(self):
+        from custom_components.idm_heatpump import _async_start_entry_telemetry
+
+        entry = MagicMock()
+        entry.runtime_data.firmware.async_start = AsyncMock(return_value=False)
+        entry.runtime_data.telemetry = None
+
+        await _async_start_entry_telemetry(entry)
+
+        assert entry.runtime_data.firmware is None
+
+    async def test_a_refused_telemetry_start_is_removed_from_the_runtime_data(self):
+        from custom_components.idm_heatpump import _async_start_entry_telemetry
+
+        entry = MagicMock()
+        entry.runtime_data.firmware = None
+        entry.runtime_data.telemetry.async_start = AsyncMock(return_value=False)
+
+        await _async_start_entry_telemetry(entry)
+
+        assert entry.runtime_data.telemetry is None
+
+    async def test_unavailable_telemetry_storage_is_removed_from_the_runtime_data(self, caplog):
+        from custom_components.idm_heatpump import _async_start_entry_telemetry
+
+        entry = MagicMock()
+        entry.runtime_data.firmware = None
+        entry.runtime_data.telemetry.async_start = AsyncMock(side_effect=OSError("storage gone"))
+
+        with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump"):
+            await _async_start_entry_telemetry(entry)
+
+        assert entry.runtime_data.telemetry is None
+        assert "IDM telemetry storage unavailable" in caplog.text
+
+    async def test_successful_starts_keep_both_components(self):
+        from custom_components.idm_heatpump import _async_start_entry_telemetry
+
+        entry = MagicMock()
+        firmware = MagicMock()
+        firmware.async_start = AsyncMock(return_value=True)
+        telemetry = MagicMock()
+        telemetry.async_start = AsyncMock(return_value=True)
+        entry.runtime_data.firmware = firmware
+        entry.runtime_data.telemetry = telemetry
+
+        await _async_start_entry_telemetry(entry)
+
+        assert entry.runtime_data.firmware is firmware
+        assert entry.runtime_data.telemetry is telemetry
+
+
+class TestWebOnlyFirmwareCheckAndSetupFailure:
+    """The web-only path wires the firmware check and unwinds on failure."""
+
+    def _make_entry(self):
+        entry = MagicMock()
+        entry.entry_id = "web_fw_id"
+        entry.title = "IDM Web FW"
+        entry.data = {
+            "host": "192.0.2.70",
+            "port": 502,
+            "slave_id": 1,
+            "web_pin": "1234",
+            "web_host": "192.0.2.70",
+            "web_only_mode": True,
+        }
+        entry.options = {
+            "scan_interval": 10,
+            "web_scan_interval": 30,
+            "web_enabled": True,
+            "firmware_check": True,
+        }
+        entry.runtime_data = None
+        entry.add_update_listener = MagicMock(return_value=lambda: None)
+        entry.async_on_unload = MagicMock()
+        return entry
+
+    async def test_web_only_entry_stores_the_started_firmware_check(self, mock_hass):
+        entry = self._make_entry()
+        firmware = MagicMock()
+        firmware.async_start = AsyncMock(return_value=True)
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=None)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            patch("custom_components.idm_heatpump.FirmwareObservations", return_value=firmware) as firmware_cls,
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        firmware_cls.assert_called_once_with(mock_hass, entry, entry.runtime_data.coordinator)
+        assert entry.runtime_data.firmware is firmware
+        firmware.async_start.assert_awaited_once()
+
+    async def test_web_only_setup_failure_unwinds_the_partial_setup(self, mock_hass):
+        entry = self._make_entry()
+        mock_hass.config_entries.async_forward_entry_setups = AsyncMock(side_effect=RuntimeError("platform exploded"))
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=None)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+            pytest.raises(RuntimeError, match="platform exploded"),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        # The failure happened after the platforms were registered, so the
+        # unwind must take them back down before the entry is marked failed.
+        mock_hass.config_entries.async_unload_platforms.assert_awaited_once()
+
+
+class TestAsyncOptionalPlatforms:
+    """Optional platforms resolve against the running Home Assistant core."""
+
+    @staticmethod
+    def _stub_platform_values() -> None:
+        from homeassistant.const import Platform
+
+        Platform.CONVERSATION.value = "conversation"
+        Platform.CALENDAR.value = "calendar"
+
+    async def test_components_already_present_need_no_setup_call(self, mock_hass):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump import _async_optional_platforms
+
+        self._stub_platform_values()
+        mock_hass.config.components = {"calendar", "conversation"}
+
+        result = await _async_optional_platforms(mock_hass)
+
+        assert result == (Platform.CONVERSATION, Platform.CALENDAR)
+
+    async def test_missing_components_are_set_up_on_demand(self, mock_hass, monkeypatch):
+        from homeassistant.const import Platform
+
+        from custom_components.idm_heatpump import _async_optional_platforms
+
+        self._stub_platform_values()
+        mock_hass.config.components = set()
+        setup_module = ModuleType("homeassistant.setup")
+        setup_module.async_setup_component = AsyncMock(return_value=True)
+        monkeypatch.setitem(sys.modules, "homeassistant.setup", setup_module)
+
+        result = await _async_optional_platforms(mock_hass)
+
+        assert result == (Platform.CONVERSATION, Platform.CALENDAR)
+        assert setup_module.async_setup_component.await_count == 2
+        setup_module.async_setup_component.assert_any_call(mock_hass, "conversation", {})
+
+    async def test_a_component_that_refuses_to_set_up_is_skipped(self, mock_hass, monkeypatch):
+        from custom_components.idm_heatpump import _async_optional_platforms
+
+        self._stub_platform_values()
+        mock_hass.config.components = set()
+        setup_module = ModuleType("homeassistant.setup")
+        setup_module.async_setup_component = AsyncMock(return_value=False)
+        monkeypatch.setitem(sys.modules, "homeassistant.setup", setup_module)
+
+        result = await _async_optional_platforms(mock_hass)
+
+        assert result == ()
+        assert setup_module.async_setup_component.await_count == 2
+
+
+class TestFirmwareCheckWiring:
+    """The Modbus path wires the firmware check into the runtime data."""
+
+    async def test_setup_entry_stores_the_started_firmware_check(self, mock_hass):
+        from custom_components.idm_heatpump.const import CONF_FIRMWARE_CHECK
+
+        entry = MagicMock()
+        entry.entry_id = "fw_wiring_id"
+        entry.title = "IDM FW"
+        entry.data = {"host": "192.0.2.71", "port": 502, "slave_id": 1}
+        entry.options = {
+            "scan_interval": 10,
+            "heating_circuits": ["a"],
+            "zone_count": 0,
+            "zone_rooms": {},
+            "hide_unused_registers": True,
+            "predictive_advisor": False,
+            CONF_FIRMWARE_CHECK: True,
+        }
+        entry.runtime_data = None
+        entry.add_update_listener = MagicMock(return_value=lambda: None)
+        entry.async_on_unload = MagicMock()
+
+        mock_client = AsyncMock()
+        mock_client.connect = AsyncMock()
+        mock_coordinator = MagicMock()
+        mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+        mock_coordinator.setup_registers = MagicMock()
+        firmware = MagicMock()
+        firmware.async_start = AsyncMock(return_value=True)
+
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=mock_client),
+            patch("custom_components.idm_heatpump.IdmCoordinator", return_value=mock_coordinator),
+            patch(
+                "custom_components.idm_heatpump.async_get_integration",
+                return_value=MagicMock(manifest={"version": "0.5.0"}),
+            ),
+            patch("custom_components.idm_heatpump.get_all_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_binary_sensor_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_number_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_select_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.get_all_switch_descriptions", return_value=[]),
+            patch("custom_components.idm_heatpump.FirmwareObservations", return_value=firmware) as firmware_cls,
+        ):
+            assert await async_setup_entry(mock_hass, entry) is None
+
+        firmware_cls.assert_called_once_with(mock_hass, entry, mock_coordinator)
+
+        assert entry.runtime_data.firmware is firmware
+        firmware.async_start.assert_awaited_once()
+
+
+class TestOptimizerStartup:
+    """The read-only optimizer panel is wired only when a source is selected."""
+
+    def _make_entry(self, options=None):
+        entry = MagicMock()
+        entry.entry_id = "optimizer_id"
+        entry.title = "IDM Optimizer"
+        entry.data = {"host": "192.0.2.52", "port": 502, "slave_id": 1}
+        entry.options = {
+            "scan_interval": 10,
+            "heating_circuits": ["a"],
+            "zone_count": 0,
+            "zone_rooms": {},
+            "hide_unused_registers": True,
+            "predictive_advisor": False,
+            **(options or {}),
+        }
+        entry.runtime_data = None
+        entry.add_update_listener = MagicMock(return_value=lambda: None)
+        entry.async_on_unload = MagicMock()
+        return entry
+
+    async def _run_setup(self, mock_hass, entry, extra_patches=()):
+        mock_client = AsyncMock()
+        mock_client.connect = AsyncMock()
+        mock_coordinator = MagicMock()
+        mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+        mock_coordinator.setup_registers = MagicMock()
+        with contextlib.ExitStack() as stack:
+            for item in (
+                patch("custom_components.idm_heatpump.get_idm_client", return_value=mock_client),
+                patch("custom_components.idm_heatpump.IdmCoordinator", return_value=mock_coordinator),
+                patch(
+                    "custom_components.idm_heatpump.async_get_integration",
+                    return_value=MagicMock(manifest={"version": "0.5.0"}),
+                ),
+                patch("custom_components.idm_heatpump.get_all_sensor_descriptions", return_value=[]),
+                patch("custom_components.idm_heatpump.get_all_binary_sensor_descriptions", return_value=[]),
+                patch("custom_components.idm_heatpump.get_all_number_descriptions", return_value=[]),
+                patch("custom_components.idm_heatpump.get_all_select_descriptions", return_value=[]),
+                patch("custom_components.idm_heatpump.get_all_switch_descriptions", return_value=[]),
+                *extra_patches,
+            ):
+                stack.enter_context(item)
+            return await async_setup_entry(mock_hass, entry)
+
+    async def test_selected_sources_start_the_optimizer_observer(self, mock_hass):
+        entry = self._make_entry(options={"optimizer_sources": ["sensor.power"]})
+        observer = MagicMock()
+        observer.start = AsyncMock()
+
+        result = await self._run_setup(
+            mock_hass, entry, [patch("custom_components.idm_heatpump.optimizer.Optimizer", return_value=observer)]
+        )
+
+        assert result is None
+        assert entry.runtime_data.optimizer is observer
+        observer.start.assert_awaited_once()
+
+    async def test_a_failing_optimizer_start_is_removed_and_setup_survives(self, mock_hass):
+        entry = self._make_entry(options={"optimizer_sources": ["sensor.power"]})
+        observer = MagicMock()
+        observer.start = AsyncMock(side_effect=RuntimeError("storage unusable"))
+        observer.stop = AsyncMock()
+
+        result = await self._run_setup(
+            mock_hass, entry, [patch("custom_components.idm_heatpump.optimizer.Optimizer", return_value=observer)]
+        )
+
+        assert result is None
+        assert entry.runtime_data.optimizer is None
+        observer.stop.assert_awaited_once()
+
+
+class TestTeardownStopsOptionalComponents:
+    """A failed setup must stop every optional component it already started."""
+
+    def _runtime_with_firmware(self):
+        from custom_components.idm_heatpump.firmware_observations import FirmwareObservations
+
+        runtime = MagicMock()
+        runtime.bridge_limit = None
+        runtime.knx_bridge = None
+        runtime.telemetry = None
+        runtime.coordinator.async_shutdown = AsyncMock()
+        runtime.coordinator.dhw_boost_manager = None
+        firmware = FirmwareObservations.__new__(FirmwareObservations)
+        firmware.async_stop = AsyncMock()
+        runtime.firmware = firmware
+        return runtime, firmware
+
+    async def test_a_started_firmware_check_is_stopped_while_unwinding(self, mock_hass):
+        from custom_components.idm_heatpump import _async_teardown_partial_setup
+
+        runtime, firmware = self._runtime_with_firmware()
+        entry = MagicMock()
+        entry.runtime_data = runtime
+
+        await _async_teardown_partial_setup(mock_hass, entry)
+
+        firmware.async_stop.assert_awaited_once()
+        runtime.coordinator.async_shutdown.assert_awaited_once()
+
+    async def test_failing_telemetry_storage_while_unwinding_is_reported(self, mock_hass, caplog):
+        from custom_components.idm_heatpump import _async_teardown_partial_setup
+        from custom_components.idm_heatpump.telemetry import Telemetry
+
+        runtime, _firmware = self._runtime_with_firmware()
+        telemetry = Telemetry.__new__(Telemetry)
+        telemetry.async_stop = AsyncMock(side_effect=OSError("storage gone"))
+        runtime.telemetry = telemetry
+        entry = MagicMock()
+        entry.runtime_data = runtime
+
+        with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump"):
+            await _async_teardown_partial_setup(mock_hass, entry)
+
+        telemetry.async_stop.assert_awaited_once()
+        assert "IDM telemetry storage could not be updated" in caplog.text
+        runtime.coordinator.async_shutdown.assert_awaited_once()
+
+    async def test_a_bridge_limit_that_refuses_release_is_reported(self, mock_hass, caplog):
+        from custom_components.idm_heatpump import _async_teardown_partial_setup
+
+        runtime = MagicMock()
+        runtime.knx_bridge = None
+        runtime.firmware = None
+        runtime.telemetry = None
+        runtime.coordinator.async_shutdown = AsyncMock()
+        runtime.coordinator.dhw_boost_manager = None
+        manager = MagicMock()
+        manager.stop = AsyncMock(return_value=False)
+        runtime.bridge_limit = manager
+        entry = MagicMock()
+        entry.runtime_data = runtime
+
+        with caplog.at_level(logging.ERROR, logger="custom_components.idm_heatpump"):
+            await _async_teardown_partial_setup(mock_hass, entry)
+
+        manager.stop.assert_awaited_once()
+        assert "Bridge limit release unconfirmed during setup cleanup" in caplog.text
+        runtime.coordinator.async_shutdown.assert_awaited_once()
+
+    async def test_a_failing_bridge_limit_stop_does_not_block_the_unwind(self, mock_hass, caplog):
+        from custom_components.idm_heatpump import _async_teardown_partial_setup
+
+        runtime = MagicMock()
+        runtime.knx_bridge = None
+        runtime.firmware = None
+        runtime.telemetry = None
+        runtime.coordinator.async_shutdown = AsyncMock()
+        runtime.coordinator.dhw_boost_manager = None
+        manager = MagicMock()
+        manager.stop = AsyncMock(side_effect=Exception("listener wedged"))
+        runtime.bridge_limit = manager
+        entry = MagicMock()
+        entry.runtime_data = runtime
+
+        with caplog.at_level(logging.ERROR, logger="custom_components.idm_heatpump"):
+            await _async_teardown_partial_setup(mock_hass, entry)
+
+        manager.stop.assert_awaited_once()
+        assert "Error stopping the bridge listener" in caplog.text
+        runtime.coordinator.async_shutdown.assert_awaited_once()
+
+
+class TestUnloadStopsAndPersistsMoreComponents:
+    """Unloading stops the optimizer, survives broken tasks and bad releases,
+    persists firmware/telemetry/AI state and reports persistence failures."""
+
+    def _make_runtime(self):
+        runtime = MagicMock()
+        runtime.client = AsyncMock()
+        runtime.coordinator = MagicMock()
+        runtime.coordinator.dhw_boost_manager = None
+        runtime.coordinator.async_shutdown = AsyncMock()
+        runtime.knx_bridge = None
+        runtime.bridge_limit = None
+        runtime.firmware = None
+        runtime.telemetry = None
+        runtime.operation_analysis = None
+        runtime.energy_statistics = None
+        runtime.predictive_advisor = None
+        runtime.advisor_analytics = None
+        runtime.energy_manager = None
+        runtime.comfort_schedulers = ()
+        runtime.comfort_scheduler = None
+        runtime.optimizer = None
+        runtime.ai_advisor = None
+        return runtime
+
+    async def test_unload_stops_the_optimizer_observer(self, mock_hass):
+        from custom_components.idm_heatpump.optimizer import Optimizer
+
+        runtime = self._make_runtime()
+        observer = Optimizer.__new__(Optimizer)
+        observer.stop = AsyncMock()
+        runtime.optimizer = observer
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        assert await async_unload_entry(mock_hass, entry) is None
+
+        observer.stop.assert_awaited_once()
+
+    async def test_unload_survives_a_background_task_that_died_with_an_error(self, mock_hass, caplog):
+        import asyncio
+
+        runtime = self._make_runtime()
+
+        async def _boom() -> None:
+            raise RuntimeError("task exploded")
+
+        task = asyncio.get_running_loop().create_task(_boom())
+        while not task.done():
+            await asyncio.sleep(0)
+        runtime.web_task = task
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump"):
+            assert await async_unload_entry(mock_hass, entry) is None
+
+        assert task.done()
+        assert "ended with an error during teardown" in caplog.text
+        # The remaining unload steps still ran.
+        runtime.client.disconnect.assert_awaited_once()
+
+    async def test_unload_fails_loudly_when_the_bridge_limit_cannot_be_released(self, mock_hass):
+        from homeassistant.exceptions import HomeAssistantError
+
+        from custom_components.idm_heatpump.bridge_api import BridgeLimit
+
+        runtime = self._make_runtime()
+        manager = BridgeLimit.__new__(BridgeLimit)
+        manager.stop = AsyncMock(return_value=False)
+        runtime.bridge_limit = manager
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        with pytest.raises(HomeAssistantError, match="Cannot verify release of experimental power limit"):
+            await async_unload_entry(mock_hass, entry)
+
+        manager.stop.assert_awaited_once()
+        mock_hass.config_entries.async_unload_platforms_or_raise.assert_not_awaited()
+
+    async def test_unload_stops_a_started_firmware_check(self, mock_hass):
+        from custom_components.idm_heatpump.firmware_observations import FirmwareObservations
+
+        runtime = self._make_runtime()
+        firmware = FirmwareObservations.__new__(FirmwareObservations)
+        firmware.async_stop = AsyncMock()
+        runtime.firmware = firmware
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        assert await async_unload_entry(mock_hass, entry) is None
+
+        firmware.async_stop.assert_awaited_once()
+
+    async def test_unload_reports_failing_telemetry_storage_and_continues(self, mock_hass, caplog):
+        from custom_components.idm_heatpump.telemetry import Telemetry
+
+        runtime = self._make_runtime()
+        telemetry = Telemetry.__new__(Telemetry)
+        telemetry.async_stop = AsyncMock(side_effect=OSError("storage gone"))
+        runtime.telemetry = telemetry
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump"):
+            assert await async_unload_entry(mock_hass, entry) is None
+
+        telemetry.async_stop.assert_awaited_once()
+        assert "IDM telemetry storage could not be updated during unload" in caplog.text
+        runtime.client.disconnect.assert_awaited_once()
+
+    async def test_unload_reports_a_failing_analysis_history_and_continues(self, mock_hass, caplog):
+        from custom_components.idm_heatpump.advisor_evidence import AnalysisHistory
+
+        runtime = self._make_runtime()
+        history = AnalysisHistory.__new__(AnalysisHistory)
+        history.async_save = AsyncMock(side_effect=RuntimeError("disk full"))
+        runtime.coordinator.analysis_history = history
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump"):
+            assert await async_unload_entry(mock_hass, entry) is None
+
+        history.async_save.assert_awaited_once()
+        assert "Failed to persist shared advisor evidence during unload" in caplog.text
+        runtime.client.disconnect.assert_awaited_once()
+
+    async def test_unload_persists_the_ai_advisor_report_history(self, mock_hass):
+        from custom_components.idm_heatpump.ai_advisor import AiAdvisor
+
+        runtime = self._make_runtime()
+        advisor = AiAdvisor.__new__(AiAdvisor)
+        advisor.async_save = AsyncMock()
+        advisor.async_stop = AsyncMock()
+        runtime.ai_advisor = advisor
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        assert await async_unload_entry(mock_hass, entry) is None
+
+        advisor.async_save.assert_awaited_once()
+        advisor.async_stop.assert_awaited_once()
+
+    async def test_unload_survives_a_failing_ai_advisor_save(self, mock_hass, caplog):
+        from custom_components.idm_heatpump.ai_advisor import AiAdvisor
+
+        runtime = self._make_runtime()
+        advisor = AiAdvisor.__new__(AiAdvisor)
+        advisor.async_save = AsyncMock(side_effect=RuntimeError("disk full"))
+        advisor.async_stop = AsyncMock()
+        runtime.ai_advisor = advisor
+        entry = MagicMock()
+        entry.runtime_data = runtime
+        mock_hass.config_entries.async_unload_platforms_or_raise = AsyncMock()
+
+        with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump"):
+            assert await async_unload_entry(mock_hass, entry) is None
+
+        advisor.async_save.assert_awaited_once()
+        assert "Failed to persist IDM AI advisor during unload" in caplog.text
+        runtime.client.disconnect.assert_awaited_once()
+
+
+class TestHaRunningVersionReportsTheRealCore:
+    """When Home Assistant exposes its version, the gate reports it."""
+
+    def test_ha_running_version_returns_the_core_version(self, monkeypatch):
+        from custom_components.idm_heatpump.ha_compat import ha_running_version, ha_version_supported
+
+        const_module = sys.modules["homeassistant.const"]
+        monkeypatch.setattr(const_module, "__version__", "2026.11.0", raising=False)
+
+        assert ha_running_version() == "2026.11.0"
+        assert ha_version_supported() is True

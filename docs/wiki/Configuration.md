@@ -157,6 +157,18 @@ selected sources stay configured. Removing battery SOC also removes the optional
 HA energy-manager SOC condition. No fallback register value is written.
 Fractional SOC percentages are accepted and rounded for the integer GLT input.
 
+The other entity pickers in the options now behave the same way
+([#489](https://github.com/Xerolux/idm-heatpump-hass/issues/489)): a stored
+selection is offered as a suggestion, and clearing the picker and saving
+removes the source instead of restoring it. This covers the room temperature
+sources per heating circuit, the humidity source, the storage temperature
+sources, the advisor room sources, the weather entity, the energy price
+sensor, the PV forecast sensor, the AI task entity and the forecast sources
+of the bridge and the optimizer. An unset power source offers nothing in its
+picker. In 0.44.0 to 0.44.3 it offered an empty suggestion instead, and
+saving the energy area then failed with an entity validation error whenever
+a power source was left unset.
+
 The **External power forwarding** category maps existing Home Assistant sensors
 to PV surplus, PV production, house consumption, battery charge/discharge,
 battery SOC and electric-heater power. The forwarding switch is off by default.
@@ -660,7 +672,9 @@ icon is hidden — use the Reconfigure menu in that case.
    - **Heat pump model** picks the series and then the model from the IDM
      catalogue (168 models, 14 series), or takes a typed model for plants that
      are not listed. The choice feeds the optional firmware comparison and the
-     plant telemetry; it never reaches the heat pump.
+     plant telemetry; it never reaches the heat pump. A connection form that
+     does not include the model field keeps the stored override instead of
+     resetting the entry to automatic detection.
    - **Test current connection** runs a read-only check against the saved
      settings. It does not save anything and never writes Modbus registers.
 
@@ -692,12 +706,28 @@ interface errors. Submit the result form again to repeat the test.
 A wrong web PIN is rejected directly when changing the connection. Leaving it
 empty keeps the entry in Modbus-only mode.
 
+A form shown again after an error keeps what you submitted. This covers the
+recovery form after a failed Modbus check (the chosen action and the web PIN
+stay filled), the manual form on a retry (the web-access switch stays on
+while a PIN is entered and turns off when the PIN was cleared), the subnet
+scan (the typed subnet), the telemetry consent (the toggle and the myIDM ID),
+the bridge control form (the client IP address) and the free-text plant
+model.
+
 If Modbus fails while a valid web PIN is present, the flow offers web-only mode
 and clearly lists its limitations. Choosing **Retry Modbus connection** returns
 to the correct reconfiguration form; switching back from web-only mode clears
 the fallback flag after a successful Modbus check. Existing heating-circuit,
 zone and advanced Modbus options are preserved while web-only mode is active,
-so they are available again after Modbus is restored.
+so they are available again after Modbus is restored — including the sources
+of currently paused forwardings. A typed model override is stored on this
+path too, where it used to be discarded silently. Because the chosen
+web-only operation has to take effect, an explicit connection mode
+**Modbus + web supplement** or **Modbus only** returns to **Automatic** here.
+A later successful connection test ends web-only operation as before. After
+any reconfiguration the confirmation reads *Settings updated. The
+integration will restart.*; the AI report-type dropdown and the
+comfort-circuit dropdown show translated labels.
 
 Use **Configure** (the gear icon on the entry row) or **Reconfigure →
 Configure features** to edit the complete options form, including scan
@@ -746,8 +776,18 @@ in `pending_write_count` and the register, value and next attempt time
 
 Before retrying, the integration reads the register directly. A changed value,
 loss of connectivity, plant write protection or unloading cancels the request.
-Consecutive guards allow at most two further attempts. A device failure triggers
-a refresh. Raw writes, push buttons and external measurements are never queued.
+An echo of the integration's own write does not: after a write the controller
+may answer with the previous value for one or two polls, and while a selection
+waits both the value the integration wrote and the value before it count as
+unchanged. Any other reading still counts as a change made elsewhere and
+cancels the selection. Consecutive guards allow at most two further attempts.
+A device failure triggers a refresh. Raw writes, push buttons and external
+measurements are never queued.
+
+Before the delayed selection is finally written, the register is read back. If
+the controller still reports the value from before the last write, the
+selection is cancelled with a warning in the log instead of being written; any
+value other than the expected one cancels it too.
 
 For a heating-circuit thermostat, the selected and delivered temperature
 profiles must agree before the target can be written. A deferred target is

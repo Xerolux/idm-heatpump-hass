@@ -7,8 +7,9 @@ from dataclasses import replace as dc_replace
 from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.components.climate import HVACAction, HVACMode
-from idm_heatpump import IdmWebHeatingCircuitValue
+from idm_heatpump import IdmWebHeatingCircuitValue, IdmWebSettingParameter
 
+from custom_components.idm_heatpump.const import DOMAIN
 from custom_components.idm_heatpump.web_climate_entities import (
     web_climate_entities,
     web_water_heater_entities,
@@ -200,6 +201,17 @@ class TestWebClimateAvailability:
         assert web_climate_entities(coordinator)[0].device_info is main_info
         assert web_water_heater_entities(coordinator)[0].device_info is main_info
 
+    def test_the_climate_card_moves_to_the_circuit_subdevice(self):
+        """With the hierarchy on, circuit A's card hangs below the circuit device."""
+        coordinator = _coordinator()
+        coordinator.device_hierarchy_enabled = True
+        coordinator.hierarchy_device_ids = {}
+
+        info = web_climate_entities(coordinator)[0].device_info
+
+        assert info["identifiers"] == {(DOMAIN, "web_climate_entry_heating_circuit_a")}
+        assert info["name"] == "Heizkreis A"
+
 
 class TestWebClimateStateGuards:
     def test_current_temperature_none_when_the_room_value_is_missing(self):
@@ -264,6 +276,16 @@ class TestWebClimateStateGuards:
 
         assert climate.hvac_action is HVACAction.HEATING
 
+    def test_min_and_max_temp_fall_back_without_a_translatable_mode(self):
+        """An unknown controller mode exposes no room target, so the safe bounds apply."""
+        coordinator = _coordinator()
+        climate = web_climate_entities(coordinator)[0]
+        _supplement_with_circuits(coordinator, _circuit_a_with(mode_value=255))
+
+        assert climate.hvac_mode is None
+        assert climate.min_temp == 15.0
+        assert climate.max_temp == 30.0
+
 
 class TestWebClimateStep:
     def _climate_with_increment(self, increment):
@@ -320,6 +342,17 @@ class TestWebClimateWriteGuards:
 
         coordinator.async_web_set_heatingcircuit_parameter.assert_not_awaited()
 
+    async def test_turn_off_and_on_route_through_the_mode_write(self):
+        coordinator = _coordinator()
+        climate = web_climate_entities(coordinator)[0]
+
+        await climate.async_turn_off()
+        coordinator.async_web_set_heatingcircuit_parameter.assert_awaited_once_with("HKA01", 0.0)
+
+        coordinator.async_web_set_heatingcircuit_parameter.reset_mock()
+        await climate.async_turn_on()
+        coordinator.async_web_set_heatingcircuit_parameter.assert_awaited_once_with("HKA01", 2.0)
+
 
 class TestWebWaterHeaterState:
     def test_available_while_the_supplement_exists(self):
@@ -363,6 +396,18 @@ class TestWebWaterHeaterState:
         assert heater.native_target_temperature == 48.0
         assert heater.min_temp == 30.0
         assert heater.max_temp == 60.0
+
+    def test_bounds_fall_back_without_device_declared_limits(self):
+        coordinator = _coordinator()
+        coordinator.web_supplement = dc_replace(
+            coordinator.web_supplement,
+            dhw_setpoint=IdmWebSettingParameter(setting_id="13256", param="FW030", value=48.0, increment="0.5"),
+        )
+        heater = web_water_heater_entities(coordinator)[0]
+
+        assert heater.min_temp == 30.0
+        assert heater.max_temp == 60.0
+        assert heater.native_target_temperature == 48.0
 
     async def test_set_temperature_without_a_temperature_is_ignored(self):
         coordinator = _coordinator()

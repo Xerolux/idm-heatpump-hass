@@ -463,3 +463,31 @@ async def test_paced_start_does_not_consume_a_full_automatic_cooldown(monkeypatc
     assert manager._store.data["blocked_until"] is None
     await manager.async_evaluate_once()
     assert boost.async_start.await_count == 2
+
+
+async def test_start_falls_back_to_a_plain_loop_task_without_hass_background_api():
+    """A hass without the background-task API still gets a cancellable loop task."""
+    manager = module.EnergyManager(_hass({}), _coordinator(), module.EnergyManagerConfig(sources={}))
+    manager.async_evaluate_once = AsyncMock(return_value=False)
+
+    task = manager.start()
+
+    await asyncio.sleep(0)
+    manager.async_evaluate_once.assert_awaited_once()
+    assert manager._task is task
+    await manager.async_stop()
+    assert manager._task is None
+
+
+async def test_unused_control_registers_fail_closed(monkeypatch):
+    """A register the controller reports unused is no basis for an automatic charge."""
+    manager, boost = await _automatic_manager(monkeypatch)
+    manager._coordinator.data["dhw_temp_top"] = 50  # cold enough to request a charge
+    manager._coordinator.unused_registers = {"dhw_temp_top"}
+
+    assert await manager.async_evaluate_once() is False
+    boost.async_start.assert_not_awaited()
+
+    manager._coordinator.unused_registers = frozenset()
+    assert await manager.async_evaluate_once() is True
+    boost.async_start.assert_awaited_once_with(target_temperature=55, timeout_minutes=90, preserve_system_mode=True)

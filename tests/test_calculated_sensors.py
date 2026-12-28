@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from unittest.mock import MagicMock
 
+import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTemperature
 
@@ -925,3 +926,147 @@ def test_separated_loop_flow_diagnostic_887():
     coordinator.data["hp_flow_temp"] = -1.0
     coordinator.update_interval = None
     assert sensor.native_value is None
+
+
+def _carnot_data(flow: float, source: float, electric: float = 4.0, thermal: float = 8.0) -> dict[str, object]:
+    return {
+        "power_consumption_hp": electric,
+        "thermal_power_flow_sensor": thermal,
+        "hp_flow_temp": flow,
+        "heat_source_inlet_temp": source,
+    }
+
+
+def test_carnot_efficiency_needs_a_usable_heat_source_temperature():
+    """Neither heat-source register reports a value: no efficiency, no attributes."""
+    coordinator = _coordinator(
+        {
+            "power_consumption_hp": 4.0,
+            "thermal_power_flow_sensor": 8.0,
+            "hp_flow_temp": 49.0,
+        }
+    )
+
+    sensor = _entities_by_key(coordinator)["calculated_carnot_efficiency"]
+
+    assert sensor.available is True
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_carnot_efficiency_needs_a_plausible_flow_temperature():
+    """An out-of-band flow reading cannot anchor the ideal COP (BL-003)."""
+    coordinator = _coordinator(_carnot_data(flow=350.0, source=8.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_carnot_efficiency"]
+
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_carnot_efficiency_needs_a_real_temperature_lift():
+    """A 1 K lift stays below the guard: the ideal COP is refused, not divided by."""
+    coordinator = _coordinator(_carnot_data(flow=45.0, source=44.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_carnot_efficiency"]
+
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_carnot_efficiency_is_suppressed_when_it_exceeds_100_percent():
+    """A COP far above the ideal one is a corrupted sample, not a quality grade."""
+    coordinator = _coordinator(_carnot_data(flow=-20.0, source=-23.0, electric=0.5, thermal=1000.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_carnot_efficiency"]
+
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_sensors_without_a_details_hook_publish_no_attributes():
+    """The plain deltas carry no diagnostic attributes — none is not an empty dict."""
+    coordinator = _coordinator({"hp_flow_temp": 35.0, "hp_return_temp": 30.0})
+
+    sensor = _entities_by_key(coordinator)["calculated_hp_temperature_delta"]
+
+    assert sensor.native_value == 5.0
+    assert sensor.extra_state_attributes is None
+
+
+def _preview_data(
+    slope: object, setpoint: float = 46.78, outdoor_avg: object = 6.0, outdoor: object = None
+) -> dict[str, object]:
+    data: dict[str, object] = {
+        "hc_a_setpoint_flow_temp": setpoint,
+        "hc_a_heating_curve": slope,
+    }
+    if outdoor_avg is not None:
+        data["outdoor_temp_avg"] = outdoor_avg
+    if outdoor is not None:
+        data["outdoor_temp"] = outdoor
+    return data
+
+
+def test_heating_curve_preview_is_suppressed_while_the_circuit_requests_nothing():
+    """The idle 0.0 setpoint is "no request", never a curve anchored at 0 °C."""
+    coordinator = _coordinator(_preview_data(slope=0.3, setpoint=0.0, outdoor_avg=None, outdoor=6.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_hc_a_heating_curve_preview"]
+
+    assert sensor.available is True
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_heating_curve_preview_rejects_a_non_numeric_slope():
+    """A text placeholder on the slope register keeps the preview unknown."""
+    coordinator = _coordinator(_preview_data(slope="0.3"))
+
+    sensor = _entities_by_key(coordinator)["calculated_hc_a_heating_curve_preview"]
+
+    assert sensor.available is True
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+@pytest.mark.parametrize("slope", [6.0, -0.5])
+def test_heating_curve_preview_rejects_an_out_of_range_slope(slope):
+    """Slopes outside the controller's 0..5 band are artefacts, not curves."""
+    coordinator = _coordinator(_preview_data(slope=slope))
+
+    sensor = _entities_by_key(coordinator)["calculated_hc_a_heating_curve_preview"]
+
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None
+
+
+def test_heating_curve_preview_falls_back_to_the_instant_outdoor_temperature():
+    """Without the averaged register the preview anchors on outdoor_temp itself.
+
+    Design point (46.78 + 0.3 * (5 - (-10))) = 51.28 °C, rounded to one decimal.
+    """
+    coordinator = _coordinator(_preview_data(slope=0.3, outdoor_avg=None, outdoor=5.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_hc_a_heating_curve_preview"]
+
+    assert sensor.native_value == 51.3
+    attrs = sensor.extra_state_attributes
+    assert attrs is not None
+    assert attrs["anchor_outdoor_temp"] == 5.0
+    assert attrs["anchor_flow_setpoint"] == 46.8
+    # The design outdoor is a curve point, so both read the same value; one
+    # colder step (+0.3 K per degree) confirms the slope came along.
+    assert attrs["curve_points"]["-10"] == 51.3
+    assert attrs["curve_points"]["-15"] == 52.8
+
+
+def test_heating_curve_preview_is_unknown_without_a_usable_outdoor_temperature():
+    """An implausible average with no fallback register anchors on nothing."""
+    coordinator = _coordinator(_preview_data(slope=0.3, outdoor_avg=350.0))
+
+    sensor = _entities_by_key(coordinator)["calculated_hc_a_heating_curve_preview"]
+
+    assert sensor.available is True
+    assert sensor.native_value is None
+    assert sensor.extra_state_attributes is None

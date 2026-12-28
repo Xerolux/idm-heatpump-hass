@@ -2278,7 +2278,7 @@
           "hot_water_and_heating": "Hot Water & Heating",
           "heat_source_pool": "Heat Source / Pool"
         },
-        "name": "Solar mode"
+        "name": "Zonmodus"
       },
       "solar_operating_mode_17": {
         "state": {
@@ -3186,7 +3186,7 @@
         "name": "Reden van de vraag (Web)"
       },
       "web_dhw_circulation_active": {
-        "name": "Hot water circulation (Web)"
+        "name": "Warmwatercirculatie (Web)"
       },
       "web_dhw_status_info": {
         "name": "Statusinfo warm water (Web)"
@@ -3195,7 +3195,7 @@
         "name": "Sensor differentiaalregeling (B84, Web)"
       },
       "web_diff_temp_pump_active": {
-        "name": "Differential temp. control pump (Web)"
+        "name": "Pomp differentiaalregeling (Web)"
       },
       "web_diff_temp_pump_signal": {
         "name": "Pompsignaal differentiaalregeling (M88, Web)"

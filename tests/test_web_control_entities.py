@@ -16,10 +16,12 @@ from idm_heatpump import (
     IdmWebSystemMode,
 )
 
-from custom_components.idm_heatpump.const import CONNECTION_MODE_WEB_ONLY
+from custom_components.idm_heatpump.const import CONNECTION_MODE_WEB_ONLY, DOMAIN
 from custom_components.idm_heatpump.web_control_entities import (
     web_control_button_entities,
     web_control_heatingcircuit_entities,
+    web_control_heatingcircuit_number_entities,
+    web_control_heatingcircuit_select_entities,
     web_control_number_entities,
     web_control_select_entities,
 )
@@ -289,6 +291,44 @@ class TestWebControlGate:
         assert all("_d_" in e._attr_unique_id for e in entities)
 
 
+class TestHeatingCircuitKindFactories:
+    """The per-kind factories filter exactly like the combined factory."""
+
+    def test_setpoint_numbers_skip_differential_and_setpointless_circuits(self):
+        coordinator = _coordinator()
+        coordinator.config_entry.options = {
+            "connection_mode": CONNECTION_MODE_WEB_ONLY,
+            "heating_circuits": ["a", "d"],
+            "differential_circuits": ["a"],
+        }
+        _replace_circuits(coordinator, _circuit_a_with(setpoint_normal=None), _circuit("D", param="HKD"))
+
+        entities = web_control_heatingcircuit_number_entities(coordinator)
+
+        # Differential A is excluded, a circuit without a setpoint creates nothing.
+        assert [e._attr_unique_id for e in entities] == ["web_entry_web_hc_d_room_setpoint"]
+
+    def test_setpoint_numbers_need_web_only_mode(self):
+        assert web_control_heatingcircuit_number_entities(_coordinator(connection_mode="auto")) == []
+
+    def test_mode_selects_skip_differential_and_registerless_circuits(self):
+        coordinator = _coordinator()
+        coordinator.config_entry.options = {
+            "connection_mode": CONNECTION_MODE_WEB_ONLY,
+            "heating_circuits": ["a", "d"],
+            "differential_circuits": ["a"],
+        }
+        _replace_circuits(coordinator, _circuit_a_with(mode_parameter_id=None), _circuit("D", param="HKD"))
+
+        entities = web_control_heatingcircuit_select_entities(coordinator)
+
+        # Differential A is excluded, a circuit without a mode register creates nothing.
+        assert [e._attr_unique_id for e in entities] == ["web_entry_web_hc_d_mode"]
+
+    def test_mode_selects_need_web_only_mode(self):
+        assert web_control_heatingcircuit_select_entities(_coordinator(connection_mode="auto")) == []
+
+
 class TestWebControlDeviceInfo:
     def test_every_control_reports_the_main_device(self):
         coordinator = _coordinator()
@@ -300,6 +340,17 @@ class TestWebControlDeviceInfo:
         assert web_control_button_entities(coordinator)[0].device_info is main_info
         for entity in web_control_heatingcircuit_entities(coordinator):
             assert entity.device_info is main_info
+
+    def test_the_acknowledge_button_moves_to_the_diagnostics_subdevice(self):
+        """With the hierarchy on, the button's key resolves to the Diagnostics device."""
+        coordinator = _coordinator()
+        coordinator.device_hierarchy_enabled = True
+        coordinator.hierarchy_device_ids = {}
+
+        info = web_control_button_entities(coordinator)[0].device_info
+
+        assert info["identifiers"] == {(DOMAIN, "web_entry_module_diagnostics")}
+        assert info["name"] == "Diagnose"
 
 
 class TestSystemModeSelectGuards:
@@ -371,6 +422,18 @@ class TestHeatingCircuitSetpointGuards:
 
         assert number.native_step == 0.1
 
+    def test_bounds_fall_back_without_device_declared_limits(self):
+        coordinator = _coordinator()
+        number = self._number_a(coordinator)
+        _replace_circuits(
+            coordinator,
+            _circuit_a_with(setpoint_normal=IdmWebHeatingCircuitValue(parameter_id="HKA04", value=21.5)),
+        )
+
+        assert number.native_min_value == 15.0
+        assert number.native_max_value == 30.0
+        assert number.native_value == 21.5
+
     async def test_write_is_skipped_without_a_setpoint_parameter(self):
         coordinator = _coordinator()
         number = self._number_a(coordinator)
@@ -408,6 +471,13 @@ class TestHeatingCircuitModeGuards:
         coordinator = _coordinator()
         select = self._select_a(coordinator)
         _replace_circuits(coordinator, _circuit("A", mode_value=None))
+
+        assert select.current_option is None
+
+    def test_current_option_none_for_a_non_numeric_mode_value(self):
+        coordinator = _coordinator()
+        select = self._select_a(coordinator)
+        _replace_circuits(coordinator, _circuit_a_with(mode_value="n/a"))
 
         assert select.current_option is None
 

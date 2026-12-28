@@ -586,7 +586,16 @@ as before:
 - **Heizkreis X Raumsolltemperatur (Web)** / **Heizkreis X Betriebsart
   (Web)** (per configured circuit): the normal room setpoint (parameter
   `HK<x>04`) as a number and the circuit mode (parameter `HK<x>01`) as a
-  select, with the device's own declared bounds/options. One
+  select, with the device's own declared bounds/options. The edited target
+  follows the circuit mode
+  ([#890](https://github.com/Xerolux/idm-heatpump-hass/issues/890)): Eco
+  edits the Eco room target and leaves the normal one, every other heating
+  mode edits the normal target. The web detail exposes heating parameters
+  only, so a circuit that cools manually — or whose mode the integration
+  does not know — has no room target to show: the setpoint card is
+  unavailable then, and the climate card shares this decision so the two
+  cannot disagree. The mode dropdown does not offer the controller's
+  *not configured* value. One
   `system.heatingcircuit/detail` frame per circuit also carries the room
   temperature and pump state. The DHW one-shot boost deliberately stays off
   the web path: this firmware exposes it only as a weekly timetable, and
@@ -768,7 +777,18 @@ Heating circuits A–G display and edit the same target. Eco uses
 Other modes, including the time program, edit the normal heating target
 (`hc_{x}_room_setpoint_heat_normal`). The time program does not identify an
 active Eco phase here. An unavailable target stays blank. The web-only card
-uses the Eco heating parameter in Eco and exposes no heating target during manual cooling. Cooling is selectable only when listed by the controller.
+uses the Eco heating parameter in Eco and exposes no heating target during
+manual cooling or when the mode is unknown — the web-only climate card and
+the setpoint card share this decision. Cooling is selectable only when listed
+by the controller.
+
+The thermostat's preset buttons (*Normal*, *Eco*) are comfort levels, not
+operating modes: choosing one writes the circuit mode that selects that
+comfort level. The thermostat refuses a preset with a translated error that
+names the circuit while the circuit is switched off, follows its time program
+or cools manually — in the first two cases a preset would start the circuit
+or take it off its program. The HVAC mode of the thermostat remains the way
+to change how the circuit is operated.
 
 If the displayed profile differs from the last delivered mode, a thermostat
 temperature request is refused with a retry hint until the transition settles.
@@ -782,12 +802,16 @@ Room temperature comes from `hc_{x}_room_temp` and activity from
 ### Zone Room Climate (`climate.zm{z}_room{r}`)
 
 One per configured room in each zone module. Controls the room operating mode
-and its temperature setpoint.
+and its temperature setpoint. The room's presets (*Normal*, *Eco*, *Comfort*)
+are comfort levels, not operating modes: choosing one writes the room mode
+that selects that comfort level. A zone room that is switched off or follows
+its automatic program refuses the preset with a translated error that names
+the zone and the room; switch it to heat mode first.
 
 | Control | Register | Notes |
 |---------|----------|-------|
 | HVAC mode | `zm{z}_room{r}_mode` | Off, Time Program, Normal, Eco, Manual Heat, Manual Cool |
-| Target temperature | `zm{z}_room{r}_setpoint` | Range depends on zone config |
+| Target temperature | `zm{z}_room{r}_setpoint` | Range depends on zone config; 10–35 °C when the controller definition carries no limits |
 | Current temperature | `zm{z}_room{r}_temp` | Room temperature sensor |
 | HVAC action | `hp_operating_mode` | Derives HEATING/COOLING/IDLE from heat pump status |
 
@@ -1091,7 +1115,7 @@ For each enabled zone module (up to 10), room-level entities are created:
 | Entity per room | Description |
 |-----------------|-------------|
 | `zm{z}_room{r}_temp` | Room temperature |
-| `zm{z}_room{r}_setpoint` | Room setpoint (writable) |
+| `zm{z}_room{r}_setpoint` | Room setpoint (writable); the number card uses 10–35 °C when the controller definition carries no limits for it |
 | `zm{z}_room{r}_humidity` | Room humidity |
 | `zm{z}_room{r}_mode` | Room operating mode |
 | `zm{z}_room{r}_relay` | Relay status (binary_sensor: on/off) |

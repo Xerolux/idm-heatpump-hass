@@ -29,7 +29,9 @@ from custom_components.idm_heatpump.request_metrics import (
     RequestMetricsRecorder,
     RequestMetricsTransport,
     _classify_error,
+    _duration_summary,
     _network_error_reason,
+    _percentile,
 )
 
 _ENDPOINT = ModbusTcpEndpoint("192.0.2.10", 502, 1, 10.0, 3)
@@ -138,6 +140,14 @@ class TestRecorder:
     def test_median_is_none_without_samples(self) -> None:
         assert RequestMetricsRecorder().median_duration_seconds() is None
 
+    def test_percentile_of_an_empty_window_is_zero(self) -> None:
+        """A duration summary over zero samples degrades to 0.0, never raises."""
+        assert _percentile([], 0.5) == 0.0
+
+    def test_duration_summary_without_samples_is_none(self) -> None:
+        """An empty window answers no duration summary instead of an empty dict."""
+        assert _duration_summary([]) is None
+
     def test_median_over_even_window_interpolates_by_nearest_rank(self) -> None:
         recorder = RequestMetricsRecorder()
         for duration in (0.1, 0.2, 0.3, 0.4):
@@ -222,6 +232,19 @@ class TestRequestMetricsTransport:
             current = child
         current.__cause__ = ConnectionRefusedError()
         assert _network_error_reason(error) is None
+
+    def test_a_plain_oserror_carrying_the_timeout_errno_reports_timeout(self) -> None:
+        """The errno fallback inside the OSError branch still answers "timeout".
+
+        CPython auto-types ``OSError(ETIMEDOUT)`` as ``TimeoutError`` (caught by
+        the earlier isinstance check), so this branch only sees errors whose
+        errno was set after construction — classify them by errno, not type.
+        """
+        error = OSError(errno.ENETUNREACH, "private endpoint")
+        assert not isinstance(error, TimeoutError)
+        error.errno = errno.ETIMEDOUT
+
+        assert _network_error_reason(error) == "timeout"
 
     def test_network_reasons_roll_out_with_window_and_reject_arbitrary_text(self) -> None:
         recorder = RequestMetricsRecorder(window_size=1)
@@ -400,6 +423,25 @@ class TestCoordinatorExposure:
         )
 
         assert coordinator.request_metrics == {}
+
+    def test_a_callable_client_metrics_attribute_is_invoked(self, mock_hass, mock_config_entry) -> None:
+        """The API client exposes request_metrics as a method; call it, don't leak it."""
+        client = MagicMock()
+        client.read_batch = AsyncMock(return_value={})
+        client.request_metrics = MagicMock(return_value={"requests_recorded": 3})
+        coordinator = IdmCoordinator(
+            hass=mock_hass,
+            config_entry=mock_config_entry,
+            client=client,
+            scan_interval=timedelta(seconds=10),
+            sensor_descriptions=[],
+            binary_sensor_descriptions=[],
+            number_descriptions=[],
+            select_descriptions=[],
+            switch_descriptions=[],
+        )
+
+        assert coordinator.request_metrics == {"requests_recorded": 3}
 
 
 class TestCommunicationDiagnosticSensor:

@@ -159,7 +159,9 @@ jobs:
 
       # The Home Assistant quality scale asks for more than 95 % test coverage
       # (Silver "test-coverage"); --cov-fail-under turns that from a number in a
-      # log into a gate, so coverage cannot quietly decay between releases.
+      # log into a gate, so coverage cannot quietly decay between releases. The
+      # gate is 100 %: every statement of the integration is reached by a test,
+      # and a line that truly cannot be reached carries a justified pragma.
       - name: Run unit tests
         run: |
           pytest tests/ \
@@ -168,15 +170,21 @@ jobs:
             --cov=custom_components/idm_heatpump \
             --cov-report=xml \
             --cov-report=term-missing \
-            --cov-fail-under=95
+            --cov-fail-under=100
 
       # Bronze "config-flow-test-coverage" requires a fully covered config flow.
       # It is measured over the whole suite, not just tests/test_config_flow.py,
-      # because other tests drive the flow as well.
+      # because other tests drive the flow as well, and over all four modules
+      # the flow lives in since 0.44.0 split it (the options flow, its schemas
+      # and the connection probes left config_flow.py; a gate on that file
+      # alone let the 0.44.1 and 0.44.3 setup-dialog bugs through).
       - name: Check config flow coverage
         run: |
           pytest tests/ \
             -q \
             --cov=custom_components.idm_heatpump.config_flow \
+            --cov=custom_components.idm_heatpump.config_flow_options \
+            --cov=custom_components.idm_heatpump.config_flow_schemas \
+            --cov=custom_components.idm_heatpump.config_flow_probe \
             --cov-report=term-missing \
             --cov-fail-under=100

@@ -589,7 +589,13 @@ def _stub_homeassistant() -> None:
             self.hass = None
 
         def async_show_form(self, *, step_id, data_schema=None, errors=None, description_placeholders=None):
-            return {"type": "form", "step_id": step_id, "errors": errors or {}}
+            return {
+                "type": "form",
+                "step_id": step_id,
+                "errors": errors or {},
+                "data_schema": data_schema,
+                "description_placeholders": description_placeholders,
+            }
 
         def async_show_menu(self, *, step_id, menu_options, description_placeholders=None, **kwargs):
             return {

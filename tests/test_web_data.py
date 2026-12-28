@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import sys
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -288,6 +289,20 @@ async def test_legacy_web_settings_supply_only_the_firmware(monkeypatch: pytest.
     assert supplement is not None and supplement.legacy_firmware == "n1.7z72"
     assert not raw
     assert "local-only" not in str(supplement)
+
+
+def test_an_oversized_legacy_settings_page_is_not_scanned() -> None:
+    """The legacy firmware scan is bounded: a payload over 1 MiB is rejected wholesale."""
+    oversized = "x" * (1024 * 1024 + 1)
+
+    assert web_data._legacy_firmware_from_settings(oversized) is None
+
+
+def test_a_non_json_legacy_page_is_still_scanned_for_the_firmware() -> None:
+    """A page the JSON parser cannot read falls back to a plain-text scan."""
+    raw = "<html><b>Navigator Version : </b>n1.7z12</body>"
+
+    assert web_data._legacy_firmware_from_settings(raw) == "n1.7z12"
 
 
 async def test_async_read_web_supplement_returns_none_without_pin() -> None:
@@ -1490,6 +1505,21 @@ class TestWebSupplementHelpers:
             await wrapper.close()
         assert session.closed, "the session must be released even when the client fails"
 
+    async def test_the_client_wrapper_forwards_the_raw_read_flag(self) -> None:
+        """The legacy firmware extraction needs raw_responses, so the flag must survive."""
+        seen: list[bool] = []
+
+        class _Client:
+            async def read_data(self, *, include_raw: bool = False):
+                seen.append(include_raw)
+                return "raw page" if include_raw else {"values": {}}
+
+        wrapper = web_data._SessionReleasingWebClient(_Client(), None)
+
+        assert await wrapper.read_data(include_raw=True) == "raw page"
+        assert await wrapper.read_data() == {"values": {}}
+        assert seen == [True, False]
+
     async def test_a_failing_factory_releases_the_session(self, monkeypatch: pytest.MonkeyPatch) -> None:
         closed: list[bool] = []
 
@@ -1598,6 +1628,32 @@ async def test_cached_protocol_stays_locked_with_default_fallback(monkeypatch: p
     fallback.assert_not_called()
 
 
+async def test_a_displaced_pool_client_is_closed_in_the_background() -> None:
+    """A client replaced by a newer successful variant is closed, not leaked."""
+    pool = IdmWebClientPool()
+    displaced = _FakeWebClient()
+    fresh = _FakeWebClient()
+    pool.set(displaced, "nav10")
+    assert pool.get() == (displaced, "nav10")
+
+    scheduled_before = set(web_data._pending_session_releases)
+    pool.set(fresh, "nav10")
+    assert pool.get() == (fresh, "nav10")
+    scheduled = web_data._pending_session_releases - scheduled_before
+    assert len(scheduled) == 1
+
+    await asyncio.gather(*scheduled)
+    await asyncio.sleep(0)  # let the done callbacks discard the finished task
+    assert displaced.closed, "the displaced client must be closed"
+    assert not fresh.closed
+    assert web_data._pending_session_releases == scheduled_before
+
+    # Re-setting the very same client displaces nothing.
+    pool.set(fresh, "nav10")
+    assert web_data._pending_session_releases == scheduled_before
+    assert not fresh.closed
+
+
 class _SystemOverviewStubClient:
     """Minimal client surface for the system/overview reader."""
 
@@ -1691,6 +1747,22 @@ class TestOptionalReaderRobustness:
         supplement = IdmWebSupplement(web_variant="nav10")
 
         assert await web_data._read_optional_freshwater(SimpleNamespace(), supplement) is supplement
+
+    async def test_a_non_numeric_freshwater_status_is_not_published_as_a_number(self) -> None:
+        """A textual status info stays out of the numeric values, the frame still lands."""
+        freshwater = SimpleNamespace(circulation_active=True, status="heiss")
+
+        async def read_freshwater_overview():
+            return freshwater
+
+        client = SimpleNamespace(read_freshwater_overview=read_freshwater_overview)
+        supplement = IdmWebSupplement(web_variant="nav10")
+
+        result = await web_data._read_optional_freshwater(client, supplement)
+
+        assert result.freshwater is freshwater
+        assert result.sensor_values["dhw_circulation_active"].native_value == 1.0
+        assert "dhw_status_info" not in result.sensor_values
 
     async def test_clients_without_status_are_accepted(self) -> None:
         supplement = IdmWebSupplement(web_variant="nav10")
@@ -1795,6 +1867,13 @@ class TestStatisticValueNormalisation:
 
         assert value == IdmWebSensorValue(value="--", native_value=None, unit="kWh")
 
+    def test_a_non_finite_statistic_has_no_numeric_value(self) -> None:
+        """An overflow to infinity (or NaN) must not become a numeric kWh sensor."""
+        value = web_data._statistic_sensor_value("inf")
+
+        assert value == IdmWebSensorValue(value="inf", native_value=None, unit="kWh")
+        assert web_data._statistic_sensor_value(float("nan")).native_value is None
+
 
 async def test_web_counter_sentinel_and_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
     base = _nav10_base_data()
@@ -1852,6 +1931,13 @@ def test_web_lifetime_counter_across_midnight(monkeypatch: pytest.MonkeyPatch, m
     assert web_data.guard_heat_quantity_rollover(recovered, cold_start) is recovered
 
 
+def test_heat_quantity_rollover_leaves_other_variants_untouched() -> None:
+    """Only the Navigator 10 web counters have the midnight rollover hazard."""
+    nav20 = IdmWebSupplement(web_variant="nav20")
+
+    assert web_data.guard_heat_quantity_rollover(nav20, None) is nav20
+
+
 class TestApiSymbolFallbacks:
     """The readers must keep working on API releases without the newer symbols."""
 
@@ -1866,6 +1952,17 @@ class TestApiSymbolFallbacks:
         monkeypatch.delattr(idm_heatpump, "web_pin_configured")
 
         assert web_pin_configured(" 1234 ") is True
+
+    def test_the_dual_label_sensor_map_import_is_optional(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """An API release without the web module must not break the import-time hook."""
+        from idm_heatpump.web import SENSOR_NAME_MAP
+
+        snapshot = dict(SENSOR_NAME_MAP)
+        monkeypatch.setitem(sys.modules, "idm_heatpump.web", None)
+
+        web_data._register_dual_label_sensors()
+
+        assert dict(SENSOR_NAME_MAP) == snapshot
         # The disabled-endpoint codes stay "not configured" without the API.
         assert web_pin_configured("0") is False
 

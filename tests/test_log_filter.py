@@ -279,3 +279,86 @@ def test_pin_filter_handles_mapping_and_objects():
         assert _WebPinRedactionFilter().filter(record)
         assert "secret" not in record.getMessage()
         assert "**REDACTED**" in record.getMessage()
+
+
+class _SealedArgsError(Exception):
+    """An exception whose ``args`` refuse reassignment, like aiohttp's internals."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.detail = message
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name == "args":
+            raise AttributeError("args are read-only")
+        super().__setattr__(name, value)
+
+
+class _SubstitutableRequestInfo:
+    """Namedtuple-shaped stand-in: ``_replace`` builds a changed copy."""
+
+    def __init__(self, real_url: str) -> None:
+        self.real_url = real_url
+
+    def _replace(self, **changes: object) -> _SubstitutableRequestInfo:
+        return type(self)(**changes)  # type: ignore[arg-type]
+
+
+class _SealedRequestInfoError(Exception):
+    """An error exposing ``request_info`` as a read-only attribute."""
+
+    def __init__(self, request_info: _SubstitutableRequestInfo) -> None:
+        super().__init__("handshake failed")
+        self._request_info = request_info
+
+    @property
+    def request_info(self) -> _SubstitutableRequestInfo:
+        return self._request_info
+
+
+class TestRedactionGuards:
+    """The filter runs inside logging calls, so every rewrite guard must keep
+    it from raising while the record itself still gets masked."""
+
+    def test_an_exception_that_refuses_arg_rewriting_does_not_break_the_filter(self) -> None:
+        error = _SealedArgsError(_HANDSHAKE_MESSAGE)
+        record = _make_record("Technical Navigator web error", level=logging.DEBUG, exc_info=(type(error), error, None))
+
+        assert _WebPinRedactionFilter().filter(record) is True
+
+        # The sealed exception keeps its own args — the in-place rewrite failed.
+        assert error.args == (_HANDSHAKE_MESSAGE,)
+        # But the rendered traceback text is masked anyway.
+        assert record.exc_text is not None
+        assert _PIN not in record.exc_text
+        assert "auth_code=**REDACTED**" in record.exc_text
+
+    def test_a_request_info_that_refuses_replacement_is_reported_at_debug_level(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        request_info = _SubstitutableRequestInfo(f"url='ws://192.0.2.1:61220/?auth_code={_PIN}'")
+        error = _SealedRequestInfoError(request_info)
+        record = _make_record("Technical Navigator web error", level=logging.DEBUG, exc_info=(type(error), error, None))
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.idm_heatpump.log_filter"):
+            assert _WebPinRedactionFilter().filter(record) is True
+
+        # The original URL survives on the exception; only the swap was refused.
+        assert error.request_info.real_url == request_info.real_url
+        assert any("Could not redact the request URL" in message for message in caplog.messages)
+
+    def test_a_record_that_fails_to_render_is_replaced_with_a_redacted_placeholder(self) -> None:
+        record = logging.LogRecord(
+            LIBRARY_LOGGER_NAME,
+            logging.DEBUG,
+            __file__,
+            1,
+            "%(auth_code)s needs a mapping",
+            ("positional",),
+            None,
+        )
+
+        assert _WebPinRedactionFilter().filter(record) is True
+
+        assert record.getMessage() == "**REDACTED**"
+        assert record.args == ()

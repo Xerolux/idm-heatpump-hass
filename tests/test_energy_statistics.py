@@ -1204,3 +1204,38 @@ def test_reference_heater_entities_gate_on_a_valid_config_and_pin_their_count(mo
         sensor = _entity_map(stats)[key]
         assert sensor.native_value is None
         assert sensor.available is False
+
+
+def test_heat_cost_entities_publish_their_period_energies(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The heat-cost sensors carry the month/season energies behind their figure."""
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, price_per_kwh=0.30, min_period_energy_kwh=0.0)
+    _pin_ledger_clock(monkeypatch, dt_util.now())
+    today = stats.ledger.today()
+    stats.ledger._days = {
+        today: DayRecord(electrical_kwh=10.0, thermal_kwh=40.0, cost_eur=1.2, hours=24.0),
+    }
+    entities = _entity_map(stats)
+
+    expected = {"cost_eur": 1.2, "thermal_kwh": 40.0}
+    month = entities["energy_heat_cost_month"]
+    season = entities["energy_heat_cost_season"]
+    assert month.extra_state_attributes == expected
+    assert season.extra_state_attributes == expected
+    assert month.native_value == pytest.approx(0.03)
+    assert season.native_value == pytest.approx(0.03)
+    assert month.entity_description.native_unit_of_measurement == "€/kWh"
+    assert month.available is True
+
+
+def test_interval_carnot_cop_rejects_implausible_temperatures() -> None:
+    """Flow or source readings outside the plausible band yield no ideal COP."""
+    plausible = EnergyStatistics._interval_carnot_cop({"hp_flow_temp": 35.0, "heat_source_inlet_temp": 10.0}, 5.0)
+    assert plausible is not None and plausible > 1.0
+    # A flow temperature outside -100..200 °C is a sentinel or a sensor fault.
+    assert EnergyStatistics._interval_carnot_cop({"hp_flow_temp": 327.0, "heat_source_inlet_temp": 10.0}, 5.0) is None
+    assert EnergyStatistics._interval_carnot_cop({"hp_flow_temp": -327.0, "heat_source_inlet_temp": 10.0}, 5.0) is None
+    # A non-finite source reading with no outdoor fallback leaves the interval without a COP.
+    nan_source = EnergyStatistics._interval_carnot_cop(
+        {"hp_flow_temp": 35.0, "heat_source_inlet_temp": float("nan")}, None
+    )
+    assert nan_source is None

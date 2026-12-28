@@ -24,7 +24,6 @@ import string
 import subprocess
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -259,12 +258,20 @@ class TestTranslationFilesStayInSync:
 
 class TestGeneratorStaysAuthoritative:
     def test_generated_blocks_are_up_to_date(self) -> None:
-        try:
-            import idm_heatpump  # noqa: F401
-        except ImportError:  # pragma: no cover - only in stubbed environments
-            pytest.skip("idm-heatpump-api is stubbed; the generator needs the real library")
-        if isinstance(getattr(sys.modules.get("idm_heatpump"), "build_register_map", None), MagicMock):
-            pytest.skip("idm-heatpump-api is stubbed; the generator needs the real library")
+        # conftest replaces ``idm_heatpump`` with a stub in this process, so the
+        # module's shape here says nothing about the installed library (looking
+        # at it skipped this test in every environment, and the files drifted).
+        # The generator runs in a fresh interpreter: skip only when nothing
+        # real is installed there.
+        probe = subprocess.run(
+            [sys.executable, "-c", "import idm_heatpump"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if probe.returncode != 0:
+            pytest.skip("idm-heatpump-api is not installed; the generator needs the real library")
 
         result = subprocess.run(
             [sys.executable, str(GENERATOR), "--check"],

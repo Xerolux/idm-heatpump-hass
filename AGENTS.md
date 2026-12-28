@@ -78,7 +78,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── adapter_descriptions.py       # HA description helpers (icons, device classes)
 │   ├── adapter_enums.py              # Enum slug maps and translation keys
 │   ├── entity_names.py               # Entity translation keys, placeholders and canonical English names
-│   ├── entity_names_i18n.py          # Per-language entity-name overrides beyond EN/DE (French pilot); generator writes them
+│   ├── entity_names_i18n.py          # Per-language entity-name override tables beyond EN/DE (seven published languages); the generator publishes them
 │   ├── adapter_names.py              # German entity names (source of truth for the de translations)
 │   ├── adapter_registers.py          # Register-map filtering by model
 │   ├── adapter_glt.py                # GLT measurement detection helpers
@@ -163,6 +163,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_changelog_consolidation.py
 │   ├── test_changelog_style.py        # Release-notes style: upgrade-notes block first, closed header set, 60-word bullets (sections after 0.23.0)
 │   ├── test_config_flow.py
+│   ├── test_config_flow_input_retention.py  # A config-flow form shown again keeps the submitted values
 │   ├── test_connection_entities.py
 │   ├── test_dashboard_generator.py
 │   ├── test_const.py
@@ -218,6 +219,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_library_client.py
 │   ├── test_log_filter.py
 │   ├── test_manifest_categories.py  # Manifest categories: pinned values and the shape hassfest/HACS accept
+│   ├── test_manual_writes.py        # Deferred control changes: the controller's echo, external changes, protection
 │   ├── test_modbus_client.py
 │   ├── test_modbus_shared_transport.py
 │   ├── test_modbus_transport.py
@@ -251,6 +253,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_repairs.py
 │   ├── test_room_temp_forwarding.py
 │   ├── test_scale_load.py
+│   ├── test_setpoint_mode_consistency.py  # Room target, presets and advisor follow the circuit mode (#890)
 │   ├── test_sensitive_data.py
 │   ├── test_services.py
 │   ├── test_technician_reference.py     # Bilingual technician fields match the inspection API
@@ -404,14 +407,22 @@ pytest tests/
 ```
 The `pytest.ini` disables `homeassistant` and `socket` plugins. Tests use stubs from `conftest.py` for `modbus-connection`, tmodbus and the entire Home Assistant package tree; `idm-heatpump-api` is installed for real.
 
-Coverage is a gate, not a report: CI runs the suite with `--cov-fail-under=95` (quality-scale rule
-`test-coverage`) and adds a second run with `--cov-fail-under=100` for `config_flow.py`
-(`config-flow-test-coverage`). Run them locally the same way before pushing:
+Coverage is a gate, not a report: CI runs the suite with `--cov-fail-under=100` (quality-scale rule
+`test-coverage`) — every statement of the integration is reached by a test, and a line that truly cannot
+be reached carries a justified `# pragma: no cover - ...` (there are only a handful). A second run with
+`--cov-fail-under=100` covers the config flow (`config-flow-test-coverage`) and names all four modules it
+lives in: `config_flow`, `config_flow_options`, `config_flow_schemas` and `config_flow_probe`. A gate on
+`config_flow.py` alone let the setup-dialog bugs of 0.44.1 and 0.44.3 through. Run them locally the same
+way before pushing:
 
 ```bash
-pytest tests/ --cov=custom_components/idm_heatpump --cov-fail-under=95
-pytest tests/ --cov=custom_components.idm_heatpump.config_flow --cov-fail-under=100
+pytest tests/ --cov=custom_components/idm_heatpump --cov-fail-under=100
+pytest tests/ --cov=custom_components.idm_heatpump.config_flow --cov=custom_components.idm_heatpump.config_flow_options --cov=custom_components.idm_heatpump.config_flow_schemas --cov=custom_components.idm_heatpump.config_flow_probe --cov-fail-under=100
 ```
+
+The config-flow stubs in `conftest.py` return the form's `data_schema` and `description_placeholders`,
+but `add_suggested_values_to_schema` is a passthrough: a re-show test that needs the values the user
+sees captures the schema (see `rendered_defaults` in `tests/test_config_flow_input_retention.py`).
 
 ### Type Checking
 ```bash
@@ -454,6 +465,12 @@ config entry through setup, reload and unload — including a no-leaked-tasks
 assertion. CI runs it as the `smoke` job on every push and pull request.
 It needs the same runtime as the mypy check above (Home Assistant plus the
 manifest requirements installed in `test_ha/`).
+
+Fill every form the smoke tests submit through the `frontend` fixture in
+`tests_ha/conftest.py` (`frontend_submission`, `frontend.CLEARED`), never with bare `{}`
+sections or hand-typed `""` values: the fixture applies the frontend's rules above, so a
+submission that passes there is what a browser sends. Submitting `{}` sections hid the
+empty-suggestion defect until the fixture existed.
 
 ### Linting
 ```bash
@@ -627,6 +644,30 @@ The config flow (defined in `config_flow.py`) has these steps:
 5. **modbus_failed**: Offer web-only operation when a web PIN is available.
 6. **reconfigure**: Edit the connection or model, run diagnostics or open the shared configuration areas.
 7. **options_flow**: Plant and safety, energy and tariffs, sensors and forwarding, advice and AI, external interfaces. Explicit revocation manages bridge keys.
+
+### Form rules the frontend imposes
+
+The Home Assistant frontend starts every field from the schema's `suggested_value` and only then from its
+`default`. On submit it drops an empty string **only at the top level**; a section goes out as one
+object, so an empty value inside a section is sent and validated. A cleared entity picker fires
+`undefined`, which is left out of the submission. Four rules follow from that, each pinned by tests:
+
+- **Entity pickers prefill through `_entity_field_prefill`** (`config_flow_schemas.py`): a stored value
+  becomes the suggestion and an unset one gets no marker at all — never a `default` (the user could not
+  clear it) and never an empty suggestion (the frontend starts the field with `""`, sends it back inside
+  the section and the entity selector rejects the whole area; an unset power source made the energy area
+  unsavable in 0.44.0 to 0.44.3). `test_no_built_form_offers_an_empty_suggestion` in
+  `tests/test_config_flow.py` walks every built form.
+- **A form shown again keeps what was submitted.** Build a re-shown form from the submitted or stored
+  data with `add_suggested_values_to_schema` — the recovery form, the manual step on a retry, the scan
+  subnet, the telemetry consent, the bridge client address, the free-text plant model.
+  `tests/test_config_flow_input_retention.py` renders each form through `rendered_defaults` and asserts
+  the values.
+- **The web-only fallback keeps the entry's choices.** A typed model override is stored, paused
+  forwardings keep their sources (`_keep_inactive_sources`), and an explicit Modbus connection mode
+  returns to `auto` so that the chosen web-only operation takes effect.
+- **A form without a field keeps the stored value.** `_reconfigure_model_override` treats an absent model
+  field as unchanged instead of resetting the override.
 
 ---
 

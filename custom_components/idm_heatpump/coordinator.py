@@ -65,7 +65,7 @@ from .error_messages import (
 from .error_messages import (
     friendly_communication_error as _friendly_communication_error,
 )
-from .manual_writes import ManualWrites
+from .manual_writes import AcceptedWrite, ManualWrites
 from .registers import (
     collect_alias_map,
     collect_aliases_from_descriptions,
@@ -396,6 +396,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._refreshing_confirmation_tasks: set[asyncio.Task[None]] = set()
         self.manual_writes = ManualWrites(self)
         self._write_timestamps: dict[int, float] = {}
+        # The last write the integration delivered per register, with the
+        # content before it: the controller echoes the previous value for a
+        # poll or two, and a deferred selection must not mistake that echo
+        # for a change made elsewhere.
+        self.last_written: dict[int, AcceptedWrite] = {}
         self._last_write_error: dict[str, Any] | None = None
         self._web_variant_conflict_logged = False
         # The (web, Modbus) model pair whose conflict warning was already
@@ -2540,6 +2545,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_write_error = None
         self._clear_confirmed_write_issue(reg)
         self._write_timestamps[reg.address] = time.monotonic()
+        self.last_written[reg.address] = AcceptedWrite(value, (self.data or {}).get(reg.name))
         # Optimistic update so entities reflect the new value immediately.
         # Replace the snapshot dict (do not mutate in place) so concurrent web
         # merges that re-read self.data cannot race mid-mutation.

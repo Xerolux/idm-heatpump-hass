@@ -14,6 +14,14 @@ def test_accepts_a_plausible_interval() -> None:
     assert cop_interval_is_plausible(thermal=4.0, electric=1.0, electric_kw=2.0) is True
 
 
+def test_rejects_non_finite_energy() -> None:
+    """A NaN/inf counter reading is a transport artefact, never a COP sample."""
+    assert cop_interval_is_plausible(thermal=float("nan"), electric=1.0) is False
+    assert cop_interval_is_plausible(thermal=float("inf"), electric=1.0) is False
+    assert cop_interval_is_plausible(thermal=4.0, electric=float("nan")) is False
+    assert cop_interval_is_plausible(thermal=4.0, electric=float("inf")) is False
+
+
 def test_rejects_non_positive_energy() -> None:
     assert cop_interval_is_plausible(thermal=4.0, electric=0.0) is False
     assert cop_interval_is_plausible(thermal=4.0, electric=-1.0) is False

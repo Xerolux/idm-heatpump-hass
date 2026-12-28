@@ -13,7 +13,7 @@ from typing import Any
 
 from homeassistant.helpers.storage import Store
 
-from .advisor_inputs import heating_target_key, room_temperature_celsius
+from .advisor_inputs import circuit_heats, heating_target_key, room_temperature_celsius
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -307,7 +307,13 @@ def _sample(coordinator: Any, circuits: tuple[str, ...], now: float) -> dict[str
         target = _number(data.get(key)) if key not in unused else None
         result[f"hc_{circuit}_heating_target"] = target
         deviation = (
-            room - target if room is not None and target is not None and 0 <= room <= 50 and 5 <= target <= 35 else None
+            room - target
+            if room is not None
+            and target is not None
+            and 0 <= room <= 50
+            and 5 <= target <= 35
+            and circuit_heats(data, circuit)
+            else None
         )
         result[f"hc_{circuit}_room_deviation_k"] = deviation
         if deviation is not None:

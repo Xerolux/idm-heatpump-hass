@@ -460,3 +460,174 @@ def test_eco_deviation_uses_selected_target_and_skips_missing_eco() -> None:
     assert row["hc_a_room_setpoint_heat_normal"] == 22
     coord.unused_registers.add("hc_a_room_setpoint_heat_eco")
     assert evidence._sample(coord, ("a",), 101)["hc_a_room_deviation_k"] is None
+
+
+def test_zero_length_window_has_zero_coverage() -> None:
+    """A degenerate empty window reserves nothing, never 100 %."""
+    summary = evidence.summarize_period([], NOW, NOW)
+    assert summary["requested_hours"] == 0.0
+    assert summary["energy_counter_coverage_percent"] == 0.0
+    assert summary["starts_coverage_percent"] == 0.0
+
+
+def test_gaps_and_outages_never_count_as_observed_energy() -> None:
+    """Only bounded, connected counter intervals are observed energy."""
+    rows = [
+        {"at": NOW, "connected": True, "total_electrical_kwh": 1.0, "total_thermal_kwh": 3.0},
+        # A 30-minute gap exceeds the bridging limit: not observed.
+        {"at": NOW + 1800, "connected": True, "total_electrical_kwh": 2.0, "total_thermal_kwh": 6.0},
+        # A disconnected sample breaks the interval chain on both sides.
+        {"at": NOW + 2700, "connected": False, "total_electrical_kwh": 3.0, "total_thermal_kwh": 9.0},
+        {"at": NOW + 3600, "connected": True, "total_electrical_kwh": 4.0, "total_thermal_kwh": 12.0},
+    ]
+    summary = evidence.summarize_period(rows, NOW, NOW + 3600)
+    assert summary["valid_energy_intervals"] == 0
+    assert summary["electrical_kwh_observed"] is None
+    assert summary["thermal_kwh_observed"] is None
+    assert summary["cop_observed"] is None
+    assert summary["energy_counter_coverage_percent"] == 0.0
+
+
+def test_period_comparison_rejects_windows_of_different_lengths() -> None:
+    """A day compared against a week is never an observed comparison."""
+    day = {"energy_counter_coverage_percent": 100.0, "valid_energy_intervals": 96, "requested_hours": 24.0}
+    week = {**day, "requested_hours": 168.0, "valid_energy_intervals": 672}
+    assert evidence.compare_periods(day, week)["status"] == "different_windows"
+
+
+def test_period_comparison_rejects_windows_without_valid_intervals() -> None:
+    """Nominal 100 % coverage with zero valid intervals is not comparable."""
+    full = {"energy_counter_coverage_percent": 100.0, "valid_energy_intervals": 0, "requested_hours": 24.0}
+    good = {**full, "valid_energy_intervals": 96}
+    assert evidence.compare_periods(full, good)["status"] == "insufficient_coverage"
+    assert evidence.compare_periods(good, full)["status"] == "insufficient_coverage"
+
+
+def test_sample_drops_temperatures_outside_the_documented_band() -> None:
+    history = _history()
+    coord = history.coordinator
+    coord.last_update_success = True
+    coord.poll_statistics.last_success = datetime.fromtimestamp(100, UTC)
+    coord.data.update(outdoor_temp=200.0, hp_flow_temp=-80.0, dhw_temp_top=48.0)
+    row = evidence._sample(coord, ("a",), 100)
+    # Out-of-band readings are not evidence; the plausible one survives.
+    assert row["outdoor_temp"] is None
+    assert row["hp_flow_temp"] is None
+    assert row["dhw_temp_top"] == 48.0
+
+
+def test_sample_reads_the_mapped_room_sensor_instead_of_the_register() -> None:
+    history = _history()
+    coord = history.coordinator
+    coord.last_update_success = True
+    coord.poll_statistics.last_success = datetime.fromtimestamp(100, UTC)
+    coord.config_entry.options = {"advisor_room_temp_entities": {"a": "sensor.room_a"}}
+    coord.data.update(hc_a_room_temp=30.0, hc_a_room_setpoint_heat_normal=22.0)
+    coord.hass = SimpleNamespace(
+        states=SimpleNamespace(
+            get=lambda entity_id: SimpleNamespace(state="20.0", attributes={"unit_of_measurement": "°C"})
+        )
+    )
+    row = evidence._sample(coord, ("a",), 100)
+    # The register garbage (30 °C) never enters the deviation; the mapped 20 °C does.
+    assert row["hc_a_room_deviation_k"] == -2.0
+
+
+def test_curve_reversal_is_detected_even_after_the_curve_cache_is_lost() -> None:
+    """A restart keeps records and the change log but not the in-memory curve
+    cache; the change log still supplies the newer before value, so the revert
+    is detected instead of silently compared against the stale baseline."""
+    history = _history()
+    coordinator = history.coordinator
+    coordinator.poll_statistics.last_success = datetime.fromtimestamp(NOW, UTC)
+    history.observe(NOW)
+    coordinator.data["hc_a_heating_curve"] = 0.98
+    history.observe(NOW + 10)
+    assert [row["after"] for row in history.changes] == [0.98]
+    # Simulate the restart: records and changes survive, the cache does not.
+    history._curve_values.clear()
+    coordinator.data["hc_a_heating_curve"] = 1.0
+    history.observe(NOW + 20)
+    assert history.changes[-1] == {"at": NOW + 20, "circuit": "a", "before": 0.98, "after": 1.0}
+
+
+def test_analysis_names_incomparable_windows_as_missing_evidence() -> None:
+    history = _review()
+    # Three dropped samples leave the previous window near-full but outside
+    # the two-point similarity band, so the windows are not comparable.
+    drop = {NOW + 32 * 3600 + 600, NOW + 40 * 3600 + 600, NOW + 48 * 3600 + 600}
+    history.records = [row for row in history.records if row["at"] not in drop]
+    result = history.analysis(NOW + 78 * 3600)
+    assert result["comparison"]["status"] == "different_coverage"
+    assert result["missing_evidence"] == ["comparable_windows"]
+
+
+def test_review_flags_a_weather_shift_as_not_comparable() -> None:
+    """Only 18 of 72 after-hours run in the before-window's weather bin:
+    matched heating hours cover too little of either side to compare."""
+    history = _history()
+    rows = []
+    electric = thermal = 0.0
+    for offset in range(-72 * 3600, 78 * 3600 + 1, 600):
+        electric += 2 / 6
+        thermal += 1.0
+        rows.append(
+            {
+                "at": NOW + offset,
+                "connected": True,
+                "mode": 1,
+                "total_electrical_kwh": electric,
+                "total_thermal_kwh": thermal,
+                "outdoor_temp": 5.0 if offset <= 24 * 3600 else 15.0,
+                "compressor_starts_total": 10,
+                "hc_a_heating_curve": 1.0 if offset <= 0 else 0.98,
+                "hc_a_room_setpoint_heat_normal": 21,
+                "hc_a_room_deviation_k": 0.2,
+                "room_deviation_abs_k": 0.2,
+            }
+        )
+    history.records = rows
+    history.changes = [{"at": NOW, "circuit": "a", "before": 1.0, "after": 0.98}]
+    result = history.optimization_review(NOW + 78 * 3600)
+    assert result["status"] == "not_comparable"
+    assert result["reason"] == "weather_distribution"
+    assert result["matched_heating_hours"] == pytest.approx(18.0, abs=0.1)
+    assert "cop_change_percent" not in result
+
+
+def test_matched_intervals_skip_missing_and_implausible_intervals() -> None:
+    """Readings that are missing, stalled or without a target never feed the
+    matched comparison: each unusable interval is dropped from both sides."""
+    history = _review()
+    by_offset = {row["at"] - NOW: row for row in history.records}
+    by_offset[-36 * 3600]["outdoor_temp"] = None  # no weather: interval unusable
+    by_offset[-24 * 3600]["total_electrical_kwh"] = None  # counter gap kills both neighbours
+    by_offset[-12 * 3600]["hc_a_room_setpoint_heat_normal"] = None  # no target
+    # A stalled thermal counter (no heat delivered) is not a comparable interval.
+    by_offset[-6 * 3600]["total_thermal_kwh"] = by_offset[-6 * 3600 - 600]["total_thermal_kwh"]
+    result = history.optimization_review(NOW + 78 * 3600)
+    assert result["status"] == "observed_improvement"
+    assert result["matched_heating_hours"] == pytest.approx(72 - 5 / 6, abs=0.01)
+
+
+def test_cycling_render_survives_a_missing_coverage_figure() -> None:
+    """The renderer must answer usable text even when an analysis row lacks
+    its coverage figure — never crash and never print None."""
+    analysis = {
+        "period": {"compressor_starts_observed": 5, "starts_coverage_percent": None},
+        "previous_period": {},
+    }
+    text = evidence.render_analysis(analysis, "en", topic="cycling")
+    assert "Observed compressor starts: 5" in text
+    assert "with unknown% time coverage" in text
+    assert "A reliable trend comparison is not available yet." in text
+    assert evidence.render_analysis(analysis, "de", topic="cycling").startswith("Beobachtete Verdichterstarts: 5")
+
+
+def test_evidence_sensor_without_history_publishes_nothing() -> None:
+    """Without an analysis history the evidence sensors stay empty but safe."""
+    coordinator = _history().coordinator
+    for key in ("advisor_changes", "advisor_optimization_review"):
+        sensor = IdmAdvisorEvidenceSensor(coordinator, key)
+        assert sensor.native_value is None
+        assert sensor.extra_state_attributes == {"write_actions": False}

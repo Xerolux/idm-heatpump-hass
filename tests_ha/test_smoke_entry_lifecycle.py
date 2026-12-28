@@ -1256,8 +1256,8 @@ async def test_real_free_text_reconfigure_and_write_protection(smoke_hass, patch
     assert smoke_entry.runtime_data.coordinator.write_protection is True
 
 
-async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client, smoke_entry):
-    """Only edit diagnostics or watts and let actual HA selectors supply defaults."""
+async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client, smoke_entry, frontend):
+    """Edit only diagnostics or watts; every other field goes back as the frontend sends it."""
     from secrets import token_urlsafe
 
     from custom_components.idm_heatpump.bridge_api import bridge_key_hash, bridge_target
@@ -1280,7 +1280,7 @@ async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client
         fid = options["flow_id"]
         await entries.options.async_configure(fid, {"next_step_id": "interfaces"})
         form = await entries.options.async_configure(fid, {"next_step_id": step})
-        submitted = form["data_schema"](change)
+        submitted = form["data_schema"](frontend(form["data_schema"], change))
         assert submitted["enable"] is True and submitted["replace_key"] is False
         result = await entries.options.async_configure(fid, submitted)
         assert result["type"] == FlowResultType.CREATE_ENTRY
@@ -1291,7 +1291,43 @@ async def test_real_bridge_forms_keep_existing_grants(smoke_hass, patched_client
     assert smoke_entry.options["bridge_limit_w"] == 4000
 
 
-async def test_real_configuration_sections(smoke_hass, patched_client, smoke_entry):
+async def test_real_bridge_form_drops_a_forecast_source_the_picker_dropped(
+    smoke_hass, patched_client, smoke_entry, frontend
+):
+    """A forecast source the user cleared is omitted by the frontend and removed (#489)."""
+    from custom_components.idm_heatpump.bridge_api import bridge_key_hash, bridge_target
+
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    entries.async_update_entry(
+        smoke_entry,
+        options={
+            **smoke_entry.options,
+            "bridge_key_hash": bridge_key_hash("0123456789abcdef0123456789abcdef"),
+            "bridge_control_hash": bridge_key_hash("0123456789abcdef0123456789abcdef"),
+            "bridge_control_target": bridge_target(smoke_entry),
+            "bridge_forecast": {"weather": "weather.example"},
+        },
+    )
+    await smoke_hass.async_block_till_done()
+    menu = await entries.options.async_init(smoke_entry.entry_id)
+    fid = menu["flow_id"]
+    await entries.options.async_configure(fid, {"next_step_id": "interfaces"})
+    form = await entries.options.async_configure(fid, {"next_step_id": "bridge_api"})
+    change = {"diagnostics": True, "weather": frontend.CLEARED}
+    # The real schema accepts the form without the cleared picker: nothing
+    # validates an empty entity ID, and nothing fills the stored one back in.
+    submitted = form["data_schema"](frontend(form["data_schema"], change))
+    assert "weather" not in submitted
+    result = await entries.options.async_configure(fid, submitted)
+    assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
+    await smoke_hass.async_block_till_done()
+    assert "bridge_forecast" not in smoke_entry.options
+    assert smoke_entry.options["bridge_diagnostics"] is True
+
+
+async def test_real_configuration_sections(smoke_hass, patched_client, smoke_entry, frontend):
     """Submit every expanded section through the actual HA flow manager."""
     from custom_components.idm_heatpump.config_flow_options import _AREAS
 
@@ -1302,7 +1338,9 @@ async def test_real_configuration_sections(smoke_hass, patched_client, smoke_ent
         menu = await entries.options.async_init(smoke_entry.entry_id)
         fid = menu["flow_id"]
         form = await entries.options.async_configure(fid, {"next_step_id": area})
-        inputs = {g: {} for g in groups if g}
+        # Every section is expanded and goes back, with the values the
+        # frontend starts each field from where it starts one at all.
+        inputs = {**{g: {} for g in groups if g}, **frontend(form["data_schema"])}
         if area == "plant":
             invalid = await entries.options.async_configure(
                 fid, form["data_schema"]({**inputs, "heating_circuits": ["b"]})
@@ -1312,6 +1350,48 @@ async def test_real_configuration_sections(smoke_hass, patched_client, smoke_ent
         result = await entries.options.async_configure(fid, submitted)
         assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
         await smoke_hass.async_block_till_done()
+
+
+async def test_real_area_form_removes_the_sources_the_user_cleared(smoke_hass, patched_client, smoke_entry, frontend):
+    """Clearing a picker removes that source and nothing else (#489, real schema)."""
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    entries.async_update_entry(
+        smoke_entry,
+        options={
+            **smoke_entry.options,
+            "heating_circuits": ["a", "c"],
+            "room_temp_forwarding_entities": {"a": ["sensor.hall"], "c": ["sensor.room"]},
+            "humidity_forwarding_entity": "sensor.hum",
+            "storage_temp_forwarding_entities": {"dhw_top": "sensor.top", "dhw_bottom": "sensor.bottom"},
+            "advisor_room_temp_entities": {"a": "sensor.living"},
+        },
+    )
+    await smoke_hass.async_block_till_done()
+    cleared = {
+        "sensors": {
+            "rooms": {"room_temp_forwarding_a": frontend.CLEARED},
+            "sources": {
+                "humidity_forwarding_entity": frontend.CLEARED,
+                "storage_temp_forwarding_dhw_top": frontend.CLEARED,
+            },
+        },
+        "advice": {"advisor_room_temp_a": frontend.CLEARED},
+    }
+    for area, change in cleared.items():
+        menu = await entries.options.async_init(smoke_entry.entry_id)
+        fid = menu["flow_id"]
+        form = await entries.options.async_configure(fid, {"next_step_id": area})
+        submitted = form["data_schema"](frontend(form["data_schema"], change))
+        result = await entries.options.async_configure(fid, submitted)
+        assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
+        await smoke_hass.async_block_till_done()
+    options = smoke_entry.options
+    assert options["room_temp_forwarding_entities"] == {"c": ["sensor.room"]}
+    assert options["humidity_forwarding_entity"] == ""
+    assert options["storage_temp_forwarding_entities"] == {"dhw_bottom": "sensor.bottom"}
+    assert options["advisor_room_temp_entities"] == {}
 
 
 async def test_climate_eco_target_and_deferred_mode(smoke_hass, patched_client, smoke_entry, fake_client) -> None:
@@ -1424,7 +1504,9 @@ async def test_manual_setpoint_shared_across_number_and_climate(smoke_hass, patc
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
 
 
-async def test_real_options_preserve_write_guards_and_sources(smoke_hass, patched_client, smoke_entry, fake_client):
+async def test_real_options_preserve_write_guards_and_sources(
+    smoke_hass, patched_client, smoke_entry, fake_client, frontend
+):
     """Round-trip non-default controls through HA, options persistence and reload."""
     from custom_components.idm_heatpump.config_flow_options import _AREAS
 
@@ -1449,13 +1531,15 @@ async def test_real_options_preserve_write_guards_and_sources(smoke_hass, patche
         },
     )
     await smoke_hass.async_block_till_done()
-    for area, groups in _AREAS.items():
+    for area in _AREAS:
         menu = await entries.options.async_init(smoke_entry.entry_id)
         fid = menu["flow_id"]
         form = await entries.options.async_configure(fid, {"next_step_id": area})
-        inputs = {g: {} for g in groups if g}
+        # Every area goes back as the frontend sends an untouched form: each
+        # field with its suggested or default value, sources included.
+        inputs = frontend(form["data_schema"])
         if area == "advice":
-            inputs["provider"] = {"ai_openai_key": "-"}
+            inputs["provider"] = {**inputs["provider"], "ai_openai_key": "-"}
         result = await entries.options.async_configure(fid, form["data_schema"](inputs))
         assert result["type"] == FlowResultType.CREATE_ENTRY, result.get("errors")
         await smoke_hass.async_block_till_done()

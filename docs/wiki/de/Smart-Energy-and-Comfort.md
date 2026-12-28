@@ -72,9 +72,12 @@ ungültige Messwerte werden ausgeschlossen, statt geschätzt zu werden.
 Sowohl die elektrischen als auch die thermischen Leistungsregister müssen
 gültige Messwerte liefern. Zähler setzen nach einer Lücke mit neuen gültigen
 Intervallen fort; sie rekonstruieren keine Energie, die verbraucht wurde,
-während Home Assistant offline war. Tages- und Monatszeiträume folgen der
-Home-Assistant-Zeitzone und werden beim nächsten beobachteten Snapshot
-zurückgesetzt. In Beta 6 wird die tägliche PV-Schätzung zusammen mit den
+während Home Assistant offline war. Ein gespeicherter Tageseintrag, dessen
+Zeitstempel oder Zähler zu groß für eine Gleitkommazahl ist, gilt nach einem
+Neustart als unbrauchbar; er bringt weder das Energie-Buch noch die Takt-,
+Abtau- und Betriebsanteil-Figuren mehr zum Scheitern. Tages- und
+Monatszeiträume folgen der Home-Assistant-Zeitzone und werden beim nächsten
+beobachteten Snapshot zurückgesetzt. In Beta 6 wird die tägliche PV-Schätzung zusammen mit den
 anderen Tageswerten zurückgesetzt, und die Leistungsregister bleiben im
 Abfrageplan, auch wenn ihre rohen Entitäten deaktiviert sind. Lebenslange
 Gesamtwerte bleiben über Zeitraumwechsel hinweg erhalten.

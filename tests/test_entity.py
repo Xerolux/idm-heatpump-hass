@@ -1,7 +1,7 @@
 """Tests for IdmEntity base class."""
 
 import math
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from idm_heatpump import DataType, RegisterDef
 
@@ -565,3 +565,77 @@ class TestRegisterVisibilityAndRangeGuards:
         reg.max_val = 100
         entity = _make_entity(coordinator=coordinator, reg=reg)
         assert entity._value_out_of_documented_range() is True
+
+    def test_uninitialized_temperature_guard_needs_a_snapshot(self):
+        """Without any snapshot there is no reading to judge, so the guard stays out of the way."""
+        coordinator = _make_coordinator(hide_unused=True, data={})
+        reg = _make_register("hc_a_room_temp")
+        reg.unit = "°C"
+        entity = _make_entity(coordinator=coordinator, reg=reg)
+        assert entity._value_is_uninitialized_temperature() is False
+
+
+class TestAsyncWriteTranslated:
+    """The one helper every platform write funnels through."""
+
+    async def test_restoring_write_passes_the_restoring_flag_to_the_coordinator(self):
+        """Only the write-protection bypass carries restoring=True: giving back
+        a value this integration established earlier must reach the coordinator
+        as a restore, or the protection would refuse it like any plant write."""
+        from custom_components.idm_heatpump.entity import async_write_translated
+
+        coord = _make_coordinator()
+        coord.async_write_register = AsyncMock()
+        reg = _make_writable_register("pv_surplus")
+
+        await async_write_translated(coord, reg, 1500.0, action_label="restore pv_surplus", restoring=True)
+
+        coord.async_write_register.assert_awaited_once_with(reg, 1500.0, restoring=True)
+
+    async def test_plain_write_goes_through_the_coordinator_without_the_flag(self):
+        """A normal platform write must not claim the restoring exemption."""
+        from custom_components.idm_heatpump.entity import async_write_translated
+
+        coord = _make_coordinator()
+        coord.async_write_register = AsyncMock()
+        reg = _make_writable_register("pv_surplus")
+
+        await async_write_translated(coord, reg, 1500.0, action_label="set pv_surplus")
+
+        coord.async_write_register.assert_awaited_once_with(reg, 1500.0)
+
+
+class TestSentinelDetectionWithoutPrecomputedSet:
+    """`_value_is_sentinel` falls back to the live check when the coordinator
+    has not precomputed its unused-register set (e.g. before the first poll)."""
+
+    def test_the_live_unused_check_decides_without_a_precomputed_set(self):
+        coord = _make_coordinator(data={"target": UNUSED_VALUE}, hide_unused=True)
+        coord.unused_registers = None
+        entity = _make_writable_entity(coord, _make_writable_register("target"))
+
+        assert entity._value_is_sentinel() is True
+
+        coord.data = {"target": 21.5}
+        assert entity._value_is_sentinel() is False
+
+
+class TestNonFiniteReadings:
+    """NaN/Inf readings are never serializable by Home Assistant, so they are
+    garbage regardless of the raw-value opt-in (`hide_unused`)."""
+
+    def test_nan_is_out_of_range_even_with_hide_unused_off(self):
+        coord = _make_coordinator(data={"hc_a_status": float("nan")}, hide_unused=False)
+        reg = RegisterDef(address=1502, datatype=DataType.UINT16, name="hc_a_status", min_val=0, max_val=2)
+        entity = _make_entity(coordinator=coord, reg=reg)
+
+        assert entity._value_out_of_documented_range() is True
+        assert entity.available is False
+
+    def test_infinity_is_out_of_range_even_with_hide_unused_off(self):
+        coord = _make_coordinator(data={"hc_a_status": float("inf")}, hide_unused=False)
+        reg = RegisterDef(address=1502, datatype=DataType.UINT16, name="hc_a_status", min_val=0, max_val=2)
+        entity = _make_entity(coordinator=coord, reg=reg)
+
+        assert entity._value_out_of_documented_range() is True
+        assert entity.available is False

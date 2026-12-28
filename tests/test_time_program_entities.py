@@ -183,6 +183,24 @@ class TestCalendarEntity:
         assert entity.event is not None
         assert entity.event.summary == "charging"
 
+    async def test_added_to_hass_re_renders_on_a_refresh_and_unsubscribes_on_removal(self, _default_zone):
+        observer = await _observer()
+        entity = IdmTimeProgramCalendar(observer, "N2_HC_A_PROGRAM")
+        entity.hass = MagicMock()
+        writes: list[str] = []
+        entity.async_write_ha_state = lambda: writes.append("write")
+
+        # Subscribing on add: the next successful observer refresh re-renders.
+        await entity.async_added_to_hass()
+        assert await observer.async_refresh(T0 + timedelta(minutes=10, seconds=1)) is True
+        assert writes == ["write"]
+
+        # After removal the subscription is gone; a refresh writes nothing.
+        await entity.async_will_remove_from_hass()
+        writes.clear()
+        assert await observer.async_refresh(T0 + timedelta(minutes=20, seconds=2)) is True
+        assert writes == []
+
 
 class TestCalendarFactory:
     async def test_setup_adds_calendars_for_the_programs_found_so_far(self, _default_zone):

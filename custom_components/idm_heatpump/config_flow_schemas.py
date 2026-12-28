@@ -250,19 +250,24 @@ _OPTIONS_SECTION_KEYS = (
 )
 
 
-def _entity_field_default(current: str) -> dict[str, str]:
-    """Default kwargs for an optional entity field, omitting empty defaults.
+def _entity_field_prefill(current: str) -> dict[str, Any]:
+    """Kwargs for an optional entity field, offering a stored selection as a suggestion.
 
-    voluptuous validates a field's default even when the client omits the
-    field, and Home Assistant's EntitySelector rejects ``""`` as an entity
-    ID. A ``default=""`` therefore makes every form with a left-blank entity
-    field unsubmittable on a real Home Assistant instance (the stubbed test
-    suite never sees the validation). Returning no default keeps the blank
-    field out of the validated input; the step handlers already treat a
-    missing key as empty.
+    A suggestion prefills the picker without restoring a selection the user
+    clears: the frontend omits an emptied field, and nothing puts it back, so
+    the step handlers see the key missing and drop the source (#489). A
+    ``default`` would fill the stored value in again and make the field
+    impossible to clear.
+
+    An unset field gets no kwargs at all. voluptuous validates a field's
+    default even when the client omits the field, and Home Assistant's
+    EntitySelector rejects ``""`` as an entity ID; a ``default=""`` therefore
+    makes every form with a left-blank entity field unsubmittable on a real
+    Home Assistant instance (the stubbed test suite never sees that
+    validation). The step handlers already treat a missing key as empty.
     """
     current = current.strip()
-    return {"default": current} if current else {}
+    return {"description": {"suggested_value": current}} if current else {}
 
 
 def _season_field_default(options: dict[str, Any], key: str) -> dict[str, int]:
@@ -392,7 +397,7 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         fields[
             vol.Optional(
                 CONF_AI_TASK_ENTITY,
-                **_entity_field_default(str(options.get(CONF_AI_TASK_ENTITY, ""))),
+                **_entity_field_prefill(str(options.get(CONF_AI_TASK_ENTITY, ""))),
             )
         ] = EntitySelector(EntitySelectorConfig(domain="ai_task"))
     if keys is None or CONF_AI_CLOUD_CONSENT in keys:
@@ -429,7 +434,13 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         )
     if keys is None or CONF_AI_SCHEDULE_REPORT in keys:
         fields[vol.Required(CONF_AI_SCHEDULE_REPORT, default=options.get(CONF_AI_SCHEDULE_REPORT, "daily"))] = (
-            SelectSelector(SelectSelectorConfig(options=list(REPORT_TYPES), mode=SelectSelectorMode.DROPDOWN))
+            SelectSelector(
+                SelectSelectorConfig(
+                    options=list(REPORT_TYPES),
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key="ai_schedule_report",
+                )
+            )
         )
     if keys is None or CONF_AI_URL in keys:
         fields[vol.Optional(CONF_AI_URL, default=options.get(CONF_AI_URL, ""))] = TextSelector(
@@ -470,14 +481,14 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         fields[
             vol.Optional(
                 CONF_DYNAMIC_PRICE_ENTITY,
-                **_entity_field_default(str(options.get(CONF_DYNAMIC_PRICE_ENTITY, ""))),
+                **_entity_field_prefill(str(options.get(CONF_DYNAMIC_PRICE_ENTITY, ""))),
             )
         ] = EntitySelector(EntitySelectorConfig(domain="sensor"))
     if keys is None or CONF_ADVISOR_PV_FORECAST_ENTITY in keys:
         fields[
             vol.Optional(
                 CONF_ADVISOR_PV_FORECAST_ENTITY,
-                **_entity_field_default(str(options.get(CONF_ADVISOR_PV_FORECAST_ENTITY, ""))),
+                **_entity_field_prefill(str(options.get(CONF_ADVISOR_PV_FORECAST_ENTITY, ""))),
             )
         ] = EntitySelector(EntitySelectorConfig(domain="sensor"))
     if keys is None or CONF_ADVISOR_DESIGN_OUTDOOR_TEMP in keys:
@@ -613,7 +624,13 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
                 CONF_COMFORT_SCHEDULE_CIRCUIT,
                 default=options.get(CONF_COMFORT_SCHEDULE_CIRCUIT, DEFAULT_COMFORT_SCHEDULE_CIRCUIT),
             )
-        ] = SelectSelector(SelectSelectorConfig(options=list("abcdefg"), mode=SelectSelectorMode.DROPDOWN))
+        ] = SelectSelector(
+            SelectSelectorConfig(
+                options=list("abcdefg"),
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="heating_circuit",
+            )
+        )
     if keys is None or CONF_COMFORT_SCHEDULE_START in keys:
         fields[
             vol.Required(
@@ -662,7 +679,7 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
         fields[
             vol.Optional(
                 CONF_WEATHER_ENTITY,
-                **_entity_field_default(str(options.get(CONF_WEATHER_ENTITY, ""))),
+                **_entity_field_prefill(str(options.get(CONF_WEATHER_ENTITY, ""))),
             )
         ] = EntitySelector(EntitySelectorConfig(domain="weather"))
     if keys is None or CONF_WEATHER_PREHEAT_THRESHOLD in keys:

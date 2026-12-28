@@ -5,10 +5,12 @@ from __future__ import annotations
 import random
 from collections import Counter
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from test_firmware_observations import make_firmware
 from test_telemetry import make_telemetry
+
+from custom_components.idm_heatpump.cloud_scheduler import CloudTickScheduler
 
 
 async def test_500_simultaneous_opt_ins_are_spread_over_a_day_and_persisted():
@@ -87,3 +89,35 @@ async def test_500_firmware_startups_are_delayed_and_never_contact_on_setup():
             slots.append(int((client._next_firmware_check - 1_800_000_000) // 60))
     assert len(set(slots)) >= 14
     assert max(Counter(slots).values()) < 80
+
+
+async def test_one_failing_observer_tick_does_not_stop_the_other_subscribers():
+    """Every registered observer receives the tick; one crash must not starve the rest."""
+    now = datetime.now(UTC)
+    failing = AsyncMock(side_effect=RuntimeError("observer storage is broken"))
+    healthy = AsyncMock()
+    with (
+        patch("custom_components.idm_heatpump.cloud_scheduler.async_track_time_interval") as timer,
+        patch("custom_components.idm_heatpump.cloud_scheduler._LOGGER") as logger,
+    ):
+        scheduler = CloudTickScheduler(MagicMock())
+        remove_failing = scheduler.subscribe(failing)
+        remove_healthy = scheduler.subscribe(healthy)
+        assert scheduler.subscriber_count == 2
+        # Exactly one timer serves both subscribers.
+        assert timer.call_count == 1
+        await timer.call_args.args[1](now)
+        failing.assert_awaited_once_with(now)
+        healthy.assert_awaited_once_with(now)
+        logger.exception.assert_called_once()
+        # The shared timer lives until the last subscriber unsubscribes.
+        cancel = timer.return_value
+        cancel.assert_not_called()
+        remove_failing()
+        assert scheduler.subscriber_count == 1
+        remove_healthy()
+        assert scheduler.subscriber_count == 0
+        cancel.assert_called_once()
+        # A repeated unsubscribe is a no-op, not a second cancellation.
+        remove_healthy()
+        cancel.assert_called_once()

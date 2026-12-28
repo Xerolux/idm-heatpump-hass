@@ -454,3 +454,34 @@ async def test_area_provider_key_changes_are_independent_of_advisor_switch(enabl
         assert saved["data"]["ai_openai_key"] == expected
         assert saved["data"]["ai_zai_key"] == "untouched"
         assert saved["data"]["ai_advisor"] is enabled
+
+
+async def test_guided_mode_form_prefills_the_stored_level() -> None:
+    """Opening the depth chooser without input shows the level the entry already uses."""
+    flow = _options_flow({CONF_SETUP_LEVEL: "advanced"})
+    await flow.async_step_init()
+    with patch.object(flow, "async_show_form", wraps=flow.async_show_form) as show:
+        result = await flow.async_step_guided_mode()
+    assert result["step_id"] == "guided_mode"
+    assert result["errors"] == {}
+    marker = _markers(show.call_args.kwargs["data_schema"])[CONF_SETUP_LEVEL]
+    default = marker.default
+    if callable(default):
+        default = default()
+    assert default == "advanced"
+
+
+async def test_guided_review_sends_newly_enabled_features_to_the_notice() -> None:
+    """Confirming the summary with a new beta feature still asks for the safety notice."""
+    flow = _options_flow({CONF_HEALTH_MONITOR: False})
+    await flow.async_step_init()
+    await flow.async_step_guided_mode({CONF_SETUP_LEVEL: "standard"})
+    await flow.async_step_guided_choose({"selected_features": ["health"]})
+    # Health has no standard-level detail fields, so enabling it goes straight to the review.
+    assert (await flow.async_step_guided_toggle({CONF_HEALTH_MONITOR: True}))["step_id"] == "guided_review"
+    result = await flow.async_step_guided_review({"save_configuration": True})
+    assert result["step_id"] == "feature_notice"
+    result = await flow.async_step_feature_notice({"confirm_new_features": True})
+    assert result["type"] == "create_entry"
+    assert result["data"][CONF_HEALTH_MONITOR] is True
+    assert result["data"][CONF_SETUP_LEVEL] == "standard"

@@ -1242,6 +1242,22 @@ class TestAdvisorRoomTemperatureSources:
 
         assert advisor.capabilities.has_room_temperature is True
 
+    def test_unavailable_state_string_of_a_mapped_source_counts_as_unavailable(self):
+        """A present-but-unavailable HA state is an unavailable sample (#504)."""
+        from custom_components.idm_heatpump.const import CONF_ADVISOR_ROOM_TEMP_ENTITIES
+
+        for state in ("unavailable", "unknown", "none"):
+            advisor = self._advisor(
+                {CONF_ADVISOR_ROOM_TEMP_ENTITIES: {"a": "sensor.room_a"}},
+                {"sensor.room_a": SimpleNamespace(state=state)},
+            )
+
+            advisor.observe()
+            quality = advisor.quality_summary()["hc_a_room_temp"]
+
+            assert quality["unavailable"] == 1, state
+            assert quality["implausible"] == 0, state
+
 
 def test_no_twt_spurious_flow_zero_is_not_a_flow_sensor(mock_hass) -> None:
     """#539: a no-TWT plant's constant 0.0 L/min is not sensor data.
@@ -1353,6 +1369,28 @@ def test_required_registers_include_engine_and_no_twt_dependencies() -> None:
         "hc_a_flow_temp",
         "hc_a_setpoint_flow_temp",
     } <= required
+
+
+def test_no_twt_signature_needs_an_unreadable_sibling_flow_temperature(mock_hass) -> None:
+    """#539: the constant flow zero counts as no sensor only when the sibling
+    flow temperature is missing or unreadable as well — a plant whose sibling
+    reports any number (even a plausible idle one) keeps its flow sensor."""
+    base = {"heat_sink_flow_rate": 0.0, "power_consumption_hp": 2.4, "outdoor_temp": 7.5}
+
+    # No sibling register at all.
+    advisor = PredictiveAdvisor(_coordinator(data=dict(base), hass=mock_hass))
+    advisor.observe(now=T0)
+    assert advisor.quality_summary()["heat_sink_flow_rate"]["unavailable"] == 1
+
+    # A text sibling is equally unreadable.
+    advisor = PredictiveAdvisor(_coordinator(data={**base, "heat_sink_flow_temp": "cold"}, hass=mock_hass))
+    advisor.observe(now=T0)
+    assert advisor.quality_summary()["heat_sink_flow_rate"]["unavailable"] == 1
+
+    # A boolean sibling too.
+    advisor = PredictiveAdvisor(_coordinator(data={**base, "heat_sink_flow_temp": True}, hass=mock_hass))
+    advisor.observe(now=T0)
+    assert advisor.quality_summary()["heat_sink_flow_rate"]["unavailable"] == 1
 
 
 def test_submit_same_topic_new_date_id_identical_content_rolls_over_in_place() -> None:

@@ -478,7 +478,17 @@ genauso wie bisher über Modbus:
   (Web)** (je konfiguriertem Heizkreis): die normale Raumsolltemperatur
   (Parameter `HK<x>04`) als Zahl und die Heizkreis-Betriebsart (Parameter
   `HK<x>01`) als Auswahl, mit den vom Gerät selbst deklarierten Grenzen
-  bzw. Optionen. Ein `system.heatingcircuit/detail`-Rahmen je Heizkreis
+  bzw. Optionen. Der bearbeitete Sollwert folgt der Heizkreis-Betriebsart
+  ([#890](https://github.com/Xerolux/idm-heatpump-hass/issues/890)): In Eco
+  wird der Eco-Raumsollwert bearbeitet und der normale unverändert gelassen,
+  in jeder anderen Heiz-Betriebsart der normale Sollwert. Der Web-Detailabruf
+  liefert nur Heizparameter, darum hat ein Heizkreis, der manuell kühlt oder
+  dessen Betriebsart die Integration nicht kennt, keinen anzeigbaren
+  Raumsollwert: Die Sollwertkarte ist dann nicht verfügbar, und die
+  Climate-Karte teilt sich diese Entscheidung, damit beide nicht
+  auseinanderlaufen. Die Betriebsart-Auswahl bietet den Wert *nicht
+  konfiguriert* des Reglers nicht mehr an. Ein
+  `system.heatingcircuit/detail`-Rahmen je Heizkreis
   liefert zusätzlich Raumtemperatur und Pumpenstatus. Der einmalige
   Warmwasser-Boost bleibt bewusst vom Web-Pfad fern: Diese Firmware bietet
   ihn nur als Wochen-Zeitplan an, und das Schreiben ganzer
@@ -643,7 +653,19 @@ In den übrigen Modi einschließlich Zeitprogramm bearbeitet die Karte den
 Normalwert Heizen (`hc_{x}_room_setpoint_heat_normal`). Das Zeitprogramm gibt
 hier keine aktive Eco-Phase an. Fehlt der gewählte Wert, bleibt das Ziel leer.
 Die reine Web-Karte verwendet in Eco den Eco-Heizparameter und bietet beim
-manuellen Kühlen keinen Heizsollwert an. Kühlen ist nur auswählbar, wenn der Regler es als Betriebsart anbietet.
+manuellen Kühlen oder bei unbekannter Betriebsart keinen Heizsollwert an —
+die Web-only-Klimakarte und die Sollwertkarte teilen sich diese Entscheidung.
+Kühlen ist nur auswählbar, wenn der Regler es als Betriebsart anbietet.
+
+Die Voreinstellungen des Thermostats (*Normal*, *Eco*) sind Komfortstufen,
+keine Betriebsarten: Ihre Auswahl schreibt die Heizkreis-Betriebsart, die
+diese Komfortstufe wählt. Während der Heizkreis aus ist, seinem Zeitprogramm
+folgt oder manuell kühlt, lehnt der Thermostat eine Voreinstellung mit einer
+übersetzten Fehlermeldung ab, die den Heizkreis nennt und bittet, zuerst die
+Heiz-Betriebsart zu wählen — in den ersten beiden Fällen würde die
+Voreinstellung den Heizkreis starten oder aus seinem Programm nehmen. Der
+HVAC-Modus des Thermostats bleibt der Weg, um zu ändern, wie der Heizkreis
+betrieben wird.
 
 Weicht das angezeigte Profil vom zuletzt übertragenen Modus ab, lehnt die
 Thermostatkarte eine Sollwertänderung mit einem Wartehinweis ab. Vor dem
@@ -657,12 +679,12 @@ Aktivität aus `hc_{x}_active_mode` oder ersatzweise aus `hp_operating_mode`.
 
 ### Zonenraum-Klima-Entität (`climate.zm{z}_room{r}`)
 
-Je eine pro konfiguriertem Raum in jedem Zonenmodul. Steuert den Betriebsmodus des Raums und seinen Temperatur-Sollwert.
+Je eine pro konfiguriertem Raum in jedem Zonenmodul. Steuert den Betriebsmodus des Raums und seinen Temperatur-Sollwert. Die Voreinstellungen des Raums (*Normal*, *Eco*, *Komfort*) sind Komfortstufen, keine Betriebsarten: Ihre Auswahl schreibt die Raum-Betriebsart, die diese Komfortstufe wählt. Ein Zonenraum, der ausgeschaltet ist oder seinem automatischen Programm folgt, lehnt die Voreinstellung mit einer übersetzten Fehlermeldung ab, die Zone und Raum nennt; schalte ihn zuerst in den Heizmodus.
 
 | Steuerung | Register | Hinweise |
 |---------|----------|-------|
 | HVAC-Modus | `zm{z}_room{r}_mode` | Aus, Zeitprogramm, Normal, Eco, Manuell Heizen, Manuell Kühlen |
-| Zieltemperatur | `zm{z}_room{r}_setpoint` | Bereich hängt von der Zonen-Konfiguration ab |
+| Zieltemperatur | `zm{z}_room{r}_setpoint` | Bereich hängt von der Zonen-Konfiguration ab; 10–35 °C, wenn die Controller-Definition keine Grenzen vorgibt |
 | Aktuelle Temperatur | `zm{z}_room{r}_temp` | Raumtemperatursensor |
 | HVAC-Aktion | `hp_operating_mode` | Leitet HEATING/COOLING/IDLE aus dem Wärmepumpenstatus ab |
 
@@ -915,7 +937,7 @@ Für jedes aktivierte Zonenmodul (bis zu 10) werden Entitäten auf Raumebene ers
 | Entität pro Raum | Beschreibung |
 |-----------------|-------------|
 | `zm{z}_room{r}_temp` | Raumtemperatur |
-| `zm{z}_room{r}_setpoint` | Raum-Sollwert (schreibbar) |
+| `zm{z}_room{r}_setpoint` | Raum-Sollwert (schreibbar); die Zahl-Karte verwendet 10–35 °C, wenn die Controller-Definition keine Grenzen dafür vorgibt |
 | `zm{z}_room{r}_humidity` | Raumluftfeuchte |
 | `zm{z}_room{r}_mode` | Raum-Betriebsmodus |
 | `zm{z}_room{r}_relay` | Relaisstatus (Binärsensor: an/aus) |

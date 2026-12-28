@@ -225,3 +225,92 @@ class TestWriteProtectionBinarySensor:
         attributes = entity.extra_state_attributes
         assert attributes["background_writers_running"] is True
         assert attributes["restores_own_changes"] is True
+
+
+class TestConnectionModeAvailability:
+    """The mode sensor stays available as long as one configured transport lives."""
+
+    def test_web_only_entry_without_a_dead_web_path_is_available(self) -> None:
+        coordinator = _coordinator(modbus_interval=None, web_alive=True)
+
+        assert connection_sensor_entities(coordinator)[0].available is True
+
+    def test_web_only_entry_with_a_dead_web_path_is_unavailable(self) -> None:
+        coordinator = _coordinator(modbus_interval=None, web_alive=False)
+
+        assert connection_sensor_entities(coordinator)[0].available is False
+
+    def test_live_modbus_polling_keeps_the_sensor_available_without_web(self) -> None:
+        coordinator = _coordinator(web_enabled=True, web_alive=False)
+        coordinator.last_update_success = True
+
+        assert connection_sensor_entities(coordinator)[0].available is True
+
+    def test_modbus_outage_without_web_leaves_the_sensor_unavailable(self) -> None:
+        coordinator = _coordinator(web_enabled=True, web_alive=False)
+        coordinator.last_update_success = False
+
+        assert connection_sensor_entities(coordinator)[0].available is False
+
+
+class TestReloadButtonAvailability:
+    def test_button_is_always_available(self) -> None:
+        assert connection_button_entities(_coordinator())[0].available is True
+
+
+class TestReloadButtonDispatch:
+    """The press hands the reload to whichever task API hass offers."""
+
+    async def test_press_uses_the_entry_background_task_api_when_offered(self) -> None:
+        import asyncio
+
+        class _HassWithBackgroundTask:
+            def __init__(self) -> None:
+                self.config_entries = MagicMock()
+                self.background_names: list[str] = []
+
+            # Home Assistant calls this on the hass object itself, so the
+            # first parameter is the instance the integration passed.
+            def async_create_background_task(self, target, name) -> None:
+                self.background_names.append(name)
+                target.close()
+
+        hass = _HassWithBackgroundTask()
+        hass.config_entries.async_reload = MagicMock(side_effect=lambda *args, **kwargs: asyncio.sleep(0))
+        coordinator = _coordinator()
+        coordinator.hass = hass
+        button = connection_button_entities(coordinator)[0]
+
+        await button.async_press()
+
+        hass.config_entries.async_reload.assert_called_once_with("test_entry")
+        assert hass.background_names == ["idm_heatpump_reload_test_entry"]
+
+    async def test_press_falls_back_to_a_bare_event_loop_task(self) -> None:
+        import asyncio
+
+        class _BareHass:
+            """Neither async_create_background_task nor async_create_task."""
+
+            def __init__(self) -> None:
+                self.config_entries = MagicMock()
+
+        hass = _BareHass()
+        hass.config_entries.async_reload = MagicMock(side_effect=lambda *args, **kwargs: asyncio.sleep(0))
+        coordinator = _coordinator()
+        coordinator.hass = hass
+        button = connection_button_entities(coordinator)[0]
+
+        await button.async_press()
+
+        hass.config_entries.async_reload.assert_called_once_with("test_entry")
+        # Let the scheduled reload coroutine finish so nothing pends on teardown.
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+
+class TestWriteProtectionBinarySensorAvailability:
+    def test_sensor_is_always_available(self) -> None:
+        entity = connection_binary_sensor_entities(_coordinator(write_protection=True))[0]
+
+        assert entity.available is True

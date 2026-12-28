@@ -1635,7 +1635,7 @@
     },
     "abort": {
       "already_configured": "Diese Wärmepumpe ist bereits konfiguriert.",
-      "reconfigure_successful": "Verbindungsdaten wurden aktualisiert. Die Integration wird neu gestartet."
+      "reconfigure_successful": "Einstellungen wurden aktualisiert. Die Integration wird neu gestartet."
     }
   },
   "options": {
@@ -4934,6 +4934,14 @@
         "openai": "OpenAI (direkt, alternativ)"
       }
     },
+    "ai_schedule_report": {
+      "options": {
+        "daily": "Tagesbericht",
+        "weekly": "Wochenbericht",
+        "health": "Zustandserklärung",
+        "efficiency": "Effizienzerklärung"
+      }
+    },
     "solar_unused_action": {
       "options": {
         "disable": "Solarregister nicht mehr auslesen",
@@ -5001,6 +5009,18 @@
     },
     "preset_mode_unavailable_while_cooling": {
       "message": "Heizkreis {circuit} befindet sich aktuell im Kühlmodus; der Voreinstellungsmodus gilt nur beim Heizen. Wechsle zuerst in den Heizmodus."
+    },
+    "preset_mode_unavailable_while_off": {
+      "message": "Heizkreis {circuit} ist ausgeschaltet. Wähle zuerst den Heizmodus, bevor du eine Voreinstellung wählst."
+    },
+    "preset_mode_unavailable_on_time_program": {
+      "message": "Heizkreis {circuit} folgt seinem Zeitprogramm. Wähle zuerst den Heizmodus, bevor du eine Voreinstellung wählst."
+    },
+    "zone_room_preset_mode_unavailable_while_off": {
+      "message": "Zone {zone} Raum {room} ist ausgeschaltet. Wähle zuerst den Heizmodus, bevor du eine Voreinstellung wählst."
+    },
+    "zone_room_preset_mode_unavailable_on_time_program": {
+      "message": "Zone {zone} Raum {room} folgt dem automatischen Programm. Wähle zuerst den Heizmodus, bevor du eine Voreinstellung wählst."
     },
     "write_failed": {
       "message": "Register {register} konnte nicht geschrieben werden. Prüfe den Wert und versuche es erneut. Aktiviere bei wiederholtem Auftreten das Debug-Protokoll."

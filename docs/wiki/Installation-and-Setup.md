@@ -131,7 +131,7 @@ Modbus communication in its [technical PV/GLT documentation](https://www.idm-ene
    - **Connection**: Enter a name, the heat pump IP/hostname, port 502, and slave ID 1
    - **Automatic plant detection**: after a successful connection test the wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and shows it on the review step; the following steps open with these values instead of safe defaults. A failed detection silently keeps the defaults.
    - **Optional web access**: Enter the local Navigator web PIN; when using a Modbus proxy, also enable the proxy option and enter the original heat pump address as web host
-   - **Heat pump series**: pick the series of your IDM heat pump on the review step. A series the controller did not report asks for the exact model next; **Another model** takes a typed name. The model is used by the optional firmware comparison and telemetry only
+   - **Heat pump series**: pick the series of your IDM heat pump on the review step. A series the controller did not report asks for the exact model next; **Another model** takes a typed name. The model is used by the optional firmware comparison and telemetry only. A typed model name is stored even when setup continues on the web-only path after a failed Modbus check
    - Enable **Write protection** to start with read-only access.
 5. Save the detected plant. Find PV, room sensors, AI and KNX under [Configure](Configuration) afterwards.
 
@@ -179,6 +179,13 @@ more useful cause instead of a generic connection error:
 
 The logs include host, port, slave ID, error class, and the recommended checks.
 PIN values are never written to the log.
+
+A form shown again after an error keeps what you submitted: the recovery form
+after a failed Modbus check (the chosen action and the web PIN stay filled),
+the manual form on a retry (the web-access switch stays on while a PIN is
+entered and turns off when the PIN was cleared), the typed subnet of the
+network scan, the telemetry consent (toggle and myIDM ID), the client IP
+address of the bridge control form and the free-text plant model.
 
 ## Test the saved connection later
 

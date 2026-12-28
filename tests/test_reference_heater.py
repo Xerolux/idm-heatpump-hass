@@ -71,3 +71,12 @@ def test_valid_configs_pass_the_guard() -> None:
 def test_non_finite_heat_and_prices(bad):
     assert reference_heater_estimate(bad, ReferenceHeaterConfig("gas", 1, 90)) is None
     assert reference_heater_estimate(20, ReferenceHeaterConfig("gas", bad, 90)) is None
+
+
+@pytest.mark.parametrize("fuel", ["gas", "oil"])
+def test_an_oversized_heat_demand_overflows_to_no_estimate(fuel: str) -> None:
+    """A finite input whose figures overflow returns None, not an infinite estimate."""
+    # 1e308 kWh of heat at 50 percent efficiency needs 2e308 kWh of fuel:
+    # beyond the largest finite float, so the estimate must be refused.
+    config = ReferenceHeaterConfig(fuel=fuel, price=1.0, efficiency_percent=50.0)
+    assert reference_heater_estimate(1e308, config) is None

@@ -90,14 +90,18 @@ def _engine(
     price_entity: str | None = None,
     starts_today: int = 12,
     dhw_share: float = 25.0,
+    dhw_minutes: float | None = None,
 ) -> tuple[AdvisorEngine, PredictiveAdvisor, AdvisorAnalytics, MagicMock]:
     coordinator = MagicMock()
     coordinator.data = data
     coordinator.config_entry = SimpleNamespace(entry_id="entry1", options={})
-    coordinator.operation_analysis = SimpleNamespace(
-        compressor_starts_today=lambda: starts_today,
-        operating_share=lambda mode: dhw_share if mode == "dhw" else 0.0,
-    )
+    analysis: dict[str, Any] = {
+        "compressor_starts_today": lambda: starts_today,
+        "operating_share": lambda mode: dhw_share if mode == "dhw" else 0.0,
+    }
+    if dhw_minutes is not None:
+        analysis["dhw_minutes_today"] = lambda now: dhw_minutes
+    coordinator.operation_analysis = SimpleNamespace(**analysis)
     hass = MagicMock()
     advisor = PredictiveAdvisor(coordinator)
     advisor._first_observed = _day(8)  # stage: recommending
@@ -208,6 +212,18 @@ def test_cop_domain_maps_operating_modes() -> None:
     assert _cop_domain("garbage") == "total"
 
 
+def test_threshold_overshoot_scales_between_hint_and_warning() -> None:
+    from custom_components.idm_heatpump.advisor_engine import _threshold_overshoot
+
+    assert _threshold_overshoot(-2.5, -2.5) == 0.0  # at the hint threshold
+    assert _threshold_overshoot(-3.75, -2.5) == 0.5  # halfway to the warning tier
+    assert _threshold_overshoot(-5.0, -2.5) == 1.0  # the warning tier caps at full overshoot
+    assert _threshold_overshoot(-7.5, -2.5) == 1.0
+    assert _threshold_overshoot(2.4, 2.5) == 0.0  # works for positive thresholds too
+    # A zero threshold cannot interpolate: any deviation is full overshoot.
+    assert _threshold_overshoot(0.4, 0.0) == 1.0
+
+
 def test_quarter_hour_price_grid_folds_onto_calendar_hours() -> None:
     """15-minute day-ahead grids must not read as full hours (post-2025 EU)."""
     quarter_hours = []
@@ -283,6 +299,42 @@ def test_observe_feeds_running_metrics_and_counters() -> None:
     assert analytics._daily["dhw_charge_minutes"][today][0] == 360.0
 
 
+def test_observe_prefers_the_dhw_minutes_callback_over_the_share() -> None:
+    """A controller that reports measured charge minutes directly must not be
+    re-estimated from the operating-mode share."""
+    engine, _advisor, analytics, _coordinator = _engine({"power_consumption_hp": 2.0}, dhw_minutes=45.0)
+    engine.observe(now=T0)
+    today = advisor_engine_module.dt_util.as_local(T0).date().isoformat()
+    # The share fallback would have recorded 25 % of 1440 minutes = 360.0.
+    assert analytics._daily["dhw_charge_minutes"][today][0] == 45.0
+
+
+def test_room_temperature_celsius_rejects_bools_and_unparseable_states() -> None:
+    """A boolean state or unparseable text is present but unusable: the advisor
+    quality classifier receives NaN, never a silent 0 or a fallback value."""
+    import math
+
+    from custom_components.idm_heatpump.advisor_inputs import room_temperature_celsius
+
+    assert math.isnan(room_temperature_celsius(SimpleNamespace(state=True)))
+    assert math.isnan(room_temperature_celsius(SimpleNamespace(state=[21.5])))
+    assert math.isnan(room_temperature_celsius(SimpleNamespace(state="warm")))
+    assert room_temperature_celsius(SimpleNamespace(state="21.5", attributes={})) == 21.5
+
+
+def test_room_temperature_celsius_converts_units_and_rejects_unknown_ones() -> None:
+    """Mapped sensors may report Fahrenheit or Kelvin; unknown units stay NaN."""
+    import math
+
+    from custom_components.idm_heatpump.advisor_inputs import room_temperature_celsius
+
+    fahrenheit = room_temperature_celsius(SimpleNamespace(state="71.6", attributes={"unit_of_measurement": "°F"}))
+    assert fahrenheit == pytest.approx(22.0)
+    kelvin = room_temperature_celsius(SimpleNamespace(state="295.15", attributes={"unit_of_measurement": "K"}))
+    assert kelvin == pytest.approx(22.0)
+    assert math.isnan(room_temperature_celsius(SimpleNamespace(state="20", attributes={"unit_of_measurement": "°X"})))
+
+
 def test_observe_records_cooldown_episode() -> None:
     engine, _advisor, analytics, coordinator = _engine({"power_consumption_hp": 2.0, "hc_a_room_temp": 21.0})
     engine.observe(now=T0)
@@ -291,6 +343,32 @@ def test_observe_records_cooldown_episode() -> None:
     coordinator.data = {"power_consumption_hp": 0.0, "hc_a_room_temp": 19.6, "outdoor_temp": 0.0}
     engine.observe(now=_hour(8))
     assert analytics.building_model["cooldown_episodes"] == 1
+
+
+def test_observe_outage_breaks_the_running_intervals_and_feeds_nothing() -> None:
+    """Across an unavailable coordinator the snapshot must not teach the
+    models from repeated stale data: metrics stay untouched and the running
+    interval state (sample anchor, compressor, cooldown episode) is broken."""
+    data = {
+        "outdoor_temp": 5.0,
+        "power_consumption_hp": 2.0,
+        "thermal_power_flow_sensor": 4.8,
+        "hp_operating_mode": 1,
+        "heat_sink_flow_rate": 1.5,
+    }
+    engine, _advisor, analytics, coordinator = _engine(data)
+    engine.observe(now=T0)
+    today = advisor_engine_module.dt_util.as_local(T0).date().isoformat()
+    assert analytics._daily["heat_sink_flow_rate"][today][1] == 1.0
+
+    coordinator.last_update_success = False
+    coordinator.data["heat_sink_flow_rate"] = 2.5
+    engine.observe(now=T0 + timedelta(minutes=5))
+    # The outage snapshot never reached the analytics.
+    assert analytics._daily["heat_sink_flow_rate"][today][1] == 1.0
+    assert engine._compressor_on is None
+    assert engine._last_sample_at is None
+    assert engine._cooldown_recorded is True
 
 
 def test_observe_ignores_empty_snapshots() -> None:
@@ -339,6 +417,30 @@ def test_observe_uses_the_navigator_17_thermal_power() -> None:
     engine.observe(now=T0 + timedelta(minutes=1))
     assert analytics.building_model["heat_fit_samples"] == 2
     assert len(analytics._cop_map) == 1
+
+
+def test_comfort_reading_and_planning_parameters_expose_the_engine_inputs() -> None:
+    """The optimizer reads the plan's indoor assumption and comfort reference
+    from these two read-outs — including the Eco target when selected."""
+    data = {
+        "outdoor_temp": 3.0,
+        "hc_a_room_temp": 20.5,
+        "hc_a_room_setpoint_heat_normal": 22.0,
+    }
+    engine, _advisor, _analytics, coordinator = _engine(data)
+    assert engine.comfort_reading() == (20.5, 22.0)
+    # The loss fit and heating COP are unlearned: they stay None.
+    assert engine.planning_parameters() == (None, 20.5, None)
+
+    # An explicit Eco selection moves the comfort reference with it.
+    coordinator.data["hc_a_mode"] = 3
+    coordinator.data["hc_a_room_setpoint_heat_eco"] = 19.0
+    assert engine.comfort_reading() == (20.5, 19.0)
+
+    # Outside the documented band the target is not a usable reference.
+    coordinator.data["hc_a_mode"] = 1
+    coordinator.data["hc_a_room_setpoint_heat_normal"] = 40.0
+    assert engine.comfort_reading() == (20.5, None)
 
 
 # ----------------------------------------------------------------------
@@ -1578,3 +1680,66 @@ async def test_pv_forecast_recognizes_the_live_registry_entry_shape(monkeypatch:
     engine._hass.services.async_call = fake_call
     await engine.async_refresh_forecasts(now=T0)
     assert [round(kwh, 1) for _at, kwh in engine.pv_hours] == [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+
+
+async def test_pv_forecast_service_without_wh_period_falls_back_to_the_sensor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A service response without an hourly grid falls back to the attribute parsers."""
+    import homeassistant.helpers.entity_registry as er_stub
+
+    engine, _advisor, _analytics, _coordinator = _engine(
+        {"power_consumption_hp": 2.0}, pv_forecast_entity="sensor.power_production_now"
+    )
+    monkeypatch.setattr(er_stub, "async_get", lambda hass: _FakeEntityRegistry(_FakeForecastSolarEntry("fs_entry")))
+
+    async def empty_response(domain, service, payload, blocking=False, return_response=False):
+        return {"service_response": {}}  # no wh_period at all
+
+    engine._hass.services.async_call = empty_response
+    engine._hass.states.get = MagicMock(
+        return_value=SimpleNamespace(
+            attributes={"forecast": [{"period_start": _iso(_hour(i)), "pv_estimate": 1.0} for i in range(1, 4)]}
+        )
+    )
+    await engine.async_refresh_forecasts(now=T0)
+    assert [round(kwh, 1) for _at, kwh in engine.pv_hours] == [1.0, 1.0, 1.0]
+
+
+async def test_pv_forecast_service_skips_unreadable_wh_period_entries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Negative watt-hours, booleans and unparseable stamps are not forecast
+    data: the hourly grid is built from the readable entries alone."""
+    import homeassistant.helpers.entity_registry as er_stub
+
+    engine, _advisor, _analytics, _coordinator = _engine(
+        {"power_consumption_hp": 2.0}, pv_forecast_entity="sensor.power_production_now"
+    )
+    monkeypatch.setattr(er_stub, "async_get", lambda hass: _FakeEntityRegistry(_FakeForecastSolarEntry("fs_entry")))
+
+    async def noisy_response(domain, service, payload, blocking=False, return_response=False):
+        return {
+            "wh_period": {
+                _iso(_hour(1)): 1000.0,
+                _iso(_hour(2)): -5.0,  # negative: not a production forecast
+                _iso(_hour(3)): True,  # boolean: not a number
+                "garbage": 2000.0,  # unparseable stamp
+                _iso(_hour(4)): 1000.0,
+            }
+        }
+
+    engine._hass.services.async_call = noisy_response
+    await engine.async_refresh_forecasts(now=T0)
+    assert [(at - T0) // timedelta(hours=1) for at, _kwh in engine.pv_hours] == [1, 4]
+    assert [kwh for _at, kwh in engine.pv_hours] == [1.0, 1.0]
+    # The 8-day outlook is empty: hours 2-4 were dropped, nothing else was in range.
+    assert engine.outlook_pv == [(T0 + timedelta(hours=1), 1.0), (T0 + timedelta(hours=4), 1.0)]
+
+
+async def test_forecast_solar_lookup_declines_without_a_configured_entity() -> None:
+    """Defensive guard: the service lookup refuses to run without an entity,
+    even when the helper is called directly instead of through the refresh."""
+    engine, _advisor, _analytics, _coordinator = _engine({"power_consumption_hp": 2.0})
+    engine._pv_forecast_entity = None
+    assert await engine._fetch_forecast_solar_hourly_kwh(T0) is None
