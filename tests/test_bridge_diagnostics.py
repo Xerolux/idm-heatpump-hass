@@ -260,3 +260,10 @@ async def test_forecast_requires_consent_and_filters(limit_lab):
     with pytest.raises(web.HTTPTooManyRequests):
         await view.get(req, "entry")
     assert lab.device.writes == []
+
+
+async def test_bridge_sensor_without_manager_is_unavailable():
+    from types import SimpleNamespace
+
+    entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace())
+    assert BridgeSensor(entry, "link").native_value is None

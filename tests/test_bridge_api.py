@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import logging
+import time
 from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 from types import SimpleNamespace
@@ -10,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from aiohttp import web
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.http import KEY_HASS
 from multidict import CIMultiDict
 
@@ -17,11 +20,13 @@ from custom_components.idm_heatpump.bridge_api import (
     BRIDGE_KEY_HEADER,
     CONF_BRIDGE_KEY_HASH,
     BridgeLimit,
+    IdmBridgeForecastView,
     IdmBridgeLimitView,
     IdmBridgePowerView,
     IdmBridgePricesView,
     bridge_key_hash,
     bridge_target,
+    tls_context,
 )
 from custom_components.idm_heatpump.config_flow import IdmHeatpumpOptionsFlow
 from custom_components.idm_heatpump.const import CONF_DYNAMIC_PRICE_ENTITY, DOMAIN
@@ -552,3 +557,383 @@ async def test_partial_setup_stops_listener(limit_lab):
     await _async_teardown_partial_setup(limit_lab.manager.hass, limit_lab.entry)
     runner.cleanup.assert_awaited_once()
     assert limit_lab.manager.closed and limit_lab.manager.runner is None
+
+
+@pytest.mark.asyncio
+async def test_unknown_or_foreign_entry_is_not_found():
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = None
+    request = SimpleNamespace(app={KEY_HASS: hass}, headers={}, secure=True)
+    with pytest.raises(web.HTTPNotFound):
+        await IdmBridgePowerView().get(request, "missing")
+    hass.config_entries.async_get_entry.return_value = SimpleNamespace(domain="other_domain")
+    with pytest.raises(web.HTTPNotFound):
+        await IdmBridgePowerView().get(request, "entry")
+
+
+@pytest.mark.asyncio
+async def test_read_key_refuses_bogus_peer_addresses():
+    key = token_urlsafe(32)
+    coordinator = SimpleNamespace(
+        last_update_success=True,
+        poll_statistics=SimpleNamespace(last_success=datetime.now(UTC)),
+        data={"power_consumption_hp": 4.09},
+    )
+    entry = SimpleNamespace(
+        domain=DOMAIN,
+        options={CONF_BRIDGE_KEY_HASH: bridge_key_hash(key)},
+        state=ConfigEntryState.LOADED,
+        runtime_data=SimpleNamespace(coordinator=coordinator),
+    )
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    transport = MagicMock()
+    request = SimpleNamespace(
+        app={KEY_HASS: hass},
+        headers={BRIDGE_KEY_HEADER: key},
+        secure=False,
+        remote="127.0.0.1",
+        transport=transport,
+    )
+    view = IdmBridgePowerView()
+    transport.get_extra_info.return_value = ("not-an-address", 1234)
+    with pytest.raises(web.HTTPForbidden):
+        await view.get(request, "entry")
+    transport.get_extra_info.return_value = ("127.0.0.1", 1234)
+    request.remote = "not-an-address"
+    with pytest.raises(web.HTTPForbidden):
+        await view.get(request, "entry")
+    request.remote = "127.0.0.1"
+    assert (await view.get(request, "entry")).status == 200
+
+
+@pytest.mark.asyncio
+async def test_control_view_refuses_unloaded_entry(limit_lab):
+    lab = limit_lab
+    lab.entry.state = ConfigEntryState.SETUP_RETRY
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await lab.view.get(lab.req, "entry")
+    lab.entry.state = ConfigEntryState.LOADED
+    assert (await lab.view.get(lab.req, "entry")).status == 200
+
+
+@pytest.mark.asyncio
+async def test_forecast_without_limit_manager_is_unavailable():
+    key = token_urlsafe(32)
+    entry = SimpleNamespace(
+        domain=DOMAIN,
+        state=ConfigEntryState.LOADED,
+        options={CONF_BRIDGE_KEY_HASH: bridge_key_hash(key), "bridge_forecast": {"weather": "weather.home"}},
+        runtime_data=SimpleNamespace(bridge_limit=None),
+    )
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    request = SimpleNamespace(app={KEY_HASS: hass}, headers={BRIDGE_KEY_HEADER: key}, secure=True)
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await IdmBridgeForecastView().get(request, "entry")
+
+
+@pytest.mark.asyncio
+async def test_forecast_refuses_sources_changed_during_read(limit_lab, monkeypatch):
+    from custom_components.idm_heatpump import bridge_api
+
+    lab = limit_lab
+    lab.req.headers[BRIDGE_KEY_HEADER] = lab.read_key
+    lab.entry.options["bridge_forecast"] = {"weather": "weather.home"}
+
+    async def mutating_read(hass, sources):
+        lab.entry.options["bridge_forecast"] = {k: v for k, v in sources.items() if k != "weather"}
+        return ([], {})
+
+    monkeypatch.setattr(bridge_api, "read_inputs", mutating_read)
+    with pytest.raises(web.HTTPForbidden):
+        await IdmBridgeForecastView().get(lab.req, "entry")
+    assert lab.manager.forecast_next > time.monotonic()
+
+
+@pytest.mark.asyncio
+async def test_power_view_feeds_diagnostics_status_sample(limit_lab):
+    lab = limit_lab
+    now = int(time.time())
+    lab.entry.options["bridge_diagnostics"] = True
+    coordinator = lab.manager.coordinator
+    coordinator.last_update_success = True
+    coordinator.poll_statistics = SimpleNamespace(last_success=datetime.now(UTC))
+    coordinator.data = {"power_consumption_hp": 4.09}
+    lab.req.headers[BRIDGE_KEY_HEADER] = lab.read_key
+    lab.req.headers["X-IDM-Status"] = json.dumps(
+        {"at": now, "beat": now - 1, "state": "limited", "watts": 3100, "comparison": "within"}
+    )
+    response = await IdmBridgePowerView().get(lab.req, "entry")
+    assert response.status == 200
+    assert lab.manager.sample["watts"] == 3100 and lab.manager.sample["state"] == "limited"
+
+
+@pytest.mark.asyncio
+async def test_power_view_refuses_stale_or_invalid_readings(limit_lab):
+    lab = limit_lab
+    coordinator = lab.manager.coordinator
+    coordinator.last_update_success = True
+    coordinator.poll_statistics = SimpleNamespace(last_success=datetime.now(UTC))
+    coordinator.data = {"power_consumption_hp": float("nan")}
+    lab.req.headers[BRIDGE_KEY_HEADER] = lab.read_key
+    view = IdmBridgePowerView()
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await view.get(lab.req, "entry")
+    coordinator.data["power_consumption_hp"] = True
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await view.get(lab.req, "entry")
+    coordinator.data["power_consumption_hp"] = 4.09
+    assert (await view.get(lab.req, "entry")).status == 200
+
+
+@pytest.mark.asyncio
+async def test_prices_refuse_missing_and_unusable_tariff_states():
+    key = token_urlsafe(32)
+    entry = SimpleNamespace(
+        domain=DOMAIN,
+        state=ConfigEntryState.LOADED,
+        options={CONF_BRIDGE_KEY_HASH: bridge_key_hash(key), CONF_DYNAMIC_PRICE_ENTITY: "sensor.idm_tariff"},
+    )
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    hass.states.get.return_value = None
+    request = SimpleNamespace(app={KEY_HASS: hass}, headers={BRIDGE_KEY_HEADER: key}, secure=True)
+    view = IdmBridgePricesView()
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await view.get(request, "entry")
+    hass.states.get.assert_called_once_with("sensor.idm_tariff")
+    hass.states.get.return_value = SimpleNamespace(
+        state="unavailable", last_updated=datetime.now(UTC), attributes={"unit_of_measurement": "EUR/kWh"}
+    )
+    with pytest.raises(web.HTTPServiceUnavailable) as unavailable:
+        await view.get(request, "entry")
+    assert unavailable.value.__suppress_context__
+    hass.states.get.return_value.state = "nan"
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await view.get(request, "entry")
+    del entry.options[CONF_DYNAMIC_PRICE_ENTITY]
+    hass.states.get.reset_mock()
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await view.get(request, "entry")
+    hass.states.get.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_status_sample_rejects_bad_comparison_and_watts(limit_lab):
+    lab = limit_lab
+    now = int(time.time())
+    row = {"at": now, "beat": now - 2, "state": "limited", "watts": 3100}
+    lab.manager.receive(json.dumps({**row, "comparison": "within"}))
+    assert lab.manager.sample == {
+        "at": now,
+        "beat": now - 2,
+        "state": "limited",
+        "watts": 3100,
+        "comparison": "within",
+    }
+    lab.manager.receive(json.dumps({**row, "comparison": "tampered"}))
+    lab.manager.receive(json.dumps({**row, "comparison": "within", "watts": "3100"}))
+    lab.manager.receive(json.dumps({**row, "comparison": "within", "watts": -5}))
+    assert lab.manager.sample["watts"] == 3100 and lab.manager.sample["comparison"] == "within"
+
+
+@pytest.mark.asyncio
+async def test_tls_listener_failure_closes_manager_and_reports(limit_lab, tmp_path):
+    lab = limit_lab
+    lab.manager.hass.config.path.return_value = str(tmp_path)
+    executor = AsyncMock(side_effect=OSError(13, "no certificates"))
+    lab.manager.hass.async_add_executor_job = executor
+    lab.entry.options["bridge_tls_port"] = 8443
+    await lab.manager.start()
+    assert lab.manager.closed and lab.manager.runner is None
+    assert executor.await_args.args[0] is tls_context
+    tls_issues = [c for c in ir.async_create_issue.call_args_list if c.kwargs.get("translation_key") == "bridge_tls"]
+    assert tls_issues and tls_issues[-1].args[2] == "bridge_tls_entry"
+    assert not await lab.manager.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_recovery_record_that_does_not_match_is_refused(limit_lab, caplog):
+    lab = limit_lab
+    for record in (
+        {"watts": 4200, "target": "another-plant"},
+        {"watts": 900, "target": lab.manager.target},
+        {"watts": None, "target": lab.manager.target},
+    ):
+        fresh = BridgeLimit(lab.manager.hass, lab.entry)
+        fresh.store = lab.manager.store
+        await fresh.store.async_save(dict(record))
+        with caplog.at_level(logging.ERROR, logger="custom_components.idm_heatpump.bridge_api"):
+            await fresh.start()
+        assert fresh.closed and fresh.expected is None
+        assert lab.device.writes == []
+    assert "does not match installation" in caplog.text
+    assert any(c.args[2] == "bridge_release_entry" for c in ir.async_create_issue.call_args_list)
+
+
+@pytest.mark.asyncio
+async def test_expire_without_lease_keeps_the_register_untouched(limit_lab):
+    lab = limit_lab
+    fresh = BridgeLimit(lab.manager.hass, lab.entry)
+    fresh.store = lab.manager.store
+    await fresh.expire()
+    assert lab.device.writes == []
+    await issue(lab, "4200")
+    timer = lab.manager.timer
+    await lab.manager.expire()
+    assert lab.manager.expected == 4200 and lab.manager.timer is timer
+    assert len(lab.device.writes) == 1
+    lab.manager.timer.cancel()
+
+
+@pytest.mark.asyncio
+async def test_journal_failure_does_not_interrupt_release(limit_lab, caplog):
+    from custom_components.idm_heatpump.optimizer import Optimizer
+
+    lab = limit_lab
+    observer = Optimizer(lab.manager.hass, lab.entry)
+    observer.grid_event = MagicMock(side_effect=RuntimeError("journal closed"))
+    lab.entry.runtime_data.optimizer = observer
+    await issue(lab, "4200")
+    lab.device.value = 2.3
+    lab.manager.timer.cancel()
+    lab.manager.timer = None
+    with caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump.bridge_api"):
+        await lab.manager.expire()
+    assert lab.manager.expected is None
+    assert lab.manager.command == "external"
+    assert len(lab.device.writes) == 1
+    assert "Unable to record the grid transition" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_apply_refuses_when_4108_is_missing(limit_lab):
+    lab = limit_lab
+    lab.manager.coordinator.get_register = lambda name: None
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await issue(lab, "4200")
+    assert lab.device.writes == []
+    assert not await lab.manager.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_external_register_change_refuses_the_requested_limit(limit_lab):
+    lab = limit_lab
+    await issue(lab, "4200")
+    lab.device.value = 2.3
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "4200")
+    assert lab.manager.expected is None
+    assert lab.manager.command == "external"
+    assert lab.device.writes == [4.2]
+    assert not await lab.manager.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_different_ceiling_cannot_replace_the_leased_one(limit_lab):
+    lab = limit_lab
+    lab.entry.options["bridge_min_w"] = 2500
+    await issue(lab, "4200")
+    with pytest.raises(web.HTTPConflict):
+        await issue(lab, "3100")
+    assert lab.manager.expected == 4200
+    assert (await lab.manager.store.async_load())["watts"] == 4200
+    assert lab.device.writes == [4.2]
+    lab.manager.timer.cancel()
+
+
+@pytest.mark.asyncio
+async def test_lost_lease_timer_fails_the_write_confirmation(limit_lab):
+    lab = limit_lab
+    manager = lab.manager
+
+    async def forgetful_write(reg, value, *, confirm, restoring=False):
+        lab.device.value = value
+        lab.device.writes.append(value)
+        lab.device.restoring.append(restoring)
+        if manager.timer:
+            manager.timer.cancel()
+        manager.timer = None
+
+    manager.coordinator.async_write_locked = forgetful_write
+    manager.coordinator.client.read_register = AsyncMock(side_effect=[-1.0, -1.0, 4.2])
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await issue(lab, "4200")
+    assert manager.expected == 4200 and manager.releasing
+    assert (await manager.store.async_load())["watts"] == 4200
+    assert lab.device.writes == [4.2]
+
+
+@pytest.mark.asyncio
+async def test_control_revoked_after_write_schedules_the_release(limit_lab):
+    lab = limit_lab
+    reads = iter([-1.0, -1.0])
+
+    async def sequenced_read(reg):
+        if (value := next(reads, None)) is not None:
+            return value
+        lab.entry.options.pop("bridge_control_hash")
+        return 4.2
+
+    lab.manager.coordinator.client.read_register = sequenced_read
+    with pytest.raises(web.HTTPForbidden):
+        await issue(lab, "4200")
+    assert "bridge_control_hash" not in lab.entry.options
+    assert lab.manager.expected == 4200 and lab.manager.releasing
+    assert lab.manager.timer is not None
+    assert lab.device.writes == [4.2]
+    lab.manager.timer.cancel()
+
+
+@pytest.mark.asyncio
+async def test_controller_failure_is_not_disclosed(limit_lab):
+    lab = limit_lab
+    lab.manager.coordinator.client.read_register = AsyncMock(side_effect=RuntimeError("controller gone"))
+    with pytest.raises(web.HTTPServiceUnavailable) as failure:
+        await issue(lab, "4200")
+    assert failure.value.__suppress_context__
+    assert lab.device.writes == []
+    assert not await lab.manager.store.async_load()
+
+
+@pytest.mark.asyncio
+async def test_route_dispatches_to_the_matching_view(limit_lab):
+    lab = limit_lab
+    base = lab.req
+    coordinator = lab.manager.coordinator
+    coordinator.last_update_success = True
+    coordinator.poll_statistics = SimpleNamespace(last_success=datetime.now(UTC))
+    coordinator.data = {"power_consumption_hp": 4.09}
+    lab.entry.options[CONF_DYNAMIC_PRICE_ENTITY] = "sensor.idm_tariff"
+    lab.manager.hass.states.get.return_value = SimpleNamespace(
+        state="10",
+        last_updated=datetime.now(UTC),
+        attributes={
+            "unit_of_measurement": "ct/kWh",
+            "prices": [{"start": (datetime.now(UTC) + timedelta(hours=1)).isoformat(), "price": 25}],
+        },
+    )
+
+    def request(path, method, headers):
+        req = SimpleNamespace(**vars(base), path=path, method=method, match_info={"entry_id": "entry"})
+        req.headers = CIMultiDict(headers)
+        return req
+
+    route = lab.manager.route
+    control = {"X-IDM-Control-Key": base.headers["X-IDM-Control-Key"]}
+    read = {"X-IDM-Bridge-Key": lab.read_key}
+    prefix = "/api/idm_heatpump/bridge/v1/entry"
+
+    with pytest.raises(web.HTTPForbidden):
+        await route(request(f"{prefix}/rotate", "POST", control))
+    with pytest.raises(web.HTTPBadRequest):
+        await route(request(f"{prefix}/limit", "POST", control))
+    with pytest.raises(web.HTTPNotFound):
+        await route(request(f"{prefix}/forecast", "GET", read))
+    power = await route(request(f"{prefix}/power", "GET", read))
+    assert "electrical_power_w" in power.text
+    prices = await route(request(f"{prefix}/prices", "GET", read))
+    assert "current_price" in prices.text
+    limit = await route(request(f"{prefix}/limit", "GET", control))
+    assert "nonce" in limit.text
