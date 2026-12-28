@@ -46,11 +46,14 @@ rules:
   config-flow-test-coverage:
     status: done
     comment: >
-      config_flow.py is covered to 100% (statements) by the pytest suite,
-      enforced in CI by a dedicated --cov-fail-under=100 step. The tests cover
-      the user, options, zones, reconfigure and diagnostics steps, the
-      Modbus-failure recovery with its web-only fallback, and every connection
-      and web-detection failure mode.
+      config_flow.py, config_flow_options.py, config_flow_schemas.py and
+      config_flow_probe.py — the four modules the config flow lives in since
+      0.44.0 — are covered to 100% (statements) by the pytest suite, enforced
+      in CI by a dedicated --cov-fail-under=100 step over all four files. The
+      tests cover the user, options, zones, reconfigure and diagnostics steps,
+      the Modbus-failure recovery with its web-only fallback, every connection
+      and web-detection failure mode, and that a validation re-show keeps what
+      the user typed.
 
   dependency-transparency:
     status: done
@@ -201,14 +204,16 @@ rules:
   test-coverage:
     status: done
     comment: >
-      The pytest suite covers more than 95% of the integration; CI enforces the
-      threshold with --cov-fail-under=95 instead of only reporting it. Covered
-      areas include setup/unload, config and reconfigure flows, coordinator
-      polling, all platforms, services, DHW boost, operation analysis,
-      forwarding, diagnostics, repairs, API contracts and the optional web
-      supplement. The suite runs against an in-repository Home Assistant test
-      double; mypy runs against the real Home Assistant releases in the CI
-      matrix.
+      The pytest suite covers 100% of the integration's statements; CI enforces
+      it with --cov-fail-under=100 instead of only reporting it, so a statement
+      without a test fails the build. Lines that cannot be reached carry a
+      justified pragma (a handful: defensive guards and version-specific import
+      fallbacks). Covered areas include setup/unload, config and reconfigure
+      flows, coordinator polling, all platforms, services, DHW boost, operation
+      analysis, forwarding, diagnostics, repairs, API contracts and the
+      optional web supplement. The suite runs against an in-repository Home
+      Assistant test double; mypy runs against the real Home Assistant releases
+      in the CI matrix.
   # ── GOLD ───────────────────────────────────────────────────────────────────
 
   devices:

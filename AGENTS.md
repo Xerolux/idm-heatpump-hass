@@ -78,7 +78,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── adapter_descriptions.py       # HA description helpers (icons, device classes)
 │   ├── adapter_enums.py              # Enum slug maps and translation keys
 │   ├── entity_names.py               # Entity translation keys, placeholders and canonical English names
-│   ├── entity_names_i18n.py          # Per-language entity-name overrides beyond EN/DE (French pilot); generator writes them
+│   ├── entity_names_i18n.py          # Per-language entity-name override tables beyond EN/DE (seven published languages); the generator publishes them
 │   ├── adapter_names.py              # German entity names (source of truth for the de translations)
 │   ├── adapter_registers.py          # Register-map filtering by model
 │   ├── adapter_glt.py                # GLT measurement detection helpers
@@ -218,6 +218,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_library_client.py
 │   ├── test_log_filter.py
 │   ├── test_manifest_categories.py  # Manifest categories: pinned values and the shape hassfest/HACS accept
+│   ├── test_manual_writes.py        # Deferred control changes: the controller's echo, external changes, protection
 │   ├── test_modbus_client.py
 │   ├── test_modbus_shared_transport.py
 │   ├── test_modbus_transport.py
@@ -251,6 +252,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_repairs.py
 │   ├── test_room_temp_forwarding.py
 │   ├── test_scale_load.py
+│   ├── test_setpoint_mode_consistency.py  # Room target, presets and advisor follow the circuit mode (#890)
 │   ├── test_sensitive_data.py
 │   ├── test_services.py
 │   ├── test_technician_reference.py     # Bilingual technician fields match the inspection API
@@ -404,14 +406,22 @@ pytest tests/
 ```
 The `pytest.ini` disables `homeassistant` and `socket` plugins. Tests use stubs from `conftest.py` for `modbus-connection`, tmodbus and the entire Home Assistant package tree; `idm-heatpump-api` is installed for real.
 
-Coverage is a gate, not a report: CI runs the suite with `--cov-fail-under=95` (quality-scale rule
-`test-coverage`) and adds a second run with `--cov-fail-under=100` for `config_flow.py`
-(`config-flow-test-coverage`). Run them locally the same way before pushing:
+Coverage is a gate, not a report: CI runs the suite with `--cov-fail-under=100` (quality-scale rule
+`test-coverage`) — every statement of the integration is reached by a test, and a line that truly cannot
+be reached carries a justified `# pragma: no cover - ...` (there are only a handful). A second run with
+`--cov-fail-under=100` covers the config flow (`config-flow-test-coverage`) and names all four modules it
+lives in: `config_flow`, `config_flow_options`, `config_flow_schemas` and `config_flow_probe`. A gate on
+`config_flow.py` alone let the setup-dialog bugs of 0.44.1 and 0.44.3 through. Run them locally the same
+way before pushing:
 
 ```bash
-pytest tests/ --cov=custom_components/idm_heatpump --cov-fail-under=95
-pytest tests/ --cov=custom_components.idm_heatpump.config_flow --cov-fail-under=100
+pytest tests/ --cov=custom_components/idm_heatpump --cov-fail-under=100
+pytest tests/ --cov=custom_components.idm_heatpump.config_flow --cov=custom_components.idm_heatpump.config_flow_options --cov=custom_components.idm_heatpump.config_flow_schemas --cov=custom_components.idm_heatpump.config_flow_probe --cov-fail-under=100
 ```
+
+The config-flow stubs in `conftest.py` return the form's `data_schema` and `description_placeholders`,
+but `add_suggested_values_to_schema` is a passthrough: a re-show test that needs the values the user
+sees captures the schema (see `rendered_defaults` in `tests/test_config_flow_input_retention.py`).
 
 ### Type Checking
 ```bash
