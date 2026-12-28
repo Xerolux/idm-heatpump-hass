@@ -257,6 +257,53 @@ def test_operation_reason_unused_registers_and_sentinels() -> None:
     assert "under target" not in reason.explanation
 
 
+def test_flow_setpoint_without_a_flow_reading_is_reported_as_unavailable() -> None:
+    """A circuit that demands flow but reports none names the missing reading."""
+    reason = compose_operation_reason(
+        {
+            "hp_operating_mode": 1,
+            "power_consumption_hp": 1.5,
+            "hc_a_setpoint_flow_temp": 32.0,
+            "hp_flow_temp": 30.0,
+        },
+        demand_reason=None,
+        circuits=("a",),
+    )
+    assert reason is not None
+    assert reason.label == "Heating circuit A"
+    assert "flow temperature is unavailable" in reason.explanation
+    # The shared flow reading stands in for the circuit's own.
+    assert reason.details["flow_temp"] == 30.0
+    assert reason.details["flow_setpoint"] == 32.0
+
+
+def test_german_demand_reason_uses_the_german_label_table() -> None:
+    """A German Assist answer keeps the controller's German wording instead of
+    the English mapping."""
+    reason = compose_operation_reason(
+        {"hp_operating_mode": 1, "power_consumption_hp": 1.2},
+        demand_reason="Heizkreis B",
+        language="de",
+    )
+    assert reason is not None
+    assert reason.label == "Heizkreis B"
+    assert reason.details["demand_reason"] == "Heizkreis B"
+    assert "Anforderungsgrund" in reason.explanation
+
+
+def test_unused_registers_report_no_value_instead_of_their_number() -> None:
+    """A register the coordinator retired counts as unread, not as 0 kW draw."""
+    reason = compose_operation_reason(
+        {"hp_operating_mode": 1, "power_consumption_hp": 1.5},
+        demand_reason=None,
+        unused_registers={"power_consumption_hp"},
+    )
+    assert reason is not None
+    assert reason.label == "Heating"
+    assert reason.details["operating_mode"] == 1
+    assert reason.details["power_consumption_kw"] is None
+
+
 def test_eco_at_target_does_not_explain_demand_with_normal_setpoint() -> None:
     data = {
         "hp_operating_mode": 1,

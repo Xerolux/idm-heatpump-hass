@@ -579,3 +579,110 @@ def test_design_heat_load_refuses_a_falling_fit() -> None:
     analytics = _analytics()
     _fit_heat_regression(analytics, -0.02, 1.0)
     assert analytics.design_heat_load_kw(DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP) is None
+
+
+def test_baseline_z_score_stays_none_without_a_today_value() -> None:
+    analytics = _analytics()
+    for offset in (3, 2, 1):
+        analytics.observe_metric("heat_sink_flow_rate", 1.5, _day(offset))
+    baseline = analytics.metric_baseline("heat_sink_flow_rate", T0)
+    assert baseline is not None
+    assert baseline.today is None
+    # Nothing observed today: no deviation to score.
+    assert baseline.z_score is None
+    assert baseline.deviation_percent is None
+
+
+def test_z_score_of_an_all_zero_baseline_cannot_scale() -> None:
+    analytics = _analytics()
+    for offset in (3, 2, 1):
+        analytics.observe_metric("heat_sink_flow_rate", 0.0, _day(offset))
+    analytics.observe_metric("heat_sink_flow_rate", 0.0, T0)
+    baseline = analytics.metric_baseline("heat_sink_flow_rate", T0)
+    assert baseline is not None
+    assert baseline.median == 0.0
+    assert baseline.mad == 0.0
+    # 5 % of a zero median is still zero: no z-score instead of a division by zero.
+    assert baseline.z_score is None
+
+
+def test_seasonal_z_score_of_an_all_zero_seasonal_baseline_cannot_scale() -> None:
+    analytics = _analytics()
+    now = datetime(2026, 10, 27, tzinfo=UTC)
+    for day in (24, 25, 26, 27):
+        analytics.observe_metric("compressor_starts", 0.0, datetime(2025, 10, day, tzinfo=UTC), mode="max")
+    for offset in (4, 3, 2):
+        analytics.observe_metric("compressor_starts", 5.0, now - timedelta(days=offset), mode="max")
+    analytics.observe_metric("compressor_starts", 0.0, now, mode="max")
+    baseline = analytics.metric_baseline("compressor_starts", now)
+    assert baseline is not None
+    assert baseline.seasonal_median == 0.0
+    assert baseline.seasonal_mad == 0.0
+    # A zero seasonal norm has no scale: the reference stays unset.
+    assert baseline.seasonal_z_score is None
+    assert baseline.is_seasonal_normal is False
+
+
+def test_seasonal_baseline_returns_empty_when_no_median_can_be_formed(monkeypatch) -> None:
+    """Defensive guard, mirroring the rolling-window median guard: without a
+    median the seasonal reference stays unset instead of raising."""
+    days = {
+        "2025-10-24": [20.0, 1.0],
+        "2025-10-25": [20.0, 1.0],
+        "2025-10-26": [20.0, 1.0],
+    }
+    assert AdvisorAnalytics._seasonal_baseline(days, "2026-10-27") == (3, 20.0, 0.0)
+    monkeypatch.setattr(advisor_analytics, "_median", lambda values: None)
+    assert AdvisorAnalytics._seasonal_baseline(days, "2026-10-27") == (0, None, 0.0)
+
+
+async def test_async_load_discards_a_regression_with_corrupted_sums() -> None:
+    """A stored fit whose sums are unreadable relearns instead of mispredicting."""
+    analytics = _analytics()
+    analytics._store.data = {
+        "building_model_version": 3,
+        "heat_fit": {"n": 100, "w": 12.0, "sxx": 4.0, "sx": "corrupted", "sy": 2.0, "sxy": 1.0},
+        "flow_fit": {"n": 100, "w": 12.0, "sxx": 4.0, "sx": None},
+    }
+    await analytics.async_load()
+    assert analytics.building_model["heat_fit_samples"] == 0
+    assert analytics.building_model["flow_curve_samples"] == 0
+
+
+async def test_async_load_drops_malformed_rows_and_the_curve_skips_unparseable_bins() -> None:
+    analytics = _analytics()
+    analytics._store.data = {
+        "building_model_version": 3,
+        "curve_epochs": {"a": [1.0, 2.0, 3.0], "b": [1.0, "when"]},
+        "cop_map": {"broken:+1": [1.0, 4.0, 2.0], "+0:+7": [10.0, 40.0, 5.0]},
+        "day_outdoor": {"2026-10-26": [5.0]},
+        "cop_days": {"2026-10-26": "nope"},
+    }
+    await analytics.async_load()
+    # Wrong-length and non-numeric rows are dropped entirely.
+    assert analytics.has_curve_history("a") is False
+    assert analytics.has_curve_history("b") is False
+    assert analytics._day_outdoor == {}
+    assert analytics._cop_days == {}
+    # The learned curve skips the bin whose outdoor key cannot parse.
+    assert analytics.cop_curve() == [{"outdoor_c": 1.0, "cop": 4.0, "hours": 5.0}]
+
+
+def test_rollover_drops_metric_days_older_than_the_seasonal_window() -> None:
+    analytics = _analytics()
+    analytics.observe_metric("compressor_starts", 9.0, T0 - timedelta(days=401), mode="max")
+    analytics.observe_metric("compressor_starts", 7.0, T0, mode="max")
+    today = advisor_analytics.dt_util.as_local(T0).date().isoformat()
+    # The 401-day-old aggregate is gone; today's maximum survives the prune.
+    assert analytics._daily["compressor_starts"] == {today: [7.0, 1.0]}
+
+
+def test_heating_limit_refuses_an_extrapolated_limit_outside_the_documented_band() -> None:
+    """A numerically valid fit whose zero crossing sits at -30 °C is a broken
+    extrapolation, not a heating limit."""
+    analytics = _analytics()
+    for delta in range(60):
+        delta_t = 51.0 + delta
+        analytics.observe_heating(delta_t, 0.01 * delta_t - 0.5, T0 + timedelta(minutes=12 * (delta + 1)))
+    assert analytics.heat_loss_w_per_k == pytest.approx(10.0, abs=0.5)
+    assert analytics.heating_limit_c() is None

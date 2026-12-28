@@ -148,6 +148,82 @@ def test_building_and_energy():
     assert a["margin"] == 2.5 and a["future"] == 8 and a["reserve"] == 36 and a["store"] == 1.6
 
 
+def test_building_only_uses_cold_idle_pairs_with_plausible_readings():
+    """Cooldown observations need an idle pair, numeric rooms, a small drift
+    and a gap above 5 K; the quarter hour right after heating counts as lag."""
+    now = ITEM["observed"]
+    t = now - 7200
+
+    def row(at, **extra):
+        base = {"observed": at, "mode": 0, "indoor": 21.0, "outdoor": 3.0, "readings": {}}
+        base.update(extra)
+        return base
+
+    heated = [row(t, mode=1), row(t + 900, mode=1), row(t + 1800), row(t + 2700, indoor=20.8)]
+    model = s.building(heated, now)
+    # The idle pair 15 minutes after the last heated sample is lag, not cooldown.
+    assert model["lag"]["n"] == 1
+    assert model["cool"]["n"] == 0
+    assert model["wind"]["n"] == 0 and model["calm"]["n"] == 0
+
+    # Sub-sample windows never measure a rate.
+    assert s.building([row(t), row(t + 300)], now)["cool"]["n"] == 0
+    # Unreadable room readings are skipped, not treated as 0 °C.
+    assert s.building([row(t), row(t + 900, indoor="cold")], now)["cool"]["n"] == 0
+    # A jump beyond 1 K is a setpoint change or a sensor glitch, not a rate.
+    assert s.building([row(t), row(t + 900, indoor=23.0)], now)["cool"]["n"] == 0
+    # Below 5 K indoor-outdoor difference the house loses no measurable heat.
+    assert s.building([row(t, indoor=20.0, outdoor=18.0), row(t + 900)], now)["cool"]["n"] == 0
+
+
+def test_review_skips_rows_without_a_completed_trial():
+    assert s.review([{"observed": 1, "trial": {}}, {"observed": 1000}], []) == {
+        "checked": 0,
+        "available": 0,
+        "recent": [],
+    }
+
+
+def test_insights_flags_a_power_draw_above_similar_days():
+    """Yesterday drew clearly more power than equally warm, equally long days."""
+    now = ITEM["observed"]
+    rows = []
+    heat = power = 0.0
+    for at in range(now - 8 * 86400, now + 1, 900):
+        rate = 2.0 if at > now - 86400 else 1.0
+        heat += 1.0 * 0.25
+        power += rate * 0.25
+        rows.append({"observed": at, "meters": {"heat": heat, "power": power}})
+    assert s.insights({"observed": now}, rows, []) == ["high_power"]
+
+
+def test_load_profile_only_uses_the_recent_fortnight():
+    """Samples older than 14 days are history, not today's load profile."""
+    now = ITEM["observed"]  # fixed timestamp; the recent samples sit in one Berlin hour
+    recent = now - 3600
+    old = now - 15 * 86400
+
+    def house(at, watt):
+        return {"observed": at, "readings": {"house": watt}}
+
+    profile = s.load_profile(
+        [
+            house(old, 5000),
+            house(old + 900, 5000),
+            house(old + 1800, 5000),
+            house(old + 2700, 5000),
+            house(recent, 300),
+            house(recent + 900, 400),
+            house(recent + 1800, 500),
+            house(recent + 2700, 600),
+        ],
+        TZ,
+        now,
+    )
+    # Only the recent hour shapes the single bucket: median(300..600) = 450.
+    assert list(profile.items()) == [(datetime.fromtimestamp(recent, TZ).hour, 450)]
+
+
 async def test_live_sandbox():
     h = MagicMock()
     h.config.time_zone = "UTC"
