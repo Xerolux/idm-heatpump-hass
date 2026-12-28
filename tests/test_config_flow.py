@@ -11,6 +11,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.idm_heatpump import config_flow as flow_module
+from custom_components.idm_heatpump.ai_cloud import CONF_AI_TASK_ENTITY
 from custom_components.idm_heatpump.bridge_api import bridge_key_hash, bridge_target
 from custom_components.idm_heatpump.config_flow import (
     _LEGACY_OPTION_KEYS,
@@ -36,8 +37,14 @@ from custom_components.idm_heatpump.config_flow import (
     _season_field_default,
     _WebSupplementConnectionFailed,
 )
-from custom_components.idm_heatpump.config_flow_options import InvalidGroupAddressError
-from custom_components.idm_heatpump.config_flow_schemas import _entity_field_default
+from custom_components.idm_heatpump.config_flow_options import (
+    InvalidGroupAddressError,
+    _store_advisor_room_temp_entities,
+    _store_humidity_forwarding_entity,
+    _store_room_temp_forwarding_entities,
+    _store_storage_temp_forwarding_entities,
+)
+from custom_components.idm_heatpump.config_flow_schemas import _entity_field_prefill
 from custom_components.idm_heatpump.const import (
     CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
     CONF_ADVISOR_PV_FORECAST_ENTITY,
@@ -83,6 +90,7 @@ from custom_components.idm_heatpump.const import (
     CONF_MODEL_OVERRIDE,
     CONF_NAME,
     CONF_POLLING_JITTER,
+    CONF_PORT,
     CONF_PREDICTIVE_ADVISOR,
     CONF_REFERENCE_HEATER_EFFICIENCY,
     CONF_REFERENCE_HEATER_FUEL,
@@ -99,6 +107,7 @@ from custom_components.idm_heatpump.const import (
     CONF_SCAN_INTERVAL,
     CONF_SEASON_START_MONTH,
     CONF_SETUP_LEVEL,
+    CONF_SLAVE_ID,
     CONF_SOLAR_THERMAL,
     CONF_STORAGE_TEMP_FORWARDING,
     CONF_STORAGE_TEMP_FORWARDING_ENTITIES,
@@ -116,6 +125,7 @@ from custom_components.idm_heatpump.const import (
     CONF_ZONE_ROOMS,
     CONNECTION_MODE_AUTO,
     CONNECTION_MODE_MODBUS_ONLY,
+    CONNECTION_MODE_MODBUS_WEB,
     CONNECTION_MODE_WEB_ONLY,
     DEFAULT_ADVISOR_DESIGN_OUTDOOR_TEMP,
     DEFAULT_ADVISOR_RATED_POWER_KW,
@@ -137,6 +147,7 @@ from custom_components.idm_heatpump.const import (
     DEFAULT_WRITE_COOLDOWN,
     MODEL_OVERRIDE_AUTO,
     MODEL_OVERRIDE_NAVIGATOR_10,
+    MODEL_OVERRIDE_NAVIGATOR_20,
     REFERENCE_HEATER_FUEL_NONE,
     REFERENCE_HEATER_FUELS,
 )
@@ -236,8 +247,13 @@ class TestBuildOptionsSchema:
             markers = {marker.schema: marker for marker in feature_schema.schema}
             for key in (CONF_DYNAMIC_PRICE_ENTITY, CONF_WEATHER_ENTITY, CONF_COMFORT_WINDOWS):
                 assert isinstance(markers[key], vol.Optional)
-                if key in options:
+                if key in options and key == CONF_COMFORT_WINDOWS:
+                    # Free text is restored as a default; clearing submits "".
                     assert markers[key].default() == options[key]
+                elif key in options:
+                    # An entity picker shows the stored selection as a suggestion only.
+                    assert markers[key].default is vol.UNDEFINED
+                    assert markers[key].description["suggested_value"] == options[key]
                 else:
                     assert markers[key].default is vol.UNDEFINED
 
@@ -419,20 +435,23 @@ class TestWriteProtectionOption:
 
 
 class TestForwardingEntityFieldDefaults:
-    """Unset entity fields must not carry a default.
+    """Entity fields carry no default — unset or configured.
 
     voluptuous validates a field's default even when the client omits the
     field, and Home Assistant's EntitySelector rejects "" as an entity ID.
     A ``default=""`` therefore makes any forwarding form with a left-blank
     field unsubmittable on a real Home Assistant instance — the stubbed test
     suite never runs that validation, so the schema shape is asserted here.
+
+    A configured field offers its value as a suggestion instead: the picker
+    shows it, but a selection the user clears stays cleared (#489).
     """
 
-    def test_entity_field_default_helper(self):
-        assert _entity_field_default("") == {}
-        assert _entity_field_default("  ") == {}
-        assert _entity_field_default("sensor.x") == {"default": "sensor.x"}
-        assert _entity_field_default(" sensor.x ") == {"default": "sensor.x"}
+    def test_entity_field_prefill_helper(self):
+        assert _entity_field_prefill("") == {}
+        assert _entity_field_prefill("  ") == {}
+        assert _entity_field_prefill("sensor.x") == {"description": {"suggested_value": "sensor.x"}}
+        assert _entity_field_prefill(" sensor.x ") == {"description": {"suggested_value": "sensor.x"}}
 
     def test_room_temp_schema_has_no_default_for_unset_circuits(self):
         schema = _build_room_temp_forwarding_schema({CONF_HEATING_CIRCUITS: ["a", "d"]})
@@ -440,7 +459,7 @@ class TestForwardingEntityFieldDefaults:
         assert markers["room_temp_forwarding_a"].default is vol.UNDEFINED
         assert markers["room_temp_forwarding_d"].default is vol.UNDEFINED
 
-    def test_room_temp_schema_keeps_default_for_configured_circuit(self):
+    def test_room_temp_schema_suggests_the_configured_circuit(self):
         schema = _build_room_temp_forwarding_schema(
             {
                 CONF_HEATING_CIRCUITS: ["a", "d"],
@@ -449,8 +468,10 @@ class TestForwardingEntityFieldDefaults:
         )
         markers = {marker.schema: marker for marker in schema.schema}
         assert markers["room_temp_forwarding_a"].default is vol.UNDEFINED
+        assert markers["room_temp_forwarding_a"].description is None
+        assert markers["room_temp_forwarding_d"].default is vol.UNDEFINED
         # The legacy single-entity storage shape preselects as a one-entry list.
-        assert markers["room_temp_forwarding_d"].default() == ["sensor.hall"]
+        assert markers["room_temp_forwarding_d"].description["suggested_value"] == ["sensor.hall"]
 
     def test_room_temp_schema_preselects_multi_source_list(self):
         schema = _build_room_temp_forwarding_schema(
@@ -460,7 +481,21 @@ class TestForwardingEntityFieldDefaults:
             }
         )
         markers = {marker.schema: marker for marker in schema.schema}
-        assert markers["room_temp_forwarding_a"].default() == ["sensor.one", "sensor.two"]
+        assert markers["room_temp_forwarding_a"].description["suggested_value"] == ["sensor.one", "sensor.two"]
+
+    def test_clearing_a_circuit_source_removes_it_from_the_mapping(self):
+        """An emptied multi-entity picker is omitted, and the omission clears the circuit."""
+        options = {
+            CONF_HEATING_CIRCUITS: ["a", "d"],
+            CONF_ROOM_TEMP_FORWARDING_ENTITIES: {"a": ["sensor.one", "sensor.two"], "d": "sensor.hall"},
+        }
+        schema = _build_room_temp_forwarding_schema(options)
+        # The frontend omits an emptied picker, and validation adds nothing back.
+        cleared = schema({})
+        assert not any(name.startswith("room_temp_forwarding_") for name in cleared)
+        # The circuit the user left in place comes back as submitted.
+        _store_room_temp_forwarding_entities(options, {**cleared, "room_temp_forwarding_d": "sensor.hall"})
+        assert options[CONF_ROOM_TEMP_FORWARDING_ENTITIES] == {"d": ["sensor.hall"]}
 
     def test_season_field_default_omits_the_unset_zero(self):
         assert _season_field_default({}, CONF_ROOM_TEMP_FORWARDING_SEASON_START_MONTH) == {}
@@ -634,7 +669,10 @@ class TestForwardingEntityFieldDefaults:
 
         configured = _build_humidity_forwarding_schema({CONF_HUMIDITY_FORWARDING_ENTITY: "sensor.hum"})
         markers = {m.schema: m for m in configured.schema}
-        assert markers[CONF_HUMIDITY_FORWARDING_ENTITY].default() == "sensor.hum"
+        # A configured source is suggested so it can be cleared, never restored as a default.
+        marker = markers[CONF_HUMIDITY_FORWARDING_ENTITY]
+        assert marker.default is vol.UNDEFINED
+        assert marker.description["suggested_value"] == "sensor.hum"
 
     def test_storage_schema_has_no_default_for_unset_keys(self):
         markers = {m.schema: m for m in _build_storage_temp_forwarding_schema({}).schema}
@@ -2339,6 +2377,202 @@ class TestModbusFailureRecovery:
         )
 
 
+def _connection_form(extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A connection form with web access requested, extended by ``extra``."""
+    from custom_components.idm_heatpump.config_flow import _SETUP_WEB_ACCESS
+
+    return {
+        CONF_HOST: "192.168.1.100",
+        CONF_PORT: 502,
+        CONF_SLAVE_ID: 1,
+        _SETUP_WEB_ACCESS: True,
+        CONF_WEB_PIN: "1234",
+        **(extra or {}),
+    }
+
+
+class TestWebOnlyFallbackKeepsWhatTheUserChose:
+    """The fallback paths honour what the user decided in the form before.
+
+    The web-only fallback skips the steps that normally carry a submitted
+    value into the entry, and a retry re-shows the form from stored state.
+    Nothing the user typed may disappear on either path.
+    """
+
+    async def test_web_only_setup_stores_the_typed_model_override(self):
+        """No setup review follows on this path, so the override must travel with it."""
+        flow = _make_flow()
+        with (
+            patch.object(flow, "_test_connection", return_value=_ModbusConnectionStatus.FAILED),
+            patch.object(flow, "_async_detect_web_supplement", return_value={}),
+        ):
+            recovery = await flow.async_step_manual(
+                _connection_form({CONF_NAME: "Heizraum", CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10})
+            )
+            assert recovery["step_id"] == "modbus_failed"
+            form = await flow.async_step_modbus_failed({"action": "web_only", CONF_WEB_PIN: "1234"})
+            assert form["step_id"] == "web_only_options"
+        flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+
+        await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 45})
+
+        _, kwargs = flow.async_create_entry.call_args
+        assert kwargs["data"][CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_NAVIGATOR_10
+        assert kwargs["data"][CONF_WEB_ONLY] is True
+
+    async def test_reconfigure_web_only_fallback_stores_the_typed_model_override(self):
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {}
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "_test_connection", return_value=_ModbusConnectionStatus.FAILED),
+            patch.object(flow, "_async_detect_web_supplement", return_value={}),
+            patch.object(flow, "async_update_and_abort", update_and_abort),
+        ):
+            recovery = await flow.async_step_connection(
+                _connection_form({CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10})
+            )
+            assert recovery["step_id"] == "modbus_failed"
+            form = await flow.async_step_modbus_failed({"action": "web_only", CONF_WEB_PIN: "1234"})
+            assert form["step_id"] == "web_only_options"
+            result = await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 60})
+
+        assert result["type"] == "abort"
+        data_updates = update_and_abort.call_args.kwargs["data_updates"]
+        assert data_updates[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_NAVIGATOR_10
+        assert data_updates[CONF_WEB_ONLY] is True
+
+    async def test_reconfigure_retry_offers_the_typed_model_override(self):
+        """The retry re-shows the connection form with what was typed, not a reset to auto."""
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.data[CONF_MODEL_OVERRIDE] = MODEL_OVERRIDE_AUTO
+        suggested = MagicMock(side_effect=lambda schema, values: schema)
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "_test_connection", return_value=_ModbusConnectionStatus.FAILED),
+            patch.object(flow, "add_suggested_values_to_schema", suggested),
+        ):
+            await flow.async_step_connection(_connection_form({CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10}))
+            retry = await flow.async_step_modbus_failed({"action": "retry", CONF_WEB_PIN: "1234"})
+
+        assert retry["step_id"] == "connection"
+        offered = suggested.call_args.args[1]
+        assert offered[CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_NAVIGATOR_10
+        assert offered[CONF_HOST] == "192.168.1.100"
+
+    async def test_a_connection_form_without_the_override_field_keeps_the_stored_one(self):
+        """Leaving the advanced field out is not a request to return to auto."""
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.data[CONF_MODEL_OVERRIDE] = MODEL_OVERRIDE_NAVIGATOR_10
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "_test_connection", return_value=True),
+            patch.object(flow, "_async_detect_web_supplement", return_value={}),
+            patch.object(flow, "async_update_and_abort", update_and_abort),
+        ):
+            result = await flow.async_step_connection(_connection_form())
+
+        assert result["type"] == "abort"
+        assert update_and_abort.call_args.kwargs["data_updates"][CONF_MODEL_OVERRIDE] == MODEL_OVERRIDE_NAVIGATOR_10
+
+    @pytest.mark.parametrize(
+        ("submitted", "stored", "expected"),
+        [
+            ({}, {CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10}, MODEL_OVERRIDE_NAVIGATOR_10),
+            ({}, {}, MODEL_OVERRIDE_AUTO),
+            ({}, {CONF_MODEL_OVERRIDE: "bogus_family"}, MODEL_OVERRIDE_AUTO),
+            ({CONF_MODEL_OVERRIDE: ""}, {CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10}, MODEL_OVERRIDE_AUTO),
+            (
+                {CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_20},
+                {CONF_MODEL_OVERRIDE: MODEL_OVERRIDE_NAVIGATOR_10},
+                MODEL_OVERRIDE_NAVIGATOR_20,
+            ),
+        ],
+    )
+    def test_reconfigure_model_override_rule(self, submitted, stored, expected):
+        from custom_components.idm_heatpump.config_flow_probe import _reconfigure_model_override
+
+        assert _reconfigure_model_override(submitted, stored) == expected
+
+    async def test_web_only_reconfigure_keeps_the_sources_of_paused_forwardings(self):
+        """Paused features keep their sources while web-only mode is active (0.44.3 rule)."""
+        from custom_components.idm_heatpump.const import CONF_ADVISOR_ROOM_TEMP_ENTITIES
+
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {
+            CONF_ROOM_TEMP_FORWARDING: False,
+            CONF_ROOM_TEMP_FORWARDING_ENTITIES: {"a": ["sensor.hall"]},
+            CONF_STORAGE_TEMP_FORWARDING: False,
+            CONF_STORAGE_TEMP_FORWARDING_ENTITIES: {"dhw_top": "sensor.top"},
+            CONF_HUMIDITY_FORWARDING: True,
+            CONF_HUMIDITY_FORWARDING_ENTITY: "sensor.hum",
+            CONF_ADVISOR_ROOM_TEMP_ENTITIES: {"a": "sensor.room"},
+        }
+        flow._reconfigure_entry = entry
+        flow._data = {
+            CONF_NAME: "IDM",
+            CONF_HOST: "192.168.1.100",
+            CONF_PORT: 502,
+            CONF_SLAVE_ID: 1,
+            CONF_WEB_PIN: "1234",
+            CONF_WEB_ONLY: True,
+        }
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+        with patch.object(flow, "async_update_and_abort", update_and_abort):
+            result = await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 60})
+
+        assert result["type"] == "abort"
+        options = update_and_abort.call_args.kwargs["options"]
+        assert options[CONF_ROOM_TEMP_FORWARDING_ENTITIES] == {"a": ["sensor.hall"]}
+        assert options[CONF_STORAGE_TEMP_FORWARDING_ENTITIES] == {"dhw_top": "sensor.top"}
+        assert options[CONF_HUMIDITY_FORWARDING_ENTITY] == "sensor.hum"
+        assert options[CONF_ADVISOR_ROOM_TEMP_ENTITIES] == {"a": "sensor.room"}
+        # The entry itself is untouched until Home Assistant applies the update.
+        assert CONF_WEB_SCAN_INTERVAL not in entry.options
+
+    @pytest.mark.parametrize("stored_mode", [CONNECTION_MODE_MODBUS_WEB, CONNECTION_MODE_MODBUS_ONLY])
+    async def test_web_only_reconfigure_returns_an_explicit_modbus_mode_to_auto(self, stored_mode):
+        """The user chose web-only operation; an explicit Modbus mode would ignore that."""
+        from custom_components.idm_heatpump.const import resolve_connection_mode
+
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {CONF_CONNECTION_MODE: stored_mode}
+        flow._reconfigure_entry = entry
+        flow._data = {CONF_HOST: "192.168.1.100", CONF_WEB_PIN: "1234", CONF_WEB_ONLY: True}
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+        with patch.object(flow, "async_update_and_abort", update_and_abort):
+            await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 60})
+
+        options = update_and_abort.call_args.kwargs["options"]
+        assert options[CONF_CONNECTION_MODE] == CONNECTION_MODE_AUTO
+        assert resolve_connection_mode(options, flow._data) == CONNECTION_MODE_WEB_ONLY
+        # The stored entry is not mutated by the flow.
+        assert entry.options[CONF_CONNECTION_MODE] == stored_mode
+
+    @pytest.mark.parametrize("stored_mode", [CONNECTION_MODE_AUTO, CONNECTION_MODE_WEB_ONLY])
+    async def test_web_only_reconfigure_leaves_other_modes_alone(self, stored_mode):
+        flow = _make_flow()
+        entry = _make_entry("entry-1", "192.168.1.100")
+        entry.options = {CONF_CONNECTION_MODE: stored_mode}
+        flow._reconfigure_entry = entry
+        flow._data = {CONF_HOST: "192.168.1.100", CONF_WEB_PIN: "1234", CONF_WEB_ONLY: True}
+        update_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+        with patch.object(flow, "async_update_and_abort", update_and_abort):
+            await flow.async_step_web_only_options({CONF_WEB_SCAN_INTERVAL: 60})
+
+        assert update_and_abort.call_args.kwargs["options"][CONF_CONNECTION_MODE] == stored_mode
+
+
 class TestTestConnection:
     async def test_tcp_preflight_accepts_reachable_endpoint(self):
         flow = _make_flow()
@@ -3544,6 +3778,93 @@ def test_configured_power_source_is_suggested_and_can_be_omitted_to_clear(role):
     assert f"external_power_forwarding_{role}" not in submitted
     flow_module._store_external_power_forwarding_entities(options, submitted)
     assert options[CONF_EXTERNAL_POWER_FORWARDING_ENTITIES] == {}
+
+
+def _only_marker(schema: vol.Schema, name: str):
+    return next(marker for marker in schema.schema if marker.schema == name)
+
+
+def test_a_configured_advisor_room_source_is_suggested_and_can_be_cleared():
+    from custom_components.idm_heatpump.config_flow import _build_advisor_room_sources_schema
+    from custom_components.idm_heatpump.const import CONF_ADVISOR_ROOM_TEMP_ENTITIES
+
+    options = {CONF_HEATING_CIRCUITS: ["a", "d"], CONF_ADVISOR_ROOM_TEMP_ENTITIES: {"d": "sensor.hall"}}
+    schema = _build_advisor_room_sources_schema(options)
+    marker = _only_marker(schema, "advisor_room_temp_d")
+    assert marker.default is vol.UNDEFINED
+    assert marker.description["suggested_value"] == "sensor.hall"
+
+    # The user empties the picker: the frontend omits the field.
+    _store_advisor_room_temp_entities(options, schema({}))
+    assert options[CONF_ADVISOR_ROOM_TEMP_ENTITIES] == {}
+
+
+def test_a_configured_humidity_source_is_suggested_and_can_be_cleared():
+    options = {CONF_HUMIDITY_FORWARDING_ENTITY: "sensor.hum"}
+    schema = _build_humidity_forwarding_schema(options)
+    marker = _only_marker(schema, CONF_HUMIDITY_FORWARDING_ENTITY)
+    assert marker.default is vol.UNDEFINED
+    assert marker.description["suggested_value"] == "sensor.hum"
+
+    # An untouched picker submits the suggested value and keeps the source...
+    _store_humidity_forwarding_entity(options, {CONF_HUMIDITY_FORWARDING_ENTITY: "sensor.hum"})
+    assert options[CONF_HUMIDITY_FORWARDING_ENTITY] == "sensor.hum"
+    # ...an emptied one is omitted — validation adds nothing back — and clears it.
+    submitted = schema({})
+    assert CONF_HUMIDITY_FORWARDING_ENTITY not in submitted
+    _store_humidity_forwarding_entity(options, submitted)
+    assert options[CONF_HUMIDITY_FORWARDING_ENTITY] == ""
+
+
+def test_a_configured_storage_source_is_suggested_and_can_be_cleared():
+    options = {CONF_STORAGE_TEMP_FORWARDING_ENTITIES: {"dhw_top": "sensor.top", "dhw_bottom": "sensor.bottom"}}
+    schema = _build_storage_temp_forwarding_schema(options)
+    marker = _only_marker(schema, "storage_temp_forwarding_dhw_top")
+    assert marker.default is vol.UNDEFINED
+    assert marker.description["suggested_value"] == "sensor.top"
+
+    # The user clears only the top sensor and leaves the bottom one untouched:
+    # the cleared field is omitted, the other comes back as submitted.
+    cleared = schema({})
+    assert "storage_temp_forwarding_dhw_top" not in cleared
+    _store_storage_temp_forwarding_entities(options, {**cleared, "storage_temp_forwarding_dhw_bottom": "sensor.bottom"})
+    assert options[CONF_STORAGE_TEMP_FORWARDING_ENTITIES] == {"dhw_bottom": "sensor.bottom"}
+
+
+@pytest.mark.parametrize(
+    ("area", "submitted", "expected"),
+    [
+        ("energy", {}, {CONF_DYNAMIC_PRICE_ENTITY: "", CONF_ADVISOR_PV_FORECAST_ENTITY: ""}),
+        (
+            "energy",
+            {CONF_DYNAMIC_PRICE_ENTITY: "sensor.tariff", CONF_ADVISOR_PV_FORECAST_ENTITY: "sensor.pv"},
+            {CONF_DYNAMIC_PRICE_ENTITY: "sensor.tariff", CONF_ADVISOR_PV_FORECAST_ENTITY: "sensor.pv"},
+        ),
+        ("advice", {"building": {}}, {CONF_WEATHER_ENTITY: ""}),
+        (
+            "advice",
+            {"building": {CONF_WEATHER_ENTITY: "weather.home"}},
+            {CONF_WEATHER_ENTITY: "weather.home"},
+        ),
+        ("advice", {"provider": {}}, {CONF_AI_TASK_ENTITY: ""}),
+        ("advice", {"provider": {CONF_AI_TASK_ENTITY: "ai_task.report"}}, {CONF_AI_TASK_ENTITY: "ai_task.report"}),
+    ],
+)
+def test_an_omitted_feature_entity_picker_in_a_submitted_area_is_cleared(area, submitted, expected):
+    """Omitting a picker means the user cleared it; a submitted value is kept."""
+    from custom_components.idm_heatpump.config_flow_options import _apply_area
+
+    stored = {
+        CONF_DYNAMIC_PRICE_ENTITY: "sensor.old",
+        CONF_ADVISOR_PV_FORECAST_ENTITY: "sensor.old",
+        CONF_WEATHER_ENTITY: "weather.old",
+        CONF_AI_TASK_ENTITY: "ai_task.old",
+    }
+    candidate, errors = _apply_area(area, stored, submitted)
+
+    assert errors == {}
+    for key, value in expected.items():
+        assert candidate[key] == value
 
 
 @pytest.mark.parametrize("cleared", [None, "", "   "])

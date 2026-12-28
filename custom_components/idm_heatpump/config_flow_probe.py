@@ -78,7 +78,7 @@ def _stored_web_host(web_host: str, host: str) -> str:
     return "" if web_host == host else web_host
 
 
-def _normalize_model_override(user_input: dict[str, Any]) -> str:
+def _normalize_model_override(user_input: Mapping[str, Any]) -> str:
     """Return a valid model override value, defaulting to ``auto``.
 
     The field is marked advanced and optional; missing/empty/invalid values
@@ -87,6 +87,19 @@ def _normalize_model_override(user_input: dict[str, Any]) -> str:
     """
     raw = str(user_input.get(CONF_MODEL_OVERRIDE, DEFAULT_MODEL_OVERRIDE) or "").strip()
     return raw if raw in MODEL_OVERRIDE_OPTIONS else DEFAULT_MODEL_OVERRIDE
+
+
+def _reconfigure_model_override(user_input: Mapping[str, Any], stored: Mapping[str, Any]) -> str:
+    """Return the model override a reconfiguration keeps.
+
+    The connection form preselects the stored override, so the frontend always
+    submits the field. A submission that leaves it out did not mean to change
+    it: the stored value stays instead of the entry silently returning to
+    automatic detection.
+    """
+    if CONF_MODEL_OVERRIDE in user_input:
+        return _normalize_model_override(user_input)
+    return _normalize_model_override(stored)
 
 
 def _host_key(host: str) -> str:

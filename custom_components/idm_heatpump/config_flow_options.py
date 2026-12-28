@@ -55,7 +55,7 @@ from .comfort_scheduler import parse_schedule_rows
 from .config_flow_schemas import (
     _OPTIONS_SECTION_KEYS,
     _build_options_schema,
-    _entity_field_default,
+    _entity_field_prefill,
 )
 from .const import (
     CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
@@ -591,12 +591,13 @@ def _build_room_temp_forwarding_schema(options: dict[str, Any]) -> vol.Schema:
     schema_dict: dict[Any, Any] = {}
     for circuit in circuits:
         # Stored values may be the legacy single entity id or a list; both
-        # shapes preselect the multi-entity picker.
+        # shapes preselect the multi-entity picker — as a suggestion, so the
+        # circuit's sources can be cleared like every other entity field.
         current = normalize_sources(configured_entities.get(circuit, []))
         schema_dict[
             vol.Optional(
                 f"room_temp_forwarding_{circuit}",
-                **({"default": current} if current else {}),
+                **({"description": {"suggested_value": current}} if current else {}),
             )
         ] = _ROOM_TEMPERATURE_MULTI_SELECTOR
     return vol.Schema(schema_dict)
@@ -671,7 +672,7 @@ def _build_advisor_room_sources_schema(options: dict[str, Any]) -> vol.Schema:
         schema_dict[
             vol.Optional(
                 f"advisor_room_temp_{circuit}",
-                **_entity_field_default(str(configured.get(circuit, ""))),
+                **_entity_field_prefill(str(configured.get(circuit, ""))),
             )
         ] = _ROOM_TEMPERATURE_SELECTOR
     return vol.Schema(schema_dict)
@@ -695,7 +696,7 @@ def _build_humidity_forwarding_schema(options: dict[str, Any]) -> vol.Schema:
         {
             vol.Optional(
                 CONF_HUMIDITY_FORWARDING_ENTITY,
-                **_entity_field_default(str(options.get(CONF_HUMIDITY_FORWARDING_ENTITY, ""))),
+                **_entity_field_prefill(str(options.get(CONF_HUMIDITY_FORWARDING_ENTITY, ""))),
             ): _HUMIDITY_SELECTOR,
         }
     )
@@ -721,7 +722,7 @@ def _build_storage_temp_forwarding_schema(options: dict[str, Any]) -> vol.Schema
         schema_dict[
             vol.Optional(
                 f"storage_temp_forwarding_{key}",
-                **_entity_field_default(str(configured_entities.get(key, ""))),
+                **_entity_field_prefill(str(configured_entities.get(key, ""))),
             )
         ] = _STORAGE_TEMPERATURE_SELECTOR
     return vol.Schema(schema_dict)
@@ -942,7 +943,7 @@ def _optimizer_schema(options: dict[str, Any]) -> vol.Schema:
             ),
             vol.Optional("ack", default=""): TextSelector(TextSelectorConfig()),
             **{
-                vol.Optional(k, **_entity_field_default(sources.get(k, ""))): EntitySelector(
+                vol.Optional(k, **_entity_field_prefill(sources.get(k, ""))): EntitySelector(
                     EntitySelectorConfig(domain=FORECAST_SOURCES.get(k, "sensor"))
                 )
                 for k in (*FORECAST_SOURCES, "solar", *sim.EXTRAS)
@@ -1211,12 +1212,16 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
     _guided_level: str
     _guided_active: bool
     _area_edit: bool = False
+    # Set by a reconfiguration that falls back to web-only operation: it
+    # carries the stored options wholesale, sources of paused features included.
+    _keep_inactive_sources: bool = False
 
     def _prepare_options_for_save(self) -> None:
         """Preserve inactive sources for area edits and remove obsolete keys."""
-        if not self._area_edit and not self._guided_active and not _room_temp_forwarding_enabled(self._options):
+        carries_stored_sources = self._area_edit or self._guided_active or self._keep_inactive_sources
+        if not carries_stored_sources and not _room_temp_forwarding_enabled(self._options):
             self._options[CONF_ROOM_TEMP_FORWARDING_ENTITIES] = {}
-        if not self._area_edit and not self._guided_active and not _storage_temp_forwarding_enabled(self._options):
+        if not carries_stored_sources and not _storage_temp_forwarding_enabled(self._options):
             self._options[CONF_STORAGE_TEMP_FORWARDING_ENTITIES] = {}
         _drop_legacy_options(self._options)
 
@@ -1466,7 +1471,7 @@ class _IdmOptionsStepsMixin(config_entries.ConfigEntryBaseFlow):
                     ): BooleanSelector(BooleanSelectorConfig()),
                     **{
                         vol.Optional(
-                            k, **_entity_field_default(self._options.get("bridge_forecast", {}).get(k, ""))
+                            k, **_entity_field_prefill(self._options.get("bridge_forecast", {}).get(k, ""))
                         ): EntitySelector(EntitySelectorConfig(domain=FORECAST_SOURCES[k]))
                         for k in FORECAST_SOURCES
                     },

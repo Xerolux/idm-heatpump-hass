@@ -109,6 +109,7 @@ from .config_flow_probe import (
     _connection_errors,
     _ModbusConnectionStatus,
     _normalize_model_override,
+    _reconfigure_model_override,
     _stored_web_host,
     _uses_modbus_proxy,
     _web_access_requested,
@@ -132,6 +133,7 @@ from .config_flow_schemas import (
     _season_field_default as _season_field_default,  # noqa: PLC0414 - compatibility export
 )
 from .const import (
+    CONF_CONNECTION_MODE,
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_ENABLE_CASCADE,
@@ -147,6 +149,10 @@ from .const import (
     CONF_WEB_SCAN_INTERVAL,
     CONF_WRITE_PROTECTION,
     CONF_ZONE_COUNT,
+    CONNECTION_MODE_AUTO,
+    CONNECTION_MODE_MODBUS_ONLY,
+    CONNECTION_MODE_MODBUS_WEB,
+    DEFAULT_CONNECTION_MODE,
     DEFAULT_MODEL_OVERRIDE,
     DEFAULT_PORT,
     DEFAULT_SLAVE_ID,
@@ -472,6 +478,10 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                             CONF_WEB_PIN: web_pin,
                             CONF_MODBUS_PROXY: _uses_modbus_proxy(user_input),
                             CONF_WEB_HOST: _stored_web_host(web_host, host),
+                            # The setup review that stores the override comes
+                            # only after a working Modbus connection: keep the
+                            # typed value for the retry and for web-only setup.
+                            CONF_MODEL_OVERRIDE: _normalize_model_override(user_input),
                         }
                         return await self.async_step_modbus_failed()
                     _LOGGER.warning(
@@ -880,6 +890,10 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                             CONF_WEB_PIN: web_pin,
                             CONF_MODBUS_PROXY: _uses_modbus_proxy(user_input),
                             CONF_WEB_HOST: _stored_web_host(web_host, host),
+                            # This path never returns to the connection form's
+                            # own save below: carry the override for the retry
+                            # that re-shows it and for the web-only entry.
+                            CONF_MODEL_OVERRIDE: _reconfigure_model_override(user_input, entry.data),
                         }
                         return await self.async_step_modbus_failed()
                     else:
@@ -931,7 +945,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                                 CONF_WEB_PIN: web_pin,
                                 CONF_MODBUS_PROXY: _uses_modbus_proxy(user_input) if web_requested else False,
                                 CONF_WEB_HOST: _stored_web_host(web_host, host),
-                                CONF_MODEL_OVERRIDE: _normalize_model_override(user_input),
+                                CONF_MODEL_OVERRIDE: _reconfigure_model_override(user_input, entry.data),
                                 CONF_WEB_ONLY: False,
                                 **detected,
                             },
@@ -1220,8 +1234,19 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
         if user_input is not None:
             if self._reconfigure_entry is not None:
                 # Keep the user's Modbus feature choices while web-only mode is
-                # active so they are restored when Modbus is enabled later.
+                # active so they are restored when Modbus is enabled later. That
+                # includes the sources of currently paused forwardings.
                 self._options = dict(self._reconfigure_entry.options)
+                self._keep_inactive_sources = True
+                if self._options.get(CONF_CONNECTION_MODE, DEFAULT_CONNECTION_MODE) in (
+                    CONNECTION_MODE_MODBUS_WEB,
+                    CONNECTION_MODE_MODBUS_ONLY,
+                ):
+                    # An explicit Modbus mode ignores the web-only flag this
+                    # fallback writes. The user has just chosen web-only
+                    # operation, so follow the flag again; it clears itself the
+                    # next time Modbus answers and the connection is saved.
+                    self._options[CONF_CONNECTION_MODE] = CONNECTION_MODE_AUTO
             else:
                 self._options = _default_options()
             self._options.update(
