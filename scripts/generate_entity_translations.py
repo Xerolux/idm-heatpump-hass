@@ -241,7 +241,9 @@ def build_entity_blocks() -> tuple[dict[str, dict[str, dict[str, str]]], dict[st
     return english, german
 
 
-def build_language_block(language: str) -> dict[str, dict[str, dict[str, str]]]:
+def build_language_block(
+    language: str, published_english: dict[str, dict[str, Any]] | None = None
+) -> dict[str, dict[str, dict[str, str]]]:
     """Return the entity block for one extra language with English fallback.
 
     A translation key the language does not override keeps the English name, so
@@ -250,8 +252,16 @@ def build_language_block(language: str) -> dict[str, dict[str, dict[str, str]]]:
     ``sensor`` still lands on its ``number``/``select`` platform); hand-written
     keys that the register/derived tables do not cover keep their declared
     platform.
+
+    ``published_english`` is the entity block of ``translations/en.json``. It
+    carries entities the generated block does not: the solar-mode select (the
+    default register map serves that register read-only) and names kept from
+    earlier layouts. They are entities all the same, so the same table
+    translates them on the platform the English block publishes them on.
     """
     english, _german = build_entity_blocks()
+    if published_english is None:
+        published_english = json.loads(TARGET_FILES["en_translation"].read_text(encoding="utf-8"))["entity"]
     overrides = entity_names_i18n.EXTRA_LANGUAGE_NAMES[language]
     # Flatten overrides to ``key -> (platform, name)``; each key is declared
     # under exactly one platform, so a dict preserves the last write only for
@@ -264,17 +274,23 @@ def build_language_block(language: str) -> dict[str, dict[str, dict[str, str]]]:
             declared_platform[key] = platform
 
     block: dict[str, dict[str, dict[str, str]]] = {}
-    english_keys: set[str] = set()
+    emitted: set[tuple[str, str]] = set()
     for platform, keys in english.items():
         for key, payload in keys.items():
-            english_keys.add(key)
-            translated = flat.get(key)
-            block.setdefault(platform, {})[key] = {"name": translated or payload["name"]}
+            emitted.add((platform, key))
+            block.setdefault(platform, {})[key] = {"name": flat.get(key) or payload["name"]}
+    for platform, keys in published_english.items():
+        for key, payload in keys.items():
+            if (platform, key) in emitted:
+                continue
+            emitted.add((platform, key))
+            block.setdefault(platform, {})[key] = {"name": flat.get(key) or payload["name"]}
     # Hand-written keys (health checks, energy statistics, one-shot buttons)
     # are not in the register/derived tables; publish them on their declared
     # platform.
+    emitted_keys = {key for _platform, key in emitted}
     for key, name in flat.items():
-        if key not in english_keys:
+        if key not in emitted_keys:
             block.setdefault(declared_platform[key], {})[key] = {"name": name}
     return block
 

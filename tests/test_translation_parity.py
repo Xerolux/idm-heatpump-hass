@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+from custom_components.idm_heatpump import entity_names_i18n
+
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components" / "idm_heatpump"
 STRINGS = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
@@ -144,6 +146,46 @@ def test_french_entity_names_preserve_placeholders_and_translate() -> None:
     assert entity["sensor"]["energy_cop_total"]["name"] == "COP PAC total"
     assert entity["binary_sensor"]["health_low_cop"]["name"] == "COP anormalement bas"
     assert entity["button"]["acknowledge_errors"]["name"] == "Acquitter les erreurs"
+
+
+def test_extra_language_override_tables_are_in_sync_with_the_published_names() -> None:
+    """``entity_names_i18n`` is the source of every entity block beyond en/de.
+
+    A table name that differs from the published file means the generator was
+    not re-run after the table changed, and a placeholder that drifted from the
+    English name renders a raw template value in that language. The generator
+    matches register-backed keys by key across platforms and keeps the declared
+    platform only for keys the English block does not have (see
+    ``build_language_block``), so both are checked here.
+    """
+    table = entity_names_i18n.EXTRA_LANGUAGE_NAMES
+    assert entity_names_i18n.PUBLISHED_LANGUAGES == tuple(sorted(table))
+    assert not {"en", "de"} & set(table), "English and German are the source of truth, not overrides"
+    assert table, "the override table is empty although PUBLISHED_LANGUAGES is derived from it"
+
+    for language in entity_names_i18n.PUBLISHED_LANGUAGES:
+        path = COMPONENT / "translations" / f"{language}.json"
+        assert path.exists(), f"{language} is published but has no translation file"
+        published = json.loads(path.read_text(encoding="utf-8"))["entity"]
+        stale = []
+        for platform, names in table[language].items():
+            assert platform in EN["entity"], f"{language}.{platform} is not an entity platform"
+            assert names, f"{language}.{platform} is an empty table"
+            for key, name in names.items():
+                assert name == name.strip() and name, f"{language}.{platform}.{key} is blank or padded"
+                homes = [item for item, keys in EN["entity"].items() if key in keys]
+                for target in homes or [platform]:
+                    if homes:
+                        expected = sorted(_PLACEHOLDER.findall(EN["entity"][target][key]["name"]))
+                        assert sorted(_PLACEHOLDER.findall(name)) == expected, (
+                            f"{language}.{target}.{key} placeholders: {name!r} vs {EN['entity'][target][key]['name']!r}"
+                        )
+                    if published.get(target, {}).get(key, {}).get("name") != name:
+                        stale.append(f"{target}.{key}: table {name!r} vs {language}.json")
+        assert not stale, (
+            f"entity_names_i18n.py and translations/{language}.json differ "
+            "(re-run scripts/generate_entity_translations.py): " + "; ".join(stale)
+        )
 
 
 @pytest.mark.parametrize("translations", [STRINGS, EN, DE])

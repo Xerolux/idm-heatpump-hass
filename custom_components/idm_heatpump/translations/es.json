@@ -1137,8 +1137,14 @@
       }
     },
     "climate": {
+      "heating_circuit": {
+        "name": "Heating Circuit {circuit}"
+      },
       "web_hc_climate": {
         "name": "Circuito de calefacción {circuit} (Web)"
+      },
+      "zone_room": {
+        "name": "Zone {zone} Room {room}"
       }
     },
     "conversation": {
@@ -1334,6 +1340,9 @@
       },
       "hc_operating_mode": {
         "name": "Modo de funcionamiento circuito {circuit}"
+      },
+      "solar_mode": {
+        "name": "Modo solar"
       },
       "solar_operating_mode_17": {
         "name": "Solar operating mode"
@@ -1883,6 +1892,9 @@
       "fault_charging_pump_2_intermediate": {
         "name": "Charging pump 2 intermediate circuit fault"
       },
+      "fault_heat_source_circuit": {
+        "name": "Heat source circuit fault"
+      },
       "fault_heat_source_pressure_switch": {
         "name": "Heat source pressure switch fault"
       },
@@ -2168,11 +2180,17 @@
       "web_demand_reason": {
         "name": "Motivo de la demanda (Web)"
       },
+      "web_dhw_circulation_active": {
+        "name": "Circulación de agua caliente (Web)"
+      },
       "web_dhw_status_info": {
         "name": "Información de estado del agua caliente (Web)"
       },
       "web_diff_temp_buffer_temp": {
         "name": "Sensor de regulación diferencial (B84, Web)"
+      },
+      "web_diff_temp_pump_active": {
+        "name": "Bomba de regulación diferencial (Web)"
       },
       "web_diff_temp_pump_signal": {
         "name": "Señal de bomba de regulación diferencial (M88, Web)"
@@ -2499,6 +2517,9 @@
       }
     },
     "water_heater": {
+      "water_heater": {
+        "name": "Domestic Hot Water"
+      },
       "web_water_heater": {
         "name": "Agua caliente (Web)"
       }

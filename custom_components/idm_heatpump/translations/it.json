@@ -2278,7 +2278,7 @@
           "hot_water_and_heating": "Hot Water & Heating",
           "heat_source_pool": "Heat Source / Pool"
         },
-        "name": "Solar mode"
+        "name": "Modalità solare"
       },
       "solar_operating_mode_17": {
         "state": {
@@ -3186,7 +3186,7 @@
         "name": "Motivo della richiesta (Web)"
       },
       "web_dhw_circulation_active": {
-        "name": "Hot water circulation (Web)"
+        "name": "Circolazione acqua calda (Web)"
       },
       "web_dhw_status_info": {
         "name": "Info stato acqua calda (Web)"
@@ -3195,7 +3195,7 @@
         "name": "Sensore regolazione differenziale (B84, Web)"
       },
       "web_diff_temp_pump_active": {
-        "name": "Differential temp. control pump (Web)"
+        "name": "Pompa regolazione differenziale (Web)"
       },
       "web_diff_temp_pump_signal": {
         "name": "Segnale pompa regolazione differenziale (M88, Web)"
