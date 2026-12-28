@@ -159,6 +159,80 @@ def test_missing_inputs_are_conservative() -> None:
     assert module._long_defrost(empty, SimpleNamespace(current_defrost_minutes=lambda: None)) is None
 
 
+def test_dhw_hysteresis_settings_must_be_usable_or_the_setpoint_rule_applies() -> None:
+    # A register the plant reports as unused must not drive the hysteresis rule;
+    # such a plant keeps the legacy setpoint rule instead.
+    unused = _charge_coordinator(45.0, demand=0)
+    unused.unused_registers = frozenset({"dhw_charge_on_temp"})
+    assert module._dhw_not_reaching_target(unused, None) is True
+    # A setting that is not a usable positive number falls back as well.
+    for bad in (0, -5.0, float("nan")):
+        coordinator = _charge_coordinator(45.0, demand=0)
+        coordinator.data["dhw_charge_on_temp"] = bad
+        assert module._dhw_not_reaching_target(coordinator, None) is True
+
+
+def test_dhw_check_is_unknown_when_the_tank_registers_are_unused() -> None:
+    coordinator = _charge_coordinator(45.0, demand=0)
+    coordinator.unused_registers = frozenset({"dhw_temp_top"})
+    assert module._dhw_not_reaching_target(coordinator, None) is None
+
+
+def test_dhw_demand_is_taken_from_the_register_map_when_it_is_available() -> None:
+    analysis = SimpleNamespace(dhw_charge_minutes=lambda: 95.0, dhw_consecutive_charge_failures=0)
+    coordinator = _charge_coordinator(45.2, demand=1)
+    coordinator.get_register = lambda key: SimpleNamespace(name=key)
+    # The demand bit read through the register map: a stuck charge flags.
+    assert module._dhw_not_reaching_target(coordinator, analysis) is True
+    # And an idle demand bit keeps a resting tank healthy.
+    resting = _charge_coordinator(51.36, demand=0)
+    resting.get_register = lambda key: SimpleNamespace(name=key)
+    assert module._dhw_not_reaching_target(resting, None) is False
+
+
+def test_dhw_demand_falls_back_to_the_snapshot_value() -> None:
+    analysis = SimpleNamespace(dhw_charge_minutes=lambda: 95.0, dhw_consecutive_charge_failures=0)
+    boolean = _charge_coordinator(45.2, demand=True)
+    assert module._dhw_not_reaching_target(boolean, analysis) is True
+    # A missing or non-numeric demand value leaves the verdict unknown.
+    for demand in (None, "yes"):
+        coordinator = _charge_coordinator(45.2, demand=demand)
+        assert module._dhw_not_reaching_target(coordinator, analysis) is None
+
+
+def test_unusable_analysis_charge_minutes_never_cause_a_false_alarm() -> None:
+    raising_value = SimpleNamespace(
+        dhw_charge_minutes=MagicMock(side_effect=ValueError("unusable")),
+        dhw_consecutive_charge_failures=0,
+    )
+    raising_type = SimpleNamespace(
+        dhw_charge_minutes=MagicMock(side_effect=TypeError("unusable")),
+        dhw_consecutive_charge_failures=0,
+    )
+    textual = SimpleNamespace(dhw_charge_minutes=lambda: "very long", dhw_consecutive_charge_failures=0)
+    infinite = SimpleNamespace(dhw_charge_minutes=lambda: float("nan"), dhw_consecutive_charge_failures=0)
+    for broken in (raising_value, raising_type, textual, infinite):
+        # A broken analysis keeps the stuck-charge rule conservative.
+        assert module._dhw_not_reaching_target(_charge_coordinator(45.2, demand=1), broken) is False
+
+
+def test_unusable_failed_charge_counters_count_as_zero() -> None:
+    assert module._analysis_dhw_failed_charges(SimpleNamespace(dhw_consecutive_charge_failures="many")) == 0
+    assert module._analysis_dhw_failed_charges(SimpleNamespace(dhw_consecutive_charge_failures=float("nan"))) == 0
+    broken = SimpleNamespace(dhw_charge_minutes=lambda: 0.0, dhw_consecutive_charge_failures="many")
+    assert module._dhw_not_reaching_target(_charge_coordinator(44.5, demand=0), broken) is False
+
+
+def test_recurrent_alarm_check_counts_alarm_starts_within_a_week() -> None:
+    analysis = SimpleNamespace(supports_alarm=True, alarm_starts_last_days=lambda days: 3)
+    assert module._recurrent_alarms(_coordinator({}), analysis) is True
+    analysis.alarm_starts_last_days = lambda days: 2
+    assert module._recurrent_alarms(_coordinator({}), analysis) is False
+    analysis.supports_alarm = False
+    assert module._recurrent_alarms(_coordinator({}), analysis) is None
+    assert module._recurrent_alarms(_coordinator({}), None) is None
+
+
 def test_health_entities_publish_problem_and_report_without_writes() -> None:
     coordinator = MagicMock()
     coordinator.config_entry.entry_id = "entry"
@@ -460,3 +534,110 @@ def test_seasonal_check_weights_deduct_from_the_score() -> None:
 
     score_sensor = module.health_score_entities(coordinator)[0]
     assert score_sensor.extra_state_attributes["top_issues"] == ["Efficiency below the previous season"]
+
+
+def test_seasonal_checks_stay_unknown_and_evidence_stays_empty_while_statistics_are_absent() -> None:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {"power_consumption_hp": 2.0}
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    coordinator.energy_statistics = None
+    checks = {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
+    for key in (
+        "health_standby_power_rise",
+        "health_heater_on_mild_days",
+        "health_efficiency_drop",
+        "health_dhw_efficiency_drop",
+    ):
+        # Without the statistics package every seasonal verdict stays unknown
+        # and every evidence attribute stays empty — never silently healthy.
+        assert checks[key].is_on is None
+        assert checks[key].extra_state_attributes == {}
+
+
+def test_a_heater_capable_plant_without_a_ledger_stays_unknown() -> None:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {"power_consumption_hp": 2.0}
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    coordinator.energy_statistics = SimpleNamespace(heater_energy_supported=True)
+    checks = {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
+    assert checks["health_heater_on_mild_days"].is_on is None
+    assert checks["health_heater_on_mild_days"].extra_state_attributes == {}
+
+
+def test_other_checks_are_unknown_while_communication_has_failed() -> None:
+    coordinator = _score_coordinator({"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 3.0}, failures=3)
+    coordinator.last_update_success = False
+    score, active, unknown = module.health_score(coordinator)
+    assert score == 50
+    assert active == ["health_communication"]
+    # The stale snapshot is not evaluated while the last update failed — the
+    # low-COP check would have flagged this data with a working connection.
+    assert unknown == [check.key for check in module.HEALTH_CHECKS if check.key != "health_communication"]
+
+
+def test_health_binary_sensor_availability_requires_a_verdict() -> None:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {}
+    coordinator.poll_statistics.consecutive_failures = 3
+    coordinator.last_update_success = False
+    checks = {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
+    communication = checks["health_communication"]
+    low_cop = checks["health_low_cop"]
+    assert communication.is_on is True
+    assert communication.available is True
+    # While the update failed the stale snapshot checks stay unknown and unavailable.
+    assert low_cop.is_on is None
+    assert low_cop.available is False
+    # With updates working, an unanswered check stays unavailable while an
+    # answered one is available.
+    coordinator.last_update_success = True
+    assert low_cop.is_on is None
+    assert low_cop.available is False
+    coordinator.data = {"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 3.0}
+    assert low_cop.is_on is True
+    assert low_cop.available is True
+
+
+def test_health_report_sensor_is_always_available_and_needs_a_verdict_or_snapshot() -> None:
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.data = {}
+    coordinator.poll_statistics.consecutive_failures = 3
+    coordinator.last_update_success = True
+    report = module.health_report_entities(coordinator)[0]
+    assert report.available is True
+    # An active communication problem is reported even without a snapshot.
+    assert report.native_value == "problem"
+    # No problem and no snapshot: no verdict instead of a misleading "ok".
+    coordinator.poll_statistics.consecutive_failures = 0
+    assert report.native_value is None
+    # A failed update reports the outage itself, or nothing while it is unclear.
+    coordinator.poll_statistics.consecutive_failures = 3
+    coordinator.last_update_success = False
+    assert report.native_value == "problem"
+    coordinator.poll_statistics.consecutive_failures = 0
+    assert report.native_value is None
+
+
+def test_health_score_sensor_availability_follows_the_score() -> None:
+    healthy = _score_coordinator({"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 5.0})
+    sensor = module.health_score_entities(healthy)[0]
+    assert sensor.native_value == 100
+    assert sensor.available is True
+    # Without data (and without problems) there is no score, so no availability.
+    empty = _score_coordinator({})
+    empty_sensor = module.health_score_entities(empty)[0]
+    assert empty_sensor.native_value is None
+    assert empty_sensor.available is False
+    # A failed update also leaves the score undefined and the sensor unavailable.
+    failing = _score_coordinator({"power_consumption_hp": 2.0, "thermal_power_flow_sensor": 3.0}, failures=3)
+    failing.last_update_success = False
+    failing_sensor = module.health_score_entities(failing)[0]
+    assert failing_sensor.available is False

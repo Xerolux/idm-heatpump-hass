@@ -20,6 +20,7 @@ from custom_components.idm_heatpump.telemetry_entities import (
     IdmFirmwareStatusSensor,
     IdmTelemetryFirmwareSensor,
     IdmTelemetryStatusSensor,
+    firmware_binary_sensor_entities,
     firmware_sensor_entities,
     telemetry_status_sensor_entities,
 )
@@ -147,6 +148,47 @@ async def test_disabling_telemetry_removes_the_status_entity_immediately():
     with patch("custom_components.idm_heatpump.telemetry_entities.er.async_get", return_value=registry):
         await sensor._async_options_updated(MagicMock(), entry)
     registry.async_remove.assert_called_once_with(sensor.entity_id)
+
+
+async def test_status_entity_never_added_to_hass_removes_itself_on_withdrawal():
+    """A status entity that was never registered still removes itself on withdrawal."""
+    _, entry, coordinator = _make_status_setup()
+    sensor = IdmTelemetryStatusSensor(coordinator)
+    sensor.entity_id = None
+    sensor.async_remove = AsyncMock()
+    registry = MagicMock(entities={})
+    entry.options[CONF_TELEMETRY] = False
+    with patch("custom_components.idm_heatpump.telemetry_entities.er.async_get", return_value=registry):
+        await sensor._async_options_updated(MagicMock(), entry)
+    sensor.async_remove.assert_awaited_once()
+
+
+def test_binary_orientation_entity_is_consent_gated_and_reports_only_bools():
+    firmware, entry, coordinator = make_firmware()
+    coordinator.config_entry = entry
+    entry.runtime_data = SimpleNamespace(firmware=firmware)
+    sensors = firmware_binary_sensor_entities(MagicMock(), entry, coordinator)
+    assert [type(sensor).__name__ for sensor in sensors] == ["IdmFirmwareObservedBinarySensor"]
+    sensor = sensors[0]
+    # Without a validated observation the orientation stays unknown — never
+    # "no update available".
+    assert not sensor.available and sensor.is_on is None
+    firmware.firmware_result = {"newer_observed": True, "latest_firmware": "NAV10_20.24-12"}
+    assert sensor.available and sensor.is_on is True
+    firmware.firmware_result = {"newer_observed": False}
+    assert sensor.available and sensor.is_on is False
+    # A non-boolean value is not an observation and hides the entity again.
+    firmware.firmware_result = {"newer_observed": "yes"}
+    assert not sensor.available and sensor.is_on is None
+
+    # Without the firmware consent the entity is absent and its registry
+    # remnant is removed, including after a restart.
+    registry = MagicMock()
+    registry.async_get_entity_id.return_value = "binary_sensor.idm_firmware_update_observed"
+    entry.options[CONF_FIRMWARE_CHECK] = False
+    with patch("custom_components.idm_heatpump.telemetry_entities.er.async_get", return_value=registry):
+        assert firmware_binary_sensor_entities(MagicMock(), entry, coordinator) == []
+    registry.async_remove.assert_called_once_with("binary_sensor.idm_firmware_update_observed")
 
 
 async def test_status_sensor_subscribes_to_delivery_changes():

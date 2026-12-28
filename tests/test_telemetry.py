@@ -19,7 +19,14 @@ from custom_components.idm_heatpump.const import (
     CONF_TELEMETRY_MYIDM,
     CONF_TELEMETRY_POLICY,
 )
-from custom_components.idm_heatpump.telemetry import Telemetry, _label, _number, _version, valid_myidm
+from custom_components.idm_heatpump.telemetry import (
+    Telemetry,
+    _firmware_identity,
+    _label,
+    _number,
+    _version,
+    valid_myidm,
+)
 
 
 def make_telemetry(enabled=True):
@@ -198,6 +205,26 @@ def test_metadata_validation():
     assert _label("AERO ALM") == "AERO ALM"
     assert _label("unsafe\ntext") is None
     assert _label("x" * 81) is None
+
+
+@pytest.mark.parametrize(
+    ("model", "firmware", "identity"),
+    [
+        # A Navigator 1.0 coil map reporting a 1.7 revision is an inconsistent
+        # pair: no family, no model — never the wrong identity.
+        ("Navigator 1.0", "n1.7z72", (None, None)),
+        ("Navigator 1.0", "n1.0z12", ("navigator_1_0", "Navigator 1.0")),
+        # Without a readable legacy revision the plant stays anonymous beyond
+        # the family label the controller itself reported.
+        ("Navigator 1.7", None, (None, "Navigator 1.x")),
+        ("Navigator 1.7", "garbage", (None, "Navigator 1.x")),
+        ("Navigator 1.7", "n1.7z9", ("navigator_17", "Navigator 1.7")),
+        ("Navigator 1.7", "n1.0z12", ("navigator_1_0", "Navigator 1.0")),
+        ("Navigator 10", "NAV10_20.24-9", ("navigator_10", "Navigator 10")),
+    ],
+)
+def test_firmware_identity_resolves_legacy_revisions_without_trusting_the_pair(model, firmware, identity):
+    assert _firmware_identity(model, firmware) == identity
 
 
 def test_payload_tolerates_a_partial_options_dictionary():
@@ -432,6 +459,37 @@ def test_manual_cooldown_reports_the_remaining_wait():
     assert telemetry.manual_cooldown == 0.0
     telemetry._last_attempt = time.time() - 10
     assert 40 < telemetry.manual_cooldown <= 60
+
+
+def test_consent_active_is_the_complete_gate_for_callers():
+    telemetry, entry, _ = make_telemetry()
+    assert telemetry.consent_active is True
+    # An outdated notice revision no longer inherits the old consent.
+    entry.options[CONF_TELEMETRY_POLICY] = "idm-telemetry-v2"
+    assert telemetry.consent_active is False
+    entry.options[CONF_TELEMETRY_POLICY] = "idm-telemetry-v3"
+    # A stopped collector gates every caller, whatever the options say.
+    telemetry._stopped = True
+    assert telemetry.consent_active is False
+    assert make_telemetry(False)[0].consent_active is False
+
+
+async def test_a_stopped_collector_records_its_result_without_raising_a_repair_notice():
+    telemetry, _, _ = make_telemetry()
+    telemetry._failed_attempts = 7
+    with (
+        patch("custom_components.idm_heatpump.telemetry.ir.async_create_issue") as create_issue,
+        patch("custom_components.idm_heatpump.telemetry.ir.async_delete_issue") as delete_issue,
+    ):
+        telemetry.stop()
+        delete_issue.assert_called_once()
+        telemetry._record_result("unavailable")
+        # The delivery outcome is still recorded locally, but the repair
+        # notice is not resurrected by a collector that has stopped.
+        create_issue.assert_not_called()
+    status = telemetry.status()
+    assert status["status"] == "unavailable"
+    assert status["failed_attempts"] == 8
 
 
 def test_status_snapshot_stays_local_and_notifies_listeners():
