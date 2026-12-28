@@ -339,10 +339,31 @@ class TestRefusedTargetWriteNamesTheUnusableRegister:
         coord.async_write_register.assert_not_awaited()
         assert info.value.translation_placeholders == {"register": "hc_a_room_setpoint_heat_eco"}
 
+    async def test_a_cooling_target_missing_from_the_register_map_is_named(self) -> None:
+        """Manual cooling is selected, but the register map has no cooling target."""
+        climate, coord = _hc_climate({"hc_a_mode": CircuitMode.MANUAL_COOL})
+
+        with pytest.raises(HomeAssistantError) as info:
+            await climate.async_set_temperature(temperature=19)
+
+        coord.async_write_register.assert_not_awaited()
+        assert info.value.translation_placeholders == {"register": "hc_a_room_setpoint_cool_normal"}
+
     def test_a_zone_room_has_no_mode_specific_target(self) -> None:
         climate, _coord = _zone_climate({"zm1_room2_mode": RoomMode.NORMAL})
 
         assert climate._mode_target_name() is None
+
+    async def test_a_zone_room_writes_its_target_through_the_shared_write_path(self) -> None:
+        """A zone room has no heating-circuit profile to guard: its target goes to the shared path."""
+        climate, coord = _zone_climate({"zm1_room2_mode": RoomMode.NORMAL})
+
+        await climate.async_set_temperature(temperature=21)
+
+        coord.async_write_register.assert_awaited_once()
+        register, value = coord.async_write_register.await_args.args
+        assert register.name == "zm1_room2_setpoint"
+        assert value == 21
 
 
 class TestZoneRoomSetpointRangeMatchesTheThermostatCard:
