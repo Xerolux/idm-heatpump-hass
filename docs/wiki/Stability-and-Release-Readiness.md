@@ -4,6 +4,18 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.44.4 release decision
+
+The maintainer requested this direct stable patch for the reproduced
+profile-transition edge case. On genuine Home Assistant 2026.11.0 with a
+simulated Navigator 10, both the successful and failed deferred mode
+transitions pass; the thermostat refuses an intervening target edit,
+explicit number edits remain independent, and the settled profile accepts
+its own temperature range. Unit tests cover the queue lock and deferred
+target cancellation. The API pin and all write protection remain unchanged.
+No physical controller sign-off or seven-day soak is claimed. Field
+confirmation of the previous #887 and #890 fixes remains open.
+
 ## 0.44.3 release decision
 
 On 28 December 2026 the maintainer authorized a direct stable patch with a
@@ -842,7 +854,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.3` and `idm-heatpump-api` `2.28.1` form the current
+Source-tree integration `0.44.4` and `idm-heatpump-api` `2.28.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

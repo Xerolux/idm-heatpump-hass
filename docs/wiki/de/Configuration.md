@@ -818,6 +818,11 @@ verwirft sie den Auftrag. Aufeinanderfolgende Sperren erlauben höchstens zwei
 weitere Versuche. Bei einem Gerätefehler fordert die Integration aktuelle Daten an.
 Rohschreibzugriffe, Taster und externe Messwerte werden nicht vorgemerkt.
 
+Beim Heizkreis-Thermostat müssen das gewählte und das zuletzt übertragene
+Temperaturprofil vor der Sollwertänderung übereinstimmen. Ein vorgemerkter
+Sollwert wird bei abweichendem Profil verworfen. Die Schreibintervalle pro
+Register, separate Sollwert-Entitäten und der Anlagenschreibschutz bleiben erhalten.
+
 ### Verbindungsmodus
 
 Das erste Feld des erweiterten Abschnitts wählt, welche Datenpfade der Eintrag

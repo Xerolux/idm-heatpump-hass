@@ -5005,6 +5005,9 @@
     "write_failed": {
       "message": "Register {register} konnte nicht geschrieben werden. Prüfe den Wert und versuche es erneut. Aktiviere bei wiederholtem Auftreten das Debug-Protokoll."
     },
+    "climate_profile_changed": {
+      "message": "Heizkreis {circuit}: Das Temperaturprofil wechselt gerade oder passt nicht mehr zum gewählten Sollwert. Warte, bis der Betriebsmodus bestätigt ist, und wähle die Temperatur erneut."
+    },
     "write_eeprom_blocked": {
       "message": "Register {register} wurde erst vor Kurzem geschrieben. Es liegt im EEPROM der Steuerung, deshalb hält die Integration einen Mindestabstand zwischen zwei Schreibvorgängen ein, um die Hardware zu schonen. Warte das EEPROM-Schreibintervall ab und versuche es erneut. Technisches Detail: {detail}"
     },

@@ -62,6 +62,10 @@ Zahl-, Auswahl- und Schalter-Entitäten können Werte auf die Wärmepumpe schrei
 2. Danach wird eine vollständige Aktualisierung ausgelöst, um den tatsächlichen Gerätezustand zu bestätigen
 3. **EEPROM-geschützte Register** dürfen nur einmal pro Minute beschrieben werden, um Hardwareverschleiß zu vermeiden
 
+Heizkreis-Thermostate setzen außerdem voraus, dass das gewählte Profil zum
+übertragenen Modus passt. Das wird in der Schreibwarteschlange und vor einem
+erneuten Versuch geprüft, ohne das Schreibintervall zu verkürzen.
+
 ## Fehlerbehandlung
 
 - Bei Verbindungsfehlern wird automatisch ein **Reparaturproblem** in Home Assistant erstellt

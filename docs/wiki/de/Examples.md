@@ -12,6 +12,10 @@ In Home Assistant werden schreibbare Werte der Wärmepumpe als **Entitäten** da
 - Für Betriebsmodi (Typ `select`): Aktion `select.select_option`
 - Für Schalter (Typ `switch`): Aktion `switch.turn_on` oder `switch.turn_off`
 
+Warte bei `climate.set_temperature`, bis der Profilwechsel des Heizkreises
+abgeschlossen ist. Soll ausdrücklich der gespeicherte Eco- oder Normalwert
+geändert werden, nutze die entsprechende Sollwert-Entität.
+
 **Alternative (fortgeschritten):** Existiert für ein Register keine Entität, kannst du die Aktion `idm_heatpump.write_register` verwenden (siehe [Aktionen (Services) – Referenz](Services)).
 
 Hier sind einige konkrete Anwendungsfälle:

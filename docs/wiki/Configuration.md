@@ -749,6 +749,11 @@ loss of connectivity, plant write protection or unloading cancels the request.
 Consecutive guards allow at most two further attempts. A device failure triggers
 a refresh. Raw writes, push buttons and external measurements are never queued.
 
+For a heating-circuit thermostat, the selected and delivered temperature
+profiles must agree before the target can be written. A deferred target is
+cancelled if its profile no longer matches. The existing per-register
+intervals, explicit number controls and plant write protection are unchanged.
+
 ### Connection mode
 
 The first field of the advanced section selects which data paths the entry may

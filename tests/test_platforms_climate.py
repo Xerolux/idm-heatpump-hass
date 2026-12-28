@@ -1250,3 +1250,62 @@ async def test_eco_card_survives_missing_normal_and_rejects_unknown_mode():
     with pytest.raises(HomeAssistantError):
         await climate.async_set_temperature(temperature=20)
     coord.async_write_register.assert_not_awaited()
+
+
+@pytest.mark.parametrize("mode", [CircuitMode.ECO, CircuitMode.MANUAL_COOL])
+async def test_reject_setpoint_during_pending_profile_switch(mode):
+    from dataclasses import replace
+
+    from homeassistant.exceptions import HomeAssistantError
+
+    climate, coord = _pending_climate()
+    suffix = "heat_eco" if mode == CircuitMode.ECO else "cool_normal"
+    target = _make_register(f"hc_a_room_setpoint_{suffix}", address=1408, writable=True)
+    coord.get_register.return_value = target
+    coord.data[target.name] = 18
+    climate._mode_reg = replace(climate._mode_reg, eeprom_sensitive=True)
+    await climate._async_write_mode(mode)
+    task = coord.manual_writes.pending[climate._mode_reg.address].task
+    assert climate.native_target_temperature == 18
+    with pytest.raises(HomeAssistantError) as error:
+        await climate.async_set_temperature(temperature=19)
+    assert error.value.translation_key == "climate_profile_changed"
+    coord.async_write_register.assert_awaited_once_with(climate._mode_reg, mode)
+    assert len(coord.manual_writes.pending) == 1
+    coord.manual_writes.close()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_profile_guard_rechecks_after_waiting_for_queue_lock():
+    from homeassistant.exceptions import HomeAssistantError
+
+    climate, coord = _pending_climate()
+    coord.async_write_register.side_effect = None
+    async with coord.manual_writes.lock:
+        edit = asyncio.create_task(climate.async_set_temperature(temperature=21))
+        await asyncio.sleep(0)
+        coord.data["hc_a_mode"] = CircuitMode.ECO
+    with pytest.raises(HomeAssistantError) as error:
+        await edit
+    assert error.value.translation_key == "climate_profile_changed"
+    coord.async_write_register.assert_not_awaited()
+
+
+async def test_pending_climate_target_cancelled_if_profile_changes_before_retry():
+    from dataclasses import replace
+
+    climate, coord = _pending_climate()
+    climate._target_reg = replace(climate._target_reg, writable=True, eeprom_sensitive=True)
+    coord.client.read_register.return_value = 22
+    await climate.async_set_temperature(temperature=21)
+    task = coord.manual_writes.pending[climate._target_reg.address].task
+    assert climate.native_target_temperature == 21
+    coord.data["hc_a_mode"] = CircuitMode.ECO
+    coord.async_write_register.side_effect = None
+    await task
+    # The first preflight failed. There must not be a second attempt.
+    coord.async_write_register.assert_awaited_once_with(climate._target_reg, 21)
+    assert not coord.manual_writes.pending
+    assert climate.native_target_temperature == 18
+    coord.async_request_refresh.assert_awaited_once()

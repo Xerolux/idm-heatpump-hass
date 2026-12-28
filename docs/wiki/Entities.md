@@ -770,6 +770,11 @@ Other modes, including the time program, edit the normal heating target
 active Eco phase here. An unavailable target stays blank. The web-only card
 uses the Eco heating parameter in Eco and exposes no heating target during manual cooling. Cooling is selectable only when listed by the controller.
 
+If the displayed profile differs from the last delivered mode, a thermostat
+temperature request is refused with a retry hint until the transition settles.
+A queued thermostat target is checked again before delivery; it is not
+redirected to another profile. Explicit setpoint number entities are unchanged.
+
 `hc_{x}_mode` selects Off, Time Program, Normal, Eco, Manual Heat or Manual Cool.
 Room temperature comes from `hc_{x}_room_temp` and activity from
 `hc_{x}_active_mode`, falling back to `hp_operating_mode`.

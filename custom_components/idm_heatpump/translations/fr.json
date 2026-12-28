@@ -3694,6 +3694,9 @@
     "write_failed": {
       "message": "Register {register} could not be written. Check the value and try again. Enable debug logging if the problem continues."
     },
+    "climate_profile_changed": {
+      "message": "Circuit de chauffage {circuit} : le profil de température change ou ne correspond plus à la consigne demandée. Attendez la confirmation du mode de fonctionnement, puis choisissez à nouveau la température."
+    },
     "write_eeprom_blocked": {
       "message": "Register {register} was written too recently. It is stored in the controller's EEPROM, so the integration spaces writes out to protect the hardware. Wait for the EEPROM write interval to pass and try again. Technical detail: {detail}"
     },

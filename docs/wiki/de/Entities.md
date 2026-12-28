@@ -645,6 +645,12 @@ hier keine aktive Eco-Phase an. Fehlt der gewählte Wert, bleibt das Ziel leer.
 Die reine Web-Karte verwendet in Eco den Eco-Heizparameter und bietet beim
 manuellen Kühlen keinen Heizsollwert an. Kühlen ist nur auswählbar, wenn der Regler es als Betriebsart anbietet.
 
+Weicht das angezeigte Profil vom zuletzt übertragenen Modus ab, lehnt die
+Thermostatkarte eine Sollwertänderung mit einem Wartehinweis ab. Vor dem
+verzögerten Schreiben wird ein vorgemerkter Thermostat-Sollwert erneut geprüft;
+er wird nicht auf ein anderes Profil umgeleitet. Separate Sollwert-Entitäten
+bleiben unverändert.
+
 `hc_{x}_mode` steuert Aus, Zeitprogramm, Normal, Eco, manuelles Heizen und
 manuelles Kühlen. Die Raumtemperatur stammt aus `hc_{x}_room_temp`, die
 Aktivität aus `hc_{x}_active_mode` oder ersatzweise aus `hp_operating_mode`.

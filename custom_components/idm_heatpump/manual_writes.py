@@ -6,6 +6,7 @@ import asyncio
 import logging
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -28,6 +29,7 @@ class PendingWrite:
     original: Any
     retry_at: datetime
     task: asyncio.Task[None] | None = None
+    precondition: Callable[[], None] | None = None
 
 
 class ManualWrites:
@@ -65,9 +67,13 @@ class ManualWrites:
             for item in self.pending.values()
         }
 
-    async def submit(self, reg: RegisterDef, value: Any) -> None:
+    async def submit(self, reg: RegisterDef, value: Any, *, precondition: Callable[[], None] | None = None) -> None:
         c = self.coordinator
         async with self.lock:
+            # A profile-dependent control must still address the intended
+            # register after waiting for another manual write to finish.
+            if precondition is not None:
+                precondition()
             original = (c.data or {}).get(reg.name)
             if reg.address in self.pending:
                 self.discard(reg.address)
@@ -103,7 +109,11 @@ class ManualWrites:
                 entry = c.config_entry
                 assert entry is not None
                 item = PendingWrite(
-                    reg, value, original, datetime.now(UTC) + timedelta(seconds=delay + WRITE_RETRY_MARGIN)
+                    reg,
+                    value,
+                    original,
+                    datetime.now(UTC) + timedelta(seconds=delay + WRITE_RETRY_MARGIN),
+                    precondition=precondition,
                 )
                 self.pending[reg.address] = item
                 item.task = entry.async_create_background_task(c.hass, self._retry(item, delay), f"Retry {reg.name}")
@@ -137,6 +147,8 @@ class ManualWrites:
                     if not isinstance(actual, (float, int)) or not math.isclose(actual, item.original, abs_tol=0.0001):
                         break
                     try:
+                        if item.precondition is not None:
+                            item.precondition()
                         self._sending = item.task
                         await c._async_write_checked(reg, item.value)
                     except Exception as err:  # noqa: BLE001 - report background failures and refresh
@@ -166,9 +178,13 @@ def displayed_value(coordinator: IdmCoordinator, reg: RegisterDef) -> Any:
     return (coordinator.data or {}).get(reg.name)
 
 
-async def async_manual_write(coordinator: IdmCoordinator, reg: RegisterDef, value: Any) -> None:
+async def async_manual_write(
+    coordinator: IdmCoordinator, reg: RegisterDef, value: Any, *, precondition: Callable[[], None] | None = None
+) -> None:
     queue = getattr(coordinator, "manual_writes", None)
     if isinstance(queue, ManualWrites):
-        await queue.submit(reg, value)
+        await queue.submit(reg, value, precondition=precondition)
     else:
+        if precondition is not None:
+            precondition()
         await coordinator.async_write_register(reg, value)

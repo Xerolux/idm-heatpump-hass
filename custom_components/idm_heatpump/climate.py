@@ -208,8 +208,11 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
                 translation_key="write_not_supported",
                 translation_placeholders={"register": self._mode_reg.name},
             )
-        await self._async_write_register(target, temp, action_label="set target temperature for")
+        await self._async_write_target(target, temp)
         _LOGGER.debug("Set %s target temperature to %s", self._attr_unique_id, temp)
+
+    async def _async_write_target(self, target: RegisterDef, value: Any) -> None:
+        await self._async_write_register(target, value, action_label="set target temperature for")
 
     async def _async_write_mode(self, value: int) -> None:
         """Write a mode-register value through the centralized coordinator path.
@@ -276,7 +279,9 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         return displayed_value(self.coordinator, self._mode_reg)
 
     def _selected_target(self) -> RegisterDef | None:
-        mode = self._mode_value()
+        return self._target_for_mode(self._mode_value())
+
+    def _target_for_mode(self, mode: Any) -> RegisterDef | None:
         if mode is not None and (isinstance(mode, bool) or mode not in tuple(CircuitMode)):
             return None
         if mode == CircuitMode.ECO:
@@ -286,6 +291,32 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         else:
             return self._target_reg
         return self.coordinator.get_register(f"hc_{self._circuit.lower()}_room_setpoint_{suffix}")
+
+    async def _async_write_target(self, target: RegisterDef, value: Any) -> None:
+        def ensure_profile() -> None:
+            # The card may display a requested mode that has not been sent
+            # yet. Never edit its dormant profile, or silently redirect the
+            # user's temperature to the currently active profile.
+            confirmed = self._target_for_mode((self.coordinator.data or {}).get(self._mode_reg.name))
+            displayed = self._selected_target()
+            if confirmed != target or displayed != target:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="climate_profile_changed",
+                    translation_placeholders={"circuit": self._circuit},
+                )
+
+        # Checked under the same queue lock as mode writes and again before a
+        # deferred target write, so an intervening transition cannot redirect
+        # the user's intended setpoint. Explicit number entities stay independent.
+        await async_write_translated(
+            self.coordinator,
+            target,
+            value,
+            action_label="set target temperature for",
+            manual=True,
+            precondition=ensure_profile,
+        )
 
     @property
     def min_temp(self) -> float:

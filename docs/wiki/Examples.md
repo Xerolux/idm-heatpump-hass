@@ -12,6 +12,10 @@ In Home Assistant, writable values of the heat pump are represented as **entitie
 - For operating modes (type `select`): service `select.select_option`
 - For switches (type `switch`): service `switch.turn_on` or `switch.turn_off`
 
+For `climate.set_temperature`, wait until a heating-circuit profile change
+has completed before choosing a new target. If a sequence must explicitly
+edit a stored Eco or Normal setting, use the corresponding number entity.
+
 **Alternative (advanced):** If a register doesn't exist as an entity, you can use the `idm_heatpump.write_register` service (see [Services Reference](Services)).
 
 Here are some concrete use cases:

@@ -750,6 +750,9 @@
     "write_failed": {
       "message": "Registrul {register} nu a putut fi scris. Verifică valoarea și reîncearcă. Activează jurnalul de depanare dacă problema continuă."
     },
+    "climate_profile_changed": {
+      "message": "Circuit de încălzire {circuit}: profilul de temperatură se schimbă sau nu mai corespunde valorii solicitate. Așteaptă confirmarea modului de funcționare, apoi alege din nou temperatura."
+    },
     "write_eeprom_blocked": {
       "message": "Registrul {register} a fost scris prea recent. Este stocat în EEPROM-ul regulatorului, deci integrarea spațiază scrierile pentru a proteja hardware-ul. Așteaptă să treacă intervalul de scriere EEPROM și reîncearcă. Detaliu tehnic: {detail}"
     },

@@ -5,6 +5,12 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.4 — 2026-12-28
+
+The heating-circuit thermostat waits for a settled profile before accepting
+its target. A pending temperature edit is cancelled if the profile no longer
+matches. Separate setpoint number entities and write protection are unchanged.
+
 ## v0.44.3 — 2026-12-28
 
 Eco and manual cooling use the appropriate room targets. The write protection

@@ -750,6 +750,9 @@
     "write_failed": {
       "message": "No se pudo escribir el registro {register}. Comprueba el valor y reintenta. Activa el registro de depuración si el problema continúa."
     },
+    "climate_profile_changed": {
+      "message": "Circuito de calefacción {circuit}: el perfil de temperatura está cambiando o ya no coincide con la consigna solicitada. Espera a que se confirme el modo de funcionamiento y vuelve a elegir la temperatura."
+    },
     "write_eeprom_blocked": {
       "message": "El registro {register} se escribió hace demasiado poco. Está almacenado en la EEPROM del regulador, por lo que la integración espacia las escrituras para proteger el hardware. Espera a que pase el intervalo de escritura EEPROM y reintenta. Detalle técnico: {detail}"
     },

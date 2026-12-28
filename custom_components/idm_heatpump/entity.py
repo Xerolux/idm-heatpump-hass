@@ -8,6 +8,7 @@ from __future__ import annotations
 # SPDX-License-Identifier: MIT
 import logging
 import math
+from collections.abc import Callable
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
@@ -94,6 +95,7 @@ async def async_write_translated(
     action_label: str,
     restoring: bool = False,
     manual: bool = False,
+    precondition: Callable[[], None] | None = None,
 ) -> None:
     """Write one register, reporting failures through the translation contract.
 
@@ -110,7 +112,7 @@ async def async_write_translated(
         if restoring:
             await coordinator.async_write_register(register, value, restoring=True)
         elif manual:
-            await async_manual_write(coordinator, register, value)
+            await async_manual_write(coordinator, register, value, precondition=precondition)
         else:
             await coordinator.async_write_register(register, value)
     except HomeAssistantError:

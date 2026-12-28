@@ -18,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.4] - 2026-12-28
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** Existing entities, register maps, write protection and EEPROM intervals are unchanged. During an unresolved heating-circuit profile change, wait for the mode to settle before editing its thermostat target. Dedicated setpoint number entities remain independent.
+
+### 🐛 Bugfixes
+
+- **Thermostat profile transitions.** Reject a setpoint edit that would address a provisional or superseded profile. Recheck the intended target inside the manual-write queue and before delayed delivery. If a mode change fails, the dormant profile is not accidentally edited by the thermostat.
+
 ## [0.44.3] - 2026-12-28
 
 ### ⚠️ Upgrade notes

@@ -1475,3 +1475,91 @@ async def test_real_options_preserve_write_guards_and_sources(smoke_hass, patche
     assert fake_client.eeprom_write_interval == 125
     fake_client.write_register.assert_not_awaited()
     assert await entries.async_unload(smoke_entry.entry_id)
+
+
+@pytest.mark.parametrize("fail", [False, True])
+async def test_climate_temperature_rejected_during_deferred_profile_change(
+    smoke_hass, patched_client, smoke_entry, fake_client, fail
+):
+    """The actual HA service must never write an inactive provisional profile."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    values = {"hc_c_mode": 2, "hc_c_room_setpoint_heat_normal": 22.0, "hc_c_room_setpoint_heat_eco": 18.0}
+    fake_client.detect_model.return_value.active_heating_circuits = ["c"]
+    fake_client.read_batch.side_effect = lambda regs: {r.name: values.get(r.name, 20.0) for r in regs}
+    fake_client.read_register.side_effect = lambda reg: values[reg.name]
+    # Disable only the independent per-address cooldown in this fixture;
+    # the simulated EEPROM preflight below still blocks the mode write.
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    smoke_hass.config_entries.async_update_entry(smoke_entry, options={"write_cooldown": 0})
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    entity_id = registry.async_get_entity_id("climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_c")
+
+    def state():
+        return smoke_hass.states.get(entity_id)
+
+    assert state().attributes["temperature"] == 22
+    writes = []
+    first_mode = True
+
+    def simulate(reg, value, **kwargs):
+        nonlocal first_mode
+        if reg.name == "hc_c_mode" and first_mode:
+            first_mode = False
+            raise RuntimeError("EEPROM-sensitive register 'hc_c_mode' was written too recently (try again in 1.0s)")
+
+    async def write(reg, value, **kwargs):
+        writes.append((reg.name, value))
+        if reg.name == "hc_c_mode" and fail:
+            raise ConnectionError("simulated mode transmission failed")
+        values[reg.name] = value
+
+    fake_client.simulate_write.side_effect = simulate
+    fake_client.write_register.side_effect = write
+    await smoke_hass.services.async_call(
+        "climate", "set_preset_mode", {"entity_id": entity_id, "preset_mode": "eco"}, blocking=True
+    )
+    coordinator = smoke_entry.runtime_data.coordinator
+    task = next(iter(coordinator.manual_writes.pending.values())).task
+    assert state().attributes["temperature"] == 18
+    assert state().attributes["min_temp"] == 10
+    assert state().attributes["max_temp"] == 25
+    assert values["hc_c_mode"] == 2
+    with pytest.raises(HomeAssistantError) as error:
+        await smoke_hass.services.async_call(
+            "climate", "set_temperature", {"entity_id": entity_id, "temperature": 19}, blocking=True
+        )
+    assert error.value.translation_key == "climate_profile_changed"
+    assert not writes
+    assert values["hc_c_room_setpoint_heat_eco"] == 18
+    assert values["hc_c_room_setpoint_heat_normal"] == 22
+    assert len(coordinator.manual_writes.pending) == 1
+
+    # A user intentionally editing the Eco number entity is not targeting the
+    # active climate profile. It must remain independent of the mode selection.
+    number = next(
+        e.entity_id
+        for e in er.async_entries_for_config_entry(registry, smoke_entry.entry_id)
+        if e.entity_id.startswith("number.") and e.unique_id.endswith("_hc_c_room_setpoint_heat_eco")
+    )
+    await smoke_hass.services.async_call("number", "set_value", {"entity_id": number, "value": 20}, blocking=True)
+    assert writes == [("hc_c_room_setpoint_heat_eco", 20)]
+    await asyncio.wait_for(task, timeout=5)
+    await smoke_hass.async_block_till_done()
+    assert writes == [("hc_c_room_setpoint_heat_eco", 20), ("hc_c_mode", 3)]
+    assert values["hc_c_mode"] == (2 if fail else 3)
+    assert state().attributes["temperature"] == (22 if fail else 20)
+    # Once the transition has completed (or failed), the climate service
+    # uses the correct range and register in either profile.
+    expected = "hc_c_room_setpoint_heat_normal" if fail else "hc_c_room_setpoint_heat_eco"
+    temperature = 26 if fail else 12
+    await smoke_hass.services.async_call(
+        "climate", "set_temperature", {"entity_id": entity_id, "temperature": temperature}, blocking=True
+    )
+    assert writes[-1] == (expected, temperature)
+    assert values["hc_c_room_setpoint_heat_normal"] == (26 if fail else 22)
+    assert values["hc_c_room_setpoint_heat_eco"] == (20 if fail else 12)
+    assert state().attributes["temperature"] == temperature
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)

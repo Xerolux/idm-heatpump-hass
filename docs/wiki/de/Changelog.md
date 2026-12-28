@@ -5,6 +5,12 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.4 — 2026-12-28
+
+Die Heizkreis-Thermostatkarte nimmt Sollwerte erst an, wenn das gewählte
+Temperaturprofil feststeht. Ein vorgemerkter Sollwert wird bei Profilwechsel
+verworfen. Separate Sollwert-Entitäten und Schreibschutz bleiben unverändert.
+
 ## v0.44.3 — 2026-12-28
 
 Eco und manuelles Kühlen verwenden den passenden Raumsollwert. Während einer

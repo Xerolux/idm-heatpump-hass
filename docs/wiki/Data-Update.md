@@ -97,6 +97,10 @@ Number, Select, and Switch entities can write values to the heat pump:
 2. A full refresh is triggered afterwards to confirm the actual device state
 3. **EEPROM-protected registers** may only be written once per minute to avoid hardware wear
 
+Heating-circuit thermostat targets also require the selected profile to match
+the delivered mode. This is checked inside the manual-write queue and again
+before a retry, without weakening any write interval.
+
 ## Error Handling
 
 - On connection errors, a **repair issue** is automatically created in Home Assistant

@@ -4,6 +4,19 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.4
+
+Der Maintainer hat diesen direkten Stable-Patch für den reproduzierten
+Profilwechsel-Folgefall beauftragt. Im echten Home Assistant 2026.11.0 mit
+simuliertem Navigator 10 bestehen sowohl der erfolgreiche als auch der
+gescheiterte verzögerte Moduswechsel. Die Thermostatkarte lehnt dabei eine
+Sollwertänderung ab; separate Sollwert-Entitäten bleiben unabhängig und
+nach dem Wechsel gilt der Temperaturbereich des gewählten Profils.
+Unit-Tests prüfen die Schreibwarteschlange und den Abbruch vorgemerkter
+Sollwertänderungen. API-Pin und sämtliche Schreibsperren bleiben erhalten.
+Eine Hardwarefreigabe und siebentägige Beobachtung sind nicht erfolgt.
+Die Feldbestätigung der früheren Fixes für #887 und #890 bleibt offen.
+
 ## Release-Entscheidung zu 0.44.3
 
 Der Maintainer hat für diesen direkten Stable-Patch am 28. Dezember 2026
@@ -887,7 +900,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.3` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
+Integration im Quellstand `0.44.4` und `idm-heatpump-api` `2.28.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit
