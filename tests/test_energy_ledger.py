@@ -157,6 +157,14 @@ def test_from_dict_of_non_records_is_empty(bad: object) -> None:
     assert DayRecord.from_dict(bad) == DayRecord()
 
 
+def test_from_dict_keeps_the_default_for_an_integer_too_large_for_a_float() -> None:
+    """JSON parses a 400-digit integer; it must not keep the whole ledger from loading."""
+    record = DayRecord.from_dict({"electrical_kwh": 10**400, "thermal_kwh": 5.0})
+
+    assert record.electrical_kwh == 0.0
+    assert record.thermal_kwh == 5.0
+
+
 def test_add_sums_every_field() -> None:
     first = DayRecord.from_interval(
         make_interval(

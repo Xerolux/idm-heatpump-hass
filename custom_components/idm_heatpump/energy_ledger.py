@@ -157,7 +157,11 @@ class DayRecord:
             raw = value.get(field.name)
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
                 continue
-            number = float(raw)
+            try:
+                number = float(raw)
+            except OverflowError:
+                # An integer too large for a float; JSON parses one fine.
+                continue
             if not math.isfinite(number):
                 continue
             if number < 0 and field.name != "outdoor_temp_hours":

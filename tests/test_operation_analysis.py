@@ -1349,6 +1349,14 @@ def test_timestamp_helper_rejects_unusable_persisted_values() -> None:
     assert module._timestamp_to_datetime(0) == datetime(1970, 1, 1, tzinfo=UTC)
 
 
+def test_numeric_helpers_survive_an_integer_too_large_for_a_float() -> None:
+    """JSON parses a 400-digit integer; converting it raises instead of yielding a number."""
+    huge = 10**400
+
+    assert module._timestamp_to_datetime(huge) is None
+    assert module._finite_non_negative(huge) is None
+
+
 def test_compressor_running_reports_the_latest_observed_group_state(monkeypatch) -> None:
     analysis, _store = _analysis(monkeypatch)
     now = datetime(2026, 7, 20, 8, 0, tzinfo=UTC)

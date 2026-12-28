@@ -111,10 +111,11 @@ def _timestamp_to_datetime(value: Any) -> datetime | None:
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    numeric = float(value)
-    if not math.isfinite(numeric):
-        return None
     try:
+        # An integer too large for a float raises here; JSON parses one fine.
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            return None
         return datetime.fromtimestamp(numeric, tz=UTC)
     except (OverflowError, OSError, ValueError):
         return None
@@ -124,7 +125,10 @@ def _finite_non_negative(value: Any) -> float | None:
     """Return a finite non-negative number."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    numeric = float(value)
+    try:
+        numeric = float(value)
+    except OverflowError:
+        return None
     if numeric < 0 or math.isnan(numeric) or numeric in (float("inf"), float("-inf")):
         return None
     return numeric
