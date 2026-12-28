@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from idm_heatpump import (
     IdmWebResponseError,
     IdmWebSettingItem,
@@ -15,6 +17,7 @@ from idm_heatpump import (
     IdmWebSettingUnavailableError,
 )
 
+from custom_components.idm_heatpump import web_time_programs
 from custom_components.idm_heatpump.coordinator import IdmCoordinator
 from custom_components.idm_heatpump.time_programs import KIND_GRID_LOCK, KIND_HEATING
 from custom_components.idm_heatpump.web_time_programs import TimeProgramObserver
@@ -93,6 +96,12 @@ async def _drain() -> None:
     """Let a refresh task created by a tick run to completion."""
     for _ in range(20):
         await asyncio.sleep(0)
+
+
+class _StructuralWebError(Exception):
+    """A coordinator-reported structural reason carrying a translated key."""
+
+    translation_key = "time_programs_not_a_navigator_10"
 
 
 class TestFirstRefresh:
@@ -218,6 +227,36 @@ class TestFailures:
         assert await observer.async_refresh(T0) is True
         assert [program.slug for program in observer.programs] == ["grid_lock"]
 
+    async def test_a_structural_reason_is_named_and_warned_only_once(self, caplog):
+        """A translated structural key is recorded, warned once, and re-logged hourly."""
+        observer, _coordinator, _entry, _hass = _observer(tree_error=_StructuralWebError())
+        with caplog.at_level("DEBUG"):
+            assert await observer.async_refresh(T0) is False
+            assert observer.last_error == "time_programs_not_a_navigator_10"
+
+            # The same known reason five minutes later stays quiet (debug).
+            assert await observer.async_refresh(T0 + timedelta(minutes=5)) is False
+
+            # An hour later the situation is worth an info line again - and
+            # still no second warning for the key the user was already told about.
+            assert await observer.async_refresh(T0 + timedelta(hours=1, minutes=6)) is False
+
+        warnings = [record for record in caplog.records if record.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        assert "time_programs_not_a_navigator_10" in warnings[0].getMessage()
+        infos = [
+            record
+            for record in caplog.records
+            if record.levelno == logging.INFO and "read failed" in record.getMessage()
+        ]
+        assert len(infos) == 2
+        quiets = [
+            record
+            for record in caplog.records
+            if record.levelno == logging.DEBUG and "read failed" in record.getMessage()
+        ]
+        assert len(quiets) == 1
+
 
 class TestTruncatedTree:
     async def test_a_truncated_tree_is_used_and_logged_once(self, caplog):
@@ -256,6 +295,22 @@ class TestListeners:
         assert await observer.async_refresh(T0) is False
         assert calls == []
 
+    async def test_a_failing_listener_does_not_skip_the_rest(self, caplog):
+        """One broken listener is noted in the debug log; the others still run."""
+        observer, _coordinator, _entry, _hass = _observer()
+        seen: list[str] = []
+
+        def _failing() -> None:
+            raise RuntimeError("listener broke")
+
+        observer.add_listener(_failing)
+        observer.add_listener(lambda: seen.append("second"))
+        with caplog.at_level("DEBUG"):
+            assert await observer.async_refresh(T0) is True
+        assert seen == ["second"]
+        assert observer.last_success == T0
+        assert any("listener failed" in record.getMessage() for record in caplog.records)
+
 
 class TestLevelLabels:
     def test_missing_labels_fall_back_to_the_level_keys(self):
@@ -269,6 +324,30 @@ class TestLevelLabels:
         assert labels["boost"] == "boost"
         assert labels["on"] == "on"
         assert labels["other"] == "other"
+
+    async def test_unavailable_translations_fall_back_to_the_level_keys(self, monkeypatch, caplog):
+        """A failing translation load is noted once and the level keys stay the labels."""
+        observer, _coordinator, _entry, _hass = _observer()
+
+        async def _raise(*_args, **_kwargs):
+            raise RuntimeError("translation service down")
+
+        monkeypatch.setattr(web_time_programs, "async_get_translations", _raise)
+        with caplog.at_level("DEBUG"):
+            # The label failure must not fail the read itself.
+            assert await observer.async_refresh(T0) is True
+        assert observer.last_success == T0
+        labels = observer.level_labels()
+        assert labels["normal"] == "normal"
+        assert labels["other"] == "other"
+        assert any("labels are unavailable" in record.getMessage() for record in caplog.records)
+
+
+class TestStaleness:
+    def test_a_fresh_observer_is_stale_before_its_first_read(self):
+        observer, _coordinator, _entry, _hass = _observer()
+        assert observer.last_success is None
+        assert observer.is_stale(T0) is True
 
 
 class TestNoWrites:
@@ -294,3 +373,31 @@ async def test_release_during_direct_refresh_discards_result():
     coordinator.async_web_settings_tree = AsyncMock(side_effect=release)
     assert not await observer.async_refresh(T0)
     assert observer.last_success is None and not observer.programs and not calls and not observer._listeners
+
+
+async def test_release_cancels_a_refresh_started_by_a_tick():
+    """Unload never waits on a refresh stuck on the controller: the task is cancelled."""
+    released = asyncio.Event()
+
+    async def _slow_tree():
+        await released.wait()
+        return _tree()
+
+    observer, coordinator, entry, _hass = _observer()
+    coordinator.async_web_settings_tree = AsyncMock(side_effect=_slow_tree)
+
+    await observer.async_tick(T0)
+    await _drain()
+    task = observer._refresh_task
+    assert task is not None and not task.done()
+
+    observer.release()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert task.cancelled()
+    assert observer.last_success is None and observer.programs == ()
+
+    # A released observer schedules nothing further.
+    await observer.async_tick(T0 + timedelta(minutes=1))
+    await _drain()
+    entry.async_create_task.assert_called_once()

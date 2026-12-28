@@ -234,6 +234,95 @@ def test_assist_routes_and_answers_pv_and_learning() -> None:
     assert "not enabled" in entity._answer("learning", "en")
 
 
+async def test_recommendation_reports_values_and_confidence() -> None:
+    """A recommendation with an explanation also speaks its current and suggested value."""
+    record = SimpleNamespace(
+        summary=lambda: {
+            "title": "Heizkurve senken",
+            "explanation": {
+                "observation": "Die Vorlauftemperatur liegt über dem Sollwert.",
+                "confidence_percent": 80,
+                "first_check": "Der Sollwert wurde mit dem Regelverlauf verglichen.",
+            },
+        },
+        current_value=56.5,
+        recommended_value=54.0,
+    )
+    advisor = SimpleNamespace(active_recommendations=[record])
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), advisor)
+    answer = await _answer(entity, "Welche Empfehlung gibt es?", "de")
+    assert "Aktuelle Empfehlungen" in answer
+    assert "Die Vorlauftemperatur liegt über dem Sollwert." in answer
+    assert "Aktuell: 56.5." in answer
+    assert "Vorschlag: 54.0." in answer
+    assert "Konfidenz: 80%" in answer
+    assert "Der Sollwert wurde mit dem Regelverlauf verglichen." in answer
+
+
+async def test_recommendation_without_a_readable_title_is_honest() -> None:
+    """Recommendations without a readable title are named as such, not dropped silently."""
+    advisor = SimpleNamespace(active_recommendations=[SimpleNamespace(summary=dict)])
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), advisor)
+    answer = await _answer(entity, "Welche Empfehlung gibt es?", "de")
+    assert "keinen lesbaren Titel" in answer
+
+
+async def test_energy_answer_without_values_stays_honest() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
+    answer = await _answer(entity, "Wie ist der Verbrauch?", "de")
+    assert "keine Verbrauchswerte" in answer
+
+
+async def test_learning_answer_reports_the_local_summary() -> None:
+    """With learning enabled the agent sums up days, hours and ready bins."""
+    from unittest.mock import MagicMock
+
+    learning = SimpleNamespace(summary=lambda now: {"total_days": 2, "total_hours": 5.5, "ready_bins": 4})
+    coordinator = MagicMock()
+    coordinator.data = {}
+    coordinator.unused_registers = frozenset()
+    coordinator.last_update_success = True
+    coordinator.config_entry = MagicMock(
+        entry_id="e1",
+        options={},
+        runtime_data=SimpleNamespace(ai_advisor=SimpleNamespace(learning_enabled=True, learning=learning)),
+    )
+    entity = IdmHeatpumpConversationEntity(coordinator, None)
+    answer = await _answer(entity, "Lernstatus?", "de")
+    assert "Lokales Lernen" in answer
+    assert "2 Tage" in answer
+    assert "5,5 Stunden" in answer
+    assert "4 Betriebsbereiche" in answer
+
+
+async def test_pv_answer_without_values_stays_honest() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
+    answer = await _answer(entity, "Wie ist der PV-Überschuss?", "de")
+    assert "keine PV-Daten" in answer
+
+
+async def test_status_answer_reports_an_unreadable_mode() -> None:
+    """A status question without fault words and without a readable mode says so."""
+    entity = IdmHeatpumpConversationEntity(_coordinator({}), None)
+    answer = await _answer(entity, "Wie ist der Status?", "de")
+    assert "Betriebsmodus gerade nicht lesen" in answer
+
+
+async def test_a_negative_non_outdoor_temperature_is_not_spoken() -> None:
+    """A small negative tank or flow reading is a plausibility gap, not a value."""
+    entity = IdmHeatpumpConversationEntity(_coordinator({"dhw_temp_top": -5.0}), None)
+    answer = await _answer(entity, "Wie ist der Warmwasserzustand?", "de")
+    assert "plausiblen Temperaturen" in answer
+    assert "-5" not in answer
+
+
+async def test_a_non_numeric_reading_is_not_spoken() -> None:
+    entity = IdmHeatpumpConversationEntity(_coordinator({"dhw_temp_top": "47"}), None)
+    answer = await _answer(entity, "Wie ist der Warmwasserzustand?", "de")
+    assert "plausiblen Temperaturen" in answer
+    assert "47" not in answer
+
+
 def test_french_routing_maps_utterances() -> None:
     assert _route_intent("Pourquoi la pompe à chaleur tourne ?") == "why_running"
     assert _route_intent("Quelle est la température de départ ?") == "temperature"

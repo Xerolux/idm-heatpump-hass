@@ -195,6 +195,11 @@ class TestParseTimeProgram:
         assert parse_time_program("N2_HC_A_PROGRAM", "6952", "HKA06", "float", "1.0") is None
         assert parse_time_program("N2_HC_A_PROGRAM", "6952", "HKA06", None, HC_A_TTW) is None
 
+    def test_a_tt1_value_carrying_a_whole_week_returns_none(self):
+        # A single-day program whose value still holds seven comma separated
+        # days is a type/value mismatch: it must not be parsed as one day.
+        assert parse_time_program("N2_EVU_PROGRAM", "10431", "EV002", "tt1", EVU_TT1 + "," + EVU_TT1) is None
+
     def test_an_unknown_name_returns_none(self):
         assert parse_time_program("N2_WEATHER_PROGRAM", "1", None, "ttw", HC_A_TTW) is None
 
