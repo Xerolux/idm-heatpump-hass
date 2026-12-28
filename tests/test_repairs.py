@@ -764,3 +764,55 @@ def test_every_fixable_issue_has_dialog_texts() -> None:
             f"{key} ({path.name})" for key in issues if not texts.get(key, {}).get("fix_flow", {}).get("step")
         )
         assert not without, f"fixable issues without fix-flow texts: {without}"
+
+
+@pytest.mark.asyncio
+async def test_release_notice_fix_flow_aborts_when_the_entry_vanishes_mid_dialog(mock_hass, repair_entry) -> None:
+    """An entry deleted between two form steps must not be written into."""
+    repair_entry.options = {**repair_entry.options, "plant_model": "TERRA SWM 3-13"}
+    mock_hass.config_entries.async_entries.return_value = [repair_entry]
+    flow = await async_create_fix_flow(mock_hass, "whats_new_0_30_0", {"entry_id": repair_entry.entry_id})
+
+    shown = await flow.async_step_init({"plant_model_family": "AERO ALM"})
+    assert shown["step_id"] == "plant_model"
+
+    mock_hass.config_entries.async_entries.return_value = []
+    ir.async_delete_issue.reset_mock()
+    result = await flow.async_step_plant_model({"plant_model": "aero alm 6-15"})
+
+    assert result == {"type": "abort", "reason": "entry_not_found"}
+    mock_hass.config_entries.async_update_entry.assert_not_called()
+    ir.async_delete_issue.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_scan_interval_repair_resolves_a_single_entry_without_an_id(mock_hass, mock_config_entry) -> None:
+    """Without an issue entry id the flow serves the one existing entry."""
+    entry = _scan_interval_entry(mock_config_entry, suggestion=30)
+    mock_hass.config_entries.async_entries.return_value = [entry]
+    flow = await async_create_fix_flow(mock_hass, "scan_interval_too_low", {})
+
+    result = await flow.async_step_init()
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "init"
+    # The live suggestion proves the single entry was actually resolved.
+    assert result["description_placeholders"]["suggested_interval"] == "30"
+
+
+@pytest.mark.asyncio
+async def test_scan_interval_repair_tolerates_a_non_numeric_input(mock_hass, mock_config_entry) -> None:
+    from custom_components.idm_heatpump.const import CONF_SCAN_INTERVAL
+
+    entry = _scan_interval_entry(mock_config_entry, suggestion=30)
+    mock_hass.config_entries.async_entries.return_value = [entry]
+    flow = await async_create_fix_flow(
+        mock_hass, f"scan_interval_too_low_{entry.entry_id}", {"entry_id": entry.entry_id}
+    )
+
+    result = await flow.async_step_init({CONF_SCAN_INTERVAL: "not-a-number"})
+
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "invalid_scan_interval"}
+    mock_hass.config_entries.async_update_entry.assert_not_called()
+    mock_hass.config_entries.async_reload.assert_not_awaited()

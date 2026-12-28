@@ -803,3 +803,12 @@ class TestAdvisorAndEnergySections:
         mock_config_entry.runtime_data = SimpleNamespace(coordinator=MagicMock())
         assert _predictive_advisor_diagnostics(mock_config_entry) is None
         assert _energy_statistics_diagnostics(SimpleNamespace(energy_statistics=None)) is None
+
+    async def test_knx_bridge_section_is_none_without_a_bridge(self, mock_hass, mock_config_entry) -> None:
+        """An entry without the optional KNX bridge exports an empty section."""
+        _make_hass_with_coordinator(mock_hass, mock_config_entry)
+        mock_config_entry.runtime_data.knx_bridge = None
+
+        result = await async_get_config_entry_diagnostics(mock_hass, mock_config_entry)
+
+        assert result["data"]["knx_bridge"] is None
