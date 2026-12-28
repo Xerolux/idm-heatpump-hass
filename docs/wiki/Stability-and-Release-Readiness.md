@@ -23,11 +23,15 @@ On genuine Home Assistant 2026.11.0 over a simulated Navigator 10 with
 register 90 forced to 255, the log of 0.44.4 with API 2.28.1 carries the
 warning and this release with API 2.28.2 does not; in both runs the *Smart
 grid status* sensor is unavailable and the set of unavailable entities is the
-same, 48 of 261 against 47 on the baseline without the forced value. No
-integration code, entity ID, option or write path changed; the release is the
-new library pin with its tests and documentation. No physical controller with
-the utility lock program was available to the maintainer; confirmation on the
-reporting plant remains open, as do #887 and #890.
+same, 48 of 261 against 47 on the baseline without the forced value. The
+local gate on the release commit measured 22,703 statements with no missed
+line, 4,987 unit tests (two POSIX-only script tests run in CI instead), the
+configuration-flow gate at 100 %, 40 real-Home-Assistant tests, mypy strict
+over 112 files and ruff clean. No integration code, entity ID, option or
+write path changed; the release is the new library pin with its tests and
+documentation. No physical controller with the utility lock program was
+available to the maintainer; confirmation on the reporting plant remains
+open, as do #887 and #890.
 
 ## 0.44.4 release decision
 

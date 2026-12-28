@@ -25,11 +25,15 @@ Im echten Home Assistant 2026.11.0 über einem simulierten Navigator 10 mit auf
 die Warnung und das dieses Releases mit API 2.28.2 nicht; in beiden Läufen ist
 der Sensor *Smart Grid Status* nicht verfügbar, und die Menge der nicht
 verfügbaren Entitäten ist dieselbe — 48 von 261 gegenüber 47 im Referenzlauf
-ohne den erzwungenen Wert. Kein Integrationscode, keine Entitäts-ID, keine
-Option und kein Schreibpfad hat sich geändert; das Release ist der neue
-Bibliotheks-Pin mit seinen Tests und seiner Dokumentation. Dem Maintainer stand
-kein realer Regler mit EVU-Sperrzeitprogramm zur Verfügung; die Bestätigung an
-der meldenden Anlage bleibt offen, ebenso #887 und #890.
+ohne den erzwungenen Wert. Das lokale Gate auf dem Release-Commit maß
+22.703 Statements ohne verpasste Zeile, 4.987 Unit-Tests (zwei nur unter
+POSIX lauffähige Skript-Tests laufen stattdessen in CI), das Config-Flow-Gate
+bei 100 %, 40 echte-HA-Tests, mypy strict über 112 Dateien und ruff sauber.
+Kein Integrationscode, keine Entitäts-ID, keine Option und kein Schreibpfad
+hat sich geändert; das Release ist der neue Bibliotheks-Pin mit seinen Tests
+und seiner Dokumentation. Dem Maintainer stand kein realer Regler mit
+EVU-Sperrzeitprogramm zur Verfügung; die Bestätigung an der meldenden Anlage
+bleibt offen, ebenso #887 und #890.
 
 ## Release-Entscheidung zu 0.44.4
 
