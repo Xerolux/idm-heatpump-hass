@@ -561,11 +561,12 @@ Bitte füge bei:
   `modbus-connection` und `tmodbus`.
 - Aktive Heizkreise, Zonenmodule sowie PV-, Solar-, ISC- und Kaskade-Flags.
 - Den geschwärzten Diagnose-Export.
+- Die Vorgangsnummer eines [IDM Web Capture](https://idmtools.xerolux.de/)-Uploads. Das Tool liest die Weboberfläche und alle bekannten lesbaren Modbus-Register des Navigators, ohne etwas zu ändern, und zeigt nach dem Upload (nur mit deiner Zustimmung) die 32-stellige Nummer — der schnellste Weg von einer Meldung zu den Rohwerten.
 - Relevante Protokollzeilen rund um den ersten Fehler.
 - Ob das Problem nur das Lesen betrifft, ein fehlgeschlagener Schreibvorgang, ein unverfügbares Register oder ein unerwarteter Wert ist.
 
 Gib keine privaten IP-Adressen, Hostnamen, Seriennummern, Installateur-/Kundendaten oder
-ungeschwärzte Netzwerkdetails an.
+ungeschwärzte Netzwerkdetails an — und nie einen Capture oder dessen Upload-Beleg: Captures erreichen den Maintainer über den Upload.
 
 ## 👩‍💻 Für Entwickler (Mock-Tests)
 

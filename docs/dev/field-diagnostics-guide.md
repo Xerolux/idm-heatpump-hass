@@ -21,7 +21,7 @@ diagnostics issues.
 
 - Home Assistant diagnostics export of the integration.
 - Screenshot of the Navigator values from the same time window.
-- Optional read-only raw value recording.
+- The reference number of an [IDM Web Capture](https://idmtools.xerolux.de/en/#download) upload — the read-only tool for the raw values; the capture itself never goes into an issue.
 - Relevant log excerpt when the topic is transport or timeout behavior.
 
 ## Privacy

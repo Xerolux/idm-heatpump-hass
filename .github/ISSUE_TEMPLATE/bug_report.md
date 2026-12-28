@@ -52,5 +52,17 @@ Paste logs here...
 Please download the diagnostics data from the integration page and attach it.
 Remove credentials, hostnames, IP addresses, and serial numbers before posting.
 
+**IDM Web Capture reference number**
+Run **IDM Web Capture** against your Navigator — download it at
+https://idmtools.xerolux.de/en/#download (Windows 10/11 x64:
+https://idmtools.xerolux.de/download/idm-web-capture-1.19.18-windows-x64.zip —
+extract and start; it updates itself). It only reads the local web interface and
+all known readable Modbus registers and changes no settings. Upload the capture
+only with your consent; the tool then shows a reference number (*Vorgangsnummer*):
+32 characters made of the digits 0-9 and the letters a-f. Never attach a capture
+or its receipt to this issue.
+
+- Reference number shown after the upload (or "not run" and why):
+
 **Additional context**
 Add any other context about the problem here.
