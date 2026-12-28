@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
+from .advisor_inputs import heating_target_key
 from .calculated_sensors import evaluate_pv_surplus_state
 from .web_demand_reason import REASON_LABELS
 
@@ -224,11 +225,8 @@ def compose_operation_reason(
         if mode not in (None, 1):
             break
         room = _number(data.get(f"hc_{circuit}_room_temp"), f"hc_{circuit}_room_temp", unused_registers)
-        room_setpoint = _number(
-            data.get(f"hc_{circuit}_room_setpoint_heat_normal"),
-            f"hc_{circuit}_room_setpoint_heat_normal",
-            unused_registers,
-        )
+        target_key = heating_target_key(data, circuit)
+        room_setpoint = _number(data.get(target_key), target_key, unused_registers)
         circuit_flow = _number(data.get(f"hc_{circuit}_flow_temp"), f"hc_{circuit}_flow_temp", unused_registers)
         circuit_setpoint = _number(
             data.get(f"hc_{circuit}_setpoint_flow_temp"),

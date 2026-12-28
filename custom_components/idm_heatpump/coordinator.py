@@ -2358,6 +2358,10 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await client.save_heatingcircuit_parameter(parameter, value, min_value=minimum, max_value=maximum)
         await self.async_refresh_web_supplement()
 
+    def last_write_time(self, reg: RegisterDef) -> float | None:
+        """Identify intervening writes through other platforms, even to the same value."""
+        return self._write_timestamps.get(reg.address)
+
     async def async_write_register(
         self,
         reg: RegisterDef,

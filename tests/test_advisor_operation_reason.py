@@ -255,3 +255,18 @@ def test_operation_reason_unused_registers_and_sentinels() -> None:
     assert reason is not None
     assert reason.label == "Heating circuit A"
     assert "under target" not in reason.explanation
+
+
+def test_eco_at_target_does_not_explain_demand_with_normal_setpoint() -> None:
+    data = {
+        "hp_operating_mode": 1,
+        "power_consumption_hp": 2,
+        "hc_a_mode": 3,
+        "hc_a_setpoint_flow_temp": 32,
+        "hc_a_flow_temp": 28,
+        "hc_a_room_temp": 18,
+        "hc_a_room_setpoint_heat_eco": 18,
+        "hc_a_room_setpoint_heat_normal": 22,
+    }
+    reason = compose_operation_reason(data, demand_reason=None, circuits=("a",))
+    assert reason is not None and "under target" not in reason.explanation

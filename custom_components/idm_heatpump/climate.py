@@ -6,6 +6,7 @@ from __future__ import annotations
 # © 2026 Xerolux — unofficial community integration for IDM Navigator 2.0 / 10 heat pumps
 # Created by Xerolux | https://github.com/Xerolux/idm-heatpump-hass
 # SPDX-License-Identifier: MIT
+import asyncio
 import logging
 import math
 import re
@@ -36,6 +37,7 @@ from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .differential_circuits import configured_differential_circuits
 from .entity import async_write_translated, build_device_info
+from .error_messages import WRITE_RETRY_MARGIN, retry_delay_from_write_error
 from .temperature_plausibility import is_uninitialized_temperature
 from .web_climate_entities import web_climate_entities
 
@@ -175,10 +177,13 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         """Return the current temperature."""
         return self._usable_temperature(self._current_reg)
 
+    def _selected_target(self) -> RegisterDef | None:
+        return self._target_reg
+
     @property
     def native_target_temperature(self) -> float | None:
         """Return the target temperature."""
-        return self._usable_temperature(self._target_reg)
+        return self._usable_temperature(self._selected_target())
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature.
@@ -192,7 +197,14 @@ class IdmClimateBase(CoordinatorEntity[IdmCoordinator], ClimateEntity):
         if temp is None:
             return
 
-        await self._async_write_register(self._target_reg, temp, action_label="set target temperature for")
+        target = self._selected_target()
+        if target is None or (target is not self._target_reg and self._usable_temperature(target) is None):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_not_supported",
+                translation_placeholders={"register": self._mode_reg.name},
+            )
+        await self._async_write_register(target, temp, action_label="set target temperature for")
         _LOGGER.debug("Set %s target temperature to %s", self._attr_unique_id, temp)
 
     async def _async_write_mode(self, value: int) -> None:
@@ -256,11 +268,110 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         # well, although no circuit water was moving.
         self._active_mode_register = f"hc_{circuit.lower()}_active_mode"
 
+        self._mode_lock = asyncio.Lock()
+        self._pending_mode: int | None = None
+        self._retry_task: asyncio.Task[None] | None = None
+        self.async_on_remove(self._cancel_pending_mode)
+
+    def _mode_value(self) -> Any:
+        if self._pending_mode is not None:
+            return self._pending_mode
+        return (self.coordinator.data or {}).get(self._mode_reg.name)
+
+    def _selected_target(self) -> RegisterDef | None:
+        mode = self._mode_value()
+        if mode == CircuitMode.ECO:
+            suffix = "heat_eco"
+        elif mode == CircuitMode.MANUAL_COOL:
+            suffix = "cool_normal"
+        else:
+            return self._target_reg
+        return self.coordinator.get_register(f"hc_{self._circuit.lower()}_room_setpoint_{suffix}")
+
+    @property
+    def min_temp(self) -> float:
+        target = self._selected_target()
+        return target.min_val if target and target.min_val is not None else self._attr_min_temp
+
+    @property
+    def max_temp(self) -> float:
+        target = self._selected_target()
+        return target.max_val if target and target.max_val is not None else self._attr_max_temp
+
+    def _cancel_pending_mode(self) -> None:
+        if self._retry_task is not None:
+            self._retry_task.cancel()
+            self._retry_task = None
+        self._pending_mode = None
+
+    @staticmethod
+    def _mode_delay(err: HomeAssistantError) -> float | None:
+        """Only local guards can defer a request. All other errors are final."""
+        if err.translation_key == "write_cooldown_active":
+            return retry_delay_from_write_error(err)
+        if err.translation_key == "write_eeprom_blocked" and isinstance(err.__cause__, Exception):
+            return retry_delay_from_write_error(err.__cause__)
+        return None
+
+    async def _async_write_mode(self, value: int) -> None:
+        async with self._mode_lock:
+            replaced = self._pending_mode is not None
+            self._cancel_pending_mode()
+            if replaced:
+                self.async_write_ha_state()
+                if self._mode_value() == value:
+                    return
+            try:
+                await super()._async_write_mode(value)
+            except HomeAssistantError as err:
+                delay = self._mode_delay(err)
+                if delay is None:
+                    raise
+                entry = self.coordinator.config_entry
+                assert entry is not None
+                original = self._mode_value()
+                stamp = self.coordinator.last_write_time(self._mode_reg)
+                self._pending_mode = value
+                self._retry_task = entry.async_create_background_task(
+                    self.hass, self._retry_mode(value, delay, original, stamp), f"Retry {self._mode_reg.name}"
+                )
+                self.async_write_ha_state()
+
+    async def _retry_mode(self, value: int, delay: float, original: Any, stamp: float | None) -> None:
+        # General cooldown can expire before EEPROM protection. Allow one
+        # further wait, never retry a transport error or a device rejection.
+        refresh = False
+        for attempt in range(2):
+            await asyncio.sleep(delay + WRITE_RETRY_MARGIN)
+            async with self._mode_lock:
+                try:
+                    if (
+                        not self.available
+                        or (self.coordinator.data or {}).get(self._mode_reg.name) != original
+                        or self.coordinator.last_write_time(self._mode_reg) != stamp
+                    ):
+                        break
+                    await super()._async_write_mode(value)
+                except HomeAssistantError as err:
+                    remaining = self._mode_delay(err)
+                    if remaining is not None and not attempt:
+                        delay = remaining
+                        continue
+                    refresh = True
+                    _LOGGER.warning("Deferred mode change failed for %s: %s", self._mode_reg.name, err)
+                    break
+                break
+        self._retry_task = None
+        self._pending_mode = None
+        self.async_write_ha_state()
+        if refresh:
+            await self.coordinator.async_request_refresh()
+
     @property
     def hvac_mode(self) -> HVACMode | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = self._mode_value()
         if val == CircuitMode.OFF:
             return HVACMode.OFF
         if val == CircuitMode.TIMED:
@@ -275,7 +386,7 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
     def preset_mode(self) -> str | None:
         if not self.coordinator.data:
             return None
-        val = self.coordinator.data.get(self._mode_reg.name)
+        val = self._mode_value()
         if val == CircuitMode.ECO:
             return PRESET_ECO
         if val in (CircuitMode.NORMAL, CircuitMode.MANUAL_HEAT):

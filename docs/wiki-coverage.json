@@ -69,7 +69,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "3de8eee296d602b204768ab98dbaa4bc53fb95f6a2d4cc4bca924fcc6b798904"
+      "reviewed_source_sha256": "41d27519a86066983fe824bc971d932b2fc3a9440d2155f3669207493f21b81f"
     },
     {
       "feature": "Core entities and device placement",
@@ -90,7 +90,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "cfbb67f8f3b9f5d2327f5bac7c8c376429211ec27b937ee700ec39f9b93f33da"
+      "reviewed_source_sha256": "d744895640756ef1fd598bbe6a9a4584cca6042f7224cc4b1016df5f1f6d7453"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -111,7 +111,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "798ecaa069484c751e95603ddb3cda0b7c41386cdc80fcd38bf6e0be777ecb30"
+      "reviewed_source_sha256": "4b583609476af1b978dbbfa4003aee3f2adcae03b734c71b49995334989e572d"
     },
     {
       "feature": "Energy and operating analysis",
@@ -183,7 +183,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "6323446a3140d259ffce94de34d413693d77211f55a246d2d03807e4c09b0ead"
+      "reviewed_source_sha256": "76dd69d0e21ff2d7b317d7de7255255cad934c34a01447f051bd052a73edb49f"
     },
     {
       "feature": "Experimental reports and providers",
@@ -218,7 +218,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "0a5c979aa2999a0737b2677e0705ab1d81dd32786a730017a7d96edfbe8beb70"
+      "reviewed_source_sha256": "cd71ed2cf1e5c74430ea2ef965c381ca1b3e9e4aed574272f3a59ce324c2eed4"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -230,7 +230,7 @@
         "KNX-Bridge.md",
         "KNX-Generator.md"
       ],
-      "reviewed_source_sha256": "e74fb4c261b9e5d2464b674c6aca27171fc1e00f4138ab86e4ecb0f17767eafb"
+      "reviewed_source_sha256": "35f6fe4f9dfa6ffa7e4ccb0377473ad05a4f3f1edcb24a27292bc8750d14aba8"
     },
     {
       "feature": "Consent, plant reports and firmware observations",

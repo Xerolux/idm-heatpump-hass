@@ -763,15 +763,16 @@ standard Home Assistant thermostat card. Two types are created:
 
 ### Heating Circuit Climate (`climate.hc_x`)
 
-One per configured heating circuit (A–G). Controls the circuit operating mode
-and its normal (day) room setpoint temperature.
+Heating circuits A–G display and edit the same target. Eco uses
+`hc_{x}_room_setpoint_heat_eco` and manual cooling uses `hc_{x}_room_setpoint_cool_normal`.
+Other modes, including the time program, edit the normal heating target
+(`hc_{x}_room_setpoint_heat_normal`). The time program does not identify an
+active Eco phase here. An unavailable target stays blank. The web-only card
+uses the Eco heating parameter in Eco and exposes no heating target during manual cooling.
 
-| Control | Register | Notes |
-|---------|----------|-------|
-| HVAC mode | `hc_{x}_mode` | Off, Time Program, Normal, Eco, Manual Heat, Manual Cool |
-| Target temperature | `hc_{x}_room_setpoint_heat_normal` | Range depends on circuit config |
-| Current temperature | `hc_{x}_room_temp` | Room temperature sensor |
-| HVAC action | `hp_operating_mode` | Derives HEATING/COOLING/IDLE from heat pump status |
+`hc_{x}_mode` selects Off, Time Program, Normal, Eco, Manual Heat or Manual Cool.
+Room temperature comes from `hc_{x}_room_temp` and activity from
+`hc_{x}_active_mode`, falling back to `hp_operating_mode`.
 
 ### Zone Room Climate (`climate.zm{z}_room{r}`)
 

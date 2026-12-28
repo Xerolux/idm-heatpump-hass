@@ -813,6 +813,13 @@ Der allgemeine Schreib-Cooldown ist unabhängig vom EEPROM-Schutz der API.
 EEPROM-sensitive Register unterliegen daher weiterhin dem separat
 konfigurierten EEPROM-Intervall und seinen Sicherheitsregeln.
 
+Bei einem Moduswechsel am Modbus-Heizkreisthermostat zeigt die Karte die
+Auswahl während der Sperre vorläufig an. Nur die letzte Auswahl wird nach
+Ablauf der Sperre erneut versucht. Ein anderer Modus am Regler, ein weiterer
+erfolgreicher Schreibzugriff auf den Modus oder das Entladen verwirft den
+Auftrag. Bei einem Fehler liest die Integration den Zustand erneut ein.
+
+
 ### Verbindungsmodus
 
 Das erste Feld des erweiterten Abschnitts wählt, welche Datenpfade der Eintrag

@@ -382,3 +382,19 @@ class TestWebWaterHeaterState:
             )
             coordinator.data = {"dhw_temp_top": sentinel}
             assert heater.native_current_temperature is None
+
+
+async def test_web_eco_uses_its_own_parameter_and_limits():
+    coord = _coordinator()
+    eco = IdmWebHeatingCircuitValue(parameter_id="HKA05", value=18, min_value=10, max_value=25, increment="0.5")
+    _supplement_with_circuits(coord, _circuit_a_with(mode_value=3, setpoint_eco=eco))
+    climate = web_climate_entities(coord)[0]
+    assert climate.native_target_temperature == 18
+    assert (climate.min_temp, climate.max_temp, climate.target_temperature_step) == (10, 25, 0.5)
+    await climate.async_set_temperature(temperature=18.5)
+    coord.async_web_set_heatingcircuit_parameter.assert_awaited_once_with("HKA05", 18.5, min_value=10, max_value=25)
+    for mode in (3, 5):
+        _supplement_with_circuits(coord, _circuit_a_with(mode_value=mode))
+        assert climate.native_target_temperature is None
+        await climate.async_set_temperature(temperature=19)
+    coord.async_web_set_heatingcircuit_parameter.assert_awaited_once()

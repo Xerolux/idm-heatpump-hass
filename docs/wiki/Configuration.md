@@ -744,6 +744,13 @@ The general write cooldown is independent of the API's EEPROM protection.
 EEPROM-sensitive registers can therefore still be subject to the separately
 configured EEPROM interval and its safety rules.
 
+For Modbus heating circuit thermostat mode changes, the card displays the
+selection provisionally during the wait. Only the latest selection is retried
+after the guard expires. A different controller mode, another successful
+write to the mode or unloading discards the request. On failure the
+integration requests a fresh controller reading.
+
+
 ### Connection mode
 
 The first field of the advanced section selects which data paths the entry may

@@ -117,7 +117,8 @@ async def async_write_translated(
         raise
     except Exception as err:
         translation_key = classify_write_error(err)
-        _LOGGER.error(
+        log = _LOGGER.debug if translation_key == "write_eeprom_blocked" else _LOGGER.error
+        log(
             "Could not %s %s (%s); Home Assistant will show the actionable %s message",
             action_label,
             register.name,

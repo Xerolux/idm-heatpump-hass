@@ -23,6 +23,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import CircuitMode
 from .coordinator import IdmCoordinator
 from .device_hierarchy import build_subdevice_info
 from .entity import build_entity_unique_id
@@ -123,9 +124,17 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
     def available(self) -> bool:
         return super().available and self._circuit() is not None
 
+    def _room_target(self) -> Any:
+        circuit = self._circuit()
+        mode = getattr(circuit, "mode_value", None)
+        if mode == CircuitMode.MANUAL_COOL:
+            # The web detail exposes heating parameters only.
+            return None
+        return getattr(circuit, "setpoint_eco" if mode == CircuitMode.ECO else "setpoint_normal", None)
+
     @property
     def min_temp(self) -> float:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         minimum = getattr(setpoint, "min_value", None)
         if not isinstance(minimum, bool) and isinstance(minimum, (int, float)) and math.isfinite(float(minimum)):
             return float(minimum)
@@ -133,7 +142,7 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
 
     @property
     def max_temp(self) -> float:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         maximum = getattr(setpoint, "max_value", None)
         if not isinstance(maximum, bool) and isinstance(maximum, (int, float)) and math.isfinite(float(maximum)):
             return float(maximum)
@@ -145,16 +154,12 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
 
     @property
     def native_target_temperature(self) -> float | None:
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
-        value = getattr(setpoint, "value", None)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            return None
-        numeric = float(value)
-        return numeric if math.isfinite(numeric) else None
+        setpoint = self._room_target()
+        return _usable_web_temperature(getattr(setpoint, "value", None))
 
     @property
     def target_temperature_step(self) -> float:
-        raw_increment = getattr(getattr(self._circuit(), "setpoint_normal", None), "increment", None)
+        raw_increment = getattr(self._room_target(), "increment", None)
         if isinstance(raw_increment, str):
             raw_increment = raw_increment.strip()
         try:
@@ -196,7 +201,7 @@ class IdmWebHeatingCircuitClimate(_IdmWebClimateEntityBase, ClimateEntity):
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
-        setpoint = getattr(self._circuit(), "setpoint_normal", None)
+        setpoint = self._room_target()
         parameter = getattr(setpoint, "parameter_id", None)
         if not parameter:
             return

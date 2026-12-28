@@ -637,14 +637,17 @@ Klima-Entitäten kombinieren eine Modusauswahl und eine Zieltemperatur in der St
 
 ### Heizkreis-Klima-Entität (`climate.hc_x`)
 
-Je eine pro konfiguriertem Heizkreis (A–G). Steuert den Betriebsmodus des Heizkreises und seine normale (Tag-)Raum-Solltemperatur.
+Heizkreise A–G verwenden für Anzeige und Änderungen denselben Sollwert. Eco wählt
+`hc_{x}_room_setpoint_heat_eco`, manuelles Kühlen `hc_{x}_room_setpoint_cool_normal`.
+In den übrigen Modi einschließlich Zeitprogramm bearbeitet die Karte den
+Normalwert Heizen (`hc_{x}_room_setpoint_heat_normal`). Das Zeitprogramm gibt
+hier keine aktive Eco-Phase an. Fehlt der gewählte Wert, bleibt das Ziel leer.
+Die reine Web-Karte verwendet in Eco den Eco-Heizparameter und bietet beim
+manuellen Kühlen keinen Heizsollwert an.
 
-| Steuerung | Register | Hinweise |
-|---------|----------|-------|
-| HVAC-Modus | `hc_{x}_mode` | Aus, Zeitprogramm, Normal, Eco, Manuell Heizen, Manuell Kühlen |
-| Zieltemperatur | `hc_{x}_room_setpoint_heat_normal` | Bereich hängt von der Heizkreis-Konfiguration ab |
-| Aktuelle Temperatur | `hc_{x}_room_temp` | Raumtemperatursensor |
-| HVAC-Aktion | `hp_operating_mode` | Leitet HEATING/COOLING/IDLE aus dem Wärmepumpenstatus ab |
+`hc_{x}_mode` steuert Aus, Zeitprogramm, Normal, Eco, manuelles Heizen und
+manuelles Kühlen. Die Raumtemperatur stammt aus `hc_{x}_room_temp`, die
+Aktivität aus `hc_{x}_active_mode` oder ersatzweise aus `hp_operating_mode`.
 
 ### Zonenraum-Klima-Entität (`climate.zm{z}_room{r}`)
 

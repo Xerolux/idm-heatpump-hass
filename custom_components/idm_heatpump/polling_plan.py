@@ -114,6 +114,8 @@ def _entity_dependencies(unique_suffix: str) -> set[str]:
         return {
             f"hc_{circuit}_mode",
             f"hc_{circuit}_room_setpoint_heat_normal",
+            f"hc_{circuit}_room_setpoint_heat_eco",
+            f"hc_{circuit}_room_setpoint_cool_normal",
             f"hc_{circuit}_room_temp",
             # hvac_action reports what this circuit is doing.
             f"hc_{circuit}_active_mode",
