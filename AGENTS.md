@@ -248,6 +248,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_recovery_watchdog.py
    ├── test_request_metrics.py
 │   ├── test_release_contract.py
+│   ├── test_auto_patch_release.py      # Explicit stable patch release authorization and fail-closed tag reservation
 │   ├── test_release_support_callout.py # Sponsorship and star links in automatic and curated notes
 │   ├── test_release_discussion.py
 │   ├── test_repairs.py

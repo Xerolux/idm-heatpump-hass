@@ -141,7 +141,7 @@ def test_release_has_one_tag_trigger_and_serializes_each_version() -> None:
     assert release.count("      - 'v*'") == 1
     assert "  release:" not in release
     assert "  workflow_dispatch:" in release
-    assert "group: release-${{ inputs.tag_name || github.ref_name }}" in release
+    assert "group: release-${{ inputs.tag_name || github.event.workflow_run.head_sha || github.ref_name }}" in release
     assert "cancel-in-progress: false" in release
 
 
@@ -155,7 +155,7 @@ def test_stable_tag_push_is_published_as_the_latest_release() -> None:
     release_workflow = _read(ROOT / ".github" / "workflows" / "release.yml")
 
     assert (
-        "make_latest: ${{ (inputs.make_latest || github.event_name == 'push') "
+        "make_latest: ${{ (inputs.make_latest || github.event_name == 'push' || github.event_name == 'workflow_run') "
         "&& steps.version.outputs.release_type == 'stable' }}" in release_workflow
     )
     assert "inputs.make_latest != false" not in release_workflow
@@ -192,7 +192,7 @@ def test_release_draft_is_independent_and_inputs_are_passed_via_env(
 
     assert "      draft:\n" in preamble
     assert "        type: boolean\n        default: false" in preamble
-    assert "RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}" in detection
+    assert "RELEASE_TAG: ${{ needs.authorize.outputs.tag }}" in detection
     assert "RELEASE_DRAFT: ${{ inputs.draft || false }}" in detection
     assert 'TAG="$RELEASE_TAG"' in detection
     assert 'IS_DRAFT="$RELEASE_DRAFT"' in detection

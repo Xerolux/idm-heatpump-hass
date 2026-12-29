@@ -82,6 +82,40 @@ must be limited to documented safe registers.
   - the API dependency pin is exact;
   - the component imports in a clean Python environment.
 
+## Explicit automatic patch releases
+
+Use the existing manual release for prereleases, minor or major releases,
+prerelease promotion, runtime dependency changes that require a new soak, or
+changes requiring separate maintainer or hardware validation. Automation never
+waives these rules. Do not mark an unverified device result or soak as passed.
+
+For a reviewed, narrow stable bugfix that is eligible for publication, prepare
+the exact next patch version in the manifest, changelog, versioned documentation
+and candidate-specific evidence file. In that **same main commit**, create or
+update `.github/release-ready.json` to contain exactly a `version` string
+matching the prepared version, for example `{"version": "0.99.1"}` (example
+only). This file is the maintainer's explicit release signal. A previous marker
+is inert; do not set it for normal development or dependency-update commits.
+
+The Release Management workflow is woken by completed main push CI, Security,
+Sensitive data guard and GitHub Pages checks. It only accepts a successful run
+from this repository's current main SHA, requires all four latest push checks
+for that SHA to be green, checks the exact next stable version and prior tag
+ancestry, and refuses duplicate tags/releases or prerelease promotion. The
+existing release validation runs from the authorized SHA. Immediately before
+publication the gate checks everything again and atomically reserves the tag
+at that SHA using the job-scoped GitHub token. The existing ZIP/checksum and
+announcement publisher is unchanged apart from exact tag binding. Only this
+job receives write permission. No long-lived credential is needed.
+
+If main advances before publication, or a required check is not successful,
+no automatic release is published. Prepare/review a fresh release commit
+instead; do not move a tag. If publication fails after a tag was reserved,
+verify that the tag still points to the authorized SHA, then use the existing
+manual release workflow at that exact commit to recover the same version.
+Verify the public stable release, tag SHA, ZIP checksum and exact API pin after
+publication. Existing manual dispatch and tag-push triggers remain available.
+
 ## Stable Candidate Closure
 
 A successful beta workflow is necessary but not sufficient for a stable tag.
