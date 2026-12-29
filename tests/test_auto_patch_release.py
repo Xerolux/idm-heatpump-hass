@@ -243,3 +243,14 @@ def test_event_default_sha_must_match_checkout(
     GUARD.main()
     assert "eligible=false" in out.read_text(encoding="utf-8")
     assert not candidate.reserved
+
+
+def test_previous_tag_must_be_strict_ancestor(candidate: FakeGithub, monkeypatch: pytest.MonkeyPatch) -> None:
+    candidate.tags[candidate.previous] = HEAD
+    with pytest.raises(GUARD.ReleaseBlocked):
+        GUARD.candidate(candidate, event(), HEAD)
+    candidate.tags[candidate.previous] = PREVIOUS
+    original = GUARD.git
+    monkeypatch.setattr(GUARD, "git", lambda *args: HEAD if args[0] == "merge-base" else original(*args))
+    with pytest.raises(GUARD.ReleaseBlocked):
+        GUARD.candidate(candidate, event(), HEAD)

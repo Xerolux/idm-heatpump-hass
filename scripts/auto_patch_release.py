@@ -183,8 +183,8 @@ def candidate(api: Github, event: dict[str, Any], sha: str) -> tuple[str | None,
     if not stable_tags or max(stable_tags) != previous_version or any(t.startswith(f"{tag}-") for t in tags):
         raise ReleaseBlocked("Latest stable tag is inconsistent, or a prerelease requires manual review")
     previous_sha = api.tag_sha(previous)
-    if not previous_sha or git("merge-base", previous_sha, sha) != previous_sha:
-        raise ReleaseBlocked("Latest stable tag is not an ancestor of the candidate")
+    if not previous_sha or previous_sha == sha or git("merge-base", previous_sha, sha) != previous_sha:
+        raise ReleaseBlocked("Latest stable tag is not a strict ancestor of the candidate")
     checks_ok, reason = api.checks(sha)
     return (tag if checks_ok else None), reason
 
@@ -238,8 +238,8 @@ def main() -> None:
             # Reserve the exact Git object; a concurrent existing tag causes
             # the POST to fail. If publication fails later, recover manually.
             api.reserve(tag, sha)
-            if api.main_sha() != sha or api.tag_sha(tag) != sha:
-                raise ReleaseBlocked("main advanced or the reserved tag did not resolve to the validated commit")
+            if api.main_sha() != sha or api.tag_sha(tag) != sha or api.release_exists(tag):
+                raise ReleaseBlocked("Release state or main changed during tag reservation")
         else:
             existing = api.tag_sha(requested)
             if existing is not None and existing != sha:
