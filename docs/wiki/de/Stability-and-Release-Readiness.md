@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.44.7
+
+Der eng begrenzte Folgefix begrenzt die manuelle Kühloption anhand der vorhandenen Nur-Lese-Auswahlliste des betreffenden Navigator-10-Heizkreises und prüft sie vor der Übertragung im bestehenden Schreibpfad erneut. Kein neuer Schreibpfad, Register, API-Pin oder Web-Aufruf. Die Screenshots belegen nur die beiden gemeldeten Menüs; Tests erfolgen mit simulierten Reglerdaten. Feldbestätigung der neuen Version und siebentägige Beobachtung stehen aus. Nur Modbus oder fehlende Web-Daten bleiben unbekannt.
+
 ## Release-Entscheidung zu 0.44.6
 
 Dieser Anzeige-Fix fällt unter den Auftrag des Maintainers für geprüfte
@@ -961,7 +965,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.44.6` und `idm-heatpump-api` `2.28.2` bilden das aktuelle exakt
+Integration im Quellstand `0.44.7` und `idm-heatpump-api` `2.28.2` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

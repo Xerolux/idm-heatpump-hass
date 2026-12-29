@@ -744,6 +744,9 @@
     "error_acknowledge_unavailable": {
       "message": "Confirmarea erorilor nu este disponibilă în harta de registre a acestui model de pompă de căldură."
     },
+    "climate_cooling_not_offered": {
+      "message": "Controlerul nu oferă răcire manuală pentru circuitul de încălzire {circuit}."
+    },
     "preset_mode_unavailable_while_cooling": {
       "message": "Circuitul de încălzire {circuit} este momentan în modul de răcire; modul preset se aplică doar la încălzire. Treci mai întâi în modul căldură."
     },

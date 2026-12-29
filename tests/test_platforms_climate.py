@@ -1331,3 +1331,50 @@ def test_heating_circuit_advertises_presets_only_while_heating():
         assert climate.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
         assert climate.supported_features & ClimateEntityFeature.TURN_ON
         assert climate.supported_features & ClimateEntityFeature.TURN_OFF
+
+
+@pytest.mark.parametrize(("keys", "expected"), [((0, 1, 2, 3, 4), False), ((0, 1, 2, 3, 4, 5), True), ((), True)])
+async def test_heating_circuit_manual_cooling_matches_explicit_web_modes(keys, expected):
+    from homeassistant.components.climate import HVACMode
+    from homeassistant.exceptions import HomeAssistantError
+    from idm_heatpump import IdmWebHeatingCircuit, IdmWebHeatingCircuitChoice
+
+    from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+    climate, coord = TestIdmHeatingCircuitClimate()._make(data={"hc_a_mode": 2})
+    coord.web_supplement = IdmWebSupplement(
+        web_variant="nav10",
+        heating_circuits=(
+            IdmWebHeatingCircuit(
+                hc_id="A",
+                mode_parameter_id="HKA01",
+                mode_value=2,
+                mode_options=tuple(IdmWebHeatingCircuitChoice(key=key) for key in keys),
+            ),
+            IdmWebHeatingCircuit(
+                hc_id="C",
+                mode_parameter_id="HKC01",
+                mode_value=2,
+                mode_options=tuple(IdmWebHeatingCircuitChoice(key=key) for key in (0, 1, 2, 3, 4, 5)),
+            ),
+        ),
+    )
+    assert (HVACMode.COOL in climate.hvac_modes) is expected
+    if expected:
+        await climate.async_set_hvac_mode(HVACMode.COOL)
+        coord.async_write_register.assert_awaited_once_with(climate._mode_reg, CircuitMode.MANUAL_COOL)
+    else:
+        with pytest.raises(HomeAssistantError) as error:
+            await climate.async_set_hvac_mode(HVACMode.COOL)
+        assert error.value.translation_key == "climate_cooling_not_offered"
+        coord.async_write_register.assert_not_awaited()
+        # A conflicting or newer observed operating state must still be shown
+        # truthfully, but the explicit missing option prevents a new write.
+        coord.data["hc_a_mode"] = 5
+        assert climate.hvac_mode == HVACMode.COOL
+        assert HVACMode.COOL in climate.hvac_modes
+        with pytest.raises(HomeAssistantError):
+            await climate.async_set_hvac_mode(HVACMode.COOL)
+        coord.async_write_register.assert_not_awaited()
+        await climate.async_set_hvac_mode(HVACMode.OFF)
+        coord.async_write_register.assert_awaited_once_with(climate._mode_reg, CircuitMode.OFF)

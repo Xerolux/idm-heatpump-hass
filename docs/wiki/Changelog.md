@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.44.7 — 2026-12-29
+
+In mixed Navigator 10 operation, the thermostat and heating-circuit mode select respect the controller's explicit manual cooling choice. Missing Web evidence keeps the existing Modbus choices. Stored setpoints, IDs and write protection are unchanged.
+
 ## v0.44.6 — 2026-12-28
 
 Heating-circuit thermostats show Normal and Eco presets only while heating.

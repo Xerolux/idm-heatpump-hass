@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "9bbcec2b887098bcc9db622139bd1a2a04b5ddfebd3bc28da4e56aa4f1f7fd9e"
+      "reviewed_source_sha256": "a9113b2af4db5cc921aa7d7c661dba18ff0f65bbeae8669a81af005f73796897"
     },
     {
       "feature": "Model and register semantics",
@@ -91,7 +91,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "3e4767a493023fc9374bbc0a233b0962959f4e85a87b687e2d379ae86860f272"
+      "reviewed_source_sha256": "519ea89bc7219cdbcd431feb8909369b977f044335d4863365a72f50e6f891d5"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -112,7 +112,7 @@
         "Protocol-Capabilities.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "efe4297433114dccc3a36e717cf4780eef8fbad4d3de7af58478b02d74231184"
+      "reviewed_source_sha256": "6f3b5aab3f151b5506a00b443613f11d609ef0b8c0d59103fa96b6a3d9f62bf4"
     },
     {
       "feature": "Energy and operating analysis",

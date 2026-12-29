@@ -744,6 +744,9 @@
     "error_acknowledge_unavailable": {
       "message": "La confirmación de errores no está disponible en el mapa de registros de este modelo de bomba de calor."
     },
+    "climate_cooling_not_offered": {
+      "message": "El controlador no ofrece refrigeración manual para el circuito de calefacción {circuit}."
+    },
     "preset_mode_unavailable_while_cooling": {
       "message": "El circuito de calefacción {circuit} está actualmente en modo refrigeración; el modo preestablecido solo se aplica al calentar. Cambia primero al modo calor."
     },

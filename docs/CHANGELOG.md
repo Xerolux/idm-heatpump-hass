@@ -18,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.44.7] - 2026-12-29
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** Entity IDs, stored setpoints, API 2.28.2, minimum Home Assistant version and EEPROM protection stay unchanged. A matching Navigator 10 Web choice list can exclude manual cooling from the mixed-mode thermostat and circuit mode select.
+
+### 🐛 Bugfixes
+
+- **Manual cooling choices (#890).** Respect the controller's offered modes for each heating circuit, even when Modbus supplies the entity. Refuse unavailable cooling requests before sending or retrying them. Without a usable Web list, keep the existing Modbus choices; do not infer availability from a stored setpoint.
+
 ## [0.44.6] - 2026-12-28
 
 ### ⚠️ Upgrade notes

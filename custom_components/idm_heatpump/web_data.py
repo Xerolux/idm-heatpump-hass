@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 from homeassistant.util import dt as dt_util
 
-from .const import HEATING_CIRCUITS_OPTIONAL, MODEL, WEB_READ_TIMEOUT
+from .const import HEATING_CIRCUITS_OPTIONAL, MODEL, WEB_READ_TIMEOUT, CircuitMode
 from .web_demand_reason import async_read_home_detail
 
 if TYPE_CHECKING:
@@ -147,6 +147,32 @@ class IdmWebSupplement:
         if self.navigator_version:
             return self.navigator_version
         return self.heatpump_model
+
+
+def manual_cooling_offered(supplement: IdmWebSupplement | None, circuit_id: str) -> bool | None:
+    """Return the matching Navigator 10 circuit's explicit mode capability.
+
+    Missing, incomplete or mismatched detail is unknown, not a negative
+    capability. A saved cooling setpoint or current active-mode register
+    says nothing about the controller's offered operating modes.
+    """
+    if supplement is None or supplement.web_variant != "nav10":
+        return None
+    for circuit in supplement.heating_circuits:
+        if circuit.hc_id.upper() != circuit_id.upper():
+            continue
+        keys = {option.key for option in circuit.mode_options}
+        if circuit.mode_parameter_id != f"HK{circuit_id.upper()}01" or circuit.mode_value not in keys:
+            return None
+        if CircuitMode.MANUAL_COOL in keys:
+            return True
+        # The captured read-only mode lists include at least these baseline
+        # choices. A partial list containing only the current value is not
+        # sufficient evidence to exclude cooling.
+        if {CircuitMode.OFF, CircuitMode.TIMED, CircuitMode.NORMAL}.issubset(keys):
+            return False
+        return None
+    return None
 
 
 def _read_str_attr(source: Any, attr: str) -> str | None:

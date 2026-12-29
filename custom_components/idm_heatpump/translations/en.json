@@ -5007,6 +5007,9 @@
     "acknowledge_risk_required": {
       "message": "You must set acknowledge_risk to true to use the write_register service."
     },
+    "climate_cooling_not_offered": {
+      "message": "Heating circuit {circuit} does not offer manual cooling on the controller."
+    },
     "preset_mode_unavailable_while_cooling": {
       "message": "Heating circuit {circuit} is currently in cooling mode; preset mode only applies while heating. Switch to heat mode first."
     },

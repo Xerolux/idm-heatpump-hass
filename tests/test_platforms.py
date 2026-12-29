@@ -3135,3 +3135,41 @@ class TestIdmTimeProgramLevelSensorLifecycle:
         assert sensor.available is False
         assert sensor.native_value is None
         assert sensor.extra_state_attributes == {}
+
+
+@pytest.mark.parametrize(("keys", "expected"), [((0, 1, 2, 3, 4), False), ((0, 1, 2, 3, 4, 5), True), ((), True)])
+async def test_select_heating_circuit_cooling_matches_explicit_web_modes(keys, expected):
+    from homeassistant.exceptions import HomeAssistantError
+    from idm_heatpump import IdmWebHeatingCircuit, IdmWebHeatingCircuitChoice
+
+    from custom_components.idm_heatpump.select import IdmSelect
+    from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+    coord = _make_coordinator(data={"hc_c_mode": 2})
+    reg = _make_register("hc_c_mode", writable=True, enum_options={0: "Off", 2: "Normal", 5: "Manual Cool"})
+    sel = IdmSelect(coord, reg, _make_desc("hc_c_mode"))
+    coord.web_supplement = IdmWebSupplement(
+        web_variant="nav10",
+        heating_circuits=(
+            IdmWebHeatingCircuit(
+                hc_id="C",
+                mode_parameter_id="HKC01",
+                mode_value=2,
+                mode_options=tuple(IdmWebHeatingCircuitChoice(key=key) for key in keys),
+            ),
+        ),
+    )
+    assert ("manual_cooling" in sel.options) is expected
+    if expected:
+        await sel.async_select_option("manual_cooling")
+        coord.async_write_register.assert_awaited_once_with(reg, 5)
+    else:
+        with pytest.raises(HomeAssistantError) as error:
+            await sel.async_select_option("manual_cooling")
+        assert error.value.translation_key == "climate_cooling_not_offered"
+        coord.async_write_register.assert_not_awaited()
+        coord.data["hc_c_mode"] = 5
+        assert sel.current_option == "manual_cooling"
+        assert "manual_cooling" in sel.options
+        await sel.async_select_option("off")
+        coord.async_write_register.assert_awaited_once_with(reg, 0)
