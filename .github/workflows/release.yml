@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_run:
+    workflows: [CI, Security, Sensitive data guard, Deploy GitHub Pages]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag_name:
@@ -27,15 +31,49 @@ on:
         default: ''
 
 concurrency:
-  group: release-${{ inputs.tag_name || github.ref_name }}
+  group: release-${{ inputs.tag_name || github.event.workflow_run.head_sha || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  discussions: write
+  contents: read
 
 jobs:
+  authorize:
+    # A workflow_run can otherwise execute with privileges after a fork PR.
+    # Only successful push checks of the repository's own main are eligible.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      eligible: ${{ steps.guard.outputs.eligible }}
+      sha: ${{ steps.guard.outputs.sha }}
+      tag: ${{ steps.guard.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # guardrails-disable-line
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Authorize exact release candidate
+        id: guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag_name || github.ref_name }}
+        run: python3 scripts/auto_patch_release.py authorize
+
+  # The guard requires the workflow event default SHA to equal the checked
+  # candidate, so the shared quality workflow checks out that very commit.
   validate-release:
+    needs: authorize
+    if: needs.authorize.outputs.eligible == 'true'
+    permissions:
+      contents: read
     uses: ./.github/workflows/python-quality.yml
     with:
       python-version: "3.14"
@@ -43,8 +81,15 @@ jobs:
       api-dependency-mode: manifest-pinned
 
   prepare-release:
-    needs: validate-release
+    needs: [authorize, validate-release]
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-publish-${{ needs.authorize.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      discussions: write
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
@@ -57,6 +102,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # guardrails-disable-line
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the publisher checkout
+        env:
+          EXPECTED_SHA: ${{ needs.authorize.outputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
 
       - name: Check documentation versions against the manifest
         run: |
@@ -67,7 +118,7 @@ jobs:
       - name: Validate tag and detect release type
         id: version
         env:
-          RELEASE_TAG: ${{ inputs.tag_name || github.ref_name }}
+          RELEASE_TAG: ${{ needs.authorize.outputs.tag }}
           RELEASE_DRAFT: ${{ inputs.draft || false }}
         run: |
           TAG="$RELEASE_TAG"
@@ -296,6 +347,14 @@ jobs:
           assert any(req.startswith("idm-heatpump-api") and "[web]" in req for req in requirements), requirements
           PY
 
+      - name: Verify and reserve the exact release tag
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ needs.authorize.outputs.tag }}
+          EXPECTED_SHA: ${{ needs.authorize.outputs.sha }}
+          RELEASE_DRAFT: ${{ steps.version.outputs.is_draft }}
+        run: python3 scripts/auto_patch_release.py reserve
+
       - name: Upload ZIP to release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # guardrails-disable-line
         with:
@@ -303,6 +362,8 @@ jobs:
             idm_heatpump.zip
             idm_heatpump.zip.sha256
           tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ needs.authorize.outputs.sha }}
+          overwrite_files: ${{ github.event_name != 'workflow_run' }}
           body: ${{ steps.generate.outputs.release-notes }}
           draft: ${{ steps.version.outputs.is_draft == 'true' }}
           prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}
@@ -310,7 +371,7 @@ jobs:
           # false, so comparing the input against false left every tag-pushed
           # stable release off the latest pointer. Fall back to true for pushes
           # and honour the input on a manual dispatch.
-          make_latest: ${{ (inputs.make_latest || github.event_name == 'push') && steps.version.outputs.release_type == 'stable' }}
+          make_latest: ${{ (inputs.make_latest || github.event_name == 'push' || github.event_name == 'workflow_run') && steps.version.outputs.release_type == 'stable' }}
 
       - name: Announce published release in GitHub Discussions
         if: steps.version.outputs.is_draft == 'false' && steps.version.outputs.is_prerelease == 'false'
@@ -325,7 +386,7 @@ jobs:
   create-summary:
     needs: prepare-release
     runs-on: ubuntu-latest
-    if: always()
+    if: always() && needs.prepare-release.result != 'skipped'
     steps:
       - name: Create job summary
         run: |

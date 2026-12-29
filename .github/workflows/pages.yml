@@ -16,6 +16,7 @@ on:
       - 'scripts/check_dependency_pins.py'
       - 'scripts/render_pages_markdown.cjs'
       - '.github/workflows/pages.yml'
+      - '.github/release-ready.json'
   workflow_dispatch:
 
 permissions:
