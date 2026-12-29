@@ -5007,6 +5007,9 @@
     "acknowledge_risk_required": {
       "message": "Du musst acknowledge_risk auf true setzen, um den Dienst write_register verwenden zu können."
     },
+    "climate_cooling_not_offered": {
+      "message": "Der Regler bietet für Heizkreis {circuit} keinen manuellen Kühlbetrieb an."
+    },
     "preset_mode_unavailable_while_cooling": {
       "message": "Heizkreis {circuit} befindet sich aktuell im Kühlmodus; der Voreinstellungsmodus gilt nur beim Heizen. Wechsle zuerst in den Heizmodus."
     },

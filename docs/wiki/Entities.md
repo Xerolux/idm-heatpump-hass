@@ -796,6 +796,16 @@ reject inappropriate direct actions. The cooling Eco number is a stored
 setpoint, not a separate manual operating mode. Modbus-only mode availability
 is not inferred from that setpoint.
 
+In mixed Modbus/Web Navigator 10 operation, the thermostat and its matching
+operating-mode select also use the circuit's own `system.heatingcircuit/detail`
+chooselist for manual cooling. When a matching, usable list omits Manual Cool,
+that option is hidden and manual cooling requests from those controls are
+refused, including a queued request before its delivery. An already reported
+cooling mode remains visible until the controller reports a different state.
+When no usable list is available, the Modbus mode choices remain unchanged;
+this is not a detection of a cooling-capable plant. Stored cooling targets,
+entity IDs, time-program behavior and explicit register services are unchanged.
+
 If the displayed profile differs from the last delivered mode, a thermostat
 temperature request is refused with a retry hint until the transition settles.
 A queued thermostat target is checked again before delivery; it is not

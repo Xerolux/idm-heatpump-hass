@@ -49,6 +49,8 @@ register writes and the one-shot DHW boost are unavailable in `web_only`.
 The web interface exposes boost as a weekly timetable; rewriting that timetable
 is outside this integration's supported controls.
 
+The read-only Navigator 10 heating-circuit detail's offered operating-mode list supplies manual cooling availability for the matching thermostat and mode select in mixed Modbus/Web operation. An empty or mismatched list is unknown; no extra Web request or cooling-setpoint inference is introduced. See [Entities](Entities#climate).
+
 ### Flow and return on separated hydraulic circuits
 
 In mixed Modbus/web operation, valid native HP flow/return registers take

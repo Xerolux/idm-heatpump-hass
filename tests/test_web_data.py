@@ -2622,3 +2622,31 @@ def test_http_pro_zone_evidence_is_independent_of_controller_and_circuit_order()
     assert web_data.web_to_register_value("flow_setpoint_HK_A") == "hc_a_setpoint_flow_temp"
     assert web_data.web_to_register_value("flow_setpoint_HK_C") == "hc_c_setpoint_flow_temp"
     assert web_data.web_to_register_value("flow_setpoint_HK_X") is None
+
+
+@pytest.mark.parametrize(
+    ("variant", "circuit_id", "parameter", "mode", "keys", "expected"),
+    [
+        ("nav10", "C", "HKC01", 3, (0, 1, 2, 3, 4), False),
+        ("nav10", "C", "HKC01", 3, (0, 1, 2, 3, 4, 5), True),
+        ("nav10", "A", "HKA01", 2, (0, 1, 2), None),
+        ("nav10", "C", "HKA01", 2, (0, 1, 2), None),
+        ("nav10", "C", "HKC01", 2, (), None),
+        ("nav10", "C", "HKC01", 2, (2,), None),
+        ("nav10", "C", "HKC01", 2, (0, 1, 2), False),
+        ("nav10", "C", "HKC01", 5, (0, 1, 2), None),
+        ("nav20", "C", "HKC01", 2, (0, 1, 2), None),
+    ],
+)
+def test_manual_cooling_offered_uses_matching_explicit_chooselist(variant, circuit_id, parameter, mode, keys, expected):
+    from idm_heatpump import IdmWebHeatingCircuit, IdmWebHeatingCircuitChoice
+
+    circuit = IdmWebHeatingCircuit(
+        hc_id=circuit_id,
+        mode_parameter_id=parameter,
+        mode_value=mode,
+        mode_options=tuple(IdmWebHeatingCircuitChoice(key=key) for key in keys),
+    )
+    supplement = IdmWebSupplement(web_variant=variant, heating_circuits=(circuit,))
+    assert web_data.manual_cooling_offered(supplement, "c") is expected
+    assert web_data.manual_cooling_offered(None, "c") is None

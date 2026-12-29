@@ -51,6 +51,8 @@ Warmwasser-Boost sind unter `web_only` nicht verfügbar. Die Weboberfläche bild
 den Boost als Wochenzeitplan ab; dessen Änderung gehört nicht zu den
 unterstützten Steuerungen dieser Integration.
 
+Die angebotene Betriebsart-Auswahlliste aus dem Nur-Lese-Heizkreisdetail des Navigator 10 liefert im Modbus/Web-Mischbetrieb die Verfügbarkeit des manuellen Kühlens für Thermostat und Betriebsart-Auswahl. Eine leere oder nicht passende Liste bleibt unbekannt; es gibt keine zusätzliche Abfrage und keine Ableitung aus Kühlsollwerten. Siehe [Entitäten](Entities#klima-entitaten).
+
 ### Vor- und Rücklauf bei hydraulisch getrennten Kreisen
 
 Im Modbus/Web-Mischbetrieb haben gültige native Wärmepumpenregister Vorrang.

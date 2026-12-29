@@ -673,6 +673,16 @@ Schreibprüfungen bleiben aktiv. Der separate Kühl-Eco-Sollwert ist ein
 gespeicherter Sollwert, keine eigene manuelle Betriebsart. Aus ihm lässt sich
 die verfügbare Modbus-Betriebsart nicht ableiten.
 
+Im Modbus/Web-Mischbetrieb des Navigator 10 nutzen Thermostat und zugehörige
+Betriebsart-Auswahl die Heizkreis-Auswahlliste aus `system.heatingcircuit/detail`.
+Fehlt in einer passenden, auswertbaren Liste das manuelle Kühlen, wird diese
+Option ausgeblendet und die Anforderung über diese Bedienelemente abgelehnt,
+auch vor einer verzögerten Übertragung. Ein bereits gemeldeter Kühlbetrieb
+bleibt sichtbar, bis der Regler eine andere Betriebsart meldet. Ohne
+auswertbare Liste bleiben die Modbus-Auswahlmöglichkeiten unverändert; dies
+ist kein Nachweis einer Kühlfreigabe. Gespeicherte Kühlsollwerte, Entitäts-IDs,
+Zeitprogramm und explizite Registerdienste bleiben unverändert.
+
 Weicht das angezeigte Profil vom zuletzt übertragenen Modus ab, lehnt die
 Thermostatkarte eine Sollwertänderung mit einem Wartehinweis ab. Vor dem
 verzögerten Schreiben wird ein vorgemerkter Thermostat-Sollwert erneut geprüft;

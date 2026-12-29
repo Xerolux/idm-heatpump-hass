@@ -1705,3 +1705,116 @@ async def test_heating_circuit_preset_capability_follows_mode(smoke_hass, patche
     assert state().attributes["temperature"] == 18
     assert state().attributes["supported_features"] & presets
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_heating_circuit_cooling_capability_from_web_chooselist(
+    smoke_hass, patched_client, smoke_entry, fake_client
+):
+    """The actual HA mode services honor each simulated Navigator circuit's choices."""
+    from homeassistant.exceptions import HomeAssistantError
+    from idm_heatpump import IdmWebHeatingCircuit, IdmWebHeatingCircuitChoice
+
+    from custom_components.idm_heatpump.web_data import IdmWebSupplement
+
+    values = {
+        f"hc_{circuit}_{suffix}": value
+        for circuit in ("a", "c")
+        for suffix, value in (("mode", 2), ("room_setpoint_heat_normal", 22.0), ("room_setpoint_cool_normal", 24.0))
+    }
+    fake_client.detect_model.return_value.active_heating_circuits = ["a", "c"]
+    fake_client.read_batch.side_effect = lambda regs: {r.name: values.get(r.name, 20.0) for r in regs}
+    fake_client.read_register.side_effect = lambda reg: values[reg.name]
+    await smoke_hass.config_entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    registry = er.async_get(smoke_hass)
+    coordinator = smoke_entry.runtime_data.coordinator
+
+    def climate_id(circuit):
+        return registry.async_get_entity_id(
+            "climate", smoke_entry.domain, f"{smoke_entry.entry_id}_climate_hc_{circuit}"
+        )
+
+    def supplement(cool_c):
+        return IdmWebSupplement(
+            web_variant="nav10",
+            heating_circuits=tuple(
+                IdmWebHeatingCircuit(
+                    hc_id=circuit,
+                    mode_parameter_id=f"HK{circuit}01",
+                    mode_value=2,
+                    mode_options=tuple(IdmWebHeatingCircuitChoice(key=key) for key in range(6 if cooling else 5)),
+                )
+                for circuit, cooling in (("A", True), ("C", cool_c))
+            ),
+        )
+
+    def assert_cooling(circuit, allowed):
+        state = smoke_hass.states.get(climate_id(circuit))
+        assert ("cool" in state.attributes["hvac_modes"]) is allowed
+
+    # Modbus-only or missing Web details must not be interpreted as a known
+    # negative capability. Positive cooling setpoints cannot prove permission.
+    assert_cooling("c", True)
+    coordinator._web_supplement = supplement(False)
+    coordinator.async_update_listeners()
+    await smoke_hass.async_block_till_done()
+    assert_cooling("a", True)
+    assert_cooling("c", False)
+
+    with pytest.raises(HomeAssistantError):
+        await smoke_hass.services.async_call(
+            "climate", "set_hvac_mode", {"entity_id": climate_id("c"), "hvac_mode": "cool"}, blocking=True
+        )
+    fake_client.write_register.assert_not_awaited()
+
+    selection = registry.async_get_entity_id("select", smoke_entry.domain, f"{smoke_entry.entry_id}_hc_c_mode")
+    assert selection
+    assert "manual_cooling" not in smoke_hass.states.get(selection).attributes["options"]
+    with pytest.raises(HomeAssistantError):
+        await smoke_hass.services.async_call(
+            "select", "select_option", {"entity_id": selection, "option": "manual_cooling"}, blocking=True
+        )
+    fake_client.write_register.assert_not_awaited()
+
+    # Controller capability changes are reflected on the next snapshot; the
+    # existing central write guards are still used.
+    coordinator._web_supplement = supplement(True)
+    coordinator.async_update_listeners()
+    await smoke_hass.async_block_till_done()
+    assert_cooling("c", True)
+    assert "manual_cooling" in smoke_hass.states.get(selection).attributes["options"]
+
+    writes = []
+
+    async def write(reg, value, **kwargs):
+        writes.append((reg.name, value))
+        values[reg.name] = value
+
+    fake_client.write_register.side_effect = write
+
+    # A true capability at submission is not enough for a pending operation.
+    fake_client.simulate_write.side_effect = RuntimeError(
+        "EEPROM-sensitive register 'hc_c_mode' was written too recently (try again in 0.1s)"
+    )
+    await smoke_hass.services.async_call(
+        "climate", "set_hvac_mode", {"entity_id": climate_id("c"), "hvac_mode": "cool"}, blocking=True
+    )
+    pending = next(iter(coordinator.manual_writes.pending.values()))
+    assert not writes
+    coordinator._web_supplement = supplement(False)
+    coordinator.async_update_listeners()
+    fake_client.simulate_write.side_effect = None
+    await asyncio.wait_for(pending.task, timeout=5)
+    await smoke_hass.async_block_till_done()
+    assert not writes
+    assert not coordinator.manual_writes.pending
+    assert_cooling("c", False)
+
+    coordinator._web_supplement = supplement(True)
+    coordinator.async_update_listeners()
+    await smoke_hass.async_block_till_done()
+    await smoke_hass.services.async_call(
+        "climate", "set_hvac_mode", {"entity_id": climate_id("c"), "hvac_mode": "cool"}, blocking=True
+    )
+    assert writes == [("hc_c_mode", 5)]
+    assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)

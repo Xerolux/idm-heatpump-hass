@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.44.7 — 2026-12-29
+
+Im Navigator-10-Mischbetrieb beachten Thermostat und Heizkreis-Betriebsart-Auswahl die vom Regler angebotene manuelle Kühloption. Bei fehlenden Web-Daten bleiben die Modbus-Optionen bestehen. Gespeicherte Sollwerte, IDs und Schreibschutz bleiben unverändert.
+
 ## v0.44.6 — 2026-12-28
 
 Heizkreis-Thermostate bieten Normal und Eco nur im Heizmodus an.

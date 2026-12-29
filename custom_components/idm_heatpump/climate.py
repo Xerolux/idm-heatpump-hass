@@ -39,6 +39,7 @@ from .entity import async_write_translated, build_device_info
 from .manual_writes import displayed_value
 from .temperature_plausibility import is_uninitialized_temperature
 from .web_climate_entities import web_climate_entities
+from .web_data import manual_cooling_offered
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -286,6 +287,16 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         # well, although no circuit water was moving.
         self._active_mode_register = f"hc_{circuit.lower()}_active_mode"
 
+    @property
+    def hvac_modes(self) -> list[HVACMode]:
+        """Match explicit per-circuit cooling capability, when known."""
+        if (
+            manual_cooling_offered(self.coordinator.web_supplement, self._circuit) is False
+            and self.hvac_mode != HVACMode.COOL
+        ):
+            return [mode for mode in self._attr_hvac_modes if mode != HVACMode.COOL]
+        return self._attr_hvac_modes
+
     def _mode_value(self) -> Any:
         return displayed_value(self.coordinator, self._mode_reg)
 
@@ -435,7 +446,25 @@ class IdmHeatingCircuitClimate(IdmClimateBase):
         elif hvac_mode == HVACMode.HEAT:
             val = CircuitMode.NORMAL
         elif hvac_mode == HVACMode.COOL:
-            val = CircuitMode.MANUAL_COOL
+            # Recheck inside the shared queue and before a deferred write;
+            # a controller may have changed its offered modes in the meantime.
+            def ensure_cooling_offered() -> None:
+                if manual_cooling_offered(self.coordinator.web_supplement, self._circuit) is False:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key="climate_cooling_not_offered",
+                        translation_placeholders={"circuit": self._circuit},
+                    )
+
+            await async_write_translated(
+                self.coordinator,
+                self._mode_reg,
+                CircuitMode.MANUAL_COOL,
+                action_label="set mode for",
+                manual=True,
+                precondition=ensure_cooling_offered,
+            )
+            return
         else:
             return
 
