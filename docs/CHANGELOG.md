@@ -18,6 +18,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-30
+
 ### ⚠️ Upgrade notes
 
 - **No migration required.** The AI plant adviser stays opt-in and read-only. Its report sensor gains four attributes with the next generated report; reports saved earlier keep their facts until regenerated. Entity IDs, the API pin 2.29.1 and every write path are unchanged.
