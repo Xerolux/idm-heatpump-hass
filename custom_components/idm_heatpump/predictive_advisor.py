@@ -1136,3 +1136,36 @@ class PredictiveAdvisor:
     async def async_save(self) -> None:
         """Persist advisor state immediately during config-entry unload."""
         await self._store.async_save(self._serialize())
+
+
+def season_profile(outdoor_temp: float | None) -> str:
+    """Classify the outdoor temperature into a coarse heating-season profile."""
+    if outdoor_temp is None:
+        return "unknown"
+    if outdoor_temp < 0.0:
+        return "deep_winter"
+    if outdoor_temp < 5.0:
+        return "heating"
+    if outdoor_temp <= 15.0:
+        return "transition"
+    return "warm"
+
+
+def top_focus_recommendation(recommendations: list[Recommendation]) -> Recommendation | None:
+    """Pick the single highest-priority active recommendation for the Top-1 focus card."""
+    severity_rank = {
+        RecommendationSeverity.CRITICAL: 4,
+        RecommendationSeverity.WARNING: 3,
+        RecommendationSeverity.INFO: 2,
+    }
+    candidates = [
+        rec
+        for rec in recommendations
+        if rec.status in (RecommendationStatus.NEW, RecommendationStatus.VIEWED)
+    ]
+    if not candidates:
+        return None
+    return max(
+        candidates,
+        key=lambda rec: (severity_rank.get(rec.severity, 0), rec.confidence),
+    )

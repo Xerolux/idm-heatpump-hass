@@ -811,6 +811,64 @@ HEALTH_CHECK_NAMES: dict[str, tuple[str, str]] = {
 }
 
 
+def build_short_summary(facts: dict[str, Any], language: str = "de") -> str:
+    """Render a compact 1-line summary suitable for mobile notifications."""
+    period = facts.get("period") if isinstance(facts.get("period"), dict) else {}
+    cop = _number(period.get("cop_observed"))
+    cov = _number(period.get("energy_counter_coverage_percent"))
+    elec = _number(period.get("electrical_kwh_observed"))
+    is_en = language.startswith("en")
+    parts: list[str] = []
+    if cop is not None:
+        parts.append(f"COP {cop:.2f}" if is_en else f"COP {cop:.2f}".replace(".", ","))
+    if elec is not None:
+        parts.append(f"{elec:.1f} kWh" if is_en else f"{elec:.1f} kWh".replace(".", ","))
+    if cov is not None:
+        label = "coverage" if is_en else "Abdeckung"
+        parts.append(f"{label} {cov:.0f} %")
+    if not parts:
+        return "No observed energy summary yet." if is_en else "Noch keine beobachteten Energiedaten."
+    return " · ".join(parts)
+
+
+def build_report_delta(
+    previous_facts: dict[str, Any] | None,
+    current_facts: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Compare two report fact snapshots to highlight what changed since last report."""
+    prev_period = (
+        previous_facts.get("period")
+        if isinstance(previous_facts, dict) and isinstance(previous_facts.get("period"), dict)
+        else {}
+    )
+    curr_period = (
+        current_facts.get("period")
+        if isinstance(current_facts, dict) and isinstance(current_facts.get("period"), dict)
+        else {}
+    )
+    prev_checks = (
+        previous_facts.get("health_checks_current")
+        if isinstance(previous_facts, dict) and isinstance(previous_facts.get("health_checks_current"), dict)
+        else {}
+    )
+    curr_checks = (
+        current_facts.get("health_checks_current")
+        if isinstance(current_facts, dict) and isinstance(current_facts.get("health_checks_current"), dict)
+        else {}
+    )
+    new_issues = sorted(k for k, v in curr_checks.items() if v is True and prev_checks.get(k) is not True)
+    resolved_issues = sorted(k for k, v in prev_checks.items() if v is True and curr_checks.get(k) is False)
+    prev_cop = _number(prev_period.get("cop_observed"))
+    curr_cop = _number(curr_period.get("cop_observed"))
+    cop_diff = round(curr_cop - prev_cop, 2) if prev_cop is not None and curr_cop is not None else None
+    return {
+        "new_issues": new_issues,
+        "resolved_issues": resolved_issues,
+        "cop_diff": cop_diff,
+        "has_changes": bool(new_issues or resolved_issues or (cop_diff is not None and abs(cop_diff) >= 0.1)),
+    }
+
+
 class AiAdvisor:
     """Collect bounded history only after opt-in; generate on explicit requests."""
 
@@ -843,6 +901,9 @@ class AiAdvisor:
         self.report_type: str | None = None
         self.facts: dict[str, Any] = {}
         self.error: str | None = None
+        self.fallback_reason: str | None = None
+        self.short_summary: str | None = None
+        self.report_delta: dict[str, Any] | None = None
         self._last_request = -math.inf
         self._task: asyncio.Task[Any] | None = None
         self._stopped = False

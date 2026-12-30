@@ -616,3 +616,28 @@ class IdmHealthScoreSensor(IdmCoordinatorEntityBase, SensorEntity):
 
 def health_score_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthScoreSensor]:
     return [IdmHealthScoreSensor(coordinator, analysis)]
+
+
+def classify_health_finding(check_key: str, active: bool | None) -> str:
+    """Distinguish confirmed plant issues from sensor/communication uncertainty."""
+    if active is None:
+        return "sensor_or_data_unknown"
+    if not active:
+        return "ok"
+    if "comm" in check_key or "connection" in check_key:
+        return "communication_issue"
+    if "sensor" in check_key or "frozen" in check_key or "implausible" in check_key:
+        return "sensor_issue"
+    return "plant_issue"
+
+
+def summarize_health_trend(recent_scores: list[float]) -> str:
+    """Classify a sequence of recent health scores into improving/stable/degrading/unknown."""
+    if len(recent_scores) < 2:
+        return "unknown"
+    delta = recent_scores[-1] - recent_scores[0]
+    if delta >= 5.0:
+        return "improving"
+    if delta <= -5.0:
+        return "degrading"
+    return "stable"

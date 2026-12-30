@@ -21,10 +21,22 @@ def finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def deviation_significance(deviation_z: Any) -> str | None:
-    """Classify a COP z-score into a coarse, deterministic significance band."""
+def deviation_significance(
+    deviation_z: Any,
+    *,
+    deviation_percent: Any = None,
+    min_effect_percent: float = 5.0,
+) -> str | None:
+    """Classify a COP z-score into a coarse, deterministic significance band.
+
+    When ``deviation_percent`` is supplied, changes smaller than
+    ``min_effect_percent`` are kept in ``"normal"`` even if a very tight
+    baseline variance yields a large z-score.
+    """
     if not finite(deviation_z):
         return None
+    if finite(deviation_percent) and abs(float(deviation_percent)) < float(min_effect_percent):
+        return "normal"
     magnitude = abs(float(deviation_z))
     if magnitude >= 2.5:
         return "significant"

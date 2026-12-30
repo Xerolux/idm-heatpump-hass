@@ -174,6 +174,17 @@ def cloud_facts(facts: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def preview_cloud_payload(facts: dict[str, Any]) -> dict[str, Any]:
+    """Return a dry-run preview of the exact allowlisted cloud payload (no I/O)."""
+    projected = cloud_facts(facts)
+    return {
+        "allowlist_only": True,
+        "network_call": False,
+        "groups": sorted(projected.keys()),
+        "payload": projected,
+    }
+
+
 def parse_cloud_response(provider: str, data: dict[str, Any]) -> str:
     """Accept completed plain text only; reject tools, refusals and truncation."""
     try:
