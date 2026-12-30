@@ -10,6 +10,8 @@ The query uses existing permissions. Missing values stay absent. A difference al
 
 Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence.
 
+The B2 flow meter can be supplied by the Navigator 2.0 Web interface even when the Modbus map has no matching register. In mixed mode the *Flow meter (Web)* sensor remains available in L/min if the controller provides it. A corresponding B2 Modbus entity takes precedence if it exists. This does not substitute a different hydraulic measurement or change energy calculations (#909).
+
 For missing readings, reload the integration with the controller online.
 
 - B43 / B36 show source inlet and outlet. Only labelled inputs are used because srcout and srcin appeared in reverse order on the observed system.

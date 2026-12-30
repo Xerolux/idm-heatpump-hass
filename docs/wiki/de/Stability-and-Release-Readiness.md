@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.45.1
+
+Der begrenzte Anzeige-Fix für #909 prüft die 23 Web-Messwerte gegen das jeweils passende Register in der vollständigen konfigurierten Registerkarte. Die gemeldete Navigator-2.0-Diagnose enthält den Web-Durchflussmesser ohne Modbus-Pendant B2; andere gemeldete doppelte Werte besitzen ein passendes Register. Tests mit simulierten Reglern prüfen Misch- und Web-Betrieb, Null und fehlende Werte sowie den unveränderten Modbus-Vorrang. Keine neuen Abfragen, Schreibzugriffe oder API-Abhängigkeiten; keine Hardwareprüfung oder siebentägige Beobachtung behauptet.
+
 ## Release-Entscheidung zu 0.45.0
 
 Nur lesende Erweiterung mit API 2.29.0. Kein Langzeittest oder Schreibtest an einer realen Anlage.
@@ -969,7 +973,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.45.0` und `idm-heatpump-api` `2.29.0` bilden das aktuelle exakt
+Integration im Quellstand `0.45.1` und `idm-heatpump-api` `2.29.0` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

@@ -18,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-30
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** API 2.29.0, existing IDs and write safeguards are unchanged. Where the Navigator 2.0 reports B2 only over Web, use the *Flow meter (Web)* entity, in L/min, after reloading the integration.
+
+### 🐛 Bugfixes
+
+- **Web measurement deduplication (#909).** Keep the Web sensor when the corresponding Modbus register is missing from the configured map, even with other Modbus registers active. All 23 duplicate candidates now check their specific counterpart, including the full map when polling is narrowed. Existing Modbus counterparts retain priority; no new aliases, reads or writes are introduced.
+
 ## [0.45.0] - 2026-12-30
 
 ### ⚠️ Upgrade notes

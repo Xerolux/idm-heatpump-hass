@@ -2380,6 +2380,102 @@ class TestWebSensorDefinitionFiltering:
         # Web-only values survive the filter.
         assert "myidm_id" in keys
 
+    @pytest.mark.parametrize(
+        ("family", "variant", "has_modbus", "has_flow_register", "expected"),
+        [
+            ("Navigator 2.0", "nav20", True, False, True),
+            ("Navigator 10", "nav10", True, True, False),
+            ("Navigator 10", "nav10", False, False, True),
+        ],
+    )
+    def test_web_flowmeter_only_deduplicates_an_existing_flow_register(
+        self, family, variant, has_modbus, has_flow_register, expected
+    ):
+        """A successful Modbus connection alone is not a duplicate (#909)."""
+        from custom_components.idm_heatpump.sensor import IdmWebSensor, _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.update_interval = timedelta(seconds=30) if has_modbus else None
+        coord.active_registers = [_make_register("outdoor_temp")] if has_modbus else []
+        if has_flow_register:
+            coord.active_registers.append(_make_register("heat_sink_flow_rate"))
+        coord.model_name = family
+        coord.web_variant = variant
+        # Initially the coordinator may not have completed a web poll.
+        coord.web_supplement = None
+        definitions = {d.key: d for d in _web_sensor_definitions(coord)}
+        assert ("flowmeter" in definitions) is expected
+        if not expected:
+            return
+
+        entity = IdmWebSensor(coord, definitions["flowmeter"])
+        assert entity._attr_unique_id == "test_entry_web_flowmeter"
+        assert not entity.available
+        assert entity.native_value is None
+        for reading in (0.0, 17.5, None):
+            coord.web_supplement = IdmWebSupplement(
+                sensor_values={"flowmeter": IdmWebSensorValue(str(reading), reading, "L/min")}
+            )
+            assert entity.native_value == reading
+            assert entity.available is (reading is not None)
+
+    @pytest.mark.parametrize(
+        ("web_key", "counterpart"),
+        [
+            ("current_electrical_power", "power_consumption_hp"),
+            ("flow_temperature", "hp_flow_temp"),
+            ("flowmeter", "heat_sink_flow_rate"),
+            ("heatstore_temperature", "storage_temp"),
+            ("hotwater_temperature", "dhw_tapping_temp"),
+            ("outside_air_temperature", "outdoor_temp"),
+            ("return_temperature", "hp_return_temp"),
+            ("water_temp_bottom", "dhw_temp_bottom"),
+            ("water_temp_top", "dhw_temp_top"),
+            *[(f"flow_temp_HK_{letter}", f"hc_{letter.lower()}_flow_temp") for letter in "ABCDEFG"],
+            *[(f"room_temperature_HK_{letter}", f"hc_{letter.lower()}_room_temp") for letter in "ABCDEFG"],
+        ],
+    )
+    def test_web_dedup_checks_each_counterpart_and_full_map(self, web_key, counterpart):
+        """No unrelated Modbus register suppresses any of the 23 aliases (#909)."""
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.update_interval = timedelta(seconds=30)
+        coord.active_registers = [_make_register("system_status")]
+        coord.register_map_names = frozenset({"system_status"})
+        coord.config_entry.options = {"heating_circuits": list("ABCDEFG")}
+        coord.web_supplement = IdmWebSupplement(sensor_values={web_key: IdmWebSensorValue("17.5", 17.5)})
+
+        def keys():
+            return {d.key for d in _web_sensor_definitions(coord)}
+
+        assert web_key in keys()
+        # A known but currently unpolled register is still a real counterpart.
+        coord.register_map_names |= {counterpart}
+        assert web_key not in keys()
+        coord.active_registers.append(_make_register(counterpart))
+        assert web_key not in keys()
+
+    def test_unconfigured_web_circuit_without_evidence_stays_hidden_in_mixed_mode(self):
+        from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+
+        coord = _make_coordinator()
+        coord.active_registers = [_make_register("outdoor_temp")]
+        coord.register_map_names = frozenset({"outdoor_temp"})
+        coord.config_entry.options = {"heating_circuits": ["A"]}
+        coord.update_interval = timedelta(seconds=30)
+        coord.web_supplement = None
+
+        def keys():
+            return {d.key for d in _web_sensor_definitions(coord)}
+
+        assert "room_temperature_HK_G" not in keys()
+        assert "room_temperature_HK_A" in keys()
+        coord.web_supplement = IdmWebSupplement(
+            sensor_values={"room_temperature_HK_G": IdmWebSensorValue("19 °C", 19.0, "°C")}
+        )
+        assert "room_temperature_HK_G" in keys()
+
     def test_nav20_observed_source_readings_and_precedence(self):
         from custom_components.idm_heatpump.sensor import _web_sensor_definitions
 

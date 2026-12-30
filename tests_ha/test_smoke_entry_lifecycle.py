@@ -1818,3 +1818,47 @@ async def test_heating_circuit_cooling_capability_from_web_chooselist(
     )
     assert writes == [("hc_c_mode", 5)]
     assert await smoke_hass.config_entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_nav20_mixed_mode_web_flowmeter_is_registered(smoke_hass, patched_client, smoke_entry, fake_client):
+    """Issue #909: the actual Navigator 2.0 register map has no B2 flow register."""
+    from unittest.mock import AsyncMock, patch
+
+    from custom_components.idm_heatpump.web_data import IdmWebSensorValue, IdmWebSupplement
+
+    entry = ConfigEntry(
+        version=smoke_entry.version,
+        minor_version=smoke_entry.minor_version,
+        domain=smoke_entry.domain,
+        entry_id=smoke_entry.entry_id,
+        title=smoke_entry.title,
+        data={**smoke_entry.data, "web_pin": "test-pin"},
+        source=SOURCE_USER,
+        unique_id=None,
+        options={"web_extra_data": True},
+        discovery_keys={},
+        subentries_data={},
+    )
+    fake_client.detect_model.return_value.model_name = "Navigator 2.0"
+    supplement = IdmWebSupplement(
+        navigator_version="Navigator 2.0",
+        web_variant="nav20",
+        sensor_values={"flowmeter": IdmWebSensorValue("17.5 L/min", 17.5, "L/min")},
+    )
+    reader = AsyncMock(return_value=supplement)
+    with (
+        patch("custom_components.idm_heatpump.async_read_web_supplement", reader),
+        patch("custom_components.idm_heatpump.coordinator.async_read_web_supplement", reader),
+    ):
+        await smoke_hass.config_entries.async_add(entry)
+        await smoke_hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        assert "heat_sink_flow_rate" not in {r.name for r in entry.runtime_data.coordinator.active_registers}
+        registry = er.async_get(smoke_hass)
+        entity_id = registry.async_get_entity_id("sensor", entry.domain, f"{entry.entry_id}_web_flowmeter")
+        assert entity_id is not None
+        state = smoke_hass.states.get(entity_id)
+        assert state is not None and float(state.state) == 17.5
+        assert state.attributes["unit_of_measurement"].lower() == "l/min"
+        assert await smoke_hass.config_entries.async_unload(entry.entry_id)
+        fake_client.write_register.assert_not_awaited()

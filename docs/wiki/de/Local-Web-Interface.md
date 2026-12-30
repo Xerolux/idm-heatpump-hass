@@ -10,6 +10,8 @@ Die Abfrage verwendet die aktuelle Berechtigung. Fehlende Werte bleiben leer. Ei
 
 Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang.
 
+Der Navigator 2.0 kann den Durchflussmesser B2 über die Weboberfläche liefern, obwohl das passende Modbus-Register fehlt. Im Mischbetrieb steht dann der Sensor *Durchflussmesser (Web)* in L/min zur Verfügung, sofern der Regler den Wert liefert. Eine entsprechende Modbus-Entität hat Vorrang, falls vorhanden. Andere hydraulische Messwerte oder Energieberechnungen werden nicht verändert (#909).
+
 Bei fehlenden Werten die Integration mit erreichbarem Regler neu laden.
 
 - B43 / B36 zeigen Eintritt und Austritt der Wärmequelle. Nur die beschrifteten Eingänge zählen, da srcout und srcin in der geprüften Aufnahme in umgekehrter Reihenfolge vorliegen.
