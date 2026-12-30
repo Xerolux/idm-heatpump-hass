@@ -6,7 +6,7 @@ normales Changelog.
 
 ## Release-Entscheidung zu 0.45.2
 
-Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#waermemengen). Synthetische Zeitreihen und archivierte Einzelaufnahmen. Der Langzeittest an der betroffenen Anlage steht aus.
+Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#heizenergie-vergleichen). Synthetische Zeitreihen und archivierte Einzelaufnahmen. Der Langzeittest an der betroffenen Anlage steht aus.
 
 ## Release-Entscheidung zu 0.45.1
 

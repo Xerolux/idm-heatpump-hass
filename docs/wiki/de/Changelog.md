@@ -7,7 +7,7 @@ Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
 ## v0.45.2 — 2026-12-30
 
-Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#waermemengen).
+Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#heizenergie-vergleichen).
 
 ## v0.45.1 — 2026-12-30
 

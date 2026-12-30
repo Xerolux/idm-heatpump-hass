@@ -5,9 +5,9 @@ folgt dem auf der [Übersicht](Home) genannten Quellstand; für ein installierte
 Release gilt dessen getaggtes Manifest. Die Versionsgeschichte steht im
 [Changelog](Changelog).
 
-## Wärmemengen
+## Heizenergie vergleichen
 
-Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#waermemengen).
+Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#heizenergie-vergleichen).
 
 ## Prüfung der Integrationsabläufe nach 0.43.0
 

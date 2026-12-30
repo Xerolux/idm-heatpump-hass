@@ -7,7 +7,7 @@ optionalen Funktionsprofil **iDM Smart Energy & Comfort** betrieben werden.
   <img src="../images/smart-energy-comfort-overview.svg" alt="Smart-Energy-&-Comfort-Übersicht: Energie und Kosten, Health Monitor und Empfehlungen, Komfort-Zeitpläne und PV-Boost, externe Leistungsweiterleitung" width="860">
 </p>
 
-Dieser Leitfaden beschreibt die Version **0.18.0**.
+Der Wärmemengenvergleich in der Diagnose ist ab **0.45.2** verfügbar.
 
 | Funktion | Standard | Wirkung auf die Wärmepumpe |
 |---------|---------|-------------------------|
@@ -21,7 +21,7 @@ Dieser Leitfaden beschreibt die Version **0.18.0**.
 Weiterleitung, automatisches Warmwasser-Laden und Zeitplanung sind separate
 Optionen. Das Smart-Profil aktiviert diese Schreibfunktionen nicht.
 
-## Waermemengen
+## Heizenergie vergleichen
 
 Aktiviere die Energiestatistik und den lokalen Navigator-10-Webzugang zusätzlich zu Modbus. Lade nach mehreren erfolgreichen Web-Aktualisierungen die Integrationsdiagnose in Home Assistant herunter. Suche unter `energy_statistics` nach `heat_comparison`. Ein leerer Abschnitt bedeutet, dass passende Messungen fehlen.
 
