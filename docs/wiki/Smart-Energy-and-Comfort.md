@@ -718,7 +718,9 @@ entities. It checks communication failures, unusual compressor start
 frequency, unusually low current COP, a clearly missed DHW target,
 implausible temperature values, and a defrost cycle longer than 45 minutes.
 The health-report sensor exposes `ok` or
-`problem` and lists active checks in its attributes, and the **Plant health
+`problem` and lists active checks in its attributes; `finding_classes` sorts
+every check into `plant_issue`, `sensor_issue`, `communication_issue`, `ok` or
+`sensor_or_data_unknown` (v0.46.0). The **Plant health
 score** (`health_score`) collapses them into a single 0–100 number (100 minus
 the summed severity weight of every active check) with `top_issues` as
 attributes. Both are heuristics for a quick glance — they do not change any

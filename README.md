@@ -133,7 +133,7 @@ diagnostics without writing test values.
 
 ## AI plant adviser (opt-in, read-only)
 
-Optional and separately enabled — your local plant analyst. By default, daily, weekly, health and efficiency reports are generated directly from measured facts: **no model call, API key or inference cost**. Reports distinguish missing data, observed period energy, coverage, individual health-check states, previous-window comparison and local statistical baselines, and the learning status shows its own progress. The dedicated `iDM KI-Anlagenberater` device, optional schedule (restart-safe), four saved reports, dashboard export and 5–200 MiB storage limit (default 20 MiB) remain available. Model files, Recorder and backups are separate.
+Optional and separately enabled — your local plant analyst. By default, daily, weekly, health and efficiency reports are generated directly from measured facts: **no model call, API key or inference cost**. Every generated report also carries a one-line summary, the changes against the previous report and six deterministic plant insights on the report sensor. Reports distinguish missing data, observed period energy, coverage, individual health-check states, previous-window comparison and local statistical baselines, and the learning status shows its own progress. The dedicated `iDM KI-Anlagenberater` device, optional schedule (restart-safe), four saved reports, dashboard export and 5–200 MiB storage limit (default 20 MiB) remain available. Model files, Recorder and backups are separate.
 
 <p align="center">
   <img src="docs/images/ai-adviser-overview.svg" alt="AI plant adviser overview: local history, learning, measured-data reports by default, optional model explanations behind explicit consent" width="860">

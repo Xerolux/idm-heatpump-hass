@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
 from .ai_advisor import CONF_AI_URL
-from .ai_cloud import CLOUD_KEYS
+from .ai_cloud import CLOUD_KEYS, preview_cloud_payload
 from .const import (
     CONF_HOST,
     CONF_PORT,
@@ -28,6 +28,7 @@ from .const import (
     resolve_connection_mode,
 )
 from .service_report import build_service_report
+from .telemetry import preview_telemetry_payload
 from .versions import async_runtime_versions
 from .web_data import navigator10_clock_utc
 
@@ -462,12 +463,34 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
                 "select_count": len(coordinator.select_descriptions),
                 "switch_count": len(coordinator.switch_descriptions),
                 "predictive_advisor": _predictive_advisor_diagnostics(entry),
+                "outbound_payload_previews": _outbound_payload_previews(entry),
                 "energy_statistics": _energy_statistics_diagnostics(coordinator),
                 "knx_bridge": _knx_bridge_diagnostics(entry),
             },
             TO_REDACT,
         ),
     }
+
+
+def _outbound_payload_previews(entry: ConfigEntry) -> dict[str, Any]:
+    """Dry runs of the two consented outbound payloads, without any network call.
+
+    Shown only for the optional features that are set up on this entry; device
+    identifiers pass through the same redaction as the rest of the export.
+    """
+    runtime = getattr(entry, "runtime_data", None)
+    previews: dict[str, Any] = {}
+    advisor = getattr(runtime, "ai_advisor", None)
+    if advisor is not None:
+        previews["ai_cloud"] = preview_cloud_payload(advisor.facts)
+    telemetry = getattr(runtime, "telemetry", None)
+    if telemetry is not None:
+        preview = preview_telemetry_payload(telemetry.payload())
+        previews["telemetry"] = {
+            **preview,
+            "payload": async_redact_data(preview["payload"], TO_REDACT | {"consent_at"}),
+        }
+    return previews
 
 
 def _predictive_advisor_diagnostics(entry: ConfigEntry) -> dict[str, Any] | None:

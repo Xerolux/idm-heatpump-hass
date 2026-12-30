@@ -28,6 +28,10 @@ contact, including no telemetry endpoint test. Firmware queries are separate. No
 
 ## Data and delivery
 
+The diagnostics download of the entry carries a dry run of the pending report
+under `outbound_payload_previews.telemetry` (v0.46.0): the field names and
+the payload with the myIDM ID and consent time redacted. It is computed
+locally; no request is sent.
 The fixed schema includes the myIDM ID, consent time/revision, report ID, integration
 version, Navigator family/model, heat-pump model, firmware, connection mode/web
 variant, API model solar/PV/cascade/ISC capability metadata (not verified installed equipment), snapshot register count,

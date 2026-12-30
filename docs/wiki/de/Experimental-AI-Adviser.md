@@ -255,6 +255,38 @@ Der Sensor **KI-Bericht (experimentell)** verwendet `idle`, `generating`, `ready
 oder `error` als Zustand. Attribute sind unter anderem `report`, `generated_at`,
 `report_type`, `facts`, `error` und `history_samples`.
 
+### Zusammenfassung, Änderungen und Einblicke (v0.46.0)
+
+Jeder erzeugte Bericht ergänzt am Sensor vier Attribute:
+
+- `short_summary`: eine Zeile für Benachrichtigungen und mobile Dashboards – beobachteter COP, beobachteter Strom und Zähler-Abdeckung (auf Deutsch mit Komma). Solange kein Zeitraum mit Energie vorliegt, steht dort, dass noch keine beobachteten Energiedaten vorhanden sind.
+- `report_delta`: was sich gegenüber dem vorherigen Bericht desselben Typs geändert hat – `new_issues` und `resolved_issues` (Zustandsprüfungen, die ein- oder ausgeschaltet wurden) sowie `cop_diff`. `has_changes` ist wahr bei einer neuen oder behobenen Feststellung oder einer COP-Differenz ab 0,1.
+- `fallback_reason`: `invalid_highlights`, wenn die Themenwahl des Modells verworfen wurde und der Bericht nur aus Messfakten entstand; `legacy_unverified` bei einem wiederhergestellten Bericht; `None`, wenn nichts verworfen wurde.
+- `insights`: sechs deterministische Auswertungen, jeweils mit `key`, `group`, `status` (`ok`, `hint`, `warning`, `unknown`), `summary`, `metrics` und optional `first_check`. Sie nutzen Werte, die die Berichtsfakten ohnehin enthalten; dafür wird nichts von der Anlage gelesen.
+
+| `key` | Bewertet | Eingänge und Status |
+|---|---|---|
+| `defrost_monitor` | Häufigkeit und Dauer von Abtauvorgängen an kalten Tagen | Abtau-Starts und -Minuten des heutigen Tages bei der aktuellen Außentemperatur. `warning` ab 12 Starts oder durchschnittlich 12 Minuten unter 5 °C, `hint` ab 7 Starts |
+| `immersion_heater_tracker` | Heizstab-Anteil am Strom von gestern | Nur, wenn die Anlage einen Heizstab-Zähler meldet. `hint` ab 3 %, `warning` ab 10 % |
+| `hydraulic_balance` | Spreizung zwischen Vor- und Rücklauf bei laufendem Verdichter | `warning` unter 2 K, `hint` über 8 K |
+| `bivalence_lockout` | Außentemperatur gegenüber dem Bivalenzpunkt | `unknown` – die Integration kennt weder deinen Bivalenzpunkt noch eine Raumabkühlung während einer Netzsperre |
+| `dhw_comfort_loss` | Warmwasser-Sollwert und Ladedauer | `hint` ab einem Sollwert von 55 °C; ein nächtlicher Temperaturabfall wird nicht erfasst |
+| `preheat_outlook` | Kälteeinbruch nach einer milden oder sonnigen Phase | `unknown` – es werden keine Wetter- oder PV-Prognosen erfasst |
+
+Drei weitere Stellen nutzen diese Attribute:
+
+- **Dashboard:** Die vom `idm_heatpump.generate_dashboard` erzeugte Advisor-Ansicht endet mit der Markdown-Karte **Advisor Focus**, die `short_summary` und die neuen Feststellungen aus `report_delta` zeigt. Die Ansicht entsteht auch, wenn nur der KI-Berichts-Sensor vorhanden ist.
+- **Diagnose:** Der Diagnose-Download des Eintrags enthält `outbound_payload_previews.ai_cloud`, exakt die Allowlist-Daten, die ein Cloud-Bericht senden würde, ohne Netzwerkaufruf. Der an einen Anbieter gesendete Inhalt besteht aus derselben Allowlist ohne leere Werte (v0.46.0).
+- **Lernen:** Die Signifikanz-Einstufung einer COP-Abweichung bleibt unter 5 % Differenz `normal`, so stabil die Grundlinie auch ist.
+
+`unknown` bedeutet, dass ein Eingang fehlt – nicht, dass alles in Ordnung ist. Ein Einblick ist eine Beobachtung mit einem ersten Prüfschritt, nie eine Diagnose, und er ändert keine Einstellung. Vor v0.46.0 erzeugte Berichte behalten ihre Fakten ohne `insights`, bis sie neu erzeugt werden. Die Einblicke sind nicht Teil der Cloud-Daten, die auf die numerische Allowlist beschränkt bleiben, und stehen nicht im Berichtstext. Eine Vorlage für Benachrichtigungen:
+
+```yaml
+{{ state_attr('sensor.REPLACE_WITH_YOUR_AI_REPORT', 'short_summary') }}
+{% set delta = state_attr('sensor.REPLACE_WITH_YOUR_AI_REPORT', 'report_delta') %}
+{% if delta and delta.new_issues %}Neu: {{ delta.new_issues | join(', ') }}{% endif %}
+```
+
 Auf der Geräteseite des KI-Anlagenberaters findest du unter **Diagnose** vier
 Buttons zum Erzeugen von Berichten (Tag, Woche, Zustand und Effizienz). Aktiviere zuerst die passende **Lesen**-Entität. Sobald
 ein Bericht vorliegt, drücke den zugehörigen **Lesen**-Button und öffne in

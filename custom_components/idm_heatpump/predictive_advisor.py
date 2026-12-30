@@ -917,6 +917,10 @@ class PredictiveAdvisor:
                 if other_id != rec.id and _topic_of(other_id) == topic:
                     del self._active[other_id]
                     superseded_topic_recs.append(other)
+            if not superseded_topic_recs and self.is_topic_muted(topic):
+                # The user dismissed this topic recently: a fresh issue stays
+                # out of the active list until the mute window has passed.
+                return False
             if superseded_topic_recs:
                 predecessor = superseded_topic_recs[-1]
                 # Every superseded duplicate leaves an audit-trail entry;
@@ -966,12 +970,24 @@ class PredictiveAdvisor:
         updated = replace(rec, status=status)
         if status is RecommendationStatus.DISMISSED:
             self._active.pop(active_id)
-            self._append_history(updated)
+            # The history entry keeps the dismissal time in ``refreshed_at``,
+            # which starts the mute window of :meth:`is_topic_muted`.
+            self._append_history(replace(updated, refreshed_at=_utcnow()))
         else:
             self._active[active_id] = updated
         self._fire("status", updated)
         self._schedule_save()
         return True
+
+    def is_topic_muted(self, topic: str, now: datetime | None = None, *, mute_days: int = 30) -> bool:
+        """Whether the topic's latest finished entry was dismissed inside its mute window."""
+        moment = now or _utcnow()
+        for record in reversed(self._history):
+            if _topic_of(record.id) == topic:
+                return record.status is RecommendationStatus.DISMISSED and is_dismissed_suppressed(
+                    record.refreshed_at, moment, mute_days=mute_days
+                )
+        return False
 
     def retract(self, recommendation_id: str) -> bool:
         """Withdraw an active recommendation whose condition no longer holds.
@@ -1136,3 +1152,47 @@ class PredictiveAdvisor:
     async def async_save(self) -> None:
         """Persist advisor state immediately during config-entry unload."""
         await self._store.async_save(self._serialize())
+
+
+def season_profile(outdoor_temp: float | None) -> str:
+    """Classify the outdoor temperature into a coarse heating-season profile."""
+    if outdoor_temp is None:
+        return "unknown"
+    if outdoor_temp < 0.0:
+        return "deep_winter"
+    if outdoor_temp < 5.0:
+        return "heating"
+    if outdoor_temp <= 15.0:
+        return "transition"
+    return "warm"
+
+
+def top_focus_recommendation(recommendations: list[Recommendation]) -> Recommendation | None:
+    """Pick the single highest-priority active recommendation for the Top-1 focus card."""
+    severity_rank = {
+        RecommendationSeverity.WARNING: 3,
+        RecommendationSeverity.HINT: 2,
+        RecommendationSeverity.INFO: 1,
+    }
+    candidates = [
+        rec for rec in recommendations if rec.status in (RecommendationStatus.NEW, RecommendationStatus.VIEWED)
+    ]
+    if not candidates:
+        return None
+    return max(
+        candidates,
+        key=lambda rec: (severity_rank.get(rec.severity, 0), rec.confidence),
+    )
+
+
+def is_dismissed_suppressed(
+    dismissed_at: datetime | None,
+    now: datetime,
+    *,
+    mute_days: int = 30,
+) -> bool:
+    """Return True when a dismissed recommendation is still within its mute window."""
+    if dismissed_at is None or mute_days <= 0:
+        return False
+    elapsed_seconds = (now - dismissed_at).total_seconds()
+    return 0 <= elapsed_seconds < mute_days * 86400

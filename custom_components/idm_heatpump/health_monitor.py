@@ -558,6 +558,8 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
         active_checks = [key for key, value in checks.items() if value is True]
         return {
             "active_checks": active_checks,
+            # plant_issue, sensor_issue, communication_issue, ok or sensor_or_data_unknown per check.
+            "finding_classes": {key: classify_health_finding(key, value) for key, value in checks.items()},
             "unknown_checks": [key for key, value in checks.items() if value is None],
             "evaluated_checks": sum(isinstance(value, bool) for value in checks.values()),
             "report_version": 1,
@@ -616,3 +618,28 @@ class IdmHealthScoreSensor(IdmCoordinatorEntityBase, SensorEntity):
 
 def health_score_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthScoreSensor]:
     return [IdmHealthScoreSensor(coordinator, analysis)]
+
+
+def classify_health_finding(check_key: str, active: bool | None) -> str:
+    """Distinguish confirmed plant issues from sensor/communication uncertainty."""
+    if active is None:
+        return "sensor_or_data_unknown"
+    if not active:
+        return "ok"
+    if "comm" in check_key or "connection" in check_key:
+        return "communication_issue"
+    if "sensor" in check_key or "frozen" in check_key or "implausible" in check_key:
+        return "sensor_issue"
+    return "plant_issue"
+
+
+def summarize_health_trend(recent_scores: list[float]) -> str:
+    """Classify a sequence of recent health scores into improving/stable/degrading/unknown."""
+    if len(recent_scores) < 2:
+        return "unknown"
+    delta = recent_scores[-1] - recent_scores[0]
+    if delta >= 5.0:
+        return "improving"
+    if delta <= -5.0:
+        return "degrading"
+    return "stable"

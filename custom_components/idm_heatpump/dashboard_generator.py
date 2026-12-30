@@ -192,13 +192,17 @@ class PlantDashboardBuilder:
             "advisor_optimization_review",
             "advisor_recommendations",
         )
+        report_entity = self.entity("ai_report")
         card = self._entities_card([self.entity(key) for key in keys], "Advisor")
-        if card is None:
+        if card is None and not report_entity:
             return None
-        cards = [card]
+        cards = [card] if card else []
         for key in ("advisor_changes", "advisor_optimization_review"):
             if entity := self.entity(key):
                 cards.append({"type": "markdown", "content": "{{ state_attr('" + entity + "', 'explanation') or '' }}"})
+        # The AI report's one-line summary and its changes, when the adviser is set up.
+        if report_entity:
+            cards.append(advisor_top_focus_card(report_entity))
         return {"title": "Advisor", "path": "idm-advisor", "cards": cards}
 
     def diagnostics_view(self) -> dict[str, Any] | None:
@@ -273,4 +277,18 @@ def build_plant_dashboard(
     return dashboard
 
 
-__all__ = ["EntityLookup", "PlantDashboardBuilder", "build_plant_dashboard"]
+def advisor_top_focus_card(report_entity: str, *, title: str = "Advisor Focus") -> dict[str, Any]:
+    """Build a compact Lovelace Markdown card for the Top-1 focus recommendation."""
+    template = (
+        f"{{{{ state_attr('{report_entity}', 'short_summary') or states('{report_entity}') }}}}\n\n"
+        f"{{% set delta = state_attr('{report_entity}', 'report_delta') %}}"
+        "{% if delta and delta.new_issues %}**New:** {{ delta.new_issues | join(', ') }}{% endif %}"
+    )
+    return {
+        "type": "markdown",
+        "title": title,
+        "content": template,
+    }
+
+
+__all__ = ["EntityLookup", "PlantDashboardBuilder", "advisor_top_focus_card", "build_plant_dashboard"]

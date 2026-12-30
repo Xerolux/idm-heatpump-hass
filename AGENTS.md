@@ -124,6 +124,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── service_report.py              # Redacted installer report in diagnostics
 │   ├── ai_cloud.py                   # HA AI Task and opt-in cloud topic ranking with a privacy boundary
 │   ├── ai_learning.py                # Bounded local statistical baselines
+│   ├── heatpump_insights.py           # Six pure read-only diagnostic analyses stored with every AI report (`facts["insights"]`)
 │   ├── ai_advisor.py                # Experimental read-only report generation and bounded history
 │   ├── ai_advisor_entities.py       # AI report sensor and explicit report buttons
 │   ├── comfort_advisory.py            # Optional read-only heating/weather recommendations
@@ -193,6 +194,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_ai_analysis_quality.py
 │   ├── test_advisor_evidence.py
 │   ├── test_ai_advisor.py
+│   ├── test_ai_advisor_concept_features.py  # Short summary, report delta, dry-run previews, helper blocks
+│   ├── test_heatpump_insights.py     # The six pure read-only insights and their wiring into the report facts
 │   ├── test_comfort_advisory.py
 │   ├── test_comfort_scheduler.py
 │   ├── test_external_power_forwarding.py
@@ -292,6 +295,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── generate_entity_translations.py # Writes the entity blocks in strings.json + translations
 │   ├── generate_solaredge_glt_templates.py # Explicit-source SolarEdge GLT YAML and mapping generator
 │   ├── idm_web_capture.py            # User-facing read-only web evidence capture (ZIP for issue reports)
+│   ├── eval_ai_advisor.py            # Offline AI advisor evaluator: fixed scenarios through report, guard and payload preview (no network)
 │   ├── generate_heat_pump_model_page.py # Writes the bilingual wiki page listing every catalogue model (--check in tests)
 │   └── (further generators)          # Register reference, KNX group addresses/export parity, guided-flow
 │                                      # translations, metadata catalog, social card, pages build, release
@@ -702,7 +706,7 @@ object, so an empty value inside a section is sent and validated. A cleared enti
 | Controller time programs | `time_programs.py`, `web_time_programs.py`, `calendar.py` | Opt-in, off by default, strictly read-only (`docs/wiki/Time-Programs.md`). One ENUM level sensor per Navigator 10 program (heating circuits, hot water, circulation, utility lock), parsed from the settings tree's `ttw`/`tt1` half-hour strings; the calendars are their own off-by-default option (`web_time_program_calendars`) so they never appear uninvited in the Home Assistant calendar panel. Observer reads the tree hourly and the values every ten minutes via the coordinator's read-only accessors, latches refused setting IDs, marks stale after two hours and never sends a write frame |
 | Smart Energy & Comfort | `energy_statistics.py`, `energy_ledger.py`, `energy_trends.py`, `reference_heater.py`, `health_monitor.py`, `comfort_advisory.py`, `comfort_scheduler.py`, `energy_manager.py`, `external_power_forwarding.py` | Opt-in Smart-profile package: persistent energy/COP/CO₂ totals, day-by-day ledger behind yesterday/season/standby/backup-heater figures plus seasonal trends and the reference-heater estimate, read-only health checks (ledger trends included), comfort advice and scheduling, fail-closed PV-surplus DHW boost (needs exclusive-controller confirmation), optional forwarding of HA PV/house/battery sensors to GLT registers |
 | Predictive advisor | `predictive_advisor.py`, `predictive_advisor_entities.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_operation_reason.py` | Strictly read-only recommendation layer (`docs/dev/predictive-advisor-roadmap.md`): lifecycle/history/confidence/capabilities/data-quality, anomaly detection vs. own baselines, health and efficiency scores, COP map, building model, heating-curve recommendations, PV/price hot-water windows and the 24 h plan, `idm_advisor_recommendation` events. Smart profile; PV forecast sensor optionable (`advisor_pv_forecast_entity`). The advisor never writes to the heat pump |
-| AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional ranking of fixed report topics via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, a fact allowlist and persisted daily reservations. No model prose is displayed or stored |
+| AI plant adviser | `ai_advisor.py`, `ai_advisor_entities.py`, `ai_learning.py`, `ai_cloud.py` | Experimental, read-only, off by default. Deterministic measured-data reports; optional ranking of fixed report topics via local Ollama, an HA AI Task entity or explicitly consented cloud requests with fixed endpoints, masked keys, a fact allowlist and persisted daily reservations. No model prose is displayed or stored. Every generated report carries `short_summary`, `report_delta`, `fallback_reason` and six `insights` (defrost, immersion heater, hydraulic balance, bivalence/lockout, DHW comfort/loss, preheat outlook; `unknown` where an input is not collected) |
 | Plant telemetry | `telemetry.py`, `telemetry_entities.py`, `cloud_scheduler.py` | Opt-in, off by default. One plant-only report per day to the fixed IDM Tools endpoint with the unchanged myIDM ID. The server accepts exactly the seventeen known fields (`idm-telemetry-v3`): a new field needs a new notice revision, renewed consent and a server release first. `send_telemetry` returns the real outcome; a consent that no longer holds deletes the stored aggregate at the next start |
 | Firmware observations | `firmware_observations.py`, `firmware_notice.py`, `telemetry_entities.py` | Opt-in, independent of telemetry. Four-field query every six hours and again within a minute of a changed firmware (at most every 15 minutes); local **Firmware check status** sensor; persistent acknowledgement of a newer observation in Repairs. Never installs firmware |
 

@@ -620,3 +620,14 @@ class Telemetry:
                 self._schedule_save()
             finally:
                 self._active_task = None
+
+
+def preview_telemetry_payload(payload: dict[str, Any] | None) -> dict[str, Any]:
+    """Return a transparent dry-run summary of what telemetry would submit (no I/O)."""
+    data = payload if isinstance(payload, dict) else {}
+    return {
+        "network_call": False,
+        "field_count": len(data),
+        "fields": sorted(data.keys()),
+        "payload": dict(data),
+    }
