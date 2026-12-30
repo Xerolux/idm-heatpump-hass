@@ -221,7 +221,9 @@ class LearningHistory:
                 if scale > 0:
                     z_score = round((cop - baseline) / scale, 2)
                     result["deviation_z"] = z_score
-                    result["deviation_significance"] = deviation_significance(z_score)
+                    result["deviation_significance"] = deviation_significance(
+                        z_score, deviation_percent=result["deviation_percent"]
+                    )
         return result
 
     def ready_bins(self, now: float) -> list[dict[str, Any]]:

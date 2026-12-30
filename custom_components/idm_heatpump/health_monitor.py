@@ -558,6 +558,8 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
         active_checks = [key for key, value in checks.items() if value is True]
         return {
             "active_checks": active_checks,
+            # plant_issue, sensor_issue, communication_issue, ok or sensor_or_data_unknown per check.
+            "finding_classes": {key: classify_health_finding(key, value) for key, value in checks.items()},
             "unknown_checks": [key for key, value in checks.items() if value is None],
             "evaluated_checks": sum(isinstance(value, bool) for value in checks.values()),
             "report_version": 1,

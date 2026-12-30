@@ -887,6 +887,8 @@ the preferred agent — or address it explicitly — and ask in one of these lan
   demand reason when the web supplement supplies it.
 - "Any recommendation?" — the top read-only predictive-advisor
   recommendations.
+- "What is the most important recommendation?" (v0.46.0) — one short answer
+  with the most severe active recommendation, its confidence and first check.
 - "How is the hot water?", "What are the temperatures?", "What is the
   consumption?", "What is the status?".
 

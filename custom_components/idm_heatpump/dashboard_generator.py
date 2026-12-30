@@ -192,13 +192,17 @@ class PlantDashboardBuilder:
             "advisor_optimization_review",
             "advisor_recommendations",
         )
+        report_entity = self.entity("ai_report")
         card = self._entities_card([self.entity(key) for key in keys], "Advisor")
-        if card is None:
+        if card is None and not report_entity:
             return None
-        cards = [card]
+        cards = [card] if card else []
         for key in ("advisor_changes", "advisor_optimization_review"):
             if entity := self.entity(key):
                 cards.append({"type": "markdown", "content": "{{ state_attr('" + entity + "', 'explanation') or '' }}"})
+        # The AI report's one-line summary and its changes, when the adviser is set up.
+        if report_entity:
+            cards.append(advisor_top_focus_card(report_entity))
         return {"title": "Advisor", "path": "idm-advisor", "cards": cards}
 
     def diagnostics_view(self) -> dict[str, Any] | None:

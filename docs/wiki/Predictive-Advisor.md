@@ -230,6 +230,11 @@ advisor never falls back to invented numbers.
 
 ### Events
 
+A recommendation you **dismiss** mutes its topic for 30 days (v0.46.0): the
+advisor does not re-issue it as new in that window, even when the producer
+runs daily. An acknowledged recommendation is not muted. Nothing here writes
+to the heat pump.
+
 Every new, changed or acknowledged recommendation fires an
 `idm_advisor_recommendation` event you can use in automations:
 

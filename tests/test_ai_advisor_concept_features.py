@@ -2,13 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import UTC, timedelta
+import json
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from homeassistant.components.conversation import ConversationInput
 
 from custom_components.idm_heatpump.ai_advisor import build_report_delta, build_short_summary
 from custom_components.idm_heatpump.ai_cloud import compact_cloud_facts, preview_cloud_payload
 from custom_components.idm_heatpump.ai_learning import deviation_significance
-from custom_components.idm_heatpump.health_monitor import classify_health_finding, summarize_health_trend
-from custom_components.idm_heatpump.predictive_advisor import season_profile
+from custom_components.idm_heatpump.health_monitor import HEALTH_CHECKS, classify_health_finding, summarize_health_trend
+from custom_components.idm_heatpump.predictive_advisor import (
+    PredictiveAdvisor,
+    Recommendation,
+    RecommendationCategory,
+    RecommendationSeverity,
+    RecommendationStatus,
+    season_profile,
+)
 from custom_components.idm_heatpump.telemetry import preview_telemetry_payload
 from scripts.eval_ai_advisor import evaluate
 
@@ -217,3 +230,168 @@ def test_telemetry_preview_tolerates_a_missing_payload() -> None:
         preview = preview_telemetry_payload(payload)  # type: ignore[arg-type]
         assert preview["network_call"] is False
         assert preview["field_count"] == (1 if payload == {"a": 1} else 0)
+
+
+def _advisor() -> PredictiveAdvisor:
+    coordinator = MagicMock()
+    coordinator.hass = MagicMock()
+    coordinator.data = {}
+    coordinator.config_entry = SimpleNamespace(entry_id="entry1", options={})
+    coordinator.web_variant = None
+    coordinator.get_register = MagicMock(return_value=None)
+    coordinator.last_update_success = True
+    return PredictiveAdvisor(coordinator)
+
+
+def test_dismissed_topic_stays_muted_until_its_window_passes() -> None:
+    """A dismissed topic is not re-issued as new until its mute window has passed."""
+    advisor = _advisor()
+    now = datetime.now(UTC)
+
+    def rec(day: str, value: float) -> Recommendation:
+        return Recommendation(
+            id=f"heating_curve_{day}",
+            category=RecommendationCategory.HEATING_CURVE,
+            severity=RecommendationSeverity.WARNING,
+            title="Lower the heating curve",
+            recommended_value=value,
+            created_at=now,
+            refreshed_at=now,
+        )
+
+    assert advisor.is_topic_muted("heating_curve") is False
+    assert advisor.submit(rec("20261228", 0.5)) is True
+    assert advisor.mark("heating_curve_20261228", RecommendationStatus.DISMISSED) is True
+    dismissed_at = advisor.history[-1].refreshed_at
+    assert dismissed_at is not None and dismissed_at >= now
+    # A changed value does not get past the mute window.
+    assert advisor.submit(rec("20261229", 0.4)) is False
+    assert advisor.active_recommendations == ()
+    assert len(advisor.history) == 1 and advisor.is_topic_muted("heating_curve") is True
+    assert advisor.is_topic_muted("dhw") is False
+    assert advisor.is_topic_muted("heating_curve", dismissed_at - timedelta(days=1)) is False
+    assert advisor.is_topic_muted("heating_curve", dismissed_at + timedelta(days=1), mute_days=0) is False
+    assert advisor.is_topic_muted("heating_curve", dismissed_at + timedelta(days=31)) is False
+    # After the window the topic returns; obsolete or expired entries never mute it.
+    advisor._history[-1] = replace(advisor._history[-1], refreshed_at=now - timedelta(days=31))
+    assert advisor.submit(rec("20261230", 0.4)) is True
+    assert advisor.mark("heating_curve_20261230", RecommendationStatus.DISMISSED) is True
+    advisor._history[-1] = replace(advisor._history[-1], status=RecommendationStatus.EXPIRED)
+    assert advisor.is_topic_muted("heating_curve") is False
+
+
+def test_learning_significance_applies_the_minimum_effect() -> None:
+    """A large z-score over a tiny percentage stays normal now that the caller passes the size."""
+    from custom_components.idm_heatpump.ai_learning import LearningHistory
+
+    history = LearningHistory()
+    now = 20000 * 86400
+    for day in (19999, 19998, 19997):
+        history.buckets[f"{day}:1:1"] = [2.0, 6.0, 21600.0, 72, 3.0 * 21600.0, 9.0 * 21600.0]
+    sample = {"at": float(now), "mode": 1, "outdoor_temp": 5.0, "connected": True}
+    # A 1 % COP drop on a zero-dispersion baseline is a z-score of -0.5 scaled by 2 %: large, but tiny.
+    history.buckets["20000:1:1"] = [2.0, 5.94, 21600.0, 72, 2.97 * 21600.0, 8.8209 * 21600.0]
+    result = history.comparison(sample)
+    assert result["deviation_percent"] == -1.0
+    assert result["deviation_z"] == -0.5 and result["deviation_significance"] == "normal"
+    history.buckets["20000:1:1"] = [2.0, 4.8, 21600.0, 72, 2.4 * 21600.0, 5.76 * 21600.0]
+    assert history.comparison(sample)["deviation_significance"] == "significant"
+
+
+def test_report_input_sends_the_compact_allowlist() -> None:
+    """The prompt payload carries the allowlist without None values or empty groups."""
+    import json
+
+    from custom_components.idm_heatpump.ai_cloud import report_input
+
+    facts = {"purpose": "daily", "period": {"cop_observed": 3.0}, "insights": [{"key": "x"}], "secret": "sensor.home"}
+    _prompt, content = report_input("en", facts)
+    payload = json.loads(content)
+    assert payload["period"] == {"cop_observed": 3.0}
+    assert "learning" not in payload and "insights" not in payload and "secret" not in payload
+
+
+def test_dashboard_advisor_view_carries_the_focus_card() -> None:
+    """The generated advisor view adds the AI report focus card when that sensor exists."""
+    from custom_components.idm_heatpump.dashboard_generator import build_plant_dashboard
+
+    def lookup(unique_id: str, domain: str) -> str | None:
+        return "sensor.ai_report" if unique_id == "test_entry_ai_report" else None
+
+    view = build_plant_dashboard("test_entry", lookup, ["a"])["views"][0]
+    assert view["path"] == "idm-advisor"
+    assert view["cards"] == [{"type": "markdown", "title": "Advisor Focus", "content": view["cards"][0]["content"]}]
+    assert "state_attr('sensor.ai_report', 'short_summary')" in view["cards"][0]["content"]
+
+
+def test_health_report_classifies_every_finding() -> None:
+    """The health report names plant, sensor and communication findings separately."""
+    from custom_components.idm_heatpump.health_monitor import IdmHealthReportSensor
+
+    sensor = IdmHealthReportSensor.__new__(IdmHealthReportSensor)
+    coordinator = MagicMock(data={"outdoor_temp": 5.0}, last_update_success=True)
+    coordinator.poll_statistics.consecutive_failures = 0
+    sensor.coordinator = coordinator
+    sensor._analysis = None
+    classes = sensor.extra_state_attributes["finding_classes"]
+    assert set(classes) == {check.key for check in HEALTH_CHECKS}
+    assert classes["health_communication"] == "ok"
+    assert set(classes.values()) <= {
+        "ok",
+        "plant_issue",
+        "sensor_issue",
+        "communication_issue",
+        "sensor_or_data_unknown",
+    }
+
+
+def test_diagnostics_preview_the_outbound_payloads() -> None:
+    """Diagnostics show the cloud and telemetry dry runs only for the features that are set up."""
+    from custom_components.idm_heatpump.diagnostics import _outbound_payload_previews
+
+    entry = SimpleNamespace(runtime_data=SimpleNamespace(ai_advisor=None, telemetry=None))
+    assert _outbound_payload_previews(entry) == {}
+    entry.runtime_data.ai_advisor = SimpleNamespace(facts={"period": {"cop_observed": 3.2}})
+    entry.runtime_data.telemetry = SimpleNamespace(payload=lambda: {"myidm_id": "ID-123", "consent_at": "x"})
+    previews = _outbound_payload_previews(entry)
+    assert previews["ai_cloud"]["payload"]["period"]["cop_observed"] == 3.2
+    assert previews["ai_cloud"]["network_call"] is False
+    assert previews["telemetry"]["field_count"] == 2
+    assert "ID-123" not in json.dumps(previews) and "consent_at" not in previews["telemetry"]["payload"]
+
+
+async def test_assist_answers_the_top_focus_question() -> None:
+    """The Top-1 question names the most severe recommendation, confidence and first check."""
+    from custom_components.idm_heatpump.assist_agent import IdmHeatpumpConversationEntity, _route_intent
+
+    assert _route_intent("Was ist die wichtigste Empfehlung?") == "top_focus"
+    assert _route_intent("Give me the top recommendation") == "top_focus"
+    assert _route_intent("Welche Empfehlung gibt es?") == "recommendation"
+    now = datetime.now(UTC)
+
+    def rec(rec_id: str, severity: RecommendationSeverity, confidence: float) -> Recommendation:
+        return Recommendation(
+            id=rec_id,
+            category=RecommendationCategory.ANOMALY,
+            severity=severity,
+            title=rec_id,
+            confidence=confidence,
+            created_at=now,
+            refreshed_at=now,
+        )
+
+    coordinator = SimpleNamespace(
+        data={},
+        last_update_success=True,
+        config_entry=SimpleNamespace(entry_id="test_entry", options={}),
+    )
+    info = rec("info", RecommendationSeverity.INFO, 0.9)
+    warning = rec("warning", RecommendationSeverity.WARNING, 0.62)
+    entity = IdmHeatpumpConversationEntity(coordinator, SimpleNamespace(active_recommendations=[info, warning]))
+    result = await entity.async_process(ConversationInput(text="Was ist die wichtigste Empfehlung?", language="de"))
+    answer = str(result.response.speech["plain"])
+    assert answer.startswith("Wichtigste Empfehlung: warning.")
+    assert "Vertrauen: 62 %" in answer
+    alone = IdmHeatpumpConversationEntity(coordinator, SimpleNamespace(active_recommendations=[]))
+    empty = await alone.async_process(ConversationInput(text="top recommendation", language="de"))
+    assert "keine aktive Empfehlung" in str(empty.response.speech["plain"])

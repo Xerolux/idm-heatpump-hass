@@ -184,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "b2417904754aed10dc5e7594aaf843dee0c8bb78682f174be3b44ed130daf2d8"
+      "reviewed_source_sha256": "f83333dac2e23359518a824c6067f7c497a410746a5abd4198d7b039134df1ea"
     },
     {
       "feature": "Experimental reports and providers",
@@ -199,7 +199,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "8e1f1bc635e80a17ec3132a04e9ff4be10ebb2c1f65514f9484bddb2cf60e6a3"
+      "reviewed_source_sha256": "3a1c84b03ebea641895a69e5b331b7798db4ea0dbc46e9c786b56e14270636fc"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -220,7 +220,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "7a54801f150e00eb4ab4d5eb5ab684ac14db6934c5370b758b6605239437b8e2"
+      "reviewed_source_sha256": "f698093088b7d23b50d03c17b66bb56bbe7b14a28c1c776d8f59b9695d16f0be"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -261,7 +261,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "7d70d73838bddaf2b056cddbc71539603dffd3ba6585420ad0670c023e34c3e1"
+      "reviewed_source_sha256": "aaff1a51fbf51dbc40b96cd7a82caed0281c7ab1c213eff85405a26ac783c210"
     },
     {
       "feature": "Controller time programs",

@@ -34,6 +34,10 @@ Der lokale Integrationsbetrieb bleibt davon unabhängig.
 
 ## Daten und Versand
 
+Der Diagnose-Download des Eintrags enthält unter `outbound_payload_previews.telemetry`
+einen Probelauf des ausstehenden Berichts (v0.46.0): die Feldnamen und die
+Daten mit maskierter myIDM-ID und Einwilligungszeit. Er wird lokal berechnet;
+es wird keine Anfrage gesendet.
 Übertragen werden myIDM-ID, Einwilligungszeitpunkt und Hinweisfassung,
 Berichtskennung, Integrationsversion, Navigator-Familie und Modell, Anlagenmodell,
 Firmware, Verbindungsart und Webvariante, erkannte Solar-/PV-/Kaskaden-/ISC-Funktionen,

@@ -785,7 +785,9 @@ Verdichter-Startfrequenz, ungewöhnlich niedrigen aktuellen COP, klar
 verfehlte Warmwasser-Ziele, unplausible Temperaturwerte und einen
 Abtauzyklus länger als 45 Minuten. Der Sensor für den Gesundheitsbericht
 zeigt `ok` oder `problem` und listet aktive Prüfungen in seinen Attributen
-auf; der **Anlagen-Gesundheitswert** (`health_score`) bündelt sie zu einer
+auf; `finding_classes` ordnet jede Prüfung als `plant_issue`, `sensor_issue`,
+`communication_issue`, `ok` oder `sensor_or_data_unknown` ein (v0.46.0). Der
+**Anlagen-Gesundheitswert** (`health_score`) bündelt sie zu einer
 einzigen Zahl 0–100 (100 minus der summierten Schwere jedes aktiven Befunds)
 mit `top_issues` als Attributen. Beides sind Heuristiken für den schnellen
 Blick — sie ändern keine Wärmepumpen-Einstellung und ersetzen keine

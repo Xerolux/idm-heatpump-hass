@@ -273,6 +273,12 @@ Jeder erzeugte Bericht ergänzt am Sensor vier Attribute:
 | `dhw_comfort_loss` | Warmwasser-Sollwert und Ladedauer | `hint` ab einem Sollwert von 55 °C; ein nächtlicher Temperaturabfall wird nicht erfasst |
 | `preheat_outlook` | Kälteeinbruch nach einer milden oder sonnigen Phase | `unknown` – es werden keine Wetter- oder PV-Prognosen erfasst |
 
+Drei weitere Stellen nutzen diese Attribute:
+
+- **Dashboard:** Die vom `idm_heatpump.generate_dashboard` erzeugte Advisor-Ansicht endet mit der Markdown-Karte **Advisor Focus**, die `short_summary` und die neuen Feststellungen aus `report_delta` zeigt. Die Ansicht entsteht auch, wenn nur der KI-Berichts-Sensor vorhanden ist.
+- **Diagnose:** Der Diagnose-Download des Eintrags enthält `outbound_payload_previews.ai_cloud`, exakt die Allowlist-Daten, die ein Cloud-Bericht senden würde, ohne Netzwerkaufruf. Der an einen Anbieter gesendete Inhalt besteht aus derselben Allowlist ohne leere Werte (v0.46.0).
+- **Lernen:** Die Signifikanz-Einstufung einer COP-Abweichung bleibt unter 5 % Differenz `normal`, so stabil die Grundlinie auch ist.
+
 `unknown` bedeutet, dass ein Eingang fehlt – nicht, dass alles in Ordnung ist. Ein Einblick ist eine Beobachtung mit einem ersten Prüfschritt, nie eine Diagnose, und er ändert keine Einstellung. Vor v0.46.0 erzeugte Berichte behalten ihre Fakten ohne `insights`, bis sie neu erzeugt werden. Die Einblicke sind nicht Teil der Cloud-Daten, die auf die numerische Allowlist beschränkt bleiben, und stehen nicht im Berichtstext. Eine Vorlage für Benachrichtigungen:
 
 ```yaml

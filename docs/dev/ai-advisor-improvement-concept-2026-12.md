@@ -142,11 +142,16 @@ Unchanged and binding for every new feature:
 
 ## 8. What landed with this document
 
-Implemented and shipped:
+Implemented and wired end to end:
 
-- **Phase A:** `build_short_summary` (one-line summary, DE/EN), `build_report_delta` (new/resolved health findings and COP difference against the previous report of the same type), the live `fallback_reason`, `short_summary`, `report_delta` and `insights` attributes of the AI report sensor, and the `min_effect_percent` keyword of `ai_learning.deviation_significance` (not yet passed by a caller).
-- **Phase B:** the dry-run previews `ai_cloud.preview_cloud_payload` and `telemetry.preview_telemetry_payload`, `ai_cloud.compact_cloud_facts`, and the offline evaluator `scripts/eval_ai_advisor.py` (three scenarios, guard pass rate and allowlist check, no network).
+- **Phase A:** `build_short_summary` (one-line summary, DE/EN), `build_report_delta` (new/resolved health findings and COP difference against the previous report of the same type), the live `fallback_reason`, `short_summary`, `report_delta` and `insights` attributes of the AI report sensor, `season_profile` in the report facts, and the minimum effect size in `ai_learning.deviation_significance`, passed by `LearningHistory.comparison` (a difference below 5 % stays `normal`).
+- **Phase B:** the dry-run previews `ai_cloud.preview_cloud_payload` and `telemetry.preview_telemetry_payload`, shown in the diagnostics download under `outbound_payload_previews` for the features that are set up (device identifiers redacted); `ai_cloud.compact_cloud_facts`, which now shapes the payload sent to a provider; and the offline evaluator `scripts/eval_ai_advisor.py` (three scenarios, guard pass rate and allowlist check, no network).
 - **Six heat pump insights** (`heatpump_insights.py`): defrost monitor, immersion-heater tracker, hydraulic balance, bivalence and lockout check, DHW comfort and loss, passive preheat outlook. They are pure functions over values the report facts already hold and are stored with every generated report as `facts["insights"]`. Inputs the integration does not collect (bivalence point, overnight DHW drop, weather and PV forecast, room cooldown during a lockout) yield the status `unknown` rather than a guess. The defrost figures cover the current day.
-- **Prepared building blocks without a caller yet** (tested, documented, not reachable from the UI): `predictive_advisor.season_profile`, `top_focus_recommendation` and `is_dismissed_suppressed`, `health_monitor.classify_health_finding` and `summarize_health_trend`, `assist_agent.build_top_focus_answer`, `dashboard_generator.advisor_top_focus_card`. They belong to phases C and D.
+- **Phase C, dismissal feedback:** a dismissed recommendation mutes its topic for 30 days (`PredictiveAdvisor.is_topic_muted`, applied in `submit`); the dismissal time is kept in the history entry's `refreshed_at`.
+- **Phase C, Assist:** the question for the most important recommendation routes to `top_focus_recommendation` and is spoken through `build_top_focus_answer`.
+- **Phase D, dashboard:** the generated advisor view ends with the `advisor_top_focus_card` markdown card and is also created when only the AI report sensor exists.
+- **Health report:** `classify_health_finding` sorts every check into the `finding_classes` attribute.
 
-Not started: event-driven digests, dismissal feedback, what-if texts, the dashboard focus card in the generated view, the installer short export, budget protection.
+Prepared without a caller: `health_monitor.summarize_health_trend` (no score history exists to feed it).
+
+Not started: event-driven digests, dismissal reasons beyond the mute window, what-if texts, the installer short export, budget protection.

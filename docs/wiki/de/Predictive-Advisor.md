@@ -245,6 +245,11 @@ weg — der Advisor fällt nie auf erfundene Zahlen zurück.
 
 ### Ereignisse
 
+Eine **verworfene** Empfehlung stellt ihr Thema für 30 Tage stumm (v0.46.0):
+Der Advisor stellt sie in diesem Zeitraum nicht erneut als neu aus, auch wenn
+der Erzeuger täglich läuft. Eine bestätigte Empfehlung wird nicht stumm
+geschaltet. Nichts davon schreibt auf die Wärmepumpe.
+
 Jede neue, geänderte oder bestätigte Empfehlung feuert ein
 `idm_advisor_recommendation`-Ereignis, das Sie in Automationen nutzen
 können:

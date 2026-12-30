@@ -969,6 +969,8 @@ frage auf main in einer dieser Sprachen: Deutsch, Englisch, Französisch, Spanis
   Anforderungsgrund des Reglers, wenn das Web-Supplement ihn liefert.
 - „Welche Empfehlung gibt es?" — die obersten nur-lesenden Empfehlungen des
   predictive Advisors.
+- „Was ist die wichtigste Empfehlung?" (v0.46.0) — eine kurze Antwort mit der
+  schwerwiegendsten aktiven Empfehlung, ihrem Vertrauen und ersten Prüfschritt.
 - „Wie ist der Warmwasserzustand?", „Wie sind die Temperaturen?", „Wie ist der
   Verbrauch?", „Wie ist der Status?".
 

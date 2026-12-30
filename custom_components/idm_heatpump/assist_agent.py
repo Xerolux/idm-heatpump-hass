@@ -2,8 +2,8 @@
 
 The integration ships a ``conversation`` entity so users can ask Home
 Assistant's Assist (text or voice) about their heat pump: ``Warum läuft die
-Wärmepumpe gerade?``, ``Welche Empfehlung gibt es?``, ``Comment va l'eau
-chaude ?``.  Everything is answered locally and deterministically — keyword
+Wärmepumpe gerade?``, ``Welche Empfehlung gibt es?``, ``Was ist die wichtigste
+Empfehlung?``, ``Comment va l'eau chaude ?``.  Everything is answered locally and deterministically — keyword
 routing onto the coordinator snapshot, the operation-reason composer and the
 read-only predictive advisor.  No utterance leaves the instance and no language
 model is involved.
@@ -36,7 +36,7 @@ from .advisor_operation_reason import compose_operation_reason
 from .calculated_sensors import _cop
 from .const import CONF_HEATING_CIRCUITS, THERMAL_POWER_REGISTERS, select_thermal_power
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
-from .predictive_advisor import PredictiveAdvisor, Recommendation
+from .predictive_advisor import PredictiveAdvisor, Recommendation, top_focus_recommendation
 from .temperature_plausibility import is_uninitialized_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +49,24 @@ _SUPPORTED_LANGUAGES: Final[tuple[str, ...]] = ("de", "en", "fr", "es", "it", "n
 #: Keyword routing table: first matching group wins, so the most specific
 #: questions (why → recommendation) are checked before the generic status.
 _INTENT_KEYWORDS: tuple[tuple[tuple[str, ...], str], ...] = (
+    # Checked first: the Top-1 question must not fall through to the list answer.
+    (
+        (
+            "wichtigste empfehlung",
+            "wichtigste möglichkeit",
+            "top empfehlung",
+            "top recommendation",
+            "most important recommendation",
+            "top priority",
+            "plus importante recommandation",
+            "recomendación más importante",
+            "belangrijkste aanbeveling",
+            "najważniejsze zalecenie",
+            "nejdůležitější doporučení",
+            "cea mai importantă recomandare",
+        ),
+        "top_focus",
+    ),
     (
         (
             "was hat sich",
@@ -970,6 +988,8 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
             return self._pv_answer(data, language)
         if intent_id == "recommendation":
             return self._recommendation_answer(data, language)
+        if intent_id == "top_focus":
+            return self._recommendation_answer(data, language, top_only=True)
         if intent_id == "hot_water":
             return self._temperature_answer(data, language, ("dhw_temp_top",))
         if intent_id == "temperature":
@@ -981,10 +1001,18 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
             return self._status_answer(data, language, is_fault_query=is_fault_query)
         return _HELP_TEXT.get(language, _HELP_TEXT["en"])
 
-    def _recommendation_answer(self, data: Mapping[str, Any], language: str) -> str:
+    def _recommendation_answer(self, data: Mapping[str, Any], language: str, *, top_only: bool = False) -> str:
         advisor = self._advisor
         content_language = _content_language(language)
         recommendations = list(getattr(advisor, "active_recommendations", None) or [])
+        if top_only:
+            # One spoken answer: the most severe active recommendation, confidence first as a tie-break.
+            focus = top_focus_recommendation(
+                [record for record in recommendations if isinstance(record, Recommendation)]
+            )
+            if focus is None:
+                return _t(language, "no_recommendation")
+            recommendations = [focus]
         if not recommendations:
             return _t(language, "no_recommendation")
         parts: list[str] = []
@@ -1008,6 +1036,8 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
                         values += f" {_t(language, 'current')}: " + str(record.current_value) + "."
                     if record.recommended_value is not None:
                         values += f" {_t(language, 'suggested')}: " + str(record.recommended_value) + "."
+                    if top_only:
+                        return build_top_focus_answer(title, confidence / 100.0, check, content_language)
                     parts.append(observed + values + f" {_t(language, 'confidence')}: {confidence}%. " + check)
                 else:
                     parts.append(title)

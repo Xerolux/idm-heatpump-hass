@@ -25,6 +25,8 @@ All notable changes to this project will be documented in this file.
 ### ✨ New
 
 - **AI report summary, changes and insights.** Each generated report adds `short_summary`, `report_delta` (new and resolved health findings, COP difference to the previous report) and `fallback_reason` to the **AI report (experimental)** sensor, plus six deterministic `insights`: defrost, immersion-heater share, hydraulic balance, bivalence/lockout, DHW comfort and preheat outlook. No extra read, no write; a missing input yields `unknown`.
+- **Advisor focus everywhere.** Ask Assist for the most important recommendation and get one spoken answer; the generated dashboard's advisor view ends with a focus card; dismissing a recommendation mutes its topic for 30 days; the health report sorts its checks into `finding_classes`; a COP deviation below 5 % stays `normal`.
+- **Payload transparency.** Diagnostics carry a dry run of the cloud and telemetry payloads (`outbound_payload_previews`, identifiers redacted, no network call). The cloud payload itself drops empty values from the unchanged allowlist.
 
 ### 💼 Maintenance
 

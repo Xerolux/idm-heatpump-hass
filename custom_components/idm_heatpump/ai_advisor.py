@@ -41,6 +41,7 @@ from .ai_learning import LearningHistory, deviation_significance
 from .const import CONF_AI_ADVISOR, DOMAIN, LEARNING_MODE_VALUES
 from .health_monitor import HEALTH_CHECKS
 from .heatpump_insights import build_insights, insight_payload
+from .predictive_advisor import season_profile
 
 _LOGGER = logging.getLogger(__name__)
 CONF_AI_URL = "ai_url"
@@ -1243,6 +1244,7 @@ class AiAdvisor:
             "current": snapshot,
             "health_checks_current": checks,
             "compressor_starts_last_24_hours": starts,
+            "season_profile": season_profile(snapshot.get("outdoor_temp")),
             "insights": insight_payload(
                 build_insights(
                     _insight_source(snapshot, operation, getattr(self._coordinator, "energy_statistics", None))
