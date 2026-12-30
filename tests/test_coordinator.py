@@ -3982,6 +3982,7 @@ class TestAnalysisAndStatisticsHooks:
         coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
         statistics = SimpleNamespace(
             required_registers=frozenset({"power_consumption_hp"}),
+            observe_heat=MagicMock(),
             process_snapshot=MagicMock(),
         )
         coord.attach_energy_statistics(statistics)

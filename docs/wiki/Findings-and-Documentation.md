@@ -4,6 +4,10 @@ This is the entry point for field discoveries and the documentation review
 process. The wiki follows the source tree shown on [Home](Home); an installed
 release uses its tagged manifest. Release history stays in [Changelog](Changelog).
 
+## Heat quantities
+
+Heat diagnostics with API 2.29.1 for #900. Compare Web, Modbus and Analytics separately. [Instructions](Smart-Energy-and-Comfort#heat-comparison).
+
 ## Integration checks after 0.43.0
 
 The [configuration menu](Configuration) separates initial connection checks from routine edits. Verify each area with existing mappings and check that revoking one EEBUS key preserves the other.

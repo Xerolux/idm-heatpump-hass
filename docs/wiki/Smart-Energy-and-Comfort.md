@@ -21,6 +21,16 @@ This guide covers **0.18.0**.
 Forwarding, automatic DHW charging and scheduling are separate options. Turning
 on Smart leaves these write features off.
 
+## Heat comparison
+
+Enable energy statistics and local Navigator 10 Web alongside Modbus. Download the integration diagnostics in Home Assistant after several successful Web refreshes. Find `heat_comparison` under `energy_statistics`. An empty section means no paired measurements are available.
+
+- `counters` compares absolute heating kWh. An offset alone cannot explain a difference in consumption.
+- `interval` reports gains between `start` and `end` in UTC. Each fresh Web response is paired with the next Modbus sample. `web_age_s` gives the last response age in seconds. Controller counters can refresh at different times.
+- Percentages use Modbus heating as reference and are omitted at zero. `defrost_kwh` is separate. `analytics` includes all modes, while `heating` covers unambiguous heating intervals. Each COP uses electricity from the same category and is omitted for zero consumption.
+- Restarts, sampling gaps and counter decreases start a new window. Compare longer intervals. Diagnostics never adjust measurements.
+
+
 ## Vanilla
 
 Vanilla exposes the core IDM Modbus and web entities. It keeps the integration

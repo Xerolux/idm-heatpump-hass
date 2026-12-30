@@ -56,7 +56,7 @@
 **Python:** 3.14+
 **modbus-connection:** modbus-connection>=4.12.7
 **tmodbus:** tmodbus[async-serial]>=1.1.0
-**idm-heatpump-api[web]:** idm-heatpump-api[web]==2.29.0
+**idm-heatpump-api[web]:** idm-heatpump-api[web]==2.29.1
 
 [GitHub](https://github.com/Xerolux/idm-heatpump-hass) · [Discussions](https://github.com/Xerolux/idm-heatpump-hass/discussions) · [Issues](https://github.com/Xerolux/idm-heatpump-hass/issues) · [HACS](https://hacs.xyz/)
 

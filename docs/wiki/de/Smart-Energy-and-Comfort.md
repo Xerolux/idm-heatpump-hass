@@ -21,6 +21,16 @@ Dieser Leitfaden beschreibt die Version **0.18.0**.
 Weiterleitung, automatisches Warmwasser-Laden und Zeitplanung sind separate
 Optionen. Das Smart-Profil aktiviert diese Schreibfunktionen nicht.
 
+## Waermemengen
+
+Aktiviere die Energiestatistik und den lokalen Navigator-10-Webzugang zusätzlich zu Modbus. Lade nach mehreren erfolgreichen Web-Aktualisierungen die Integrationsdiagnose in Home Assistant herunter. Suche unter `energy_statistics` nach `heat_comparison`. Ein leerer Abschnitt bedeutet, dass passende Messungen fehlen.
+
+- `counters` vergleicht absolute Heizenergie in kWh. Ein Versatz allein erklärt keine Abweichung im Verbrauch.
+- `interval` zeigt Zuwächse zwischen `start` und `end` (UTC). Jede frische Webantwort wird beim nächsten Modbus-Lauf berücksichtigt. `web_age_s` zeigt das Alter der letzten Webantwort in Sekunden. Die Regler können ihre Zähler zeitversetzt aktualisieren.
+- Prozentwerte beziehen sich auf die Modbus-Heizenergie. Bei null entfällt die Prozentangabe. `defrost_kwh` steht separat. `analytics` umfasst alle Betriebsarten, `heating` nur eindeutige Heizintervalle. Der jeweilige COP nutzt den Stromverbrauch derselben Kategorie und fehlt bei null kWh.
+- Bei Neustart, Messlücken oder sinkenden Zählern beginnt der Vergleich neu. Prüfe längere Zeiträume. Die Diagnose korrigiert keine Messwerte.
+
+
 ## Vanilla
 
 Vanilla stellt die IDM-Kern-Entitäten aus Modbus und Web bereit. Es hält die
