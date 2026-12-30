@@ -332,6 +332,18 @@ automation:
 
 ## Energie-Dashboard
 
+### Wärme-Tab und Fixkosten (Home Assistant 2027.1)
+
+Home Assistant 2027.1 bekommt im Energy-Dashboard einen **Wärme**-Tab; die Wärme
+einer Wärmepumpe muss nicht mehr als Gas eingetragen werden. Unter
+**Einstellungen → Dashboards → Energie → Wärme** füge die Entität
+*Thermische Energie der Wärmepumpe gesamt* der Integration (`energy_thermal_total`, kWh) als Wärmequelle hinzu
+und wähle deinen Wärmepreis. Der Tab zeigt verbrauchte Wärme und ihre Kosten
+neben Strom, Gas und Wasser. **Fixkosten** (Grundgebühren, Netzentgelte) lassen
+sich dort für Strom, Gas, Wasser und Wärme pro Tag, Monat oder Jahr eintragen.
+Wer bisher den Gas-Umweg nutzte, wird einmal gefragt, ob eine in kWh gemessene
+Gasquelle in Wirklichkeit Wärme ist; sie wird samt Verlauf verschoben.
+
 Verwende native IDM-Energiesensoren, wenn dein Gerät sie mit stabilen Werten liefert. Stellt
 das Gerät nur Leistungen bereit, verwende Home-Assistant-Helfer, um Leistung über die Zeit
 zu integrieren, statt einen Leistungssensor wie einen nativen Energiezähler zu behandeln.

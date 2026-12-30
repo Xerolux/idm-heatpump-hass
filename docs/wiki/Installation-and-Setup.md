@@ -211,6 +211,11 @@ open the IDM Heatpump entry and choose **Update**, then restart Home
 Assistant. New versions also appear as an update entity in Home Assistant's
 **Updates** panel.
 
+Since Home Assistant 2027.1 one notice at the top of **Settings** lists every
+integration waiting for a restart, with a **Restart** button; ten updates no
+longer produce ten repairs. The **Restart required** trigger and condition let
+an automation do the restart, for example at night.
+
 Manually: Repeat the manual installation (overwrites the old files).
 
 

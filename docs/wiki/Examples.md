@@ -342,6 +342,18 @@ sensor:
     round: 2
 ```
 
+### Heat tab and fixed costs (Home Assistant 2027.1)
+
+Home Assistant 2027.1 gives the Energy dashboard a **Heat** tab, so the heat of
+a heat pump no longer has to be entered as gas. Under **Settings → Dashboards
+→ Energy → Heat**, add the integration's *Heat pump thermal energy total*
+(`energy_thermal_total`, kWh) as a heat source and pick your heat price. The
+tab shows the heat used and what it cost, next to electricity, gas and water.
+**Fixed costs** (standing charges, network fees) can be added there for
+electricity, gas, water and heat, per day, month or year. If you used the gas
+workaround before, Home Assistant asks you once whether a gas source measured
+in kWh is really heat and moves it, including its history.
+
 For dashboard cards, prefer sensors with `kWh` and `total_increasing` semantics. If a model does not expose a reliable total energy register, create an HA integration helper and name it clearly as a calculated value.
 
 ---

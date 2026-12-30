@@ -148,6 +148,14 @@ passender HA-Task existiert. Ein automatischer Anbieter-Fallback findet nicht st
 
 ## Optionale Cloud-Berichte (v0.17.2-b10)
 
+Der KI-Assistent von Home Assistant selbst (2027.1) kann auf Anfrage die
+Diagnosen eines Geräts oder einer Integration lesen. Das ist eine eigene
+Home-Assistant-Funktion mit eigener Einwilligung: Der für externe Apps nötige
+MCP-Server ist standardmäßig aus (**Einstellungen → System → KI**), und der
+Diagnose-Download dieser Integration maskiert Adressen, Web-PIN, Schlüssel und
+die myIDM-ID. Ob Diagnosen an einen Cloud-Anbieter gehen, entscheidet dort —
+nicht diese Integration.
+
 Messdatenberichte bleiben der Standard. Für optionale KI-Schwerpunkte
 ist Ollama die anfängliche Anbieterauswahl. OpenAI und Z.ai sind experimentelle
 Opt-in-Anbieter. Wähle unter **Konfigurieren → KI-Berater** `openai` oder `zai`,

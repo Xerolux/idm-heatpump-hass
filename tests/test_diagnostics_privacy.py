@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 from unittest.mock import MagicMock
 
 from custom_components.idm_heatpump.coordinator import PollStatistics
@@ -203,3 +204,40 @@ class TestDiagnosticsPrivacy:
         """Guard the redaction list itself against silent shrinkage."""
         assert {"host", "port", "slave_id", "web_host", "web_pin"} <= TO_REDACT
         assert {"myidm_id", "serial_number", "serial"} <= TO_REDACT
+
+
+class TestRepairIssueDataStaysNonSensitive:
+    """Home Assistant 2027.1 redacts repair issue data in diagnostics.
+
+    The issues of this integration carry an entry id, a scan interval and
+    firmware identifiers only. This guard keeps it that way: a new issue that
+    stores an address, a PIN or a name would be redacted by Home Assistant and
+    would put private data into the repairs store.
+    """
+
+    ALLOWED_KEYS: ClassVar[set[str]] = {"entry_id", "suggested_interval", "firmware", "fingerprint", "installed"}
+
+    def test_every_repair_issue_data_key_is_allowlisted(self):
+        import ast
+        from pathlib import Path
+
+        package = Path(__file__).resolve().parents[1] / "custom_components" / "idm_heatpump"
+        checked = 0
+        for source in package.glob("*.py"):
+            tree = ast.parse(source.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                    continue
+                if node.func.attr != "async_create_issue":
+                    continue
+                checked += 1
+                for keyword in node.keywords:
+                    if keyword.arg != "data":
+                        continue
+                    for inner in ast.walk(keyword.value):
+                        if isinstance(inner, ast.Dict):
+                            for key in inner.keys:
+                                assert isinstance(key, ast.Constant) and key.value in self.ALLOWED_KEYS, (
+                                    f"{source.name}:{node.lineno} repair issue data key {key.value!r} is not allowlisted"
+                                )
+        assert checked >= 6, "the issue calls were not found"

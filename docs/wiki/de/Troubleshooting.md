@@ -377,6 +377,18 @@ und suche nach `number`-, `select`- und `switch`-Entitäten. Wähle in einer Aut
 Das erweiterte Schreiben roher Register ist bewusst nur über die risikobestätigte IDM-Aktion
 verfügbar, die unter [Aktionen](Services) dokumentiert ist.
 
+### Warum eine Entität nicht verfügbar ist (Home Assistant 2027.1)
+
+Seit Home Assistant 2027.1 sagt der More-Info-Dialog einer nicht verfügbaren
+Entität, was los ist und was zu tun ist: Die Entität ist deaktiviert, die
+Integration kommt nicht zustande oder sie wird nicht mehr bereitgestellt.
+Soweit bekannt, stehen dort auch der Zeitpunkt und der letzte bekannte Zustand.
+Öffne den Dialog, bevor du einen Diagnose-Download sammelst. Viele
+Diagnose-Entitäten dieser Integration sind auf einer Anlage ohne optionale
+Module normal; Kacheln, die du nicht brauchst, lassen sich auf den Seiten
+Wartung, Klima, Lichter und Sicherheit über den Stift und das Augen-Symbol
+ausblenden.
+
 ### Werte aktualisieren sich nicht
 
 - Prüfe das **Abfrageintervall** in den Optionen
@@ -544,6 +556,21 @@ werden; die Adresse des Reglers und der Hostname stehen weiterhin darin.
 2. Klicke auf **IDM Heatpump**
 3. Klicke auf **Diagnose herunterladen**
 4. Hänge die Datei an deinen [Bug-Report](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md) an
+
+Mit Home Assistant 2027.1 ändern sich zwei Dinge, keines davon betrifft die Daten
+dieser Integration:
+
+- **Daten von Reparatur-Hinweisen werden maskiert**, wenn Diagnosen
+  heruntergeladen werden. Die Reparatur-Hinweise dieser Integration speichern
+  nur die Entry-ID, ein empfohlenes Scan-Intervall und Firmware-Kennungen;
+  Adressen, Web-PIN und Schlüssel gelangen nie in einen Hinweis, es geht also
+  nichts verloren, was ein Support-Fall braucht.
+- **Konfigurationseinträge mit derselben eindeutigen ID werden automatisch
+  entfernt.** Diese Integration lehnt einen zweiten Eintrag für denselben
+  Endpunkt (Host, Port und Einheiten-ID) bereits beim Einrichten ab; ein solcher
+  Dublette kann gar nicht entstehen. Eine zweite Einheit hinter einem Gateway
+  hat einen eigenen Port oder eine eigene Einheiten-ID und ist ein eigener,
+  berechtigter Eintrag.
 
 Der Export enthält die installierten Versionen der Integration, von Home Assistant Core, Python,
 `idm-heatpump-api`, `modbus-connection` und `tmodbus`. Sie sind auch am Diagnose-Sensor

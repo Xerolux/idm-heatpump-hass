@@ -363,6 +363,16 @@ choose **Add action** and select the entity action (`number.set_value`,
 action. Advanced raw register writing is intentionally available only through
 the risk-acknowledged IDM action documented under [Services](Services).
 
+### Why an entity is unavailable (Home Assistant 2027.1)
+
+Since Home Assistant 2027.1 the more-info dialog of an unavailable entity says
+what is going on and what to do: the entity is disabled, the integration cannot
+connect, or it is no longer provided. Where known, it also shows since when and
+the last known state. Open the dialog before collecting a diagnostics download.
+Many diagnostic entities of this integration are normal on a plant without
+optional modules; tiles you do not need can be hidden on the maintenance,
+climate, lights and security pages with the pencil and the eye icon.
+
 ### Values not updating
 
 - Check the **scan interval** in the options
@@ -533,6 +543,18 @@ address of the controller and the host name remain in it.
 2. Click **IDM Heatpump**
 3. Click **Download diagnostics**
 4. Attach the file to your [bug report](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md)
+
+Two things change with Home Assistant 2027.1, neither of them for this
+integration's data:
+
+- **Repair issue data is redacted** in diagnostics downloads. The repair issues
+  of this integration store only the entry ID, a suggested scan interval and
+  firmware identifiers; addresses, the web PIN and keys never enter an issue, so
+  nothing a support case needs disappears.
+- **Config entries with the same unique ID are removed automatically.** This
+  integration refuses a second entry for the same endpoint (host, port and unit
+  ID) during setup, so such a duplicate cannot be created; a second unit behind
+  one gateway has its own port or unit ID and is a separate, legitimate entry.
 
 The export includes the installed integration, Home Assistant Core, Python,
 `idm-heatpump-api`, `modbus-connection` and `tmodbus` versions. They are

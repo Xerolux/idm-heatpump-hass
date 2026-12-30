@@ -155,6 +155,13 @@ are sent. Local history and learning remain on HA. Operating measurements can
 still reveal household activity. Provider processing and retention policies
 apply; cloud use is not equivalent to local processing.
 
+Home Assistant's own AI assistant (2027.1) can read the diagnostics of a device
+or integration when you ask it to. That is a separate Home Assistant feature
+with its own consent: the MCP server it needs for external apps is off by
+default (**Settings → System → AI**), and the diagnostics download of this
+integration redacts addresses, the web PIN, keys and the myIDM ID. Whether the
+diagnostics go to a cloud provider is decided there, not by this integration.
+
 For direct adapters, endpoints are fixed HTTPS URLs, certificate validation stays enabled, redirects
 are rejected, and there are no tools, web search, files, automatic retries or
 fallback to a different provider. OpenAI requests use `store: false`, which does

@@ -113,6 +113,51 @@ class PlantDashboardBuilder:
             "entities": entities,
         }
 
+    def energy_flow_card(self) -> dict[str, Any] | None:
+        """Build a Mermaid energy-flow card with live temperatures (Home Assistant 2027.1+).
+
+        The markdown card renders Mermaid since 2027.1 and evaluates templates
+        inside the diagram, so every node shows the current value of its
+        entity. Nodes appear only for entities that exist.
+        """
+        flow = self.entity("hp_flow_temp")
+        if not flow:
+            return None
+        lines = ["```mermaid", "flowchart LR"]
+
+        def node(node_id: str, label: str, *entity_ids: str | None) -> str:
+            values = " · ".join(f"{{{{ states('{entity}') }}}} °C" for entity in entity_ids if entity)
+            text = f"{label}<br>{values}" if values else label
+            return f'    {node_id}["{text}"]'
+
+        outdoor = self.entity("outdoor_temp")
+        outdoor = self.entity("outdoor_temp")
+        if outdoor:
+            lines.append(node("OUT", "Outdoor", outdoor))
+        details = []
+        if power := self.entity("power_consumption_hp"):
+            details.append(f"{{{{ states('{power}') }}}} kW")
+        if cop := self.entity("calculated_cop"):
+            details.append(f"COP {{{{ states('{cop}') }}}}")
+        label = "Heat pump"
+        if details:
+            label += "<br>" + " · ".join(details)
+        lines.append(node("HP", label, flow, self.entity("hp_return_temp")))
+        if outdoor:
+            lines.append("    OUT --> HP")
+        if dhw := self.entity("dhw_temp_top"):
+            lines.append(node("DHW", "Hot water", dhw))
+            lines.append("    HP --> DHW")
+        for index, circuit in enumerate(self._circuits):
+            circuit_flow = self.entity(f"hc_{circuit}_flow_temp")
+            if not circuit_flow:
+                continue
+            circuit_id = f"HC{index}"
+            lines.append(node(circuit_id, f"Heating {circuit.upper()}", circuit_flow))
+            lines.append(f"    HP --> {circuit_id}")
+        lines.append("```")
+        return {"type": "markdown", "title": "Energy flow", "content": "\n".join(lines)}
+
     def overview_view(self, *, include_flow_card: bool = False) -> dict[str, Any] | None:
         """Compose the overview view."""
         cards: list[dict[str, Any]] = [
@@ -128,6 +173,8 @@ class PlantDashboardBuilder:
         ]
         if include_flow_card and (flow := self.flow_card()) is not None:
             cards.append(flow)
+        if card := self.energy_flow_card():
+            cards.append(card)
         if card := self._entities_card(
             [self.entity(key, domain) for key, domain in _OVERVIEW_SENSOR_KEYS],
             "Plant",

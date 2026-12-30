@@ -237,3 +237,43 @@ def test_flow_card_is_omitted_when_the_plant_has_no_flow_entities() -> None:
     entities = {("climate", "test_entry_climate_hc_a"): "climate.heating_a"}
     dashboard = build_plant_dashboard("test_entry", _registry(entities), ["a"], include_flow_card=True)
     assert [view["path"] for view in dashboard["views"]] == ["idm-heating"]
+
+
+def test_energy_flow_card_renders_live_mermaid_nodes() -> None:
+    """The overview carries a Mermaid card whose nodes show live values; missing entities drop nodes."""
+    entities = _full_plant()
+    entities[("sensor", "test_entry_hc_a_flow_temp")] = "sensor.hc_a_flow"
+    builder = PlantDashboardBuilder("test_entry", _registry(entities), ["a", "c"])
+    card = builder.energy_flow_card()
+    assert card is not None and card["type"] == "markdown" and card["title"] == "Energy flow"
+    content = card["content"]
+    assert content.startswith("```mermaid\nflowchart LR\n")
+    assert content.endswith("\n```")
+    assert "OUT[\"Outdoor<br>{{ states('sensor.outdoor') }} °C\"]" in content
+    assert (
+        "HP[\"Heat pump<br>{{ states('sensor.power') }} kW · COP {{ states('sensor.cop') }}<br>"
+        "{{ states('sensor.flow') }} °C · {{ states('sensor.return') }} °C\"]" in content
+    )
+    assert "DHW[\"Hot water<br>{{ states('sensor.dhw') }} °C\"]" in content
+    assert "HC0[\"Heating A<br>{{ states('sensor.hc_a_flow') }} °C\"]" in content
+    assert "OUT --> HP" in content and "HP --> DHW" in content and "HP --> HC0" in content
+    # Circuit C has no flow sensor: no node, and the ids stay contiguous.
+    assert "HC1" not in content and "Heating C" not in content
+    overview = builder.build()["views"][0]
+    assert overview["path"] == "idm-overview"
+    assert overview["cards"][1] == card
+
+
+def test_energy_flow_card_needs_the_heat_pump_flow_temperature() -> None:
+    """Without the heat-pump flow sensor there is no diagram, even with other temperatures present."""
+    entities = {
+        ("sensor", "test_entry_outdoor_temp"): "sensor.outdoor",
+        ("sensor", "test_entry_dhw_temp_top"): "sensor.dhw",
+    }
+    builder = PlantDashboardBuilder("test_entry", _registry(entities), ["a"])
+    assert builder.energy_flow_card() is None
+    # With the flow sensor but nothing else, a bare heat-pump node remains.
+    bare = PlantDashboardBuilder("test_entry", _registry({("sensor", "test_entry_hp_flow_temp"): "sensor.flow"}), ["a"])
+    card = bare.energy_flow_card()
+    assert card is not None
+    assert card["content"] == "```mermaid\nflowchart LR\n    HP[\"Heat pump<br>{{ states('sensor.flow') }} °C\"]\n```"

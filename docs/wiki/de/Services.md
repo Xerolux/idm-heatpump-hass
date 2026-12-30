@@ -339,6 +339,13 @@ service: idm_heatpump.cancel_dhw_boost
 
 ## generate_dashboard
 
+Seit Home Assistant 2027.1 beginnt die Übersicht mit der Markdown-Karte
+**Energy flow**: ein Mermaid-Diagramm (Außen → Wärmepumpe → Warmwasser und jeder
+Heizkreis mit Vorlaufsensor), dessen Knoten die aktuellen Temperaturen, Leistung
+und COP per Template zeigen. Auf einem älteren Home Assistant erscheint der
+Diagramm-Quelltext als Text; entferne die Karte dort. Knoten gibt es nur für
+vorhandene Entitäten.
+
 Liefert ein fertig verwendbares Lovelace-Dashboard für **deine** Anlage
 zurück, zusammengesetzt aus der Live-Entity-Registry (deine Entity-IDs, deine
 aktiven Heizkreise, Umbenennungen inklusive): eine Übersicht, Thermostat-
