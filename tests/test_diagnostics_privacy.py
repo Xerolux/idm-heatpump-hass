@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 from unittest.mock import MagicMock
 
 from custom_components.idm_heatpump.coordinator import PollStatistics
@@ -214,7 +215,7 @@ class TestRepairIssueDataStaysNonSensitive:
     would put private data into the repairs store.
     """
 
-    ALLOWED_KEYS = {"entry_id", "suggested_interval", "firmware", "fingerprint", "installed"}
+    ALLOWED_KEYS: ClassVar[set[str]] = {"entry_id", "suggested_interval", "firmware", "fingerprint", "installed"}
 
     def test_every_repair_issue_data_key_is_allowlisted(self):
         import ast
