@@ -178,7 +178,7 @@ GERMAN_DOCUMENTATION_PAGES: dict[str, dict[str, str]] = {
     },
     "navigator-technician-reference": {
         "title": "Fachmannebene im Navigator 10",
-        "description": "233 Felder nach Menü, Bedeutung, Wertebereich und API-Schlüssel nachschlagen, von der Verdichtersperre bis zur Bivalenz.",
+        "description": "282 Felder nach Menü, Bedeutung, Wertebereich und API-Schlüssel nachschlagen, von der Verdichtersperre bis zur Bivalenz.",
     },
     "known-limitations": {
         "title": "Bekannte Einschränkungen",
@@ -395,7 +395,7 @@ DOCUMENTATION_PAGES: tuple[DocumentationPage, ...] = (
         "file": "Navigator-Technician-Reference.md",
         "group": "operation",
         "title": "Navigator 10 technician settings",
-        "description": "Look up 233 Navigator fields by menu, meaning, range and API key, from compressor restart delays to auxiliary heating.",
+        "description": "Look up 282 Navigator fields by menu, meaning, range and API key, from compressor restart delays to auxiliary heating.",
     },
     {
         "slug": "known-limitations",
