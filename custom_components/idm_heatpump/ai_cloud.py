@@ -185,6 +185,24 @@ def preview_cloud_payload(facts: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def compact_cloud_facts(facts: dict[str, Any]) -> dict[str, Any]:
+    """Return allowlisted cloud facts with None values and empty groups removed.
+
+    Reduces prompt size and token latency (especially on local Ollama models)
+    without relaxing the strict privacy allowlist in ``cloud_facts``.
+    """
+    projected = cloud_facts(facts)
+    compacted: dict[str, Any] = {}
+    for key, value in projected.items():
+        if isinstance(value, dict):
+            non_null = {k: v for k, v in value.items() if v is not None}
+            if non_null:
+                compacted[key] = non_null
+        elif value is not None:
+            compacted[key] = value
+    return compacted
+
+
 def parse_cloud_response(provider: str, data: dict[str, Any]) -> str:
     """Accept completed plain text only; reject tools, refusals and truncation."""
     try:

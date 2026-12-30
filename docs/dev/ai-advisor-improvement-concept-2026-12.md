@@ -127,3 +127,10 @@ Unverändert verbindlich für alle neuen Features:
 1. **Standard-Verhalten für Smart Digests:** Sollen Ereignis-Berichte standardmäßig *deaktiviert* (Opt-in) bleiben und nur per HA-Event/Sensor bereitgestellt werden, damit Nutzer selbst ihre Benachrichtigungen bauen? (Empfohlen: ja.)
 2. **Eval-Skript-Ziel:** Sollen primär lokale Ollama-Modelle oder auch Cloud-APIs im Eval-Skript unterstützt werden?
 3. **Feedback-Persistenz:** Sollen `dismissed`-Gründe im bestehenden Store von `predictive_advisor.py` (zusammen mit der 50er-Historie) mitgespeichert werden? (Empfohlen: ja, kein neuer Store nötig.)
+
+---
+
+## 7. Performance-Optimierungen (aufgenommen)
+
+- **Dynamische Prompt-Reduktion (#2):** `ai_cloud.compact_cloud_facts()` entfernt `None`-Werte und leere Gruppen aus der Privacy-Allowlist, um Token-Verbrauch und LLM-Latenz (insbesondere bei lokalem Ollama) zu senken.
+- **Strikte Polling-Eingrenzung (#3):** Optionale Analyse-Module (Advisor, Health Monitor, AI Advisor) fordern Register über `polling_plan.py` nur dann an, wenn die jeweilige Funktion aktiviert ist. Keine zusätzlichen Modbus-Reads für die reinen Auswertungen in `heatpump_insights.py`.
