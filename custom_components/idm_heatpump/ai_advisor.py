@@ -40,6 +40,7 @@ from .ai_cloud import (
 from .ai_learning import LearningHistory, deviation_significance
 from .const import CONF_AI_ADVISOR, DOMAIN, LEARNING_MODE_VALUES
 from .health_monitor import HEALTH_CHECKS
+from .heatpump_insights import build_insights, insight_payload
 
 _LOGGER = logging.getLogger(__name__)
 CONF_AI_URL = "ai_url"
@@ -811,9 +812,17 @@ HEALTH_CHECK_NAMES: dict[str, tuple[str, str]] = {
 }
 
 
+def _fact_section(facts: object, key: str) -> dict[str, Any]:
+    """Return ``key`` of a fact mapping when it is a mapping itself, else an empty one."""
+    if not isinstance(facts, dict):
+        return {}
+    section = facts.get(key)
+    return section if isinstance(section, dict) else {}
+
+
 def build_short_summary(facts: dict[str, Any], language: str = "de") -> str:
     """Render a compact 1-line summary suitable for mobile notifications."""
-    period = facts.get("period") if isinstance(facts.get("period"), dict) else {}
+    period = _fact_section(facts, "period")
     cop = _number(period.get("cop_observed"))
     cov = _number(period.get("energy_counter_coverage_percent"))
     elec = _number(period.get("electrical_kwh_observed"))
@@ -836,26 +845,10 @@ def build_report_delta(
     current_facts: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Compare two report fact snapshots to highlight what changed since last report."""
-    prev_period = (
-        previous_facts.get("period")
-        if isinstance(previous_facts, dict) and isinstance(previous_facts.get("period"), dict)
-        else {}
-    )
-    curr_period = (
-        current_facts.get("period")
-        if isinstance(current_facts, dict) and isinstance(current_facts.get("period"), dict)
-        else {}
-    )
-    prev_checks = (
-        previous_facts.get("health_checks_current")
-        if isinstance(previous_facts, dict) and isinstance(previous_facts.get("health_checks_current"), dict)
-        else {}
-    )
-    curr_checks = (
-        current_facts.get("health_checks_current")
-        if isinstance(current_facts, dict) and isinstance(current_facts.get("health_checks_current"), dict)
-        else {}
-    )
+    prev_period = _fact_section(previous_facts, "period")
+    curr_period = _fact_section(current_facts, "period")
+    prev_checks = _fact_section(previous_facts, "health_checks_current")
+    curr_checks = _fact_section(current_facts, "health_checks_current")
     new_issues = sorted(k for k, v in curr_checks.items() if v is True and prev_checks.get(k) is not True)
     resolved_issues = sorted(k for k, v in prev_checks.items() if v is True and curr_checks.get(k) is False)
     prev_cop = _number(prev_period.get("cop_observed"))
@@ -867,6 +860,27 @@ def build_report_delta(
         "cop_diff": cop_diff,
         "has_changes": bool(new_issues or resolved_issues or (cop_diff is not None and abs(cop_diff) >= 0.1)),
     }
+
+
+def _insight_source(snapshot: dict[str, Any], operation: Any, statistics: Any) -> dict[str, Any]:
+    """Gather what the snapshot, operation analysis and energy ledger already hold for the insights."""
+    source: dict[str, Any] = {
+        "outdoor_temp_c": snapshot.get("outdoor_temp"),
+        "flow_temp_c": snapshot.get("hp_flow_temp"),
+        "return_temp_c": snapshot.get("hp_return_temp"),
+        "dhw_setpoint_c": snapshot.get("dhw_setpoint"),
+    }
+    if snapshot["connected"]:
+        if operation is not None:
+            source["compressor_running"] = operation.compressor_running
+            source["defrost_count"] = operation.defrost_starts_today()
+            source["defrost_minutes"] = (operation.defrost_seconds_today() or 0.0) / 60.0
+            source["avg_charge_minutes"] = operation.dhw_charge_minutes()
+        yesterday = getattr(statistics, "yesterday_totals", None)
+        if getattr(statistics, "heater_energy_supported", False) and yesterday is not None and yesterday.days:
+            source["heater_kwh"] = yesterday.heater_kwh
+            source["total_elec_kwh"] = yesterday.electrical_kwh
+    return source
 
 
 class AiAdvisor:
@@ -1187,6 +1201,7 @@ class AiAdvisor:
                 # The poll failure count is evidence even when register values are stale.
                 value = True if check.evaluate(self._coordinator, analysis) is True else None
             checks[check.key] = value if isinstance(value, bool) else None
+        operation = analysis
         starts = None
         if analysis is not None and snapshot["connected"]:
             starts = _number(analysis.compressor_starts_last_hours(24))
@@ -1228,6 +1243,11 @@ class AiAdvisor:
             "current": snapshot,
             "health_checks_current": checks,
             "compressor_starts_last_24_hours": starts,
+            "insights": insight_payload(
+                build_insights(
+                    _insight_source(snapshot, operation, getattr(self._coordinator, "energy_statistics", None))
+                )
+            ),
             "period": period,
             "previous_period": previous_period,
             "comparison": compare_periods(period, previous_period),

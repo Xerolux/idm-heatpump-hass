@@ -184,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "7773a531db6b2ecfb9016641e544a6cefb6c4533c4f6e4d6052657757a07fc65"
+      "reviewed_source_sha256": "b2417904754aed10dc5e7594aaf843dee0c8bb78682f174be3b44ed130daf2d8"
     },
     {
       "feature": "Experimental reports and providers",
@@ -192,13 +192,14 @@
         "custom_components/idm_heatpump/ai_advisor.py",
         "custom_components/idm_heatpump/ai_advisor_entities.py",
         "custom_components/idm_heatpump/ai_cloud.py",
-        "custom_components/idm_heatpump/ai_learning.py"
+        "custom_components/idm_heatpump/ai_learning.py",
+        "custom_components/idm_heatpump/heatpump_insights.py"
       ],
       "pages": [
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "6af4a4ea245a03b11b1dd8579dedca601ba157e273aae4912fe911730d43ddae"
+      "reviewed_source_sha256": "8e1f1bc635e80a17ec3132a04e9ff4be10ebb2c1f65514f9484bddb2cf60e6a3"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -219,7 +220,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "7ebbed16ee789e6e775be01e72d55470055903193c8fddd3447cb9b6f8da0e0a"
+      "reviewed_source_sha256": "7a54801f150e00eb4ab4d5eb5ab684ac14db6934c5370b758b6605239437b8e2"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -247,7 +248,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "afbf48ca8fa71b60b6424eac6ca5b9f7001bf6dbbfaee56540045ec462573e7d"
+      "reviewed_source_sha256": "1175d66205fe57c349aec4b958ffb5284bc85d20de1dcd051375cb5c76468745"
     },
     {
       "feature": "Actions and dashboard export",
@@ -260,7 +261,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "41455c8cb4e268b425aa6af16ae31b45a6f5dc33b6d603a49f1b959a828590ec"
+      "reviewed_source_sha256": "7d70d73838bddaf2b056cddbc71539603dffd3ba6585420ad0670c023e34c3e1"
     },
     {
       "feature": "Controller time programs",

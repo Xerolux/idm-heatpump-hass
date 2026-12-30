@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from custom_components.idm_heatpump.ai_advisor import fact_report, guard_report  # noqa: E402
-from custom_components.idm_heatpump.ai_cloud import preview_cloud_payload  # noqa: E402
+from custom_components.idm_heatpump.ai_advisor import fact_report, guard_report
+from custom_components.idm_heatpump.ai_cloud import preview_cloud_payload
 
 SCENARIOS: dict[str, dict[str, Any]] = {
     "normal_winter_week": {
@@ -95,7 +95,7 @@ def evaluate(language: str = "de") -> dict[str, Any]:
     results: dict[str, Any] = {}
     for name, facts in SCENARIOS.items():
         report = fact_report(facts, language)
-        guarded = guard_report(report, facts, language)
+        guarded, _quality = guard_report(report, facts, language)
         preview = preview_cloud_payload(facts)
         results[name] = {
             "report_length": len(report),

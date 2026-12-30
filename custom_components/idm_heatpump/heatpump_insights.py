@@ -13,7 +13,8 @@ snapshots (no extra Modbus reads, no background tasks, no write paths):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import asdict, dataclass
 from typing import Any
 
 
@@ -32,18 +33,25 @@ class InsightResult:
 def analyze_defrost_cycles(
     *,
     outdoor_temp_c: float | None,
-    defrost_count_24h: int | None,
+    defrost_count: int | None,
     avg_defrost_minutes: float | None = None,
+    window: str = "24h",
 ) -> InsightResult:
-    """Evaluate whether defrost frequency or duration looks elevated."""
+    """Evaluate whether defrost frequency or duration looks elevated.
+
+    ``window`` names the period ``defrost_count`` covers ("today" or "24h").
+    """
     metrics = {
         "outdoor_temp_c": outdoor_temp_c,
-        "defrost_count_24h": defrost_count_24h,
+        "defrost_count": defrost_count,
+        "defrost_window": window,
         "avg_defrost_minutes": avg_defrost_minutes,
     }
-    if outdoor_temp_c is None or defrost_count_24h is None:
+    if outdoor_temp_c is None or defrost_count is None:
         return InsightResult("defrost_monitor", "operation", "unknown", "Insufficient defrost data.", metrics)
-    if outdoor_temp_c <= 5.0 and (defrost_count_24h >= 12 or (avg_defrost_minutes is not None and avg_defrost_minutes >= 12.0)):
+    if outdoor_temp_c <= 5.0 and (
+        defrost_count >= 12 or (avg_defrost_minutes is not None and avg_defrost_minutes >= 12.0)
+    ):
         return InsightResult(
             "defrost_monitor",
             "operation",
@@ -52,7 +60,7 @@ def analyze_defrost_cycles(
             metrics,
             first_check="Check evaporator airflow, leaves/snow blockage, and minimum flow rate.",
         )
-    if outdoor_temp_c <= 5.0 and defrost_count_24h >= 7:
+    if outdoor_temp_c <= 5.0 and defrost_count >= 7:
         return InsightResult(
             "defrost_monitor",
             "operation",
@@ -176,7 +184,15 @@ def analyze_bivalence_and_lockout(
             metrics,
             first_check="Consider slight preheating before scheduled lockout windows.",
         )
-    if outdoor_temp_c is not None and bivalence_temp_c is not None and outdoor_temp_c <= bivalence_temp_c:
+    if outdoor_temp_c is None or bivalence_temp_c is None:
+        return InsightResult(
+            "bivalence_lockout",
+            "operation",
+            "unknown",
+            "Bivalence point and outdoor temperature are both needed for the comparison.",
+            metrics,
+        )
+    if outdoor_temp_c <= bivalence_temp_c:
         return InsightResult(
             "bivalence_lockout",
             "operation",
@@ -184,7 +200,9 @@ def analyze_bivalence_and_lockout(
             "Outdoor temperature is at or below the configured bivalence point.",
             metrics,
         )
-    return InsightResult("bivalence_lockout", "operation", "ok", "Operating above bivalence with stable lockout resilience.", metrics)
+    return InsightResult(
+        "bivalence_lockout", "operation", "ok", "Operating above bivalence with stable lockout resilience.", metrics
+    )
 
 
 def analyze_dhw_hygiene_and_loss(
@@ -257,6 +275,65 @@ def analyze_passive_preheat_outlook(
     return InsightResult("preheat_outlook", "advisor", "ok", "No special preheating window detected.", metrics)
 
 
+def build_insights(source: dict[str, Any]) -> list[InsightResult]:
+    """Run all six analyses over already-collected values; a missing value yields "unknown".
+
+    ``source`` carries the measured inputs by the keyword names of the analyses. Nothing is
+    read from the plant here: the caller passes what its snapshot, operation analysis and
+    energy ledger already hold.
+    """
+
+    def number(key: str) -> float | None:
+        item = source.get(key)
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            return None
+        return float(item) if math.isfinite(item) else None
+
+    def count(key: str) -> int | None:
+        item = number(key)
+        return int(item) if item is not None else None
+
+    running = source.get("compressor_running")
+    return [
+        analyze_defrost_cycles(
+            outdoor_temp_c=number("outdoor_temp_c"),
+            defrost_count=count("defrost_count"),
+            avg_defrost_minutes=number("defrost_minutes"),
+            window="today",
+        ),
+        analyze_immersion_heater(
+            heater_kwh=number("heater_kwh"),
+            total_elec_kwh=number("total_elec_kwh"),
+            cause=str(source.get("heater_cause") or "unknown"),
+        ),
+        analyze_hydraulic_balance(
+            flow_temp_c=number("flow_temp_c"),
+            return_temp_c=number("return_temp_c"),
+            compressor_running=running if isinstance(running, bool) else None,
+        ),
+        analyze_bivalence_and_lockout(
+            outdoor_temp_c=number("outdoor_temp_c"),
+            bivalence_temp_c=number("bivalence_temp_c"),
+            room_drop_during_lockout_k=number("room_drop_during_lockout_k"),
+        ),
+        analyze_dhw_hygiene_and_loss(
+            dhw_setpoint_c=number("dhw_setpoint_c"),
+            overnight_drop_k=number("overnight_drop_k"),
+            avg_charge_minutes=number("avg_charge_minutes"),
+        ),
+        analyze_passive_preheat_outlook(
+            current_outdoor_c=number("outdoor_temp_c"),
+            forecast_min_outdoor_c=number("forecast_min_outdoor_c"),
+            pv_forecast_kwh=number("pv_forecast_kwh"),
+        ),
+    ]
+
+
+def insight_payload(results: list[InsightResult]) -> list[dict[str, Any]]:
+    """Convert results into the JSON-safe shape stored with a report."""
+    return [asdict(result) for result in results]
+
+
 __all__ = [
     "InsightResult",
     "analyze_bivalence_and_lockout",
@@ -265,4 +342,6 @@ __all__ = [
     "analyze_hydraulic_balance",
     "analyze_immersion_heater",
     "analyze_passive_preheat_outlook",
+    "build_insights",
+    "insight_payload",
 ]

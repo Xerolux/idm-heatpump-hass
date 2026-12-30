@@ -1,136 +1,152 @@
-# AI Advisor – Verbesserungs-, Optimierungs- und Feature-Konzept
+# AI Advisor – Improvement, Optimization and Feature Concept
 
-> **Stand:** 2026-12-30  
-> **Basis:** `idm_heatpump` (`custom_components/idm_heatpump/`) – aufbauend auf `docs/dev/ai-advisor-review-2026-11-04.md` und `docs/dev/predictive-advisor-roadmap.md`  
-> **Leitprinzip:** Der Advisor bleibt **strikt read-only** (lesen, analysieren, erklären, empfehlen – keine automatischen Schreibzugriffe auf die Wärmepumpe).
-
----
-
-## 1. Ist-Zustand (Kurzfassung)
-
-Der Advisor-Bereich der Integration besteht aktuell aus drei klar getrennten Schichten:
-
-1. **Deterministischer Analyse-Kern**  
-   `predictive_advisor.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_evidence.py`, `advisor_simulation.py`, `advisor_operation_reason.py`, `advisor_inputs.py`, `advisor_titles.py`  
-   - Alle 9 Phasen der Predictive-Advisor-Roadmap sind implementiert.
-   - Einheitliche Datenqualitätsprüfung, Beobachtungsstufen (`collecting` → `early_hints` → `recommending` → `established`), COP-Kennfeld, Gebäudemodell, PV-/Preis-Fenster, 24h-Plan, Änderungsanalyse (`advisor_changes`) und beobachtetes Heizkurven-Review (`advisor_optimization_review`).
-2. **LLM- & Berichtsschicht (`ai_advisor.py`, `ai_advisor_entities.py`, `ai_cloud.py`, `ai_learning.py`)**  
-   - Deterministischer Faktenbericht (`fact_report`) als sichere Basis.
-   - Optionale Veredelung über lokales Ollama (`async_local_report`), Home Assistant AI Task (`async_ha_task_report`) oder Cloud-Provider (`async_cloud_report`).
-   - Strikte numerische Allowlist (`cloud_facts`) und Zahlen-Guard (`guard_report`) verhindern Datenabfluss und erfundene Zahlenwerte.
-3. **Interaktion & Ausgabe**  
-   - `sensor.ai_report` / Metric-Sensoren / Report-Buttons (`ai_advisor_entities.py`),
-   - deterministischer Assist-Agent (`assist_agent.py`, DE/EN/FR),
-   - generierte Dashboard-Views (`dashboard_generator.py`).
-
-### Zentrale Schwachstellen / Potenziale im Ist-Zustand
-- **Reine Einmal-Berichte statt Dialog & Kontext:** Berichte sind statische Textblöcke ohne Vergleich zur vorherigen Empfehlung oder Nachverfolgung („Was hat sich seit dem letzten Bericht geändert?“).
-- **Wenig Priorisierung für den Alltag:** Bei mehreren Hinweisen fehlt eine kompakte „Top-1-Handlungsempfehlung“ mit geschätztem Aufwand/Nutzen und klarer Abgrenzung zu reinen Beobachtungen.
-- **LLM-Qualität nicht messbar:** Prompts werden per Kontrakt getestet, aber es gibt keinen standardisierten Benchmark/Eval-Satz (z. B. feste JSON-Fixtures gegen lokale Modelle), um Prompt-Änderungen objektiv zu bewerten.
-- **Statische Trigger:** Berichte entstehen manuell per Button oder Zeitplan – nicht ereignisgesteuert bei echten Anomalien (z. B. starker COP-Einbruch, häufiges Takten, unerwarteter Heizstab-Einsatz).
-- **UX & Erklärbarkeit:** Roh-Fakten, Evidenz, Unsicherheit und Handlungsschritte könnten in kompakten, strukturierten Karten (Markdown + strukturiertes JSON-Attribut) klarer getrennt werden.
+> **Status:** 2026-12-30
+> **Base:** `idm_heatpump` (`custom_components/idm_heatpump/`), building on `docs/dev/ai-advisor-review-2026-11-04.md` and `docs/dev/predictive-advisor-roadmap.md`
+> **Guiding principle:** the advisor stays **strictly read-only** (read, analyse, explain, recommend – no automatic write access to the heat pump).
 
 ---
 
-## 2. Optimierungen (Bestand verbessern)
+## 1. Current state (short)
 
-### 2.1 Strukturierte Berichtsausgabe (JSON-Sektion + Markdown)
-- **Ziel:** Berichte sowohl menschenlesbar als auch für Dashboards, Benachrichtigungen und Assist sauber nutzbar machen.
-- **Konzept:**
-  - Einheitliches, festes Ausgabe-Schema im Kern erzeugen (z. B. `summary`, `top_finding`, `evidence`, `limitations`, `next_check`, `confidence_level`).
-  - `fact_report` und LLM-Antworten rendern daraus zwei Sichten:
-    - **Kurzfassung** (max. 3–4 Zeilen für Push-Benachrichtigungen / Mobile-Dashboard),
-    - **Detailbericht** (für die Advisor-Ansicht).
-  - Der `guard_report` prüft nicht nur Zahlen, sondern auch Pflichtsektionen (z. B. ob Einschränkungen/Coverage erwähnt werden, wenn die Datenabdeckung < 90 % ist).
+The advisor area of the integration consists of three clearly separated layers:
 
-### 2.2 Schärfere Daten- und Zahlen-Qualität in `ai_advisor.py`
-- **Dynamische Prompt-Reduktion:** Nur relevante Blöcke an das Modell senden (z. B. PV-Block nur wenn PV-Sensor vorhanden, Preis-Block nur wenn dynamischer Tarif aktiv). Spart Tokens, senkt Latenz bei lokalem Ollama und reduziert Halluzinationen.
-- **Einheitliche Fallback-Logik:** Wenn das LLM-Modell zu viele Zahlen erfindet, das Format bricht oder in einen Timeout läuft, automatisch und transparent auf `fact_report` zurückfallen und den Grund im Sensor-Attribut `fallback_reason` vermerken (statt nur eines generischen Fehlers).
-- **Verbesserte Abweichungsbewertung (`ai_learning.py`):** `deviation_significance` neben dem z-Score um eine **Mindest-Effektgröße** ergänzen (z. B. ±5 % bei Stromverbrauch), damit statistisch „signifikante“ Mikro-Schwankungen bei sehr stabilen Anlagen keine falschen Warnungen auslösen.
+1. **Deterministic analysis core**
+   `predictive_advisor.py`, `advisor_analytics.py`, `advisor_engine.py`, `advisor_evidence.py`, `advisor_simulation.py`, `advisor_operation_reason.py`, `advisor_inputs.py`, `advisor_titles.py`
+   - All nine phases of the predictive advisor roadmap are implemented.
+   - Shared data-quality checks, observation stages (`collecting` → `early_hints` → `recommending` → `established`), COP map, building model, PV/price windows, 24-hour plan, change analysis (`advisor_changes`) and the observed heating-curve review (`advisor_optimization_review`).
+2. **LLM and report layer (`ai_advisor.py`, `ai_advisor_entities.py`, `ai_cloud.py`, `ai_learning.py`)**
+   - Deterministic fact report (`fact_report`) as the safe basis.
+   - Optional refinement through local Ollama (`async_local_report`), a Home Assistant AI Task (`async_ha_task_report`) or a cloud provider (`async_cloud_report`).
+   - A strict numeric allowlist (`cloud_facts`) and a number guard (`guard_report`) prevent data leakage and invented figures.
+3. **Interaction and output**
+   - `sensor.ai_report` / metric sensors / report buttons (`ai_advisor_entities.py`),
+   - deterministic Assist agent (`assist_agent.py`, DE/EN/FR),
+   - generated dashboard views (`dashboard_generator.py`).
 
-### 2.3 Transparentere Privacy- & Token-Kontrolle (`ai_cloud.py`)
-- **Pre-Flight-Vorschau:** Ein neuer Service oder Diagnose-Befehl gibt exakt das Payload zurück, das `cloud_facts()` an einen externen Provider senden würde (Dry-Run ohne Netzwerkzugriff).
-- **Budget-Schutz:** Optionales Monats-/Tageslimit für Cloud-Aufrufe direkt im `AiAdvisor` (inkl. Counter-Attribut), damit automatisierte Trigger keine unerwarteten Kosten verursachen.
+### Central weaknesses / potential in the current state
 
----
-
-## 3. Neue Features
-
-### 3.1 Ereignisgesteuerte „Smart Digests“ (Anomalie- & Wochen-Briefing)
-- **Idee:** Statt nur auf Knopfdruck zu berichten, reagiert der Advisor optional auf klare Ereignisse aus `plant_events.py` / `advisor_engine.py`:
-  - **Anomalie-Digest:** Einmalig (mit Cooldown, z. B. 24 h), wenn z. B. auffälliges Takten, unerwarteter Heizstab-Anteil oder ein deutlicher COP-Einbruch erkannt wird.
-  - **Wochen-Rückblick:** Kurzer Vergleich zur Vorwoche (nur bei vergleichbaren Wetter-/Coverage-Bedingungen, analog `advisor_evidence.py`).
-  - **Saison-Check:** Automatischer Hinweis zu Beginn/Ende der Heizsaison (z. B. „Heizkurven-Review nach den ersten 14 kühlen Tagen verfügbar“).
-- **Mehrwert:** Nutzer müssen nicht aktiv ins Dashboard schauen, um Probleme zu bemerken.
-
-### 3.2 Empfehlungs-Feedback & geschlossener Lernzyklus (Read-only)
-- **Idee:** `PredictiveAdvisor` kennt bereits `new → viewed → accepted/dismissed`. Das lässt sich gezielt mit dem AI Advisor verbinden:
-  - Wenn ein Nutzer eine Empfehlung **ablehnt (`dismissed`)**, den optionalen Grund speichern (z. B. „Komfort wichtiger“, „Warte auf Handwerker“, „Nicht zutreffend“).
-  - Abgelehnte Themen für einen konfigurierbaren Zeitraum (z. B. 30 Tage) unterdrücken und im Bericht nicht erneut vorschlagen.
-  - Wenn ein Nutzer eine Heizkurven-Änderung manuell vornimmt, verknüpft der nächste Bericht automatisch das Ergebnis aus `advisor_optimization_review`.
-
-### 3.3 „Was-wäre-wenn“-Erklärungen im Bericht (Simulation + Sprache)
-- **Idee:** Die vorhandene read-only Simulation (`advisor_simulation.py`) gezielt als Erklär-Werkzeug im Bericht nutzen:
-  - Beispiel: *„Eine Absenkung der Vorlauftemperatur um 1 K hätte im beobachteten Zeitraum rechnerisch … – Unsicherheit: hoch, da nur … vergleichbare Stunden.“*
-  - Klare Kennzeichnung als **Modellschätzung**, niemals als garantierte Einsparung.
-
-### 3.4 Assist-Integration vertiefen („Frag deine Wärmepumpe“)
-- **Idee:** Den bestehenden deterministischen `assist_agent.py` um kontextbezogene Advisor-Fragen erweitern:
-  - *„Was ist aktuell die wichtigste Empfehlung?“*
-  - *„Erkläre mir den letzten Bericht in zwei Sätzen.“*
-  - *„Warum rät der Advisor aktuell nicht zur Heizkurven-Änderung?“* (zeigt direkt die blockierende Bedingung wie zu geringe Coverage oder überlappende Änderungen).
-- **Vorteil:** Funktioniert komplett lokal, ohne Cloud und ohne LLM-Latenz.
-
-### 3.5 Offline-Benchmark & Prompt-Evaluation (`scripts/`)
-- **Idee:** Ein leichtgewichtiges Evaluierungsskript (z. B. `scripts/eval_ai_advisor.py`) mit 5–10 anonymisierten, festen Szenario-Fixtures:
-  - Normale Winterwoche,
-  - starkes Takten in der Übergangszeit,
-  - fehlende/eingefrorene Sensoren (< 90 % Coverage),
-  - Heizstab-Dominanz bei Minusgraden,
-  - positives vs. blockiertes Heizkurven-Review.
-- Misst automatisch: Guard-Pass-Rate, Zahlen-Treue, Länge, Antwortzeit und Vorhandensein der Einschränkungen. Macht Prompt- und Modellvergleiche (z. B. verschiedene Ollama-Modelle) objektiv reproduzierbar.
-
-### 3.6 Actionable Dashboard-Karte & Export
-- **Idee:** Die generierte Advisor-View in `dashboard_generator.py` um:
-  - eine **Top-1-Fokus-Karte** (Befund, Evidenz, erster Prüfschritt, Vertrauen),
-  - eine **Vertrauens-/Datenabdeckungs-Anzeige** (klar getrennt vom Effizienz-Score),
-  - einen **Installateur-Kurzexport** (kompakter Markdown-Abschnitt ohne sensible Daten, aufbauend auf `service_report.py`)
-  erweitern.
+- **One-off reports instead of dialog and context:** reports are static text blocks without a comparison to the previous recommendation or any follow-up ("what changed since the last report?").
+- **Little prioritization for daily use:** with several findings, a compact "top-1 action" with estimated effort/benefit and a clear separation from pure observations is missing.
+- **LLM quality is not measurable:** prompts are tested by contract, but there is no standardized benchmark/eval set (for example fixed JSON fixtures against local models) to judge prompt changes objectively.
+- **Static triggers:** reports are created manually by button or schedule – not event-driven on real anomalies (for example a strong COP drop, frequent cycling, unexpected immersion-heater use).
+- **UX and explainability:** raw facts, evidence, uncertainty and next steps could be separated more clearly in compact, structured cards (Markdown plus a structured JSON attribute).
 
 ---
 
-## 4. Architektur- & Sicherheits-Leitplanken
+## 2. Optimizations (improve the existing code)
 
-Unverändert verbindlich für alle neuen Features:
+### 2.1 Structured report output (JSON section + Markdown)
 
-1. **Strikt read-only:** Keine Schreibpfade im Advisor-Code. `accepted` bleibt eine reine Bestätigung ohne Geräte-Aktion.
-2. **Evidence-first:** Kein LLM berechnet Zahlen selbst. Alle Kennzahlen stammen aus dem deterministischen Kern.
-3. **Kausalitäts-Ehrlichkeit:** Keine versprochenen Einsparungen, keine erfundenen Ursachen bei unvollständigen Daten.
-4. **Privacy-by-Design:** Cloud-Provider erhalten weiterhin nur die explizite numerische Allowlist aus `cloud_facts()`.
-5. **Ressourcen- & Speicherdisziplin:** Keine unbegrenzten Historien, kein Background-Polling ohne aktivierte Funktion, klare Cooldowns bei Ereignis-Triggern.
+- **Goal:** make reports cleanly usable for dashboards, notifications and Assist as well as readable by people.
+- **Concept:**
+  - Generate a fixed output schema in the core (`summary`, `top_finding`, `evidence`, `limitations`, `next_check`, `confidence_level`).
+  - `fact_report` and LLM answers render two views from it: a **short form** (3–4 lines for push notifications / mobile dashboards) and a **detail report** (for the advisor view).
+  - `guard_report` checks not only numbers but also required sections (for example that limitations/coverage are mentioned when coverage is below 90 %).
+
+### 2.2 Sharper data and number quality in `ai_advisor.py`
+
+- **Dynamic prompt reduction:** send only relevant blocks to the model (the PV block only with a PV sensor, the price block only with a dynamic tariff). Saves tokens, lowers latency on local Ollama and reduces hallucinations.
+- **Unified fallback logic:** when the model invents too many numbers, breaks the format or runs into a timeout, fall back to `fact_report` automatically and transparently and record the reason in the sensor attribute `fallback_reason` instead of a generic error.
+- **Better deviation assessment (`ai_learning.py`):** extend `deviation_significance` beyond the z-score with a **minimum effect size** (for example ±5 % of electricity use), so that statistically "significant" micro-fluctuations on very stable plants do not raise false warnings.
+
+### 2.3 More transparent privacy and token control (`ai_cloud.py`)
+
+- **Pre-flight preview:** a service or diagnostic command returns exactly the payload `cloud_facts()` would send to an external provider (dry run without network access).
+- **Budget protection:** an optional monthly/daily limit for cloud calls directly in `AiAdvisor` (with a counter attribute), so that automated triggers cannot cause unexpected cost.
 
 ---
 
-## 5. Vorgeschlagene Roadmap
+## 3. New features
 
-| Phase | Umfang | Aufwand | Nutzen |
+### 3.1 Event-driven "smart digests" (anomaly and weekly briefing)
+
+- **Idea:** instead of reporting only on request, the advisor optionally reacts to clear events from `plant_events.py` / `advisor_engine.py`:
+  - **Anomaly digest:** once (with a cooldown, for example 24 h) when conspicuous cycling, an unexpected immersion-heater share or a marked COP drop is detected.
+  - **Weekly look back:** a short comparison with the previous week (only with comparable weather/coverage conditions, analogous to `advisor_evidence.py`).
+  - **Season check:** an automatic note at the start/end of the heating season (for example "heating-curve review available after the first 14 cool days").
+- **Benefit:** users do not have to open the dashboard actively to notice problems.
+
+### 3.2 Recommendation feedback and a closed learning loop (read-only)
+
+- **Idea:** `PredictiveAdvisor` already knows `new → viewed → accepted/dismissed`. This can be connected with the AI advisor:
+  - When a user **dismisses** a recommendation, store the optional reason (for example "comfort matters more", "waiting for the technician", "not applicable").
+  - Suppress dismissed topics for a configurable period (for example 30 days) and do not propose them again in the report.
+  - When a user changes the heating curve manually, the next report links the result from `advisor_optimization_review`.
+
+### 3.3 "What if" explanations in the report (simulation + language)
+
+- **Idea:** use the existing read-only simulation (`advisor_simulation.py`) as an explanation tool in the report:
+  - Example: *"Lowering the flow temperature by 1 K would mathematically have … in the observed period – uncertainty: high, because only … comparable hours."*
+  - Clear labelling as a **model estimate**, never as a guaranteed saving.
+
+### 3.4 Deeper Assist integration ("ask your heat pump")
+
+- **Idea:** extend the deterministic `assist_agent.py` with context-related advisor questions:
+  - *"What is currently the most important recommendation?"*
+  - *"Explain the last report in two sentences."*
+  - *"Why is the advisor currently not recommending a heating-curve change?"* (shows the blocking condition directly, such as insufficient coverage or overlapping changes).
+- **Benefit:** works completely locally, without cloud and without LLM latency.
+
+### 3.5 Offline benchmark and prompt evaluation (`scripts/`)
+
+- **Idea:** a lightweight evaluation script (`scripts/eval_ai_advisor.py`) with 5–10 anonymized, fixed scenario fixtures:
+  normal winter week, strong cycling in the transition season, missing/frozen sensors (< 90 % coverage), immersion-heater dominance below freezing, positive versus blocked heating-curve review.
+- Measures automatically: guard pass rate, number fidelity, length, response time and the presence of the limitations. Makes prompt and model comparisons (for example different Ollama models) objectively reproducible.
+
+### 3.6 Actionable dashboard card and export
+
+- **Idea:** extend the generated advisor view in `dashboard_generator.py` with
+  - a **top-1 focus card** (finding, evidence, first check, confidence),
+  - a **confidence/data-coverage display** (clearly separated from the efficiency score),
+  - a **short installer export** (compact Markdown section without sensitive data, building on `service_report.py`).
+
+---
+
+## 4. Architectural and safety guardrails
+
+Unchanged and binding for every new feature:
+
+1. **Strictly read-only:** no write paths in advisor code. `accepted` stays a pure confirmation without a device action.
+2. **Evidence first:** no LLM calculates numbers itself. Every figure comes from the deterministic core.
+3. **Causal honesty:** no promised savings, no invented causes with incomplete data.
+4. **Privacy by design:** cloud providers still receive only the explicit numeric allowlist from `cloud_facts()`.
+5. **Resource and storage discipline:** no unbounded histories, no background polling without an enabled feature, clear cooldowns for event triggers.
+
+---
+
+## 5. Proposed roadmap
+
+| Phase | Scope | Effort | Benefit |
 |---|---|---|---|
-| **Phase A – Quick Wins** | Strukturierte Kurz-/Langfassung, `fallback_reason`-Attribut, dynamische Prompt-Blöcke, Mindest-Effektgröße in `ai_learning.py` | Gering | Hoch (bessere Stabilität & Lesbarkeit) |
-| **Phase B – Vertrauen & Testbarkeit** | Cloud-Payload-Dry-Run, Budget-Limit, Offline-Eval-Skript (`scripts/eval_ai_advisor.py`) | Mittel | Hoch (sichere Weiterentwicklung & Transparenz) |
-| **Phase C – Alltag & Interaktion** | Ereignisgesteuerte Smart Digests (mit Cooldown), Feedback-Grund bei `dismissed`, erweiterte Assist-Fragen | Mittel | Sehr hoch (proaktiver Mehrwert) |
-| **Phase D – Analyse-Tiefe** | Was-wäre-wenn-Texte aus `advisor_simulation.py`, Dashboard Top-1-Fokus-Karte & Installateur-Kurzexport | Mittel–Hoch | Hoch (bessere Verständlichkeit) |
+| **Phase A – quick wins** | structured short/long form, `fallback_reason` attribute, dynamic prompt blocks, minimum effect size in `ai_learning.py` | low | high (better stability and readability) |
+| **Phase B – trust and testability** | cloud payload dry run, budget limit, offline eval script (`scripts/eval_ai_advisor.py`) | medium | high (safe further development and transparency) |
+| **Phase C – daily use and interaction** | event-driven smart digests (with cooldown), feedback reason on `dismissed`, extended Assist questions | medium | very high (proactive benefit) |
+| **Phase D – analytical depth** | what-if texts from `advisor_simulation.py`, dashboard top-1 focus card and short installer export | medium–high | high (better understandability) |
 
 ---
 
-## 6. Offene Entscheidungen vor Umsetzung
+## 6. Open decisions before implementation
 
-1. **Standard-Verhalten für Smart Digests:** Sollen Ereignis-Berichte standardmäßig *deaktiviert* (Opt-in) bleiben und nur per HA-Event/Sensor bereitgestellt werden, damit Nutzer selbst ihre Benachrichtigungen bauen? (Empfohlen: ja.)
-2. **Eval-Skript-Ziel:** Sollen primär lokale Ollama-Modelle oder auch Cloud-APIs im Eval-Skript unterstützt werden?
-3. **Feedback-Persistenz:** Sollen `dismissed`-Gründe im bestehenden Store von `predictive_advisor.py` (zusammen mit der 50er-Historie) mitgespeichert werden? (Empfohlen: ja, kein neuer Store nötig.)
+1. **Default behaviour for smart digests:** do event reports stay **disabled** by default (opt-in) and are only provided as an HA event/sensor, so that users build their own notifications? (Recommended: yes.)
+2. **Eval script target:** should the eval script primarily support local Ollama models or cloud APIs too?
+3. **Feedback persistence:** should `dismissed` reasons be stored in the existing store of `predictive_advisor.py` (together with the 50-entry history)? (Recommended: yes, no new store needed.)
 
 ---
 
-## 7. Performance-Optimierungen (aufgenommen)
+## 7. Performance optimizations (included)
 
-- **Dynamische Prompt-Reduktion (#2):** `ai_cloud.compact_cloud_facts()` entfernt `None`-Werte und leere Gruppen aus der Privacy-Allowlist, um Token-Verbrauch und LLM-Latenz (insbesondere bei lokalem Ollama) zu senken.
-- **Strikte Polling-Eingrenzung (#3):** Optionale Analyse-Module (Advisor, Health Monitor, AI Advisor) fordern Register über `polling_plan.py` nur dann an, wenn die jeweilige Funktion aktiviert ist. Keine zusätzlichen Modbus-Reads für die reinen Auswertungen in `heatpump_insights.py`.
+- **Dynamic prompt reduction (#2):** `ai_cloud.compact_cloud_facts()` removes `None` values and empty groups from the privacy allowlist, to lower token use and LLM latency (especially on local Ollama).
+- **Strict polling scope (#3):** optional analysis modules (advisor, health monitor, AI advisor) request registers through `polling_plan.py` only when the respective feature is enabled. The pure evaluations in `heatpump_insights.py` cause no additional Modbus reads.
+
+---
+
+## 8. What landed with this document
+
+Implemented and shipped:
+
+- **Phase A:** `build_short_summary` (one-line summary, DE/EN), `build_report_delta` (new/resolved health findings and COP difference against the previous report of the same type), the live `fallback_reason`, `short_summary`, `report_delta` and `insights` attributes of the AI report sensor, and the `min_effect_percent` keyword of `ai_learning.deviation_significance` (not yet passed by a caller).
+- **Phase B:** the dry-run previews `ai_cloud.preview_cloud_payload` and `telemetry.preview_telemetry_payload`, `ai_cloud.compact_cloud_facts`, and the offline evaluator `scripts/eval_ai_advisor.py` (three scenarios, guard pass rate and allowlist check, no network).
+- **Six heat pump insights** (`heatpump_insights.py`): defrost monitor, immersion-heater tracker, hydraulic balance, bivalence and lockout check, DHW comfort and loss, passive preheat outlook. They are pure functions over values the report facts already hold and are stored with every generated report as `facts["insights"]`. Inputs the integration does not collect (bivalence point, overnight DHW drop, weather and PV forecast, room cooldown during a lockout) yield the status `unknown` rather than a guess. The defrost figures cover the current day.
+- **Prepared building blocks without a caller yet** (tested, documented, not reachable from the UI): `predictive_advisor.season_profile`, `top_focus_recommendation` and `is_dismissed_suppressed`, `health_monitor.classify_health_finding` and `summarize_health_trend`, `assist_agent.build_top_focus_answer`, `dashboard_generator.advisor_top_focus_card`. They belong to phases C and D.
+
+Not started: event-driven digests, dismissal feedback, what-if texts, the dashboard focus card in the generated view, the installer short export, budget protection.

@@ -224,6 +224,32 @@ The **AI report (experimental)** sensor uses `idle`, `generating`, `ready` or
 `error` as its state. Attributes include `report`, `generated_at`, `report_type`,
 `facts`, `error` and `history_samples`.
 
+### Summary, changes and insights (v0.46.0)
+
+Every generated report adds four attributes to the sensor:
+
+- `short_summary`: one line for notifications and mobile dashboards — observed COP, observed electricity and counter coverage (German uses a decimal comma). Until a period with energy exists it says that no observed energy is available yet.
+- `report_delta`: what changed against the previous report of the same type — `new_issues` and `resolved_issues` (health checks that turned on or off) and `cop_diff`. `has_changes` is true for a new or resolved finding or a COP difference of at least 0.1.
+- `fallback_reason`: `invalid_highlights` when the model's topic selection was rejected and the report rendered from measured facts only; `legacy_unverified` for a restored report; `None` when nothing was dropped.
+- `insights`: six deterministic evaluations, each with `key`, `group`, `status` (`ok`, `hint`, `warning`, `unknown`), `summary`, `metrics` and an optional `first_check`. They use values the report facts already hold; nothing is read from the plant for them.
+
+| `key` | Evaluates | Inputs and status |
+|---|---|---|
+| `defrost_monitor` | Defrost frequency and duration on cold days | Today's defrost starts and minutes at the current outdoor temperature. `warning` from 12 starts or 12 minutes on average below 5 °C, `hint` from 7 starts |
+| `immersion_heater_tracker` | Backup-heater share of yesterday's electricity | Only where the plant reports a heater counter. `hint` from 3 %, `warning` from 10 % |
+| `hydraulic_balance` | Flow/return spread while the compressor runs | `warning` below 2 K, `hint` above 8 K |
+| `bivalence_lockout` | Outdoor temperature against the bivalence point | `unknown` — the integration does not know your bivalence point or a room cooldown during a grid lockout |
+| `dhw_comfort_loss` | DHW setpoint and charge duration | `hint` from a 55 °C setpoint; an overnight temperature drop is not collected |
+| `preheat_outlook` | Cold snap after a mild or sunny window | `unknown` — no weather or PV forecast is collected |
+
+`unknown` means an input is missing, not that everything is fine. An insight is an observation with a first check to look at, never a diagnosis, and it changes no setting. Reports generated before v0.46.0 keep their facts without `insights` until regenerated. The insights are not part of the cloud payload, which stays limited to the numeric allowlist, and they are not included in the report text. A template for notifications:
+
+```yaml
+{{ state_attr('sensor.REPLACE_WITH_YOUR_AI_REPORT', 'short_summary') }}
+{% set delta = state_attr('sensor.REPLACE_WITH_YOUR_AI_REPORT', 'report_delta') %}
+{% if delta and delta.new_issues %}New: {{ delta.new_issues | join(', ') }}{% endif %}
+```
+
 On the adviser's device page under **Diagnostic**, four buttons generate
 reports (daily, weekly, health and efficiency). Enable the matching **Read** entity first. Once a report exists, press
 its matching **Read** button and open **Notifications** in Home Assistant.

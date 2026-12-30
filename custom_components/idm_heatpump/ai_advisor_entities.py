@@ -61,6 +61,7 @@ class IdmAiReportSensor(IdmCoordinatorEntityBase, SensorEntity):
             "fallback_reason": self.manager.fallback_reason,
             "short_summary": self.manager.short_summary,
             "report_delta": self.manager.report_delta,
+            "insights": self.manager.facts.get("insights"),
             "history_samples": self.manager.history_samples,
             "reports": self.manager.reports,
             "next_run": next_run,

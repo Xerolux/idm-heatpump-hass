@@ -1154,14 +1154,12 @@ def season_profile(outdoor_temp: float | None) -> str:
 def top_focus_recommendation(recommendations: list[Recommendation]) -> Recommendation | None:
     """Pick the single highest-priority active recommendation for the Top-1 focus card."""
     severity_rank = {
-        RecommendationSeverity.CRITICAL: 4,
         RecommendationSeverity.WARNING: 3,
-        RecommendationSeverity.INFO: 2,
+        RecommendationSeverity.HINT: 2,
+        RecommendationSeverity.INFO: 1,
     }
     candidates = [
-        rec
-        for rec in recommendations
-        if rec.status in (RecommendationStatus.NEW, RecommendationStatus.VIEWED)
+        rec for rec in recommendations if rec.status in (RecommendationStatus.NEW, RecommendationStatus.VIEWED)
     ]
     if not candidates:
         return None
