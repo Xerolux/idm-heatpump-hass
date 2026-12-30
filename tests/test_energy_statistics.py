@@ -1239,3 +1239,34 @@ def test_interval_carnot_cop_rejects_implausible_temperatures() -> None:
         {"hp_flow_temp": 35.0, "heat_source_inlet_temp": float("nan")}, None
     )
     assert nan_source is None
+
+
+def test_paired_controller_heat():
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+
+    def sample(seconds, heat, web, age=0):
+        now = start + timedelta(seconds=seconds)
+        data = {
+            "power_consumption_hp": 2,
+            "thermal_power_flow_sensor": 6,
+            "energy_heating": heat,
+            "energy_defrost": 2,
+            "hp_operating_mode": module.HeatPumpStatus.HEATING,
+        }
+        stats.process_snapshot(data, now=now)
+        stats.observe_heat(data, web, now - timedelta(seconds=age))
+        return stats.heat_comparison
+
+    assert not sample(0, 100, 120)["interval"]
+    assert not sample(30, 100.05, 120, 30)["interval"]
+    info = sample(60, 100.1, 120.12)
+    assert info["interval"]["web_vs_modbus_pct"] == 20
+    assert info["interval"]["analytics_cop"] == 3
+    assert info["interval"]["heating_cop"] == 3
+    assert info["interval"]["defrost_kwh"] == 0
+    assert not sample(90, 100.05, 120.14)["interval"]
+    assert not sample(600, 110, 130)["interval"]
+    assert not sample(630, 111, 131, 300)
+    assert not sample(660, 112, None)
+    assert not sample(690, -1, 132)

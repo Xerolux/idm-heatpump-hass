@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.45.2 — 2026-12-30
+
+Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#heizenergie-vergleichen).
+
 ## v0.45.1 — 2026-12-30
 
 Korrigiert fehlende Web-Messwerte im Mischbetrieb (#909). Der Durchflussmesser (Web) erscheint ohne passendes Modbus-Register. Alle 23 Kandidaten für doppelte Werte werden anhand ihres jeweiligen Registers geprüft. API 2.29.0, bestehende Entitäts-IDs, Berechnungsgrundlagen und Schreibzugriffe bleiben unverändert.

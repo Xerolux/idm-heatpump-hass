@@ -1577,6 +1577,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._energy_statistics is not None:
             try:
                 self._energy_statistics.process_snapshot(data)
+                supplement = self._web_supplement
+                sensor = getattr(supplement, "sensor_values", {}).get("heat_quantity_heating_total")
+                self._energy_statistics.observe_heat(
+                    data, getattr(sensor, "native_value", None), self._last_web_success if self._web_alive else None
+                )
             except Exception:
                 _LOGGER.warning(
                     "Could not update IDM energy statistics; normal polling continues",

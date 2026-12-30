@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.45.2 — 2026-12-30
+
+Heat diagnostics with API 2.29.1 for #900. Compare Web, Modbus and Analytics separately. [Instructions](Smart-Energy-and-Comfort#heat-comparison).
+
 ## v0.45.1 — 2026-12-30
 
 Fixes missing Web measurements in mixed mode (#909). The Web flow meter appears when there is no corresponding Modbus register; all 23 duplicate candidates are checked against their own register in the configured map. API 2.29.0, existing entity IDs, calculation inputs and writes stay unchanged.
