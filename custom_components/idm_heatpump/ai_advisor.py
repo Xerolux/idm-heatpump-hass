@@ -1313,6 +1313,12 @@ class AiAdvisor:
                 }
             else:
                 report, quality = guard_report(report, facts, str(self._options.get(CONF_AI_LANGUAGE, "de")))
+            language = str(self._options.get(CONF_AI_LANGUAGE, "de"))
+            previous_entry = self.reports.get(report_type)
+            previous_facts = previous_entry.get("facts") if isinstance(previous_entry, dict) else self.facts
+            self.fallback_reason = quality.get("fallback_reason")
+            self.short_summary = build_short_summary(facts, language)
+            self.report_delta = build_report_delta(previous_facts, facts)
             self.report, self.facts, self.report_type = report, facts, report_type
             self.generated_at = datetime.now(UTC).isoformat()
             self.status = "ready"
@@ -1328,6 +1334,9 @@ class AiAdvisor:
                 "generated_at": self.generated_at,
                 "facts": facts,
                 "quality": quality,
+                "fallback_reason": self.fallback_reason,
+                "short_summary": self.short_summary,
+                "report_delta": self.report_delta,
             }
             await self._notify(facts)
             self._store.async_delay_save(self.storage_payload, 5)
@@ -1336,6 +1345,9 @@ class AiAdvisor:
                 "generated_at": self.generated_at,
                 "facts": facts,
                 "quality": quality,
+                "fallback_reason": self.fallback_reason,
+                "short_summary": self.short_summary,
+                "report_delta": self.report_delta,
                 "experimental": True,
             }
         except AdvisorError as err:

@@ -1169,3 +1169,16 @@ def top_focus_recommendation(recommendations: list[Recommendation]) -> Recommend
         candidates,
         key=lambda rec: (severity_rank.get(rec.severity, 0), rec.confidence),
     )
+
+
+def is_dismissed_suppressed(
+    dismissed_at: datetime | None,
+    now: datetime,
+    *,
+    mute_days: int = 30,
+) -> bool:
+    """Return True when a dismissed recommendation is still within its mute window."""
+    if dismissed_at is None or mute_days <= 0:
+        return False
+    elapsed_seconds = (now - dismissed_at).total_seconds()
+    return 0 <= elapsed_seconds < mute_days * 86400

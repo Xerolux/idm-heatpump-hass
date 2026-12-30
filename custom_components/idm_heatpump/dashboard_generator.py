@@ -273,4 +273,18 @@ def build_plant_dashboard(
     return dashboard
 
 
-__all__ = ["EntityLookup", "PlantDashboardBuilder", "build_plant_dashboard"]
+def advisor_top_focus_card(report_entity: str, *, title: str = "Advisor Focus") -> dict[str, Any]:
+    """Build a compact Lovelace Markdown card for the Top-1 focus recommendation."""
+    template = (
+        f"{{{{ state_attr('{report_entity}', 'short_summary') or states('{report_entity}') }}}}\n\n"
+        f"{{% set delta = state_attr('{report_entity}', 'report_delta') %}}"
+        "{% if delta and delta.new_issues %}**New:** {{ delta.new_issues | join(', ') }}{% endif %}"
+    )
+    return {
+        "type": "markdown",
+        "title": title,
+        "content": template,
+    }
+
+
+__all__ = ["EntityLookup", "PlantDashboardBuilder", "advisor_top_focus_card", "build_plant_dashboard"]

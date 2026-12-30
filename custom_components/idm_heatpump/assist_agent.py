@@ -1135,4 +1135,27 @@ class IdmHeatpumpConversationEntity(IdmCoordinatorEntityBase, ConversationEntity
         )
 
 
-__all__ = ["IdmHeatpumpConversationEntity"]
+def build_top_focus_answer(
+    title: str | None,
+    confidence: float | None,
+    first_check: str | None,
+    language: str = "de",
+) -> str:
+    """Format a concise spoken answer for the highest-priority advisor recommendation."""
+    is_en = language.startswith("en")
+    if not title:
+        return (
+            "There is currently no active advisor recommendation."
+            if is_en
+            else "Aktuell liegt keine aktive Empfehlung des Anlagenberaters vor."
+        )
+    parts = [f"Top recommendation: {title}." if is_en else f"Wichtigste Empfehlung: {title}."]
+    if confidence is not None:
+        pct = round(confidence * 100) if confidence <= 1.0 else round(confidence)
+        parts.append(f"Confidence: {pct}%." if is_en else f"Vertrauen: {pct} %.")
+    if first_check:
+        parts.append(f"First check: {first_check}." if is_en else f"Erster Prüfschritt: {first_check}.")
+    return " ".join(parts)
+
+
+__all__ = ["IdmHeatpumpConversationEntity", "build_top_focus_answer"]
