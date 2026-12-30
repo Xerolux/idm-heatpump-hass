@@ -278,7 +278,7 @@ Typische reine Web-Sensoren sind unter anderem:
 | myIDM-ID (Web) | Kompakte myIDM-ID, abgeleitet vom lokalen Web-Kontowert vor dem `@` |
 | Anzahl Infosystem-Meldungen (Web) | Anzahl aktiver Navigator-10-Infosystem-Meldungen |
 | Anforderungsgrund (Web) | Nur Navigator 10: der vom Regler selbst gemeldete Anforderungsgrund (Issue #353) |
-| Durchflussmesser (Web) | Durchfluss der Wärmesenke in L/min aus der eigenen Durchflusszeile des Reglers; meldet das Modbus-Register 1072 „nicht vorhanden“ (ohne Trennwärmetauscher), füllt dieser Wert automatisch die Entität *Durchfluss Wärmesenke (B2)* auf |
+| Durchflussmesser (Web) | Durchfluss der Wärmesenke in L/min aus der eigenen Durchflusszeile des Reglers; meldet das Modbus-Register 1072 „nicht vorhanden“ (ohne Trennwärmetauscher), füllt dieser Wert automatisch die Entität *Durchfluss Wärmesenke (B2)* auf. Ohne passendes Modbus-Register steht *Durchflussmesser (Web)* zur Verfügung (#909). |
 | Vorlauftemperatur Zwischenkreis (Web) | Vorlauftemperatur des Zwischenkreises bei Anlagen mit Trennwärmetauscher; die Weboberfläche meldet den Sensor unter dem Doppellabel B33/B113. Bestet zusätzlich zu den Modbus-Vorlauf/Rücklauf-Entitäten, da es sich um einen eigenen physikalischen Sensor handelt (Issue #598) |
 | Rücklauftemperatur Zwischenkreis (Web) | Rücklauftemperatur des Zwischenkreises (Doppellabel B34/B114); siehe oben |
 | Warmwasserstation Durchfluss (Web) | Trinkwasser-Durchfluss (Zapfstrom) durch die Warmwasserstation in L/min aus der Weboberfläche; meldet 0,0, wenn nichts gezapft wird. Der Recorder-Verlauf einer Navigator-10-Anlage (2026-11) zeigt: Der Wert folgt dem Hahn — typische Duschen häufen sich bei 5,5–6,1 L/min, eine voll geöffnete Badewanne erreichte 19,4 L/min. Stationsnamen wie „35 l“ bezeichnen die Zapfleistung (35 L/min), keinen Messwert dieses Sensors. Siehe [Erkenntnisse](Findings-and-Documentation). Wird nur angelegt, wenn die Einstellungen des Reglers eine Warmwasserstation zeigen; eine Speicheranlage ohne Station bekommt keine der drei Stations-Entitäten ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)) |
@@ -509,7 +509,7 @@ Antwortet eine Firmware auf einen dieser Controller nicht, bleiben die
 betroffenen Entitäten einfach nicht verfügbar; der Rest der Web-Snapshots ist
 unbeeinflusst.
 
-Dupliziert ein Webwert eine bestehende Modbus-Entität, wird die Web-Entität übersprungen. Das verhindert doppelte Dashboard-Werte und hält Modbus als maßgebliche Quelle für registergestützte Daten.
+Existiert das entsprechende Register in der konfigurierten Modbus-Karte, entfällt der doppelte Web-Sensor. Andere Modbus-Register allein blenden einen Webwert nicht aus (#909). Das verhindert doppelte Dashboard-Werte und hält Modbus als maßgebliche Quelle für registergestützte Daten.
 
 Verfügbar sind nur Werte, die der aktuelle lokale Web-Schnappschuss zurückliefert. Optionale Navigator-10-Infosystem-Meldungen werden unabhängig gelesen; schlägt diese optionale Anfrage fehl, bleiben die anderen gültigen Webwerte verfügbar. Siehe [Lokale Navigator-Weboberfläche](Local-Web-Interface) für Details zum Protokoll und zum reinen Web-Betrieb.
 

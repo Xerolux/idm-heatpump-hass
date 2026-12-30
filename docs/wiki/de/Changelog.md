@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.45.1 — 2026-12-30
+
+Korrigiert fehlende Web-Messwerte im Mischbetrieb (#909). Der Durchflussmesser (Web) erscheint ohne passendes Modbus-Register. Alle 23 Kandidaten für doppelte Werte werden anhand ihres jeweiligen Registers geprüft. API 2.29.0, bestehende Entitäts-IDs, Berechnungsgrundlagen und Schreibzugriffe bleiben unverändert.
+
 ## v0.45.0 — 2026-12-30
 
 Der Navigator 10 liefert je nach Freigabe die Ein- und Ausschalttemperatur für Warmwasser sowie Normal- und Eco-Sollwert und Betriebsart-Code für Heizkreis C. Aktive Modbus-Entitäten behalten Vorrang. Die Diagnose zeigt Ausstattungscodes und die Differenz zwischen aktueller Wärmeleistung und Wärmemengenzähler in kW. COP und Energie bleiben unverändert.

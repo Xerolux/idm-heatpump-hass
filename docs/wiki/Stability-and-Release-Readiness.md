@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.45.1 release decision
+
+The narrow presentation fix for #909 uses the full configured register map to deduplicate the 23 Web measurement candidates only when the corresponding Modbus register exists. The reported Navigator 2.0 diagnostic lists the Web flow meter and no B2 Modbus counterpart; other reported duplicate candidates have corresponding registers. Simulated tests exercise mixed and Web-only paths, zero and missing readings, and the unchanged Modbus priority. No new reads, writes or API dependency; no physical validation or seven-day soak claimed.
+
 ## 0.45.0 release decision
 
 Read-only extension with API 2.29.0. No extended soak or live write test.
@@ -919,7 +923,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.45.0` and `idm-heatpump-api` `2.29.0` form the current
+Source-tree integration `0.45.1` and `idm-heatpump-api` `2.29.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

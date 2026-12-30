@@ -357,7 +357,7 @@ Typical web-only sensors include:
 | myIDM ID (Web) | Compact myIDM ID derived from the local web account value before `@` |
 | Info system notification count (Web) | Number of active Navigator 10 infosystem notifications |
 | Anforderungsgrund (Web) | Navigator 10 only: the controller's own demand reason (issue #353) |
-| Flow meter (Web) | Heat-sink flow rate in L/min from the controller's own flowmeter row; when the Modbus register 1072 reports not-present (no plate heat exchanger), this value fills the *Heat sink flow rate (B2)* entity automatically |
+| Flow meter (Web) | Heat-sink flow rate in L/min from the controller's own flowmeter row; when the Modbus register 1072 reports not-present (no plate heat exchanger), this value fills the *Heat sink flow rate (B2)* entity automatically. With no corresponding Modbus register, use *Flow meter (Web)* (#909). |
 | Intermediate circuit flow temperature (Web) | Flow temperature of the intermediate circuit on plants with a separation heat exchanger; the web interface reports the sensor under the dual label B33/B113. Exists alongside the Modbus flow/return entities, because it is a distinct physical sensor (issue #598) |
 | Intermediate circuit return temperature (Web) | Return temperature of the intermediate circuit (dual label B34/B114); see above |
 | Hot water station flow (Web) | Potable-water (tapping) flow through the hot water station in L/min from the web interface; reads 0.0 when nothing is drawn. Recorder history from a Navigator 10 plant (2026-11) shows the value follows the tap — typical shower draws cluster at 5.5–6.1 L/min, a wide-open bath tap peaked at 19.4 L/min. Station model names such as "35 l" denote the tapping-capacity rating (35 L/min), not a value this sensor reports. See [Findings](Findings-and-Documentation). Created only where the controller's settings show a hot water station; a storage-tank plant without one gets none of the three station entities ([#809](https://github.com/Xerolux/idm-heatpump-hass/issues/809)) |
@@ -616,7 +616,7 @@ normalized with the page's own unit scale.
 If a firmware does not answer one of these controllers, the affected entities
 simply stay unavailable; the rest of the web snapshot is unaffected.
 
-If a web value duplicates an existing Modbus entity, the web entity is skipped.
+If the configured Modbus map includes the corresponding register, the duplicate web sensor is skipped. The presence of unrelated Modbus registers alone does not hide a Web value (#909).
 This prevents duplicate dashboard values and keeps Modbus as the authoritative
 source for register-backed data.
 

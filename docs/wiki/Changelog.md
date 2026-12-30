@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.45.1 — 2026-12-30
+
+Fixes missing Web measurements in mixed mode (#909). The Web flow meter appears when there is no corresponding Modbus register; all 23 duplicate candidates are checked against their own register in the configured map. API 2.29.0, existing entity IDs, calculation inputs and writes stay unchanged.
+
 ## v0.45.0 — 2026-12-30
 
 Where available, Navigator 10 reports DHW start and stop temperatures, circuit C normal and eco targets and its mode code. Active Modbus entities retain priority. Diagnostics show equipment codes and current thermal power minus the meter reading in kW. COP and energy remain unchanged.

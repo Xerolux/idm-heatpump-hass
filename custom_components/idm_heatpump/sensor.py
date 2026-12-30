@@ -337,21 +337,24 @@ _WEB_NAV20_STAT_VALUE_NAMES: frozenset[str] = frozenset(
     }
 )
 
-_WEB_MODBUS_DUPLICATE_VALUES: frozenset[str] = frozenset(
-    {
-        "current_electrical_power",
-        "flow_temperature",
-        "flowmeter",
-        "heatstore_temperature",
-        "hotwater_temperature",
-        "outside_air_temperature",
-        "return_temperature",
-        "water_temp_bottom",
-        "water_temp_top",
-        *(f"flow_temp_HK_{letter}" for letter in HEATING_CIRCUIT_LETTERS),
-        *(f"room_temperature_HK_{letter}" for letter in HEATING_CIRCUIT_LETTERS),
-    }
-)
+# Match only the corresponding measurement, not an arbitrary active Modbus
+# connection. These are deduplication targets, not additional data aliases:
+# do not substitute a Web reading into energy calculations or write paths.
+# B38 / B42 are explicitly 1008 / 1030 in the iDM Modbus documentation;
+# 4122 is heat-pump input power (which can also be prognostic on some models).
+_WEB_MODBUS_DUPLICATE_VALUES: dict[str, str] = {
+    "current_electrical_power": "power_consumption_hp",
+    "flow_temperature": "hp_flow_temp",
+    "flowmeter": "heat_sink_flow_rate",
+    "heatstore_temperature": "storage_temp",
+    "hotwater_temperature": "dhw_tapping_temp",
+    "outside_air_temperature": "outdoor_temp",
+    "return_temperature": "hp_return_temp",
+    "water_temp_bottom": "dhw_temp_bottom",
+    "water_temp_top": "dhw_temp_top",
+    **{f"flow_temp_HK_{letter}": f"hc_{letter.lower()}_flow_temp" for letter in HEATING_CIRCUIT_LETTERS},
+    **{f"room_temperature_HK_{letter}": f"hc_{letter.lower()}_room_temp" for letter in HEATING_CIRCUIT_LETTERS},
+}
 
 _WEB_VALUE_UNITS: dict[str, str] = {
     **{key: "°C" for key in _NAV10_OBSERVED if key != "nav10_hc_c_mode"},
@@ -532,7 +535,11 @@ def _is_confirmed_navigator_10(coordinator: IdmCoordinator) -> bool:
 
 
 def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefinition]:
-    modbus_register_names = {reg.name for reg in coordinator.active_registers}
+    # A disabled entity can narrow the poll after setup; it does not remove its
+    # register from the configured model. Keep the existing identity in that case.
+    modbus_register_names = {reg.name for reg in coordinator.active_registers} | set(
+        getattr(coordinator, "register_map_names", ())
+    )
     has_modbus = getattr(coordinator, "update_interval", None) is not None and len(modbus_register_names) > 0
     is_nav10 = _is_confirmed_navigator_10(coordinator)
     variant = getattr(coordinator, "web_variant", None)
@@ -540,6 +547,7 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
         variant is None and navigator_family(getattr(coordinator, "model_name", None)) == "navigator_20"
     )
     differential = configured_differential_circuits(coordinator)
+    configured_circuits = frozenset(active_heating_circuits(coordinator))
     definitions = []
     seen: set[str] = set()
     for key in (
@@ -582,7 +590,16 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
         if key in modbus_register_names:
             continue
         if has_modbus and key in _WEB_MODBUS_DUPLICATE_VALUES:
-            continue
+            if _WEB_MODBUS_DUPLICATE_VALUES[key] in modbus_register_names:
+                continue
+            # The Navigator 2.0 flowmeter has no B2 counterpart in its map.
+            # Do not hide it, or another unmatched reading, merely because
+            # some Modbus registers exist. Unconfigured circuits without any
+            # Web evidence should not gain phantom room/flow sensors.
+            if key.startswith(("flow_temp_HK_", "room_temperature_HK_")) and key[-1] not in configured_circuits:
+                supplement = coordinator.web_supplement
+                if supplement is None or key not in supplement.sensor_values:
+                    continue
         definitions.append(_web_sensor_definition(key))
     return sorted(definitions, key=_web_sensor_sort_key)
 
