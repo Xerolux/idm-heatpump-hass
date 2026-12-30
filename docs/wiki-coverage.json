@@ -219,7 +219,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "f8b3f681c2a0f3fedbbdce79129f5568144ec74f85a6e98801ed306529c6fd23"
+      "reviewed_source_sha256": "d157a07cfd1c0342801fa9040a2b8c822e99b68128594f443b0a8483361f8a1f"
     },
     {
       "feature": "KNX bridge and catalog",

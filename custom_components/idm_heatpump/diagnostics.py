@@ -263,7 +263,9 @@ def _thermal_power_comparison(coordinator: Any) -> dict[str, float] | None:
     if not isinstance(data, dict):
         return None
     primary, meter = data.get("current_power"), data.get("thermal_power_flow_sensor")
-    if not all(type(v) in (float, int) and isfinite(v) and v >= 0 for v in (primary, meter)):
+    if not isinstance(primary, (int, float)) or not isinstance(meter, (int, float)):
+        return None
+    if any(isinstance(v, bool) or not isfinite(v) or v < 0 for v in (primary, meter)):
         return None
     return {
         "current_power_kw": primary,

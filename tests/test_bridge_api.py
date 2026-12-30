@@ -937,3 +937,31 @@ async def test_route_dispatches_to_the_matching_view(limit_lab):
     assert "current_price" in prices.text
     limit = await route(request(f"{prefix}/limit", "GET", control))
     assert "nonce" in limit.text
+
+
+async def test_bridge_listener_requires_client_certificate(limit_lab, tmp_path, monkeypatch):
+    import ssl
+
+    lab = limit_lab
+    ctx = MagicMock()
+    factory = MagicMock(return_value=ctx)
+    monkeypatch.setattr(ssl, "SSLContext", factory)
+    site = MagicMock()
+    site.return_value.start = AsyncMock()
+    monkeypatch.setattr(web, "TCPSite", site)
+    lab.manager.hass.config.path.return_value = str(tmp_path)
+    lab.manager.hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, path: fn(path))
+    lab.entry.options["bridge_tls_port"] = 8443
+    await lab.manager.start()
+    try:
+        factory.assert_called_once_with(ssl.PROTOCOL_TLS_SERVER)
+        assert ctx.minimum_version == ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain.assert_called_once_with(tmp_path / "server.pem", tmp_path / "server.key")
+        ctx.load_verify_locations.assert_called_once_with(cafile=str(tmp_path / "client-ca.pem"))
+        assert ctx.verify_mode == ssl.CERT_REQUIRED
+        assert lab.manager.runner is not None
+        assert site.call_args.kwargs["ssl_context"] is ctx
+        site.return_value.start.assert_awaited_once()
+    finally:
+        if lab.manager.runner is not None:
+            await lab.manager.runner.cleanup()
