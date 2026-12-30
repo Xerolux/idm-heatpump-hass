@@ -544,6 +544,18 @@ address of the controller and the host name remain in it.
 3. Click **Download diagnostics**
 4. Attach the file to your [bug report](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md)
 
+Two things change with Home Assistant 2027.1, neither of them for this
+integration's data:
+
+- **Repair issue data is redacted** in diagnostics downloads. The repair issues
+  of this integration store only the entry ID, a suggested scan interval and
+  firmware identifiers; addresses, the web PIN and keys never enter an issue, so
+  nothing a support case needs disappears.
+- **Config entries with the same unique ID are removed automatically.** This
+  integration refuses a second entry for the same endpoint (host, port and unit
+  ID) during setup, so such a duplicate cannot be created; a second unit behind
+  one gateway has its own port or unit ID and is a separate, legitimate entry.
+
 The export includes the installed integration, Home Assistant Core, Python,
 `idm-heatpump-api`, `modbus-connection` and `tmodbus` versions. They are
 also visible on the **IDM Heatpump API version** diagnostic sensor. The client

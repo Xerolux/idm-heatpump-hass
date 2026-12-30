@@ -33,8 +33,9 @@ All notable changes to this project will be documented in this file.
 
 ### 💼 Maintenance
 
-- **Development helpers.** `deviation_significance` takes an optional minimum effect size (no caller yet). Dry-run previews of the cloud and telemetry payloads and the offline evaluator `scripts/eval_ai_advisor.py` need no network. The concept and the shipped scope are in `docs/dev/ai-advisor-improvement-concept-2026-12.md`.
+- **Development helpers.** Dry-run previews of the cloud and telemetry payloads and the offline evaluator `scripts/eval_ai_advisor.py` need no network. The concept and the shipped scope are in `docs/dev/ai-advisor-improvement-concept-2026-12.md`.
 - **Beta preview in CI.** The real-Home-Assistant smoke leg additionally runs against the next Home Assistant beta (currently 2027.1.0b0) as an advisory job: a red beta never blocks a release, a green one shows the next release already boots the integration.
+- **Home Assistant 2027.1 housekeeping.** Its automatic removal of duplicate config entries cannot hit this integration, because a second entry for the same endpoint is refused. Its redaction of repair issue data removes nothing a support case needs: issues store only the entry ID, a scan interval and firmware identifiers, and a source guard keeps it that way.
 
 ## [0.45.2] - 2026-12-30
 

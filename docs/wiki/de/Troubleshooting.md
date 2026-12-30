@@ -557,6 +557,21 @@ werden; die Adresse des Reglers und der Hostname stehen weiterhin darin.
 3. Klicke auf **Diagnose herunterladen**
 4. Hänge die Datei an deinen [Bug-Report](https://github.com/Xerolux/idm-heatpump-hass/issues/new?template=bug_report.md) an
 
+Mit Home Assistant 2027.1 ändern sich zwei Dinge, keines davon betrifft die Daten
+dieser Integration:
+
+- **Daten von Reparatur-Hinweisen werden maskiert**, wenn Diagnosen
+  heruntergeladen werden. Die Reparatur-Hinweise dieser Integration speichern
+  nur die Entry-ID, ein empfohlenes Scan-Intervall und Firmware-Kennungen;
+  Adressen, Web-PIN und Schlüssel gelangen nie in einen Hinweis, es geht also
+  nichts verloren, was ein Support-Fall braucht.
+- **Konfigurationseinträge mit derselben eindeutigen ID werden automatisch
+  entfernt.** Diese Integration lehnt einen zweiten Eintrag für denselben
+  Endpunkt (Host, Port und Einheiten-ID) bereits beim Einrichten ab; ein solcher
+  Dublette kann gar nicht entstehen. Eine zweite Einheit hinter einem Gateway
+  hat einen eigenen Port oder eine eigene Einheiten-ID und ist ein eigener,
+  berechtigter Eintrag.
+
 Der Export enthält die installierten Versionen der Integration, von Home Assistant Core, Python,
 `idm-heatpump-api`, `modbus-connection` und `tmodbus`. Sie sind auch am Diagnose-Sensor
 **IDM Heatpump API version** sichtbar. Der Client-Diagnoseblock meldet zusätzlich einen
