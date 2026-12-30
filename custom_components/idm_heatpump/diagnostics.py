@@ -504,6 +504,7 @@ def _energy_statistics_diagnostics(coordinator: Any) -> dict[str, Any] | None:
     if statistics is None:
         return None
     return {
+        "heat_comparison": getattr(statistics, "heat_comparison", {}),
         "total_cop": statistics.total_cop,
         "heating_cop_total": statistics.heating_cop_total,
         "dhw_cop_total": statistics.dhw_cop_total,

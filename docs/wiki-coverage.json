@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "3ad6290fe15aab4d121c98ad219b5fcb9b670d5ef4534b9d57c5742748c2a5aa"
+      "reviewed_source_sha256": "51d234153ad8a79da93ff482b1a0fd23fb1072834e5dbb362d8892510e075646"
     },
     {
       "feature": "Core entities and device placement",
@@ -133,7 +133,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "88fbd905e50dfdd0215e37b379f249640c1012993a3e6fa08f72cfea66cef01f"
+      "reviewed_source_sha256": "94624f2d842ea29970f49b866dcc5ea26e2992fbf1dbe1076ee0aa4fc7c5876c"
     },
     {
       "feature": "External climate and power forwarding",
@@ -219,7 +219,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "d157a07cfd1c0342801fa9040a2b8c822e99b68128594f443b0a8483361f8a1f"
+      "reviewed_source_sha256": "7ebbed16ee789e6e775be01e72d55470055903193c8fddd3447cb9b6f8da0e0a"
     },
     {
       "feature": "KNX bridge and catalog",

@@ -5,6 +5,10 @@ folgt dem auf der [Übersicht](Home) genannten Quellstand; für ein installierte
 Release gilt dessen getaggtes Manifest. Die Versionsgeschichte steht im
 [Changelog](Changelog).
 
+## Heizenergie vergleichen
+
+Diagnose mit API 2.29.1 für #900. Web, Modbus und Analytics getrennt auswerten. [Anleitung](Smart-Energy-and-Comfort#heizenergie-vergleichen).
+
 ## Prüfung der Integrationsabläufe nach 0.43.0
 
 Das [Konfigurationsmenü](Configuration) trennt den ersten Verbindungstest von späteren Änderungen. Prüfe jeden Bereich mit vorhandenen Zuordnungen und beim Widerruf eines EEBUS-Schlüssels den Erhalt des anderen.

@@ -32,7 +32,7 @@
   "requirements": [
     "modbus-connection>=4.12.7",
     "tmodbus[async-serial]>=1.1.0",
-    "idm-heatpump-api[web]==2.29.0"
+    "idm-heatpump-api[web]==2.29.1"
   ],
-  "version": "0.45.1"
+  "version": "0.45.2"
 }

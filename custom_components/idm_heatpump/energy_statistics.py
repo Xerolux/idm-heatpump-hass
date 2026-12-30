@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from idm_heatpump.heat_comparison import compare_heat
+
 from .calculated_sensors import carnot_cop
 from .const import (
     DEFAULT_ENERGY_MIN_PERIOD_KWH,
@@ -83,7 +85,9 @@ def _outdoor_temperature(value: Any) -> float | None:
 class EnergyStatistics:
     """Integrate validated electrical and thermal power readings in kWh."""
 
-    required_registers = frozenset({_ELECTRIC_KEY, *THERMAL_POWER_REGISTERS, _MODE_KEY})
+    required_registers = frozenset(
+        {_ELECTRIC_KEY, *THERMAL_POWER_REGISTERS, _MODE_KEY, "energy_heating", "energy_defrost"}
+    )
 
     def __init__(
         self,
@@ -144,6 +148,9 @@ class EnergyStatistics:
         self.unpriced_energy_kwh = 0.0
         self._period_day: str | None = None
         self._period_month: str | None = None
+        self.heat_comparison: dict[str, Any] = {}
+        self._heat_start: tuple[datetime, dict[str, float]] | None = None
+        self._heat_web_at: datetime | None = None
         self._last_sample_at: datetime | None = None
         self._last_electric: float | None = None
         self._last_thermal: float | None = None
@@ -292,6 +299,53 @@ class EnergyStatistics:
             return None
         return value
 
+    def _reset_heat(self) -> None:
+        self._heat_start = None
+        self.heat_comparison = {}
+
+    def observe_heat(self, data: Mapping[str, Any], web: Any, refreshed: datetime | None) -> None:
+        """Pair each fresh web frame with the next integrated Modbus sample."""
+        now = self._last_sample_at
+        raw = {"modbus": data.get("energy_heating"), "web": web, "defrost": data.get("energy_defrost")}
+        values = {
+            k: float(v)
+            for k, v in raw.items()
+            if isinstance(v, (float, int)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+        }
+        if (
+            now is None
+            or refreshed is None
+            or not 0 <= (now - refreshed).total_seconds() <= self._max_interval
+            or not {"modbus", "web"} <= values.keys()
+        ):
+            self._reset_heat()
+            return
+        if self._heat_web_at == refreshed:
+            return
+        self._heat_web_at = refreshed
+        values.update(
+            analytics=self.total_thermal_kwh,
+            electric=self.total_electrical_kwh,
+            heating=self.heating_thermal_kwh,
+            heating_electric=self.heating_electrical_kwh,
+        )
+        previous = self.heat_comparison.get("last", {})
+        if (
+            self._heat_start is None
+            or values.keys() != previous.keys()
+            or any(v < previous[k] for k, v in values.items())
+        ):
+            self._heat_start = (now, values)
+        start, base = self._heat_start
+        self.heat_comparison = {
+            "start": start.isoformat(),
+            "end": now.isoformat(),
+            "last": values,
+            "web_age_s": (now - refreshed).total_seconds(),
+            "counters": compare_heat({k: v for k, v in values.items() if k in raw}),
+            "interval": compare_heat(values, base) if now > start else {},
+        }
+
     def process_snapshot(self, data: dict[str, Any], *, now: datetime | None = None) -> None:
         observed_at = (now or datetime.now(UTC)).astimezone(UTC)
         electric = (
@@ -304,6 +358,13 @@ class EnergyStatistics:
         mode_value = self._mode_value(data.get(_MODE_KEY))
         domain = self._mode_domain(data.get(_MODE_KEY))
         heater_reading = _power(data.get(_HEATER_KEY))
+        if (
+            electric is None
+            or thermal is None
+            or self._last_sample_at is None
+            or not 0 < (observed_at - self._last_sample_at).total_seconds() <= self._max_interval
+        ):
+            self._reset_heat()
         if electric is None or thermal is None:
             self._last_sample_at = None
             self._last_electric = None

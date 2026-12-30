@@ -18,6 +18,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.45.2] - 2026-12-30
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** Install API 2.29.1 through the manifest. Energy statistics request heating and defrost counters where available. Existing energy entities, calculations and write paths stay unchanged.
+
+### 🐛 Bugfixes
+
+- **Heat comparison (#900).** Diagnostics distinguish lifetime offsets from paired gains for Navigator 10 Web, Modbus and local Analytics. Check the observation times, defrost energy and heating-only COP before drawing conclusions. A single snapshot cannot explain an interval discrepancy.
+
 ## [0.45.1] - 2026-12-30
 
 ### ⚠️ Upgrade notes
