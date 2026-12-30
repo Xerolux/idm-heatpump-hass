@@ -18,6 +18,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-30
+
+### ⚠️ Upgrade notes
+
+- **No migration required.** This release installs idm-heatpump-api 2.29.0. Roll back to 0.44.7 with its bundled dependency pin if necessary. No new writes or service credentials are required.
+
+### ✨ New
+
+- **Navigator 10 readings.** Where exposed by the local Web session, see DHW start and stop temperatures, circuit C normal and eco targets and the circuit mode code. Active Modbus entities keep priority.
+- **Power comparison (#900).** Diagnostics show both thermal power readings and their signed difference when available. COP and energy calculations remain unchanged. Equipment options are reported as numeric codes.
+
 ## [0.44.7] - 2026-12-29
 
 ### ⚠️ Upgrade notes

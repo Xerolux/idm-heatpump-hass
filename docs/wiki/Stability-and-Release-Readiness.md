@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.45.0 release decision
+
+Read-only extension with API 2.29.0. No extended soak or live write test.
+
 ## 0.44.7 release decision
 
 This narrow follow-up uses an existing read-only per-circuit Navigator 10 Web choice list to restrict manual cooling selection and rechecks the restriction in the existing manual-write queue. It introduces no new write path, register, API dependency or Web request. The reporter's screenshots establish only the two reported circuit menus; the implementation is tested on simulated controller data, with field validation of the new version and a seven-day soak still outstanding. Modbus-only or missing Web details remain unknown.
@@ -915,7 +919,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.44.7` and `idm-heatpump-api` `2.28.2` form the current
+Source-tree integration `0.45.0` and `idm-heatpump-api` `2.29.0` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

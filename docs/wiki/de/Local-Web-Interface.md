@@ -1,5 +1,11 @@
 # Lokale Navigator-Weboberfläche
 
+## Zusätzliche Messwerte und Einstellungen
+
+Der Navigator 10 liefert je nach Freigabe die Ein- und Ausschalttemperatur für Warmwasser sowie Normal- und Eco-Sollwert und Betriebsart-Code für Heizkreis C. Aktive Modbus-Entitäten behalten Vorrang. Die Diagnose zeigt Ausstattungscodes und die Differenz zwischen aktueller Wärmeleistung und Wärmemengenzähler in kW. COP und Energie bleiben unverändert.
+
+Die Abfrage verwendet die aktuelle Berechtigung. Fehlende Werte bleiben leer. Eine Abweichung allein belegt keinen Messfehler.
+
 ## Navigator 2.0 ab 0.37.0
 
 Navigator 2.0 liefert über die lokale Webverbindung bis zu 17 zusätzliche Lesewerte für Wärmequelle, Pumpen, Solarthermie und Warmwasser. API 2.25.0 ist fest eingebunden. Bestehende Modbus-Entitäten haben Vorrang.
@@ -121,7 +127,7 @@ Bei einer getrennten, einmaligen Bestandsaufnahme über die lokale API wurden 41
 
 Die separate [Python-API für die einmalige Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) ist keine HA-Aktion. Für den beaufsichtigten Test werden Netzwerkcode und aktueller Fachmanncode verdeckt abgefragt. Die Freischaltung kann weitere Verbindungen betreffen. Auch bei einem Abbruch lokal abmelden und den Zugriff prüfen. Keine Zeitsteuerung verwenden.
 
-**[Fachmannebene im Navigator 10](Navigator-Technician-Reference)** erklärt alle 233 ausgelesenen Felder mit ihren Bereichen und API-Schlüsseln.
+**[Fachmannebene im Navigator 10](Navigator-Technician-Reference)** erklärt alle 282 ausgelesenen Felder mit ihren Bereichen und API-Schlüsseln.
 
 Im API-Test mit `python -m idm_heatpump.inspect_session <IPv4> --technician` lieferte die Funktion `read_technician_snapshot` 233 freigegebene Werte in 27 Gruppen. Der einzige speichernde Aufruf dient der Anmeldung. Die Funktion ändert keine Anlagenparameter und quittiert keine Meldungen. Die Abmeldung im lokalen Navigator bleibt erforderlich.
 
@@ -303,12 +309,12 @@ Die volle 16-Sekunden-Auflösung steht nur auf der SD-Karte.
 
 Die dauerhaft gespeicherte Protokollauswahl wurde in der Integrationsversion
 `0.8.1-beta.29` eingeführt. Der aktuelle Quellbaum verwendet die getesteten
-Web-Clients `idm-heatpump-api[web]==2.28.2`, die zusätzlich
+Web-Clients `idm-heatpump-api[web]==2.29.0`, die zusätzlich
 Navigator-10-Heizkreisdaten für die Kreise B–G bereitstellen.
 
 Für den unabhängigen Modbus-Pfad lautet die getestete Manifest-Reihenfolge
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`
-und `idm-heatpump-api[web]==2.28.2`. Die ersten beiden besitzen den direkten
+und `idm-heatpump-api[web]==2.29.0`. Die ersten beiden besitzen den direkten
 Modbus-Socket; seit API 2.0.0 ist pymodbus gar nicht mehr installiert. Das ändert
 weder das Web-Protokoll noch macht es die Version `4.12.2` zu einem
 IDM-Integrations-Release.

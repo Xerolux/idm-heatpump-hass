@@ -96,6 +96,7 @@ class IdmWebSupplement:
     myidm_id: str | None = None
     values: dict[str, str] = field(default_factory=dict)
     sensor_values: dict[str, IdmWebSensorValue] = field(default_factory=dict)
+    observed_settings: dict[str, float] = field(default_factory=dict)
     demand_reason: Any | None = None
     # Navigator 10 status/overview snapshot (jsonVersion, userlevel,
     # controller clock); None on other variants or when the frame failed.
@@ -911,6 +912,39 @@ async def _read_optional_system_frames(
     return supplement
 
 
+_SETTING_NAMES = {
+    "FW027": "nav10_dhw_charge_on_temp",
+    "FW028": "nav10_dhw_charge_off_temp",
+    "HKC01": "nav10_hc_c_mode",
+    "HKC04": "nav10_hc_c_room_setpoint_heat_normal",
+    "HKC05": "nav10_hc_c_room_setpoint_heat_eco",
+}
+
+
+async def _read_observed_settings(client: _IdmWebClient, supplement: IdmWebSupplement) -> IdmWebSupplement:
+    """Only import readings explicitly validated by the API at the current access level."""
+    reader = getattr(client, "read_observed_settings", None)
+    if supplement.web_variant != "nav10" or not callable(reader):
+        return supplement
+    try:
+        async with asyncio.timeout(WEB_READ_TIMEOUT):
+            values = await reader()
+    except Exception:
+        _LOGGER.debug("Optional Navigator settings unavailable", exc_info=True)
+        return supplement
+    if not isinstance(values, dict):
+        return supplement
+    extra = {
+        name: IdmWebSensorValue(str(values[key]), values[key], None if key == "HKC01" else "°C")
+        for key, name in _SETTING_NAMES.items()
+        if key in values
+    }
+    codes = {
+        k: values[k] for k in ("CF110", "CF003", "CF030", "SSYSSMZ") if k in values and type(values[k]) in (float, int)
+    }
+    return _with_sensor_values(supplement, extra, observed_settings=codes)
+
+
 async def _augment_web_supplement(
     client: _IdmWebClient,
     supplement: IdmWebSupplement,
@@ -932,6 +966,7 @@ async def _augment_web_supplement(
     supplement = await _read_optional_heatingcircuits(client, supplement)
     supplement = await _read_optional_system_frames(client, supplement)
     supplement = await _read_optional_system_overview(client, supplement)
+    supplement = await _read_observed_settings(client, supplement)
     return _valid_web_counters(supplement)
 
 
@@ -1006,6 +1041,10 @@ def _is_authentication_error(err: Exception) -> bool:
 #: coordinator snapshot so register-keyed consumers (calculated sensors, the
 #: KNX bridge) keep working without a Modbus connection.
 WEB_TO_REGISTER_ALIASES: dict[str, str] = {
+    "nav10_dhw_charge_on_temp": "dhw_charge_on_temp",
+    "nav10_dhw_charge_off_temp": "dhw_charge_off_temp",
+    "nav10_hc_c_room_setpoint_heat_normal": "hc_c_room_setpoint_heat_normal",
+    "nav10_hc_c_room_setpoint_heat_eco": "hc_c_room_setpoint_heat_eco",
     **{f"flow_setpoint_HK_{letter}": f"hc_{letter.lower()}_setpoint_flow_temp" for letter in "ABCDEFG"},
     "nav20_dhw_charge_on_temp": "dhw_charge_on_temp",
     "nav20_dhw_charge_off_temp": "dhw_charge_off_temp",

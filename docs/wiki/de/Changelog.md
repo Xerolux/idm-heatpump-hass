@@ -5,6 +5,12 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.45.0 — 2026-12-30
+
+Der Navigator 10 liefert je nach Freigabe die Ein- und Ausschalttemperatur für Warmwasser sowie Normal- und Eco-Sollwert und Betriebsart-Code für Heizkreis C. Aktive Modbus-Entitäten behalten Vorrang. Die Diagnose zeigt Ausstattungscodes und die Differenz zwischen aktueller Wärmeleistung und Wärmemengenzähler in kW. COP und Energie bleiben unverändert.
+
+[Release v0.45.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.45.0)
+
 ## v0.44.7 — 2026-12-29
 
 Im Navigator-10-Mischbetrieb beachten Thermostat und Heizkreis-Betriebsart-Auswahl die vom Regler angebotene manuelle Kühloption. Bei fehlenden Web-Daten bleiben die Modbus-Optionen bestehen. Gespeicherte Sollwerte, IDs und Schreibschutz bleiben unverändert.
