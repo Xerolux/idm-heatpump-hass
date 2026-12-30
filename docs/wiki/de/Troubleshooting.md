@@ -377,6 +377,18 @@ und suche nach `number`-, `select`- und `switch`-Entitäten. Wähle in einer Aut
 Das erweiterte Schreiben roher Register ist bewusst nur über die risikobestätigte IDM-Aktion
 verfügbar, die unter [Aktionen](Services) dokumentiert ist.
 
+### Warum eine Entität nicht verfügbar ist (Home Assistant 2027.1)
+
+Seit Home Assistant 2027.1 sagt der More-Info-Dialog einer nicht verfügbaren
+Entität, was los ist und was zu tun ist: Die Entität ist deaktiviert, die
+Integration kommt nicht zustande oder sie wird nicht mehr bereitgestellt.
+Soweit bekannt, stehen dort auch der Zeitpunkt und der letzte bekannte Zustand.
+Öffne den Dialog, bevor du einen Diagnose-Download sammelst. Viele
+Diagnose-Entitäten dieser Integration sind auf einer Anlage ohne optionale
+Module normal; Kacheln, die du nicht brauchst, lassen sich auf den Seiten
+Wartung, Klima, Lichter und Sicherheit über den Stift und das Augen-Symbol
+ausblenden.
+
 ### Werte aktualisieren sich nicht
 
 - Prüfe das **Abfrageintervall** in den Optionen

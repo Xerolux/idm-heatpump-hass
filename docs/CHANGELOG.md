@@ -21,9 +21,12 @@ All notable changes to this project will be documented in this file.
 ### ⚠️ Upgrade notes
 
 - **No migration required.** The AI plant adviser stays opt-in and read-only. Its report sensor gains four attributes with the next generated report; reports saved earlier keep their facts until regenerated. Entity IDs, the API pin 2.29.1 and every write path are unchanged.
+- **Dashboard card needs Home Assistant 2027.1.** From 2027.1 on, the generated dashboard's overview starts with an **Energy flow** diagram. On an older version that card shows its source as text, so remove it there; everything else works unchanged from 2026.11.
 
 ### ✨ New
 
+- **Energy flow diagram.** `idm_heatpump.generate_dashboard` adds a Mermaid card to the overview (Home Assistant 2027.1+): outdoor → heat pump → hot water and each heating circuit with a flow sensor, every node showing its live temperature, power and COP through templates. Nodes exist only for entities your plant has.
+- **Home Assistant 2027.1 guide.** The wiki explains the Energy dashboard's new **Heat** tab with the *Heat pump thermal energy total* sensor and fixed costs, the single restart notice with its trigger and condition, the explanation for unavailable entities, hiding unneeded tiles, and what it means that Home Assistant's AI assistant can read diagnostics.
 - **AI report summary, changes and insights.** Each generated report adds `short_summary`, `report_delta` (new and resolved health findings, COP difference to the previous report) and `fallback_reason` to the **AI report (experimental)** sensor, plus six deterministic `insights`: defrost, immersion-heater share, hydraulic balance, bivalence/lockout, DHW comfort and preheat outlook. No extra read, no write; a missing input yields `unknown`.
 - **Advisor focus everywhere.** Ask Assist for the most important recommendation and get one spoken answer; the generated dashboard's advisor view ends with a focus card; dismissing a recommendation mutes its topic for 30 days; the health report sorts its checks into `finding_classes`; a COP deviation below 5 % stays `normal`.
 - **Payload transparency.** Diagnostics carry a dry run of the cloud and telemetry payloads (`outbound_payload_previews`, identifiers redacted, no network call). The cloud payload itself drops empty values from the unchanged allowlist.
@@ -31,6 +34,7 @@ All notable changes to this project will be documented in this file.
 ### 💼 Maintenance
 
 - **Development helpers.** `deviation_significance` takes an optional minimum effect size (no caller yet). Dry-run previews of the cloud and telemetry payloads and the offline evaluator `scripts/eval_ai_advisor.py` need no network. The concept and the shipped scope are in `docs/dev/ai-advisor-improvement-concept-2026-12.md`.
+- **Beta preview in CI.** The real-Home-Assistant smoke leg additionally runs against the next Home Assistant beta (currently 2027.1.0b0) as an advisory job: a red beta never blocks a release, a green one shows the next release already boots the integration.
 
 ## [0.45.2] - 2026-12-30
 

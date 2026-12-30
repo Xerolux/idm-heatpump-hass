@@ -363,6 +363,16 @@ choose **Add action** and select the entity action (`number.set_value`,
 action. Advanced raw register writing is intentionally available only through
 the risk-acknowledged IDM action documented under [Services](Services).
 
+### Why an entity is unavailable (Home Assistant 2027.1)
+
+Since Home Assistant 2027.1 the more-info dialog of an unavailable entity says
+what is going on and what to do: the entity is disabled, the integration cannot
+connect, or it is no longer provided. Where known, it also shows since when and
+the last known state. Open the dialog before collecting a diagnostics download.
+Many diagnostic entities of this integration are normal on a plant without
+optional modules; tiles you do not need can be hidden on the maintenance,
+climate, lights and security pages with the pencil and the eye icon.
+
 ### Values not updating
 
 - Check the **scan interval** in the options

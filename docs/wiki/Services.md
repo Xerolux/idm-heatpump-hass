@@ -342,6 +342,13 @@ view. Read-only: Home Assistant has no API through which an integration could
 create or edit dashboards, so nothing is changed for you — you register or
 copy the result yourself.
 
+Since Home Assistant 2027.1 the overview view starts with a markdown card
+**Energy flow**: a Mermaid diagram (outdoor → heat pump → hot water and each
+heating circuit with a flow sensor) whose nodes show the live temperatures,
+power and COP through templates. On an older Home Assistant the card shows the
+diagram source as text; remove it there. Nodes appear only for entities that
+exist.
+
 **Service:** `idm_heatpump.generate_dashboard`
 
 **Fields:**

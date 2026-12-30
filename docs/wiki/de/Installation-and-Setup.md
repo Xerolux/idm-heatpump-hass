@@ -213,6 +213,11 @@ Ergebnis erneut abgesendet werden, um den Test zu wiederholen.
 
 ## Aktualisierung
 
+Seit Home Assistant 2027.1 zeigt ein einziger Hinweis oben in **Einstellungen**
+alle Integrationen, die auf einen Neustart warten, mit **Neustart**-Button; zehn
+Updates erzeugen keine zehn Reparaturen mehr. Der Trigger und die Bedingung
+**Neustart erforderlich** erlauben einer Automation den Neustart, etwa nachts.
+
 Über den Marketplace (Home Assistant 2026.11+) oder HACS (bis 2026.10): Öffne
 den IDM-Heatpump-Eintrag und wähle **Update**, danach Home Assistant neu starten.
 Neue Versionen erscheinen zusätzlich als Update-Entität im

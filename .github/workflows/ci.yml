@@ -41,10 +41,18 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     name: Real Home Assistant smoke (${{ matrix.home-assistant-version }})
+    # A beta preview is advisory: a red beta must not block a release, a green
+    # one says the next Home Assistant already boots this integration.
+    continue-on-error: ${{ matrix.experimental || false }}
     strategy:
       fail-fast: false
       matrix:
         home-assistant-version: ["2026.11.0", "2026.12.3"]
+        include:
+          # Next release preview. Move the version to the list above once it is
+          # stable and drop the entry that is no longer the current stable one.
+          - home-assistant-version: "2027.1.0b0"
+            experimental: true
     env:
       HA_VERSION: ${{ matrix.home-assistant-version }}
     steps:
