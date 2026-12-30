@@ -4577,6 +4577,21 @@
       "web_myidm_id": {
         "name": "myIDM ID (Web)"
       },
+      "web_nav10_dhw_charge_off_temp": {
+        "name": "DHW charging stop temperature (Web)"
+      },
+      "web_nav10_dhw_charge_on_temp": {
+        "name": "DHW charging start temperature (Web)"
+      },
+      "web_nav10_hc_c_mode": {
+        "name": "Heating circuit C mode code (Web)"
+      },
+      "web_nav10_hc_c_room_setpoint_heat_eco": {
+        "name": "Heating circuit C eco target (Web)"
+      },
+      "web_nav10_hc_c_room_setpoint_heat_normal": {
+        "name": "Heating circuit C normal target (Web)"
+      },
       "web_nav20_dhw_boost_target": {
         "name": "Hot water boost target (Web)"
       },

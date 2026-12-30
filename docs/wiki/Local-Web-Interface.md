@@ -1,5 +1,11 @@
 # Local Navigator Web Interface
 
+## Additional readings and settings
+
+Where available, Navigator 10 reports DHW start and stop temperatures, circuit C normal and eco targets and its mode code. Active Modbus entities retain priority. Diagnostics show equipment codes and current thermal power minus the meter reading in kW. COP and energy remain unchanged.
+
+The query uses existing permissions. Missing values stay absent. A difference alone does not establish a measurement fault.
+
 ## Navigator 2.0 from 0.37.0
 
 Navigator 2.0 exposes up to 17 additional read-only source, pump, solar and hot water values through the local web connection. The integration pins API 2.25.0. Existing Modbus entities take precedence.
@@ -292,12 +298,12 @@ The full 16-second resolution is only on the SD card.
 
 The sticky protocol selection was introduced in integration version
 `0.8.1-beta.29`. The current source tree uses the tested
-`idm-heatpump-api[web]==2.28.2` web clients, which additionally expose
+`idm-heatpump-api[web]==2.29.0` web clients, which additionally expose
 Navigator 10 heating-circuit data for circuits B–G.
 
 For the independent Modbus path, the tested manifest order is
 `modbus-connection>=4.12.7`, `tmodbus[async-serial]>=1.1.0`,
-and `idm-heatpump-api[web]==2.28.2`. The first two own the direct Modbus socket;
+and `idm-heatpump-api[web]==2.29.0`. The first two own the direct Modbus socket;
 since API 2.0.0 pymodbus is no longer installed at all. This does not change
 the web protocol or make
 version `4.12.7` an IDM integration release.

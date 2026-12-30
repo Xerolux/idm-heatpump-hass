@@ -1406,6 +1406,11 @@ This index lists the name templates defined for integration-specific entities. `
 | `sensor` | `web_loading_temperature` | Charging temperature (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Heating circuit {circuit} mixer (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav10_dhw_charge_on_temp` | DHW charging start temperature (Web) |
+| `sensor` | `web_nav10_dhw_charge_off_temp` | DHW charging stop temperature (Web) |
+| `sensor` | `web_nav10_hc_c_mode` | Heating circuit C mode code (Web) |
+| `sensor` | `web_nav10_hc_c_room_setpoint_heat_normal` | Heating circuit C normal target (Web) |
+| `sensor` | `web_nav10_hc_c_room_setpoint_heat_eco` | Heating circuit C eco target (Web) |
 | `sensor` | `web_nav20_dhw_charge_on_temp` | DHW charging start temperature (Web) |
 | `sensor` | `web_nav20_dhw_charge_off_temp` | DHW charging stop temperature (Web) |
 | `sensor` | `web_nav20_heat_source_inlet_temp` | Heat source inlet temperature (Web) |

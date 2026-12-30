@@ -1,13 +1,13 @@
 # Navigator 10 technician settings
 
-This reference covers **233 fields in 27 API groups** read on one Navigator 10 (AERO ALM 6–15). Search for the display label or API key. Match the group as well as the key. There are 205 distinct keys because circuits and menus reuse them. Only A and D returned detailed circuit settings. Other installations and firmware may expose different fields.
+The reference includes **282 fields in 27 API groups** with 221 distinct identifiers. Match each key with its group. Availability depends on device, access level and firmware.
 
 ## Reading the tables
 
 - The limits describe this controller's menus. They are neither factory defaults nor recommended settings. A selection may be a numeric index. Check its meaning on the same controller. A schedule describes time windows. An enabled function alone does not establish that equipment is running.
 - °C denotes a temperature and K a temperature difference. A sustained 3 K shortfall over 10 minutes contributes 30 K·min. This is accumulated error, not a countdown. Fan commands use the controller scale. A range without a unit is shown as reported.
 - A low [electrical limit on register 4108](Findings-and-Documentation) can stop the compressor. Check minimum off time and demand before interpreting a delayed restart. Modulation percentages cannot be converted directly to electrical kW. Utility blocking and auxiliary heat have separate settings. These fields cannot confirm that a heater is covered by the limit. An independently controlled AC•THOR needs separate metering.
-- The [one-time API inspection](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) reads the [reviewed fields](https://github.com/Xerolux/idm-heatpump-api/blob/v2.28.0/idm_heatpump/inspection_fields.py) without changing settings. Sign-in can elevate other clients. Follow the [local sign-out procedure](Local-Web-Interface) for message **20005** and check that SERVICE disappears. Keep codes, schedules and snapshots private.
+- The [one-time API inspection](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) reads the [reviewed fields](https://github.com/Xerolux/idm-heatpump-api/blob/v2.29.0/idm_heatpump/inspection_fields.py) without changing settings. Sign-in can elevate other clients. Follow the [local sign-out procedure](Local-Web-Interface) for message **20005** and check that SERVICE disappears. Keep codes, schedules and snapshots private.
 
 ## General settings
 
@@ -239,6 +239,14 @@ This reference covers **233 fields in 27 API groups** read on one Navigator 10 (
 | Parameter | Range or format | Meaning | API key |
 |---|---|---|---|
 | Heating Circuit System | Selection | Selects the circuit type and determines which further settings are available. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Mode Heating Circuit B | Selection | Selects the operating mode for circuit B, such as timed or continuous operation. | `N2_HC_B_MODE` |
+| Program Heating Circuit B | Schedule | Schedules normal and Eco periods for circuit B. | `N2_HC_B_PROGRAM` |
+| Heating Limit | 0 … 50 °C | Outdoor temperature above which space heating is suspended. | `N2_HC_HEATING_LIMIT` |
+| Heating Slope | 0.1 … 3.5 | Heating curve slope. B steeper curve raises the flow target more as outdoor temperature falls. | `N2_HC_HEATING_SLOPE` |
+| Parallel Translation | 0 … 30 °C | Raises the entire heating curve without changing its slope. | `N2_HC_PARALLEL_TRANSLATION` |
+| Room Influence Factor | 0 … 4 | Weights the effect of room temperature error on the flow target. | `N2_HC_ROOM_FACTOR` |
+| Room Temperature Heating Normal | 15 … 30 °C | Room target used to calculate flow temperature in normal heating periods. | `N2_HC_ROOM_TEMP_HEATING` |
+| Room Temperature Heating Eco | 10 … 25 °C | Room target during setback periods. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heating Circuit C
 
@@ -247,6 +255,14 @@ This reference covers **233 fields in 27 API groups** read on one Navigator 10 (
 | Parameter | Range or format | Meaning | API key |
 |---|---|---|---|
 | Heating Circuit System | Selection | Selects the circuit type and determines which further settings are available. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Add On Time Heating | 1 … 240 min | Delays a heat request when the governing flow temperature falls 1 K below target to reduce short cycling. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Mode Heating Circuit C | Selection | Selects the operating mode for circuit C, such as timed or continuous operation. | `N2_HC_C_MODE` |
+| Program Heating Circuit C | Schedule | Schedules normal and Eco periods for circuit C. | `N2_HC_C_PROGRAM` |
+| Heating Limit | 0 … 50 °C | Outdoor temperature above which space heating is suspended. | `N2_HC_HEATING_LIMIT` |
+| Heating Slope | 0.1 … 3.5 | Heating curve slope. C steeper curve raises the flow target more as outdoor temperature falls. | `N2_HC_HEATING_SLOPE` |
+| Parallel Translation | 0 … 30 °C | Raises the entire heating curve without changing its slope. | `N2_HC_PARALLEL_TRANSLATION` |
+| Room Temperature Heating Normal | 15 … 30 °C | Room target used to calculate flow temperature in normal heating periods. | `N2_HC_ROOM_TEMP_HEATING` |
+| Room Temperature Heating Eco | 10 … 25 °C | Room target during setback periods. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heating Circuit D
 
@@ -284,6 +300,21 @@ This reference covers **233 fields in 27 API groups** read on one Navigator 10 (
 | Parameter | Range or format | Meaning | API key |
 |---|---|---|---|
 | Heating Circuit System | Selection | Selects the circuit type and determines which further settings are available. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Cooling run-on time | Controller-defined | Cooling run-on time for circuit E. | `N2_HC_ADD_ON_TIME_COOLING` |
+| Add On Time Heating | 1 … 240 min | Delays a heat request when the governing flow temperature falls 1 K below target to reduce short cycling. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Cooling limit | Controller-defined | Cooling limit for circuit E. | `N2_HC_COOLING_LIMIT` |
+| Dew point margin | Controller-defined | Dew point margin for circuit E. | `N2_HC_DEWPOINT_GAP` |
+| Mode Heating Circuit E | Selection | Selects the operating mode for circuit E, such as timed or continuous operation. | `N2_HC_E_MODE` |
+| Program Heating Circuit E | Schedule | Schedules normal and Eco periods for circuit E. | `N2_HC_E_PROGRAM` |
+| Heating Limit | 0 … 50 °C | Outdoor temperature above which space heating is suspended. | `N2_HC_HEATING_LIMIT` |
+| Heating Slope | 0.1 … 3.5 | Heating curve slope. E steeper curve raises the flow target more as outdoor temperature falls. | `N2_HC_HEATING_SLOPE` |
+| Room cooling hysteresis | Controller-defined | Room cooling hysteresis for circuit E. | `N2_HC_HYSTERESIS_ROOM_COOLING` |
+| Parallel Translation | 0 … 30 °C | Raises the entire heating curve without changing its slope. | `N2_HC_PARALLEL_TRANSLATION` |
+| Room Influence Factor | 0 … 4 | Weights the effect of room temperature error on the flow target. | `N2_HC_ROOM_FACTOR` |
+| Eco cooling target | Controller-defined | Eco cooling target for circuit E. | `N2_HC_ROOM_TEMP_COOLING_ECO` |
+| Normal cooling target | Controller-defined | Normal cooling target for circuit E. | `N2_HC_ROOM_TEMP_COOLING_NORMAL` |
+| Room Temperature Heating Normal | 15 … 30 °C | Room target used to calculate flow temperature in normal heating periods. | `N2_HC_ROOM_TEMP_HEATING` |
+| Room Temperature Heating Eco | 10 … 25 °C | Room target during setback periods. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heating Circuit F
 
@@ -292,6 +323,15 @@ This reference covers **233 fields in 27 API groups** read on one Navigator 10 (
 | Parameter | Range or format | Meaning | API key |
 |---|---|---|---|
 | Heating Circuit System | Selection | Selects the circuit type and determines which further settings are available. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Add On Time Heating | 1 … 240 min | Delays a heat request when the governing flow temperature falls 1 K below target to reduce short cycling. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Mode Heating Circuit F | Selection | Selects the operating mode for circuit F, such as timed or continuous operation. | `N2_HC_F_MODE` |
+| Program Heating Circuit F | Schedule | Schedules normal and Eco periods for circuit F. | `N2_HC_F_PROGRAM` |
+| Heating Limit | 0 … 50 °C | Outdoor temperature above which space heating is suspended. | `N2_HC_HEATING_LIMIT` |
+| Heating Slope | 0.1 … 3.5 | Heating curve slope. F steeper curve raises the flow target more as outdoor temperature falls. | `N2_HC_HEATING_SLOPE` |
+| Parallel Translation | 0 … 30 °C | Raises the entire heating curve without changing its slope. | `N2_HC_PARALLEL_TRANSLATION` |
+| Room Influence Factor | 0 … 4 | Weights the effect of room temperature error on the flow target. | `N2_HC_ROOM_FACTOR` |
+| Room Temperature Heating Normal | 15 … 30 °C | Room target used to calculate flow temperature in normal heating periods. | `N2_HC_ROOM_TEMP_HEATING` |
+| Room Temperature Heating Eco | 10 … 25 °C | Room target during setback periods. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heating Circuit G
 
@@ -300,6 +340,15 @@ This reference covers **233 fields in 27 API groups** read on one Navigator 10 (
 | Parameter | Range or format | Meaning | API key |
 |---|---|---|---|
 | Heating Circuit System | Selection | Selects the circuit type and determines which further settings are available. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Add On Time Heating | 1 … 240 min | Delays a heat request when the governing flow temperature falls 1 K below target to reduce short cycling. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Mode Heating Circuit G | Selection | Selects the operating mode for circuit G, such as timed or continuous operation. | `N2_HC_G_MODE` |
+| Program Heating Circuit G | Schedule | Schedules normal and Eco periods for circuit G. | `N2_HC_G_PROGRAM` |
+| Heating Limit | 0 … 50 °C | Outdoor temperature above which space heating is suspended. | `N2_HC_HEATING_LIMIT` |
+| Heating Slope | 0.1 … 3.5 | Heating curve slope. G steeper curve raises the flow target more as outdoor temperature falls. | `N2_HC_HEATING_SLOPE` |
+| Parallel Translation | 0 … 30 °C | Raises the entire heating curve without changing its slope. | `N2_HC_PARALLEL_TRANSLATION` |
+| Room Influence Factor | 0 … 4 | Weights the effect of room temperature error on the flow target. | `N2_HC_ROOM_FACTOR` |
+| Room Temperature Heating Normal | 15 … 30 °C | Room target used to calculate flow temperature in normal heating periods. | `N2_HC_ROOM_TEMP_HEATING` |
+| Room Temperature Heating Eco | 10 … 25 °C | Room target during setback periods. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heating Buffer
 

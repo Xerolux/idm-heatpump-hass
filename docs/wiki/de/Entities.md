@@ -1231,6 +1231,11 @@ Das Verzeichnis listet die Namensvorlagen der integrationsspezifischen Entitäte
 | `sensor` | `web_loading_temperature` | Ladetemperatur (Web) |
 | `sensor` | `web_mixer_heating_circuit` | Mischer Heizkreis {circuit} (Web) |
 | `sensor` | `web_myidm_id` | myIDM ID (Web) |
+| `sensor` | `web_nav10_dhw_charge_on_temp` | Warmwasser-Einschalttemperatur (Web) |
+| `sensor` | `web_nav10_dhw_charge_off_temp` | Warmwasser-Ausschalttemperatur (Web) |
+| `sensor` | `web_nav10_hc_c_mode` | Heizkreis C Betriebsart (Code) (Web) |
+| `sensor` | `web_nav10_hc_c_room_setpoint_heat_normal` | Heizkreis C Normal-Solltemperatur (Web) |
+| `sensor` | `web_nav10_hc_c_room_setpoint_heat_eco` | Heizkreis C Eco-Solltemperatur (Web) |
 | `sensor` | `web_nav20_dhw_charge_on_temp` | Warmwasser-Einschalttemperatur (Web) |
 | `sensor` | `web_nav20_dhw_charge_off_temp` | Warmwasser-Ausschalttemperatur (Web) |
 | `sensor` | `web_nav20_heat_source_inlet_temp` | Wärmequelle Eintrittstemperatur (Web) |

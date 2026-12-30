@@ -5,6 +5,12 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.45.0 — 2026-12-30
+
+Where available, Navigator 10 reports DHW start and stop temperatures, circuit C normal and eco targets and its mode code. Active Modbus entities retain priority. Diagnostics show equipment codes and current thermal power minus the meter reading in kW. COP and energy remain unchanged.
+
+[Release v0.45.0](https://github.com/Xerolux/idm-heatpump-hass/releases/tag/v0.45.0)
+
 ## v0.44.7 — 2026-12-29
 
 In mixed Navigator 10 operation, the thermostat and heating-circuit mode select respect the controller's explicit manual cooling choice. Missing Web evidence keeps the existing Modbus choices. Stored setpoints, IDs and write protection are unchanged.

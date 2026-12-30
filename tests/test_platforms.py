@@ -3173,3 +3173,61 @@ async def test_select_heating_circuit_cooling_matches_explicit_web_modes(keys, e
         assert "manual_cooling" in sel.options
         await sel.async_select_option("off")
         coord.async_write_register.assert_awaited_once_with(reg, 0)
+
+
+async def test_nav10_settings_scope_and_precedence():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.idm_heatpump.sensor import _web_sensor_definitions
+    from custom_components.idm_heatpump.web_data import _read_observed_settings, web_to_register_value
+
+    original = IdmWebSupplement(web_variant="nav10")
+    client = SimpleNamespace(
+        read_observed_settings=AsyncMock(
+            side_effect=[
+                TimeoutError(),
+                None,
+                {"FW027": 41, "FW028": 48, "HKC01": 2, "HKC04": 21, "HKC05": 18, "CF110": 6, "unknown": 7},
+            ]
+        )
+    )
+    assert await _read_observed_settings(None, original) is original
+    assert await _read_observed_settings(client, original) is original
+    assert await _read_observed_settings(client, original) is original
+    result = await _read_observed_settings(client, original)
+    assert result.observed_settings == {"CF110": 6}
+    assert web_to_register_value("nav10_hc_c_mode") is None
+    assert web_to_register_value("nav10_dhw_charge_on_temp") == "dhw_charge_on_temp"
+    coord = _make_coordinator()
+    coord.web_variant = "nav10"
+    coord.active_registers = []
+    coord.web_supplement = result
+
+    def keys():
+        return {s.key for s in _web_sensor_definitions(coord) if s.key in result.sensor_values}
+
+    assert len(keys()) == 5
+    coord.active_registers = [_make_register("dhw_charge_on_temp")]
+    coord.update_interval = timedelta(seconds=30)
+    coord.web_differential_circuits = frozenset({"c"})
+    assert keys() == {"nav10_dhw_charge_off_temp"}
+
+
+def test_meter_comparison_only_with_two_numeric_readings():
+    from types import SimpleNamespace
+
+    from custom_components.idm_heatpump.diagnostics import _thermal_power_comparison
+
+    assert _thermal_power_comparison(None) is None
+    for invalid in [True, None, -1, float("nan"), "4"]:
+        assert (
+            _thermal_power_comparison(SimpleNamespace(data={"current_power": invalid, "thermal_power_flow_sensor": 1}))
+            is None
+        )
+    assert (
+        _thermal_power_comparison(SimpleNamespace(data={"current_power": 0, "thermal_power_flow_sensor": 1.25}))[
+            "primary_minus_meter_kw"
+        ]
+        == -1.25
+    )

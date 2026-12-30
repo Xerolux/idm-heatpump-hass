@@ -1,13 +1,13 @@
 # Fachmannebene im Navigator 10
 
-Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO ALM 6–15). Suche nach dem Namen am Display oder dem API-Schlüssel. Vergleiche immer auch die Gruppe. Mehrere Menüs und Heizkreise verwenden dieselben Schlüssel, daher gibt es 205 verschiedene Kennungen. Nur A und D lieferten hier detaillierte Heizkreiswerte. Je nach Anlage und Firmware können weitere oder andere Felder erscheinen.
+Die Referenz umfasst **282 Felder in 27 API-Gruppen** mit 221 verschiedenen Kennungen. Vergleiche Schlüssel und Gruppe zusammen. Die verfügbaren Felder hängen von Gerät, Zugriffsrechten und Firmware ab.
 
 ## So liest du die Tabellen
 
 - Die Grenzen stammen aus den Menüs dieser Anlage. Sie sind weder Werkseinstellungen noch Empfehlungen. Eine Auswahl kann als Zahlenindex vorliegen. Prüfe die Zuordnung am jeweiligen Regler. Ein Zeitprogramm legt Zeitfenster fest. Eine Freigabe allein belegt keinen laufenden Verbraucher.
 - °C bezeichnet eine Temperatur, K eine Temperaturdifferenz. Fehlen zehn Minuten lang 3 K zum Soll, kommen 30 K·min zusammen. Diese Summe beschreibt ein Defizit und ist kein Countdown. Lüfterwerte stehen auf der Reglerskala. Bereiche ohne gesicherte Einheit bleiben ohne Zusatz.
 - Ein niedriges [elektrisches Limit in Register 4108](Findings-and-Documentation) kann den Verdichter stoppen. Prüfe bei verzögertem Wiederanlauf Mindeststehzeit und Wärmebedarf. Modulationsprozente lassen sich nicht direkt in elektrische kW umrechnen. EVU-Sperre und Bivalenz haben eigene Einstellungen. Ob das Limit einen Heizstab erfasst, geht daraus nicht hervor. Ein unabhängig geregelter AC•THOR muss separat gemessen werden.
-- Die [einmalige API-Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) liest die [geprüften Felder](https://github.com/Xerolux/idm-heatpump-api/blob/v2.28.0/idm_heatpump/inspection_fields.py) ohne Änderung der Einstellungen. Die Anmeldung kann andere Clients mit freischalten. Folge der [lokalen Abmeldung](Local-Web-Interface) bei Meldung **20005** und prüfe, ob SERVICE verschwindet. Halte Codes, Zeitprogramme und Auszüge privat.
+- Die [einmalige API-Abfrage](https://github.com/Xerolux/idm-heatpump-api/wiki/API-Contract#one-shot-local-inspection) liest die [geprüften Felder](https://github.com/Xerolux/idm-heatpump-api/blob/v2.29.0/idm_heatpump/inspection_fields.py) ohne Änderung der Einstellungen. Die Anmeldung kann andere Clients mit freischalten. Folge der [lokalen Abmeldung](Local-Web-Interface) bei Meldung **20005** und prüfe, ob SERVICE verschwindet. Halte Codes, Zeitprogramme und Auszüge privat.
 
 ## Allgemeine Einstellungen
 
@@ -239,6 +239,14 @@ Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO A
 | Parameter | Bereich oder Format | Bedeutung | API-Schlüssel |
 |---|---|---|---|
 | Heizsystem | Auswahl | Legt den Heizkreistyp fest. Davon hängen weitere sichtbare Einstellungen ab. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Betriebsart Heizkreis B | Auswahl | Wählt für Kreis B zwischen den verfügbaren Betriebsweisen, etwa Zeitbetrieb oder Dauerbetrieb. | `N2_HC_B_MODE` |
+| Programm Heizkreis B | Zeitprogramm | Ordnet Kreis B die Zeitfenster für Normal- und Eco-Betrieb zu. | `N2_HC_B_PROGRAM` |
+| Heizgrenze | 0 … 50 °C | Außentemperaturschwelle, oberhalb derer die Raumheizung aussetzt. | `N2_HC_HEATING_LIMIT` |
+| Heizkurve | 0,1 … 3,5 | Steilheit der Heizkurve. Bei größerer Steilheit steigt das Vorlaufziel bei Kälte stärker an. | `N2_HC_HEATING_SLOPE` |
+| Parallelverschiebung | 0 … 30 °C | Hebt die gesamte Heizkurve an, ohne ihre Steilheit zu ändern. | `N2_HC_PARALLEL_TRANSLATION` |
+| Raumeinflussfaktor | 0 … 4 | Gewichtet, wie stark eine Abweichung im Raum den Vorlaufsollwert verändert. | `N2_HC_ROOM_FACTOR` |
+| Raumtemperatur Heizen Normal | 15 … 30 °C | Raumziel für normale Heizzeiten. Es dient der Berechnung des Vorlaufs. | `N2_HC_ROOM_TEMP_HEATING` |
+| Raumtemperatur Heizen Eco | 10 … 25 °C | Raumziel für abgesenkte Heizzeiten. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heizkreis C
 
@@ -247,6 +255,14 @@ Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO A
 | Parameter | Bereich oder Format | Bedeutung | API-Schlüssel |
 |---|---|---|---|
 | Heizsystem | Auswahl | Legt den Heizkreistyp fest. Davon hängen weitere sichtbare Einstellungen ab. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Zuschaltzeit Heizen | 1 … 240 min | Verzögert die Anforderung, wenn der maßgebende Vorlauf mindestens 1 K unter Soll liegt. Das reduziert kurze Takte. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Betriebsart Heizkreis C | Auswahl | Wählt für Kreis C zwischen den verfügbaren Betriebsweisen, etwa Zeitbetrieb oder Dauerbetrieb. | `N2_HC_C_MODE` |
+| Programm Heizkreis C | Zeitprogramm | Ordnet Kreis C die Zeitfenster für Normal- und Eco-Betrieb zu. | `N2_HC_C_PROGRAM` |
+| Heizgrenze | 0 … 50 °C | Außentemperaturschwelle, oberhalb derer die Raumheizung aussetzt. | `N2_HC_HEATING_LIMIT` |
+| Heizkurve | 0,1 … 3,5 | Steilheit der Heizkurve. Bei größerer Steilheit steigt das Vorlaufziel bei Kälte stärker an. | `N2_HC_HEATING_SLOPE` |
+| Parallelverschiebung | 0 … 30 °C | Hebt die gesamte Heizkurve an, ohne ihre Steilheit zu ändern. | `N2_HC_PARALLEL_TRANSLATION` |
+| Raumtemperatur Heizen Normal | 15 … 30 °C | Raumziel für normale Heizzeiten. Es dient der Berechnung des Vorlaufs. | `N2_HC_ROOM_TEMP_HEATING` |
+| Raumtemperatur Heizen Eco | 10 … 25 °C | Raumziel für abgesenkte Heizzeiten. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heizkreis D
 
@@ -284,6 +300,21 @@ Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO A
 | Parameter | Bereich oder Format | Bedeutung | API-Schlüssel |
 |---|---|---|---|
 | Heizsystem | Auswahl | Legt den Heizkreistyp fest. Davon hängen weitere sichtbare Einstellungen ab. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Nachlaufzeit Kühlen | Reglerabhängig | Nachlaufzeit Kühlen für Heizkreis E. | `N2_HC_ADD_ON_TIME_COOLING` |
+| Zuschaltzeit Heizen | 1 … 240 min | Verzögert die Anforderung, wenn der maßgebende Vorlauf mindestens 1 K unter Soll liegt. Das reduziert kurze Takte. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Kühlgrenze | Reglerabhängig | Kühlgrenze für Heizkreis E. | `N2_HC_COOLING_LIMIT` |
+| Taupunktabstand | Reglerabhängig | Taupunktabstand für Heizkreis E. | `N2_HC_DEWPOINT_GAP` |
+| Betriebsart Heizkreis E | Auswahl | Wählt für Kreis E zwischen den verfügbaren Betriebsweisen, etwa Zeitbetrieb oder Dauerbetrieb. | `N2_HC_E_MODE` |
+| Programm Heizkreis E | Zeitprogramm | Ordnet Kreis E die Zeitfenster für Normal- und Eco-Betrieb zu. | `N2_HC_E_PROGRAM` |
+| Heizgrenze | 0 … 50 °C | Außentemperaturschwelle, oberhalb derer die Raumheizung aussetzt. | `N2_HC_HEATING_LIMIT` |
+| Heizkurve | 0,1 … 3,5 | Steilheit der Heizkurve. Bei größerer Steilheit steigt das Vorlaufziel bei Kälte stärker an. | `N2_HC_HEATING_SLOPE` |
+| Raumhysterese Kühlen | Reglerabhängig | Raumhysterese Kühlen für Heizkreis E. | `N2_HC_HYSTERESIS_ROOM_COOLING` |
+| Parallelverschiebung | 0 … 30 °C | Hebt die gesamte Heizkurve an, ohne ihre Steilheit zu ändern. | `N2_HC_PARALLEL_TRANSLATION` |
+| Raumeinflussfaktor | 0 … 4 | Gewichtet, wie stark eine Abweichung im Raum den Vorlaufsollwert verändert. | `N2_HC_ROOM_FACTOR` |
+| Kühlsollwert Eco | Reglerabhängig | Kühlsollwert Eco für Heizkreis E. | `N2_HC_ROOM_TEMP_COOLING_ECO` |
+| Kühlsollwert Normal | Reglerabhängig | Kühlsollwert Normal für Heizkreis E. | `N2_HC_ROOM_TEMP_COOLING_NORMAL` |
+| Raumtemperatur Heizen Normal | 15 … 30 °C | Raumziel für normale Heizzeiten. Es dient der Berechnung des Vorlaufs. | `N2_HC_ROOM_TEMP_HEATING` |
+| Raumtemperatur Heizen Eco | 10 … 25 °C | Raumziel für abgesenkte Heizzeiten. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heizkreis F
 
@@ -292,6 +323,15 @@ Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO A
 | Parameter | Bereich oder Format | Bedeutung | API-Schlüssel |
 |---|---|---|---|
 | Heizsystem | Auswahl | Legt den Heizkreistyp fest. Davon hängen weitere sichtbare Einstellungen ab. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Zuschaltzeit Heizen | 1 … 240 min | Verzögert die Anforderung, wenn der maßgebende Vorlauf mindestens 1 K unter Soll liegt. Das reduziert kurze Takte. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Betriebsart Heizkreis F | Auswahl | Wählt für Kreis F zwischen den verfügbaren Betriebsweisen, etwa Zeitbetrieb oder Dauerbetrieb. | `N2_HC_F_MODE` |
+| Programm Heizkreis F | Zeitprogramm | Ordnet Kreis F die Zeitfenster für Normal- und Eco-Betrieb zu. | `N2_HC_F_PROGRAM` |
+| Heizgrenze | 0 … 50 °C | Außentemperaturschwelle, oberhalb derer die Raumheizung aussetzt. | `N2_HC_HEATING_LIMIT` |
+| Heizkurve | 0,1 … 3,5 | Steilheit der Heizkurve. Bei größerer Steilheit steigt das Vorlaufziel bei Kälte stärker an. | `N2_HC_HEATING_SLOPE` |
+| Parallelverschiebung | 0 … 30 °C | Hebt die gesamte Heizkurve an, ohne ihre Steilheit zu ändern. | `N2_HC_PARALLEL_TRANSLATION` |
+| Raumeinflussfaktor | 0 … 4 | Gewichtet, wie stark eine Abweichung im Raum den Vorlaufsollwert verändert. | `N2_HC_ROOM_FACTOR` |
+| Raumtemperatur Heizen Normal | 15 … 30 °C | Raumziel für normale Heizzeiten. Es dient der Berechnung des Vorlaufs. | `N2_HC_ROOM_TEMP_HEATING` |
+| Raumtemperatur Heizen Eco | 10 … 25 °C | Raumziel für abgesenkte Heizzeiten. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Heizkreis G
 
@@ -300,6 +340,15 @@ Die Referenz umfasst **233 Felder in 27 API-Gruppen** eines Navigator 10 (AERO A
 | Parameter | Bereich oder Format | Bedeutung | API-Schlüssel |
 |---|---|---|---|
 | Heizsystem | Auswahl | Legt den Heizkreistyp fest. Davon hängen weitere sichtbare Einstellungen ab. | `N2_HEATING_CIRCUIT_SYSTEM` |
+| Zuschaltzeit Heizen | 1 … 240 min | Verzögert die Anforderung, wenn der maßgebende Vorlauf mindestens 1 K unter Soll liegt. Das reduziert kurze Takte. | `N2_HC_ADD_ON_TIME_HEATING` |
+| Betriebsart Heizkreis G | Auswahl | Wählt für Kreis G zwischen den verfügbaren Betriebsweisen, etwa Zeitbetrieb oder Dauerbetrieb. | `N2_HC_G_MODE` |
+| Programm Heizkreis G | Zeitprogramm | Ordnet Kreis G die Zeitfenster für Normal- und Eco-Betrieb zu. | `N2_HC_G_PROGRAM` |
+| Heizgrenze | 0 … 50 °C | Außentemperaturschwelle, oberhalb derer die Raumheizung aussetzt. | `N2_HC_HEATING_LIMIT` |
+| Heizkurve | 0,1 … 3,5 | Steilheit der Heizkurve. Bei größerer Steilheit steigt das Vorlaufziel bei Kälte stärker an. | `N2_HC_HEATING_SLOPE` |
+| Parallelverschiebung | 0 … 30 °C | Hebt die gesamte Heizkurve an, ohne ihre Steilheit zu ändern. | `N2_HC_PARALLEL_TRANSLATION` |
+| Raumeinflussfaktor | 0 … 4 | Gewichtet, wie stark eine Abweichung im Raum den Vorlaufsollwert verändert. | `N2_HC_ROOM_FACTOR` |
+| Raumtemperatur Heizen Normal | 15 … 30 °C | Raumziel für normale Heizzeiten. Es dient der Berechnung des Vorlaufs. | `N2_HC_ROOM_TEMP_HEATING` |
+| Raumtemperatur Heizen Eco | 10 … 25 °C | Raumziel für abgesenkte Heizzeiten. | `N2_HC_ROOM_TEMP_HEATING_ECO` |
 
 ## Wärmespeicher
 

@@ -255,6 +255,23 @@ def _controller_stats_cross_reference(coordinator: Any) -> dict[str, Any]:
     return rows
 
 
+def _thermal_power_comparison(coordinator: Any) -> dict[str, float] | None:
+    """Compare two readings in the same snapshot without modifying energy totals."""
+    from math import isfinite
+
+    data = getattr(coordinator, "data", None)
+    if not isinstance(data, dict):
+        return None
+    primary, meter = data.get("current_power"), data.get("thermal_power_flow_sensor")
+    if not all(type(v) in (float, int) and isfinite(v) and v >= 0 for v in (primary, meter)):
+        return None
+    return {
+        "current_power_kw": primary,
+        "thermal_power_flow_sensor_kw": meter,
+        "primary_minus_meter_kw": round(primary - meter, 3),
+    }
+
+
 def _register_read_report(coordinator: Any) -> dict[str, Any]:
     """Per-register read report: what the controller answered, register by register.
 
@@ -434,6 +451,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
                 "web_supplement": _web_supplement_diagnostics(coordinator),
                 "unused_registers": sorted(coordinator.unused_registers),
                 "unsupported_registers": sorted(coordinator.unsupported_registers),
+                "thermal_power_comparison": _thermal_power_comparison(coordinator),
+                "equipment_codes": getattr(getattr(coordinator, "web_supplement", None), "observed_settings", {}),
                 "register_read_report": _register_read_report(coordinator),
                 "sensor_count": len(coordinator.sensor_descriptions),
                 "binary_sensor_count": len(coordinator.binary_sensor_descriptions),

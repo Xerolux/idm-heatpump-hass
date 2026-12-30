@@ -166,6 +166,13 @@ class WebSensorDefinition:
     enabled_by_default: bool = True
 
 
+_NAV10_OBSERVED = {
+    "nav10_dhw_charge_on_temp": "dhw_charge_on_temp",
+    "nav10_dhw_charge_off_temp": "dhw_charge_off_temp",
+    "nav10_hc_c_mode": "hc_c_mode",
+    "nav10_hc_c_room_setpoint_heat_normal": "hc_c_room_setpoint_heat_normal",
+    "nav10_hc_c_room_setpoint_heat_eco": "hc_c_room_setpoint_heat_eco",
+}
 _NAV20_OBSERVED: dict[str, str | None] = {
     "nav20_dhw_charge_on_temp": "dhw_charge_on_temp",
     "nav20_dhw_charge_off_temp": "dhw_charge_off_temp",
@@ -198,6 +205,7 @@ _NAV20_WEB_SETPOINTS: dict[str, str | None] = {
 
 _WEB_VALUE_NAMES: tuple[str, ...] = (
     *_NAV20_WEB_SETPOINTS,
+    *_NAV10_OBSERVED,
     *_NAV20_OBSERVED,
     "4way_valve_circuit1",
     "airsource_temperature",
@@ -346,6 +354,7 @@ _WEB_MODBUS_DUPLICATE_VALUES: frozenset[str] = frozenset(
 )
 
 _WEB_VALUE_UNITS: dict[str, str] = {
+    **{key: "°C" for key in _NAV10_OBSERVED if key != "nav10_hc_c_mode"},
     "airsource_temperature": "°C",
     "battery_voltage_central_unit": "V",
     "board_temperature": "°C",
@@ -549,6 +558,14 @@ def _web_sensor_definitions(coordinator: IdmCoordinator) -> list[WebSensorDefini
             continue
         if is_nav10 and key in _WEB_NAV20_STAT_VALUE_NAMES:
             continue
+        if key in _NAV10_OBSERVED:
+            supplement = coordinator.web_supplement
+            if not is_nav10 or supplement is None or key not in supplement.sensor_values:
+                continue
+            if has_modbus and _NAV10_OBSERVED[key] in modbus_register_names:
+                continue
+            if key.startswith("nav10_hc_c_") and "c" in differential:
+                continue
         if key in _NAV20_OBSERVED:
             supplement = coordinator.web_supplement
             if not is_nav20 or supplement is None or key not in supplement.sensor_values:
