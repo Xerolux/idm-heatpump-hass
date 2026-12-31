@@ -1856,10 +1856,11 @@ def test_dew_point_magnus_formula() -> None:
     assert dew_point_c(None, 50.0) is None
     assert dew_point_c(20.0, 150.0) is None
     assert dew_point_c(float("nan"), 50.0) is None
+    assert dew_point_c(-243.04, 70.0) is None
 
 
-def test_condensation_risk_needs_a_cooled_surface_below_dew_point_plus_margin() -> None:
-    risk = condensation_risk(surface_c=16.0, room_temp_c=24.0, humidity_pct=70.0, humidity_source="zone_room")
+def test_condensation_risk_needs_cooling_water_below_dew_point_plus_margin() -> None:
+    risk = condensation_risk(water_temp_c=16.0, room_temp_c=24.0, humidity_pct=70.0, humidity_source="zone_room")
 
     assert risk is not None
     assert risk["dew_point_c"] == pytest.approx(18.2, abs=0.15)
@@ -1871,6 +1872,10 @@ def test_condensation_risk_needs_a_cooled_surface_below_dew_point_plus_margin() 
     assert condensation_risk(19.3, 24.0, 70.0, "zone_room") is None
     assert condensation_risk(16.0, 24.0, None, "none") is None
     assert condensation_risk(None, 24.0, 70.0, "zone_room") is None
+    assert condensation_risk(-100.0, 24.0, 70.0, "zone_room") is None
+    dew_point = dew_point_c(24.0, 70.0)
+    assert dew_point is not None
+    assert condensation_risk(dew_point + 1.0, 24.0, 70.0, "zone_room") is None
 
 
 def _cooling_data(**overrides: Any) -> dict[str, Any]:
@@ -1880,6 +1885,7 @@ def _cooling_data(**overrides: Any) -> dict[str, Any]:
         "hc_a_flow_temp": 17.0,
         "hc_a_room_temp": 24.0,
         "zm1_room1_humidity": 70.0,
+        "zm1_room1_temp": 24.0,
     }
     data.update(overrides)
     return data
@@ -1897,11 +1903,13 @@ def test_condensation_producer_raises_and_retracts_the_finding() -> None:
     assert finding.reasons == ("cooling_surface_below_dew_point",)
     assert finding.severity is RecommendationSeverity.WARNING
     assert finding.title_key == "anomaly_condensation_risk"
-    assert finding.title_values == {"circuit": "A", "surface": "16.0", "dew_point": "18.2"}
+    assert finding.title_values == {"circuit": "A", "water": "17.0", "dew_point": "18.2"}
     assert finding.current_value == pytest.approx(18.2, abs=0.15)
     assert finding.recommended_value == pytest.approx(19.2, abs=0.15)
-    assert "16.0" in finding.description and "70" in finding.description and "zone" in finding.description
-    assert {"surface", "dew_point", "circuit"} <= _template_names(TITLE_TEXTS["anomaly_condensation_risk"][0])
+    assert "Measured cooling flow 17.0" in finding.description
+    assert "70" in finding.description and "zm1_room1" in finding.description
+    assert "Plant-wide estimate" in finding.description and "not a measured surface" in finding.description
+    assert {"water", "dew_point", "circuit"} <= _template_names(TITLE_TEXTS["anomaly_condensation_risk"][0])
 
     # A warmer cooling setpoint resolves the condition: the finding is withdrawn.
     engine._produce_condensation(_cooling_data(hc_a_setpoint_flow_cooling=21.0, hc_a_flow_temp=21.5), T0)
@@ -1917,9 +1925,13 @@ def test_condensation_producer_raises_and_retracts_the_finding() -> None:
         {"hc_a_mode": "nope"},  # unreadable mode
         {"hc_a_mode": 1, "hc_a_active_mode": 1},  # time program, currently heating
         {"hc_a_setpoint_flow_cooling": None, "hc_a_flow_temp": None},  # no surface temperature
-        {"hc_a_room_temp": None},  # no room temperature
+        {"zm1_room1_temp": None},  # no paired zone-room temperature
         {"zm1_room1_humidity": None, "ext_humidity": None},  # no humidity
         {"zm1_room1_humidity": 250.0},  # implausible humidity
+        {"zm1_room1_humidity": 0.0},  # undefined dew point
+        {"zm1_room1_temp": None, "zm1_room2_temp": 24.0},  # unpaired room observations
+        {"zm1_room1_humidity": None, "ext_humidity": 75.0},  # global GLT input is not a room pair
+        {"zm1_room1_temp": -327.33},  # uninitialized room temperature
         {"zm1_room1_humidity": 40.0},  # dry enough: dew point far below the surface
     ],
 )
@@ -1931,14 +1943,68 @@ def test_condensation_producer_stays_silent_without_a_risk(overrides: dict[str, 
     assert engine.anomaly_active is False
 
 
-def test_condensation_producer_uses_external_humidity_and_time_program_cooling() -> None:
-    data = _cooling_data(hc_a_mode=1, hc_a_active_mode=2, zm1_room1_humidity=None, ext_humidity=75.0)
+def test_condensation_producer_uses_paired_rooms_in_time_program_cooling() -> None:
+    data = _cooling_data(hc_a_mode=1, hc_a_active_mode=2, ext_humidity=25.0)
     engine, advisor, _analytics, _coordinator = _engine(data)
-
     engine._produce_condensation(data, T0)
-
     finding = next(rec for rec in advisor.active_recommendations if rec.category is RecommendationCategory.ANOMALY)
-    assert "external humidity" in finding.description and "75" in finding.description
+    assert "zm1_room1" in finding.description and "70" in finding.description
+
+
+def test_condensation_does_not_average_humidity_or_assume_room_assignment() -> None:
+    data = _cooling_data(
+        hc_a_flow_temp=17.5,
+        hc_a_setpoint_flow_cooling=25.0,
+        zm1_room1_humidity=80.0,
+        zm1_room2_humidity=40.0,
+        zm1_room2_temp=24.0,
+    )
+    engine, advisor, _analytics, _coordinator = _engine(data)
+    engine._produce_condensation(data, T0)
+    finding = advisor.active_recommendations[0]
+    assert finding.current_value == pytest.approx(20.3, abs=0.15)
+    assert "zm1_room1" in finding.description
+    assert "room-to-circuit assignment unknown" in finding.description
+
+
+@pytest.mark.parametrize(
+    ("water", "requested", "phrase", "title_key"),
+    [
+        (23.0, 24.0, "less than 1 K above", "anomaly_condensation_risk"),
+        (22.3, 24.0, "at the highest", "anomaly_condensation_risk"),
+        (21.5, 24.0, "below", "anomaly_condensation_risk"),
+        (25.0, 21.0, "Requested cooling flow (prospective)", "anomaly_condensation_setpoint_risk"),
+        (None, 21.0, "Requested cooling flow (prospective)", "anomaly_condensation_setpoint_risk"),
+    ],
+)
+def test_condensation_measured_and_prospective_risk_are_distinct(water, requested, phrase, title_key) -> None:
+    data = _cooling_data(
+        hc_a_flow_temp=water,
+        hc_a_setpoint_flow_cooling=requested,
+        zm1_room1_temp=25.0,
+        zm1_room1_humidity=85.0,
+    )
+    engine, advisor, _analytics, _coordinator = _engine(data)
+    engine._produce_condensation(data, T0)
+    finding = advisor.active_recommendations[0]
+    assert finding.title_key == title_key
+    assert phrase in finding.description
+    assert "not a measured surface" in finding.description
+    assert finding.current_value == pytest.approx(22.3, abs=0.02)
+
+
+def test_condensation_retracts_previous_day_and_can_be_snoozed() -> None:
+    data = _cooling_data()
+    engine, advisor, _analytics, _coordinator = _engine(data)
+    engine._produce_condensation(data, T0)
+    assert engine.anomaly_active
+    engine._produce_condensation(_cooling_data(hc_a_mode=0), T0 + timedelta(days=1))
+    assert not engine.anomaly_active
+    engine._produce_condensation(data, T0 + timedelta(days=1))
+    assert engine.anomaly_active
+    advisor.is_snoozed = MagicMock(return_value=True)
+    engine._produce_condensation(data, T0 + timedelta(days=1))
+    assert not engine.anomaly_active
 
 
 # ----------------------------------------------------------------------

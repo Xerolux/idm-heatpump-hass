@@ -32,19 +32,19 @@ below names the gap it closes and the data it needs.
 
 ## Package 1 — advisor signals, plant degree days, dew point, forecast facts
 
-Status: implemented (unreleased on `main` after 0.46.0). Follow-up of the same day,
+Status: implemented in 0.47.0. Follow-up of the same day,
 on the owner's decisions below: the three events are device triggers of the main
 device, and the forecast group is part of the cloud payload under a renewed
 consent (the option key was renamed to `ai_cloud_consent_incl_forecast`; a consent
 stored under the previous key fails closed).
 
-Four small, purely local additions that share one release:
+Four additions that share one release; cloud forecast figures require renewed consent:
 
 | Item | What it adds | Where |
 |------|--------------|-------|
 | Advisor events | `idm_advisor_anomaly` on a new anomaly recommendation; `idm_advisor_efficiency_warning` and `idm_advisor_health_warning` when the named score falls below its threshold (with hysteresis, so a score hovering at the threshold fires once); all three also device triggers of the main device | `predictive_advisor.py`, `advisor_engine.py`, `device_trigger.py` |
 | Plant degree days | The VDI 3807 figure stays the standard measure; the building model's own heating limit adds `plant_degree_days`, `plant_heat_per_degree_day` and `heating_limit_source` as attributes of the two existing degree-day sensors | `energy_ledger.py`, `energy_statistics.py`, `energy_statistics_entities.py` |
-| Dew point | Recommendation `anomaly_condensation_risk` when cooling is active and the coldest cooled surface (cooling flow setpoint, or the measured flow temperature) lies below the room dew point plus a 1 K margin; humidity from the zone-room registers, falling back to the external humidity | `advisor_engine.py`, `advisor_titles.py` |
+| Dew point | Potential plant-wide risk when measured cooling water or requested cooling flow is within 1 K above the highest valid same-room dew point; target-only is prospective. No inferred room-to-circuit mapping, no unpaired external humidity or floor-temperature claim. | `advisor_engine.py`, `advisor_titles.py` |
 | Forecast facts | A `forecast` group in the local AI report facts (24 h outdoor minimum/maximum/mean, eight-day minimum, price minimum/maximum/mean and cheapest hour, 24 h PV yield) through a public `forecast_summary()` on the advisor engine; the same nine figures are a cloud allowlist group | `advisor_engine.py`, `ai_advisor.py`, `ai_cloud.py` |
 
 

@@ -270,7 +270,7 @@ data:
     - flow_temperature_above_estimated_requirement
 ```
 
-Drei weitere Ereignisse (unveröffentlicht, auf main nach v0.46.0) erlauben
+Drei weitere Ereignisse (seit v0.47.0) erlauben
 einer Automation, auf Auffälligkeiten und Score-Abfälle zu reagieren, ohne
 das Empfehlungs-Ereignis zu filtern:
 
@@ -296,22 +296,25 @@ action:
       message: "{{ trigger.event.data.id }} — {{ trigger.event.data.reasons | join(', ') }}"
 ```
 
-### Schwitzwasserrisiko beim Kühlen (unveröffentlicht)
+### Schwitzwasserrisiko beim Kühlen (0.47.0)
 
-Kühlt ein Heizkreis, vergleicht der Advisor die kälteste gekühlte Oberfläche
-— den kleineren Wert aus *Kühlvorlauf-Sollwert* des Kreises und seiner
-gemessenen Vorlauftemperatur — mit dem Taupunkt der Raumluft (Magnus-Formel
-aus Raumtemperatur und Feuchte). Liegt die Oberfläche weniger als 1 K über
-dem Taupunkt, entsteht die Auffälligkeit
-`anomaly_condensation_risk_<Heizkreis>_<Datum>` mit dem Grundcode
-`cooling_surface_below_dew_point`, damit Schwitzwasser auf Flächen- oder
-Fußbodenkühlung auffällt, bevor es sichtbar wird. Die Feuchte kommt aus den
-Raumfeuchte-Registern der Zonenmodule; gibt es keine, wird die externe
-Feuchte verwendet. Die Meldung braucht einen kühlenden Kreis, beide
-Temperaturen und eine Feuchte und wird zurückgezogen, sobald der Zustand
-endet. Sie lässt sich wie jeder andere Auffälligkeits-Grund stummschalten.
-Es ist ein rechnerischer Vergleich, keine gemessene Schwitzwasser-Erkennung,
-und noch nicht auf einer Kühl-Anlage bestätigt.
+Der Advisor berechnet den Taupunkt aus Temperatur und relativer Luftfeuchte
+**desselben Zonenmodul-Raums** (Magnus-Formel). Der höchste gültig beobachtete
+Raumtaupunkt wird mit der gemessenen Kühlwasser-Vorlauftemperatur eines
+kühlenden Heizkreises und separat mit dessen Kühlvorlauf-Sollwert verglichen.
+Liegt einer weniger als 1 K über dem Taupunkt, kann die Auffälligkeit
+`anomaly_condensation_risk_<Heizkreis>_<Datum>` mit dem unveränderten
+Grundcode `cooling_surface_below_dew_point` erscheinen und stummgeschaltet werden.
+Bei ausschließlich zu kaltem Sollwert ist es ein voraussichtliches Risiko;
+der Istwert wird als unter, am oder innerhalb des Puffers über dem Taupunkt
+erkannt. Da keine Zuordnung von Raum zu Heizkreis vorausgesetzt wird, ist es
+eine konservative anlagenweite Abschätzung, keine Raumdiagnose. Ungepaarte,
+ungültige oder fehlende Raumwerte (auch die globale externe Feuchte allein)
+ergeben keine belastbare Abschätzung. Keine Meldung ist kein Nachweis sicherer
+Kühlung. Die Meldung wird bei Ende der Bedingung auch über Tagesgrenzen hinweg
+zurückgezogen. Weder Kühlwasser noch Sollwert messen die Oberfläche oder
+Schwitzwasser; es ist nur ein Hinweis, kein automatischer Schutz und kein
+Reglerschreibzugriff. An einer realen Kühlanlage noch nicht bestätigt.
 
 ### Wie die Konfidenz entsteht
 

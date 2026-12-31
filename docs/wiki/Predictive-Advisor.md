@@ -254,7 +254,7 @@ data:
     - flow_temperature_above_estimated_requirement
 ```
 
-Three further events (unreleased, on main after v0.46.0) let an automation
+Three further events (since v0.47.0) let an automation
 listen for findings and score drops without filtering the recommendation
 event:
 
@@ -280,20 +280,24 @@ action:
       message: "{{ trigger.event.data.id }} — {{ trigger.event.data.reasons | join(', ') }}"
 ```
 
-### Condensation risk during cooling (unreleased)
+### Condensation risk during cooling (0.47.0)
 
-When a heating circuit cools, the advisor compares the coldest cooled surface
-— the lower of the circuit's *cooling flow setpoint* and its measured flow
-temperature — with the dew point of the room air (Magnus formula from room
-temperature and humidity). A surface less than 1 K above the dew point raises
-the anomaly `anomaly_condensation_risk_<circuit>_<date>` with the reason code
-`cooling_surface_below_dew_point`, so condensate on floor or surface cooling
-is noticed before it is seen. The humidity comes from the zone-module room
-humidity registers; without any, the external humidity input is used. The
-finding needs a cooling circuit, both temperatures and a humidity, and it is
-withdrawn as soon as the condition clears. It can be snoozed like every other
-anomaly reason. This is a computed comparison, not a measured condensate
-reading, and it has not yet been confirmed on a cooling plant.
+The advisor uses temperature and relative humidity from **the same zone-module
+room** to calculate its dew point (Magnus formula). It compares the highest
+valid observed room dew point with a cooling circuit's measured water flow
+temperature, and separately with its cooling-flow target. If either is less
+than 1 K above the dew point, it can raise
+`anomaly_condensation_risk_<circuit>_<date>` with the stable snooze reason
+`cooling_surface_below_dew_point`. A target-only finding is prospective; a
+measured-water finding distinguishes below, at or within the buffer above the
+dew point. No room-to-circuit association is inferred: this is a conservative
+plant-wide potential risk, not a zone diagnosis. Unpaired, invalid or missing
+room readings (including the global external humidity input alone) provide no
+reliable estimate. No warning does not certify safe cooling. Warnings are
+withdrawn when the condition clears, including across day boundaries.
+Neither coolant temperature nor a target measures the floor/surface or
+condensate; this is advisory only, no automatic protection or controller
+write. No physical cooling plant has yet validated this estimate.
 
 ### How confidence works
 

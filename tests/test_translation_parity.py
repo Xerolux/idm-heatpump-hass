@@ -199,3 +199,14 @@ def test_setup_dialog_labels_and_knx_field_help(translations: dict) -> None:
         for key, text in _flatten(translations[section]).items():
             if key.endswith(".data_description.knx_base_address"):
                 assert "{generator_url}" in text
+
+
+@pytest.mark.parametrize("language", ("cs", "fr", "it", "nl", "pl"))
+def test_cloud_consent_translation_discloses_new_forecast_scope(language: str) -> None:
+    """A renewed consent cannot be presented using the old operating-data text."""
+    flat = _flatten(json.loads((COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8")))
+    fields = [value for key, value in flat.items() if key.endswith(".ai_cloud_consent_incl_forecast")]
+    assert fields
+    terms = {"cs": "prognóz", "fr": "prévisions", "it": "previsioni", "nl": "prognoses", "pl": "prognoz"}
+    assert all(terms[language] in value.lower() for value in fields)
+    assert not any(key.endswith(".ai_cloud_consent") for key in flat)

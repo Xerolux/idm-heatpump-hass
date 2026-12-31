@@ -228,8 +228,8 @@ def explain_recommendation(record: Mapping[str, Any], language: str = "en") -> d
             "Hot-water charging takes more time than in the baseline.",
         ),
         "cooling_surface_below_dew_point": (
-            "Die Kühlfläche liegt unter dem Taupunkt der Raumluft; dort kann Schwitzwasser entstehen.",
-            "The cooled surface lies below the room air's dew point, where condensate forms.",
+            "Kühlwasser-Istwert oder Kühl-Sollwert liegt innerhalb des Taupunktpuffers eines beobachteten Raums. Raumzuordnung und Oberflächentemperatur sind unbekannt.",
+            "Measured or requested cooling water is within the dew-point buffer of an observed room. Room assignment and surface temperature are unknown.",
         ),
         "pv_forecast_surplus_window": (
             "Das Fenster hat hohe prognostizierte PV-Erzeugung; Überschuss nach Hausverbrauch ist nicht bestätigt.",

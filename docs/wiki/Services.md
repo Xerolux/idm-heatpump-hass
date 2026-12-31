@@ -697,7 +697,7 @@ controller alarms or change plant settings. See [Predictive Advisor](Predictive-
 
 Supported reasons: `heat_circle_flow_below_baseline`, `spread_above_baseline`,
 `compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`,
-`cooling_surface_below_dew_point` (unreleased).
+`cooling_surface_below_dew_point` (since v0.47.0).
 
 ```yaml
 action: idm_heatpump.snooze_anomaly
