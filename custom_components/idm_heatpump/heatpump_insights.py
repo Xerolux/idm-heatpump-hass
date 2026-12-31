@@ -35,17 +35,21 @@ def analyze_defrost_cycles(
     outdoor_temp_c: float | None,
     defrost_count: int | None,
     avg_defrost_minutes: float | None = None,
+    observed_defrost_minutes: float | None = None,
     window: str = "24h",
 ) -> InsightResult:
     """Evaluate whether defrost frequency or duration looks elevated.
 
     ``window`` names the period ``defrost_count`` covers ("today" or "24h").
+    ``observed_defrost_minutes`` is a total, not a completed-cycle average;
+    it must never participate in the per-cycle duration threshold.
     """
     metrics = {
         "outdoor_temp_c": outdoor_temp_c,
         "defrost_count": defrost_count,
         "defrost_window": window,
         "avg_defrost_minutes": avg_defrost_minutes,
+        "observed_defrost_minutes": observed_defrost_minutes,
     }
     if outdoor_temp_c is None or defrost_count is None:
         return InsightResult("defrost_monitor", "operation", "unknown", "Insufficient defrost data.", metrics)
@@ -68,7 +72,12 @@ def analyze_defrost_cycles(
             "Slightly elevated defrost activity in humid-cold conditions.",
             metrics,
         )
-    return InsightResult("defrost_monitor", "operation", "ok", "Defrost activity is within normal bounds.", metrics)
+    summary = (
+        "No defrost-frequency warning in the observed conditions; completed-cycle duration is unavailable."
+        if avg_defrost_minutes is None
+        else "Defrost activity is within normal bounds."
+    )
+    return InsightResult("defrost_monitor", "operation", "ok", summary, metrics)
 
 
 def analyze_immersion_heater(
@@ -129,7 +138,7 @@ def analyze_hydraulic_balance(
     lagging_rooms: list[str] | None = None,
 ) -> InsightResult:
     """Detect flow/return spread anomalies indicative of hydraulic issues."""
-    if flow_temp_c is None or return_temp_c is None or compressor_running is False:
+    if flow_temp_c is None or return_temp_c is None or compressor_running is not True:
         return InsightResult(
             "hydraulic_balance",
             "heating",
@@ -140,6 +149,14 @@ def analyze_hydraulic_balance(
     spread_k = round(flow_temp_c - return_temp_c, 2)
     rooms = list(lagging_rooms or [])
     metrics = {"flow_temp_c": flow_temp_c, "return_temp_c": return_temp_c, "spread_k": spread_k, "lagging_rooms": rooms}
+    if spread_k < 0.0:
+        return InsightResult(
+            "hydraulic_balance",
+            "heating",
+            "unknown",
+            "Reversed temperature spread is not a steady heating observation.",
+            metrics,
+        )
     if spread_k < 2.0:
         return InsightResult(
             "hydraulic_balance",
@@ -201,7 +218,7 @@ def analyze_bivalence_and_lockout(
             metrics,
         )
     return InsightResult(
-        "bivalence_lockout", "operation", "ok", "Operating above bivalence with stable lockout resilience.", metrics
+        "bivalence_lockout", "operation", "ok", "Outdoor temperature is above the configured bivalence point.", metrics
     )
 
 
@@ -210,14 +227,16 @@ def analyze_dhw_hygiene_and_loss(
     dhw_setpoint_c: float | None,
     overnight_drop_k: float | None = None,
     avg_charge_minutes: float | None = None,
+    current_charge_minutes: float | None = None,
 ) -> InsightResult:
     """Evaluate DHW setpoint efficiency, standby losses, and charging duration."""
     metrics = {
         "dhw_setpoint_c": dhw_setpoint_c,
         "overnight_drop_k": overnight_drop_k,
         "avg_charge_minutes": avg_charge_minutes,
+        "current_charge_minutes": current_charge_minutes,
     }
-    if dhw_setpoint_c is None and overnight_drop_k is None and avg_charge_minutes is None:
+    if dhw_setpoint_c is None and overnight_drop_k is None:
         return InsightResult("dhw_comfort_loss", "dhw", "unknown", "Insufficient DHW telemetry.", metrics)
     if overnight_drop_k is not None and overnight_drop_k >= 6.0:
         return InsightResult(
@@ -234,6 +253,14 @@ def analyze_dhw_hygiene_and_loss(
             "dhw",
             "hint",
             "DHW setpoint is relatively high and may reduce seasonal COP.",
+            metrics,
+        )
+    if dhw_setpoint_c is None or overnight_drop_k is None:
+        return InsightResult(
+            "dhw_comfort_loss",
+            "dhw",
+            "unknown",
+            "A setpoint and overnight temperature drop are needed to assess both DHW checks.",
             metrics,
         )
     return InsightResult("dhw_comfort_loss", "dhw", "ok", "DHW setpoint and standby losses look efficient.", metrics)
@@ -298,7 +325,8 @@ def build_insights(source: dict[str, Any]) -> list[InsightResult]:
         analyze_defrost_cycles(
             outdoor_temp_c=number("outdoor_temp_c"),
             defrost_count=count("defrost_count"),
-            avg_defrost_minutes=number("defrost_minutes"),
+            avg_defrost_minutes=number("avg_defrost_minutes"),
+            observed_defrost_minutes=number("observed_defrost_minutes"),
             window="today",
         ),
         analyze_immersion_heater(
@@ -309,7 +337,7 @@ def build_insights(source: dict[str, Any]) -> list[InsightResult]:
         analyze_hydraulic_balance(
             flow_temp_c=number("flow_temp_c"),
             return_temp_c=number("return_temp_c"),
-            compressor_running=running if isinstance(running, bool) else None,
+            compressor_running=running is True and source.get("heating_mode") is True,
         ),
         analyze_bivalence_and_lockout(
             outdoor_temp_c=number("outdoor_temp_c"),
@@ -320,6 +348,7 @@ def build_insights(source: dict[str, Any]) -> list[InsightResult]:
             dhw_setpoint_c=number("dhw_setpoint_c"),
             overnight_drop_k=number("overnight_drop_k"),
             avg_charge_minutes=number("avg_charge_minutes"),
+            current_charge_minutes=number("current_charge_minutes"),
         ),
         analyze_passive_preheat_outlook(
             current_outdoor_c=number("outdoor_temp_c"),

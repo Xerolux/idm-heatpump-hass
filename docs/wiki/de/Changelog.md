@@ -5,9 +5,11 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
-## v0.46.0 — 2026-12-30
+## v0.46.0 — 2026-12-31
 
 Zusammenfassung, Änderungen und sechs nur-lesende Einblicke; Assist beantwortet die Frage nach der wichtigsten Empfehlung; verworfene Empfehlungen bleiben 30 Tage stumm; die Diagnose zeigt die ausgehenden Daten als Probelauf. Für Home Assistant 2027.1: ein Energiefluss-Diagramm im generierten Dashboard und ein Leitfaden zu Wärme-Tab, Restart-Hinweis und nicht verfügbaren Entitäten. API-Pin 2.29.1 unverändert. [Advisor-Details](Experimental-AI-Adviser), [Dashboard](Services).
+
+Abtau-Gesamtdauer und aktuelle Warmwasser-Ladezeit sind keine Zyklusmittelwerte; Hydraulikhinweise nur bei bestätigtem Heizbetrieb mit laufendem Verdichter, fehlende Nachweise bleiben unbekannt.
 
 ## v0.45.2 — 2026-12-30
 

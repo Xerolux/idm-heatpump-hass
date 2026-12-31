@@ -6,7 +6,9 @@ normales Changelog.
 
 ## Release-Entscheidung zu 0.46.0
 
-Advisor-Erweiterungen für #912 und das Home-Assistant-2027.1-Paket. Jeder Pfad ist nur-lesend und durch Unit-Tests am 100-%-Zeilen-Gate abgedeckt (23.120 Statements, 5.092 Tests) sowie durch die Lebenszyklus-Suite mit echtem Home Assistant, gelistet gegen 2026.11.0 und 2027.1.0b0. Die sechs Einblicke und die Berichtsattribute entstehen aus Werten, die der Bericht ohnehin enthält; nicht erfasste Eingänge melden `unknown`. Nicht an einer laufenden Anlage verifiziert: die gesprochene Assist-Antwort, die Fokus-Karte und das Energiefluss-Diagramm im Browser und die 30-Tage-Stummschaltung über einen Neustart. Kein Schreibzugriff auf den Regler, kein Wechsel des API-Pins (2.29.1).
+Advisor-Erweiterungen für #912 und das Home-Assistant-2027.1-Paket. Der ursprüngliche Release-Kandidat bestand das 100-%-Zeilen-Gate (23.120 Statements, 5.092 Tests) sowie die Lebenszyklus-Suite mit echtem Home Assistant 2026.11.0 und 2027.1.0b0. Die abschließende Korrektur trennt beobachtete Gesamtdauern und laufende Ladezeit von Zyklusmittelwerten und begrenzt Hydraulikhinweise auf bestätigten Heizbetrieb mit laufendem Verdichter; fehlende Nachweise bleiben unbekannt. Die sechs Einblicke und die Berichtsattribute entstehen aus Werten, die der Bericht ohnehin enthält; nicht erfasste Eingänge melden `unknown`. Nicht an einer laufenden Anlage verifiziert: die gesprochene Assist-Antwort, die Fokus-Karte und das Energiefluss-Diagramm im Browser und die 30-Tage-Stummschaltung über einen Neustart. Kein Schreibzugriff auf den Regler, kein Wechsel des API-Pins (2.29.1).
+
+Der abschließend korrigierte Kandidat bestand lokal 5.103 Unit-Tests (23.127 Statements, 100 % Zeilenabdeckung), die strikte Typprüfung und 43 Lebenszyklustests mit echtem Home Assistant 2026.11.0 und simuliertem Regler.
 
 ## Release-Entscheidung zu 0.45.2
 

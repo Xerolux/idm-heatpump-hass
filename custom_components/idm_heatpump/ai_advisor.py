@@ -38,7 +38,7 @@ from .ai_cloud import (
     AdvisorError as AdvisorError,  # noqa: PLC0414 - preserve the existing public error import
 )
 from .ai_learning import LearningHistory, deviation_significance
-from .const import CONF_AI_ADVISOR, DOMAIN, LEARNING_MODE_VALUES
+from .const import CONF_AI_ADVISOR, DOMAIN, LEARNING_MODE_VALUES, HeatPumpStatus
 from .health_monitor import HEALTH_CHECKS
 from .heatpump_insights import build_insights, insight_payload
 from .predictive_advisor import season_profile
@@ -874,9 +874,14 @@ def _insight_source(snapshot: dict[str, Any], operation: Any, statistics: Any) -
     if snapshot["connected"]:
         if operation is not None:
             source["compressor_running"] = operation.compressor_running
-            source["defrost_count"] = operation.defrost_starts_today()
-            source["defrost_minutes"] = (operation.defrost_seconds_today() or 0.0) / 60.0
-            source["avg_charge_minutes"] = operation.dhw_charge_minutes()
+            source["heating_mode"] = snapshot.get("mode") == int(HeatPumpStatus.HEATING)
+            if operation.supports_operating_mode:
+                source["defrost_count"] = operation.defrost_starts_today()
+                # Daily observed seconds are not paired completed-cycle durations:
+                # a cycle can cross midnight, start before observation, or still run.
+                source["observed_defrost_minutes"] = operation.defrost_seconds_today() / 60.0
+            # This is the current charge's elapsed time, not an average of completed charges.
+            source["current_charge_minutes"] = operation.dhw_charge_minutes()
         yesterday = getattr(statistics, "yesterday_totals", None)
         if getattr(statistics, "heater_energy_supported", False) and yesterday is not None and yesterday.days:
             source["heater_kwh"] = yesterday.heater_kwh

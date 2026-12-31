@@ -6,7 +6,9 @@ a normal changelog.
 
 ## 0.46.0 release decision
 
-Advisor additions for #912 and the Home Assistant 2027.1 package. Every path is read-only and covered by unit tests at the 100 % line gate (23,120 statements, 5,092 tests) and the real-Home-Assistant lifecycle suite, run against 2026.11.0 and 2027.1.0b0. The six insights and the report attributes are computed from values the report already holds; inputs the integration does not collect report `unknown`. Not verified on a running plant: the spoken Assist answer, the focus card and the energy flow diagram in a browser, and the 30-day mute across a restart. No controller write, no API pin change (2.29.1).
+Advisor additions for #912 and the Home Assistant 2027.1 package. The original release candidate passed the 100 % line gate (23,120 statements, 5,092 tests) and the real-Home-Assistant lifecycle suite on 2026.11.0 and 2027.1.0b0. The final correction distinguishes observed total and current charge durations from cycle means, limits hydraulic insights to confirmed heating with a running compressor, and keeps missing evidence unknown. The six insights and the report attributes are computed from values the report already holds; inputs the integration does not collect report `unknown`. Not verified on a running plant: the spoken Assist answer, the focus card and the energy flow diagram in a browser, and the 30-day mute across a restart. No controller write, no API pin change (2.29.1).
+
+The corrected candidate passed 5,103 local unit tests (23,127 statements, 100 % line coverage), strict typing and 43 lifecycle tests on real Home Assistant 2026.11.0 with a simulated controller.
 
 ## 0.45.2 release decision
 
