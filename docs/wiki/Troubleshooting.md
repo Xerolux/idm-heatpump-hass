@@ -429,6 +429,20 @@ a proxy's 0x0A/0x0B says that no device answered.
 
 Since 0.27.1, `network_error_reasons` adds reason counts to that same request window, both in the sensor attributes and the diagnostic export. Existing `outcomes` are unchanged. Reasons are derived only from typed exceptions and operating-system error codes through a bounded cause chain; raw exception text, endpoints and credentials are never included. An empty mapping means no classified reason in this window, not proof that no earlier failure occurred. Counters expire with the 100-request window and are not sent in telemetry.
 
+
+For the upcoming release (#920), the diagnostic keys `modbus_connected` and
+`transport.connected` describe an instantaneous socket snapshot, not controller
+availability. A shared/lazy socket may be closed between successful requests.
+`connection_suspect` is the API's retry/reconnect flag. The historical
+`last_error` and `last_error_context` retain the last typed API exception and
+its register address/count/type/attempt, not the exception message; an
+`IllegalAddressError` means the request was rejected by the device, not that
+the network was down. Compare the latest `request_metrics.last_request`,
+`last_success_at` and `last_failure` timestamps with the poll statistics.
+These facts survive the 100-request window but reset on integration reload;
+they do not guarantee current reachability. No timestamp is guessed for an
+API exception: the timed request outcome is a separate observation.
+
 | Reason | What to check |
 | --- | --- |
 | `connection_refused` | Verify the configured endpoint/port and whether Modbus TCP is enabled with the installer. A refusal alone does not prove it is disabled. |

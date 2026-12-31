@@ -180,6 +180,8 @@ class RequestMetricsRecorder:
         if window_size <= 0:
             raise ValueError("window_size must be positive")
         self._records: deque[RequestRecord] = deque(maxlen=window_size)
+        self._last_success_at: datetime | None = None
+        self._last_failure: RequestRecord | None = None
 
     def record(
         self,
@@ -191,16 +193,21 @@ class RequestMetricsRecorder:
         network_reason: str | None = None,
     ) -> None:
         """Append one observation; the oldest record drops out when full."""
-        self._records.append(
-            RequestRecord(
-                function_code=function_code,
-                register_count=register_count,
-                duration_seconds=duration_seconds,
-                outcome=outcome,
-                at=datetime.now(UTC),
-                network_reason=network_reason if network_reason in _NETWORK_REASONS else None,
-            )
+        record = RequestRecord(
+            function_code=function_code,
+            register_count=register_count,
+            duration_seconds=duration_seconds,
+            outcome=outcome,
+            at=datetime.now(UTC),
+            network_reason=network_reason if network_reason in _NETWORK_REASONS else None,
         )
+        self._records.append(record)
+        # Keep two bounded facts even after the rolling window has expired.
+        # They describe actual requests, not the socket state or the web poll.
+        if outcome == _OUTCOME_SUCCESS:
+            self._last_success_at = record.at
+        else:
+            self._last_failure = record
 
     def __len__(self) -> int:
         """Return how many requests the window currently holds."""
@@ -212,6 +219,16 @@ class RequestMetricsRecorder:
             return None
         ordered = sorted(record.duration_seconds for record in self._records)
         return round(_percentile(ordered, 0.5), 4)
+
+    @staticmethod
+    def _request_summary(record: RequestRecord) -> dict[str, Any]:
+        """Return the last observed outcome without addresses or raw errors."""
+        return {
+            "at": record.at.isoformat(),
+            "function_code": record.function_code,
+            "outcome": record.outcome,
+            "network_reason": record.network_reason,
+        }
 
     def snapshot(self) -> dict[str, Any]:
         """Return the aggregate diagnostics view (plain, redaction-safe data)."""
@@ -242,6 +259,9 @@ class RequestMetricsRecorder:
             "window_size": self._records.maxlen,
             "requests_recorded": len(records),
             "window_seconds": round(span, 1),
+            "last_request": self._request_summary(records[-1]),
+            "last_success_at": self._last_success_at.isoformat() if self._last_success_at is not None else None,
+            "last_failure": self._request_summary(self._last_failure) if self._last_failure is not None else None,
             "outcomes": dict(sorted(outcomes.items())),
             "network_error_reasons": dict(sorted(network_reasons.items())),
             "duration_seconds": _duration_summary([r.duration_seconds for r in records]),

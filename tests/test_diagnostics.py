@@ -208,7 +208,7 @@ class TestDiagnostics:
 
         client_diag = result["data"]["client_diagnostics"]
         assert "192.168.1.100" not in str(client_diag)
-        assert client_diag["last_error"] == "Connection error"
+        assert client_diag["last_error"] == "Modbus request error"
 
     async def test_contains_detected_model_details(self, mock_hass, mock_config_entry):
         _make_hass_with_coordinator(mock_hass, mock_config_entry)

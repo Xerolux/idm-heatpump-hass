@@ -1348,6 +1348,7 @@ def _stub_idm_heatpump() -> None:
                 "RegisterType",
                 "IllegalAddressError",
                 "RETRY_BACKOFF_BASE",
+                "ModbusErrorContext",
             )
         ):
             return  # Real library installed — don't override
@@ -1450,6 +1451,16 @@ def _stub_idm_heatpump() -> None:
         permanently_failed_registers: tuple[str, ...] = ()
         connection_suspect: bool = False
 
+    @dataclass(frozen=True)
+    class ModbusErrorContext:
+        operation: str
+        address: int
+        count: int
+        register_type: str
+        error_type: str
+        message: str
+        attempt: int
+
     class IdmModbusClient:
         def __init__(
             self,
@@ -1549,6 +1560,9 @@ def _stub_idm_heatpump() -> None:
             if reg.max_val is not None and value > reg.max_val:
                 raise ValueError(f"Value above maximum {reg.max_val}")
             return WriteSafetyResult(reg, value, tuple(self.encode_value(value, reg)), dry_run=dry_run)
+
+        def get_last_error_context(self) -> ModbusErrorContext | None:
+            return None
 
         def get_diagnostics(self) -> IdmClientDiagnostics:
             return IdmClientDiagnostics(
@@ -1863,6 +1877,7 @@ def _stub_idm_heatpump() -> None:
     idm_mod.IdmModelInfo = IdmModelInfo  # type: ignore[attr-defined]
     idm_mod.WriteSafetyResult = WriteSafetyResult  # type: ignore[attr-defined]
     idm_mod.IdmClientDiagnostics = IdmClientDiagnostics  # type: ignore[attr-defined]
+    idm_mod.ModbusErrorContext = ModbusErrorContext  # type: ignore[attr-defined]
     idm_mod.IllegalAddressError = IllegalAddressError  # type: ignore[attr-defined]
     idm_mod.RETRY_BACKOFF_BASE = 0.001  # type: ignore[attr-defined]
     # Match real idm-heatpump-api human-readable model labels used in production
