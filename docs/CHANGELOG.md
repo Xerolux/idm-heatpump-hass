@@ -30,6 +30,11 @@ All notable changes to this project will be documented in this file.
 - **Degree days around your building's heating limit.** Once the advisor has learned the building's heating limit, *Heating degree days* and *Heat per heating degree day* add `plant_degree_days`, `plant_heat_per_degree_day`, `heating_limit_c` and `heating_limit_source` — the same VDI 3807 shape around your own limit, so mild days your plant really heated count. The standard figures are unchanged.
 - **Forecast figures in AI reports.** Every report lists numeric minima, maxima and means of the configured weather, price and PV sources for the next 24 hours, the eight-day minimum and the cheapest hour (UTC). They are an explicit group of the cloud payload too, which is why the cloud consent is asked again.
 
+
+### 🐛 Bugfixes
+
+- **Modbus communication diagnostics (#920).** Separate the historical typed exception and register context from the instantaneous socket state; report the latest observed request and last successful/failed request times independently of the rolling window. Unsupported addresses are not labelled as network errors. No extra reads, configuration changes or API pin changes.
+
 ## [0.46.0] - 2026-12-31
 
 ### ⚠️ Upgrade notes

@@ -144,7 +144,7 @@ def _client_diagnostics(coordinator: Any) -> dict[str, Any]:
         return {}
     diagnostics = dict(diagnostics)
     if "last_error" in diagnostics:
-        diagnostics["last_error"] = _sanitized_error_message(diagnostics["last_error"], fallback="Connection error")
+        diagnostics["last_error"] = _sanitized_error_message(diagnostics["last_error"], fallback="Modbus request error")
     return diagnostics
 
 

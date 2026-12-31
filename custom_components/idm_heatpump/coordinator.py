@@ -31,6 +31,7 @@ from idm_heatpump import (
     IdmModelInfo,
     IdmWebSettingParameter,
     IdmWebSettingsTree,
+    ModbusErrorContext,
     RegisterDef,
 )
 from idm_heatpump import (
@@ -2171,6 +2172,25 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def client_diagnostics(self) -> Mapping[str, Any]:
         """Return the redaction-safe diagnostics the API and transport expose."""
         result: dict[str, Any] = asdict(self._client.get_diagnostics())
+        # The API intentionally retains its last exception across successful
+        # requests. Export only structured historical facts, never its message.
+        # A device exception (e.g. illegal address) is not a network outage.
+        context = self._client.get_last_error_context()
+        result["last_error_context"] = None
+        if isinstance(context, ModbusErrorContext):
+            result["last_error"] = context.error_type
+            result["last_error_context"] = {
+                "error_type": context.error_type,
+                "operation": context.operation,
+                "address": context.address,
+                "count": context.count,
+                "register_type": context.register_type,
+                "attempt": context.attempt,
+            }
+        result["last_error_scope"] = "historical"
+        # This is instantaneous transport state, not the result of a wire
+        # request. Shared/lazy sockets can be closed between successful polls.
+        result["modbus_connected_scope"] = "socket_snapshot"
 
         # transport_diagnostics belongs to IdmModbusConnectionClient, not to the
         # API's base client, and a web-only entry holds a plain client.
@@ -2179,6 +2199,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             transport = transport_getter()
             if isinstance(transport, Mapping):
                 result["transport"] = dict(transport)
+                result["transport"]["connected_scope"] = "socket_snapshot"
         return result
 
     def _web_write_client(self) -> Any:

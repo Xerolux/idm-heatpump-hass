@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "40212e52ed3473375dd460eb1291cdc97f86087f06cecaf297935f5db02205ba"
+      "reviewed_source_sha256": "5fcbb16183e2228584ee7464ff91fc694a20658c031d380cb177dcbcb74d7ea1"
     },
     {
       "feature": "Core entities and device placement",
@@ -220,7 +220,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "f698093088b7d23b50d03c17b66bb56bbe7b14a28c1c776d8f59b9695d16f0be"
+      "reviewed_source_sha256": "fa87ea37daffc67c5a74c09c25dbf1c0679daf9d6d142587d8027f64c81e25f5"
     },
     {
       "feature": "KNX bridge and catalog",

@@ -444,6 +444,22 @@ ist passiv — sie sendet selbst keine zusätzliche Anfrage. Gateway-Exceptions 
 
 Seit 0.27.1 ergänzt `network_error_reasons` die Ursachenzähler desselben Anfragefensters in den Sensorattributen und im Diagnose-Export. Die bisherigen `outcomes` bleiben unverändert. Grundlage sind ausschließlich Exception-Typen und Betriebssystem-Fehlercodes aus einer begrenzten Fehlerkette; Fehlermeldungstexte, Zieladressen und Zugangsdaten werden nicht übernommen. Eine leere Zuordnung bedeutet keine eingeordnete Ursache im aktuellen Fenster, nicht den Nachweis eines fehlerfreien bisherigen Betriebs. Die Zähler laufen mit dem 100-Anfragen-Fenster aus und werden nicht mit der Telemetrie übertragen.
 
+
+Für die kommende Version (#920) zeigen `modbus_connected` und
+`transport.connected` nur den momentanen Socket-Zustand, nicht die
+Erreichbarkeit des Reglers. Ein geteilter, bedarfsweise geöffneter Socket
+kann zwischen erfolgreichen Anfragen geschlossen sein. `connection_suspect`
+ist das Wiederverbindungsmerkmal der API. Der historische `last_error` und
+`last_error_context` enthalten die letzte API-Fehlerklasse und
+Registeradresse/Anzahl/Typ/Versuch, keinen Meldungstext; `IllegalAddressError`
+bedeutet eine Ablehnung durch das Gerät, keinen Netzwerkausfall. Die
+Zeitpunkte von `request_metrics.last_request`, `last_success_at` und
+`last_failure` mit der Abfragestatistik vergleichen. Diese Angaben bleiben
+über das 100-Anfragen-Fenster hinaus erhalten, werden beim Neuladen
+zurückgesetzt und garantieren keine aktuelle Erreichbarkeit. Der API-Fehler
+erhält keinen geratenen Zeitpunkt: Das gemessene Anfrageergebnis ist eine
+separate Beobachtung.
+
 | Ursache | Was prüfen? |
 | --- | --- |
 | `connection_refused` | Ziel und Port prüfen; mit dem Fachbetrieb klären, ob Modbus TCP freigegeben ist. Die Ablehnung allein beweist keine deaktivierte Modbus-Schnittstelle. |

@@ -114,6 +114,23 @@ class TestRecorder:
         assert snapshot["duration_seconds"]["min"] == pytest.approx(0.3, abs=1e-6)
         assert snapshot["duration_seconds"]["max"] == pytest.approx(0.5, abs=1e-6)
 
+    def test_last_success_and_failure_survive_the_rolling_window(self) -> None:
+        recorder = RequestMetricsRecorder(window_size=1)
+        recorder.record("fc04", 1, 0.1, "illegal_address")
+        failure = recorder.snapshot()["last_failure"]
+        assert recorder.snapshot()["last_success_at"] is None
+        recorder.record("fc04", 2, 0.1)
+        success = recorder.snapshot()
+        assert success["last_request"]["outcome"] == "success"
+        assert success["last_request"]["at"] == success["last_success_at"]
+        assert success["last_failure"] == failure
+        assert success["outcomes"] == {"success": 1}
+        recorder.record("fc03", 2, 0.1, "connection_error", network_reason="connection_lost")
+        failed = recorder.snapshot()
+        assert failed["last_success_at"] == success["last_success_at"]
+        assert failed["last_failure"] == failed["last_request"]
+        assert failed["last_failure"]["network_reason"] == "connection_lost"
+
     def test_snapshot_aggregates_outcomes_and_function_codes(self) -> None:
         recorder = RequestMetricsRecorder()
         recorder.record("fc03", 10, 0.2)
@@ -386,6 +403,68 @@ class TestClientExposure:
 
 
 class TestCoordinatorExposure:
+    @pytest.mark.parametrize(
+        ("error", "outcome", "suspect"),
+        [
+            (IllegalAddressError("private.example:502 rejected register"), "illegal_address", False),
+            (IdmConnectionError("private.example:502 unavailable"), "connection_error", True),
+        ],
+    )
+    async def test_issue_920_historical_error_and_lazy_socket(
+        self, mock_hass, mock_config_entry, error, outcome, suspect
+    ) -> None:
+        """Exercise the real pinned API retry loop through the metered transport."""
+        inner = InnerTransport()
+        inner.connected = False  # a lazy shared socket may be idle
+        wrapper = RequestMetricsTransport(inner)
+        client = IdmModbusConnectionClient("192.0.2.10", transport=wrapper, max_retries=1)
+        coordinator = IdmCoordinator(
+            hass=mock_hass,
+            config_entry=mock_config_entry,
+            client=client,
+            scan_interval=timedelta(seconds=10),
+            sensor_descriptions=[],
+            binary_sensor_descriptions=[],
+            number_descriptions=[],
+            select_descriptions=[],
+            switch_descriptions=[],
+        )
+        inner.errors["fc04"] = error
+        assert await client.probe_register(4120, max_retries=1) is None
+        failed = coordinator.client_diagnostics()
+        assert failed["connection_suspect"] is suspect
+        assert failed["last_error"] == type(error).__name__
+        assert failed["last_error_scope"] == "historical"
+        assert failed["last_error_context"] == {
+            "error_type": type(error).__name__,
+            "operation": "read",
+            "address": 4120,
+            "count": 1,
+            "register_type": "input",
+            "attempt": 1,
+        }
+        assert "private.example" not in repr(failed)
+        assert failed["transport"]["request_metrics"]["last_request"]["outcome"] == outcome
+
+        inner.errors.clear()
+        for _ in range(100):
+            assert await client.probe_register(1050, 2, max_retries=1) is not None
+        recovered = coordinator.client_diagnostics()
+        metrics = recovered["transport"]["request_metrics"]
+        assert recovered["modbus_connected"] is False
+        assert recovered["modbus_connected_scope"] == "socket_snapshot"
+        assert recovered["connection_suspect"] is False
+        assert recovered["last_error_context"] == failed["last_error_context"]
+        assert metrics["outcomes"] == {"success": 100}
+        assert metrics["last_request"]["outcome"] == "success"
+        assert metrics["last_failure"]["outcome"] == outcome
+        assert metrics["last_success_at"] == metrics["last_request"]["at"]
+        assert "private.example" not in repr(recovered)
+
+        client.clear_last_error_context()
+        assert coordinator.client_diagnostics()["last_error_context"] is None
+        assert coordinator.client_diagnostics()["last_error"] is None
+
     def test_returns_the_client_snapshot(self, mock_hass, mock_config_entry) -> None:
         client = MagicMock()
         client.read_batch = AsyncMock(return_value={})
