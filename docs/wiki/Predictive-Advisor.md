@@ -254,6 +254,45 @@ data:
     - flow_temperature_above_estimated_requirement
 ```
 
+Three further events (unreleased, on main after v0.46.0) let an automation
+listen for findings and score drops without filtering the recommendation
+event:
+
+| Event | Fires when | Payload |
+|-------|------------|---------|
+| `idm_advisor_anomaly` | An anomaly recommendation is issued or changes | the recommendation event's fields (`action: new` or `updated`, `id`, `severity`, `confidence_level`, `reasons`) |
+| `idm_advisor_health_warning` | The health score falls below 60 (`active: true`), and again once it has recovered to 70 or more (`active: false`) | `score`, `threshold`, `rearm_at`, `components` |
+| `idm_advisor_efficiency_warning` | The efficiency score falls below 60, and again once it has recovered to 70 or more | `score`, `expected_cop`, `observed_cop`, `deviation_percent` |
+
+A score hovering between 60 and 70 does not fire again: a warning starts once
+below 60 and ends only at 70 or more. A score without data fires nothing.
+Every payload carries `write_actions: false`.
+
+```yaml
+trigger:
+  - platform: event
+    event_type: idm_advisor_anomaly
+action:
+  - service: notify.persistent_notification
+    data:
+      message: "{{ trigger.event.data.id }} — {{ trigger.event.data.reasons | join(', ') }}"
+```
+
+### Condensation risk during cooling (unreleased)
+
+When a heating circuit cools, the advisor compares the coldest cooled surface
+— the lower of the circuit's *cooling flow setpoint* and its measured flow
+temperature — with the dew point of the room air (Magnus formula from room
+temperature and humidity). A surface less than 1 K above the dew point raises
+the anomaly `anomaly_condensation_risk_<circuit>_<date>` with the reason code
+`cooling_surface_below_dew_point`, so condensate on floor or surface cooling
+is noticed before it is seen. The humidity comes from the zone-module room
+humidity registers; without any, the external humidity input is used. The
+finding needs a cooling circuit, both temperatures and a humidity, and it is
+withdrawn as soon as the condition clears. It can be snoozed like every other
+anomaly reason. This is a computed comparison, not a measured condensate
+reading, and it has not yet been confirmed on a cooling plant.
+
 ### How confidence works
 
 Each recommendation carries a confidence value with four levels — low,

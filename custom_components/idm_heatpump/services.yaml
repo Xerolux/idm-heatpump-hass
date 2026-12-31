@@ -470,6 +470,7 @@ snooze_anomaly:
             - "spread_above_baseline"
             - "compressor_starts_above_baseline"
             - "dhw_charge_time_above_baseline"
+            - "cooling_surface_below_dew_point"
     days:
       name: "Days"
       description: "How many days to suppress the reason (1-365)."
@@ -504,6 +505,7 @@ unsnooze_anomaly:
             - "spread_above_baseline"
             - "compressor_starts_above_baseline"
             - "dhw_charge_time_above_baseline"
+            - "cooling_surface_below_dew_point"
 
 send_telemetry:
   fields:

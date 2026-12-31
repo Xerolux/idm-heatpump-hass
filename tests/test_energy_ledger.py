@@ -317,6 +317,31 @@ def test_heating_degree_days_vdi_3807(outdoor_mean_c: float, expected: float) ->
     assert heating_degree_days(outdoor_mean_c) == pytest.approx(expected)
 
 
+@pytest.mark.parametrize(
+    ("outdoor_mean_c", "expected"),
+    [(12.9, 7.1), (15.9, 4.1), (16.0, 2.0), (17.9, 1.05), (18.0, 0.0), (25.0, 0.0)],
+)
+def test_heating_degree_days_follow_a_plant_heating_limit(outdoor_mean_c: float, expected: float) -> None:
+    """The same VDI 3807 shape around the building model's own heating limit (half weight from limit - 2 K)."""
+    assert heating_degree_days(outdoor_mean_c, heating_limit_c=18.0) == pytest.approx(expected)
+
+
+def test_degree_days_with_a_plant_heating_limit() -> None:
+    good = DayRecord(hours=24.0, outdoor_hours=20.0, outdoor_temp_hours=20.0 * 5.0, heating_thermal_kwh=10.0)
+    warm_day = DayRecord(hours=24.0, outdoor_hours=24.0, outdoor_temp_hours=24.0 * 16.0, heating_thermal_kwh=2.0)
+    little_heat = DayRecord(hours=24.0, outdoor_hours=24.0, outdoor_temp_hours=24.0 * 10.0, heating_thermal_kwh=0.5)
+    result = degree_days(
+        [(date(2026, 1, 1), good), (date(2026, 1, 3), warm_day), (date(2026, 1, 4), little_heat)],
+        heating_limit_c=18.0,
+    )
+    # 15 K·d + 2 K·d (16 °C lies between 16 and 18 °C: half weight) + 10 K·d.
+    assert result.degree_days == pytest.approx(27.0)
+    assert result.counted_days == 3
+    # The mild day now carries real degree days and feeds the specific heat too.
+    assert result.heat_kwh == pytest.approx(12.0)
+    assert result.heat_per_degree_day == pytest.approx(12.0 / 17.0)
+
+
 def test_degree_days_excludes_low_coverage_and_small_heat_days() -> None:
     good = DayRecord(hours=24.0, outdoor_hours=20.0, outdoor_temp_hours=20.0 * 5.0, heating_thermal_kwh=10.0)
     low_coverage = DayRecord(hours=24.0, outdoor_hours=10.0, outdoor_temp_hours=10.0 * 5.0, heating_thermal_kwh=10.0)

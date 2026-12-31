@@ -165,6 +165,16 @@ season against the completed one before it:
   heat of exactly those counted days with real demand (at least 1 kWh each) by
   their degree-day sum — the building's specific heat demand, comparable
   across seasons and renovations.
+- **Degree days around your own heating limit (unreleased).** The standard
+  figures above stay as they are. Once the Predictive Advisor has learned the
+  building's heating limit (see *Heating limit* on the
+  [Predictive Advisor](Predictive-Advisor) page), both degree-day sensors add
+  attributes computed with that limit in the same VDI shape: `plant_degree_days`
+  and `plant_heat_per_degree_day`, with `heating_limit_c` and
+  `heating_limit_source` (`building_model` or `standard_vdi_3807`). A mild
+  day that the 15 °C standard ignores still counts there when your building
+  actually heated — so heat per degree day follows the plant, not the
+  standard. Without a learned limit the attributes read `unknown`.
 
 <figure><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/season-figures-en.png"><img src="../images/season-figures-en.png" alt="Season figures dashboard with the season COP values, Carnot factor, degree days, heat per degree day, costs and backup heater share" width="900" loading="lazy"></a><figcaption><strong>Season figures on one dashboard</strong> The example view shows the season COP values, the Carnot efficiency factor, heating degree days, heat per degree day, the season costs and the backup heater share — example values from a demo plant.</figcaption></figure>
 

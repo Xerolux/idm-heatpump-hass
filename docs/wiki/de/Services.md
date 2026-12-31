@@ -804,7 +804,8 @@ Siehe [Predictive Advisor](Predictive-Advisor).
 | `days` | nein | 1–365 Tage, Standard 7 |
 
 Unterstützte Gründe: `heat_circle_flow_below_baseline`, `spread_above_baseline`,
-`compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`.
+`compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`,
+`cooling_surface_below_dew_point` (unveröffentlicht).
 
 ```yaml
 action: idm_heatpump.snooze_anomaly

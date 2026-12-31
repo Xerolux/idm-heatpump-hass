@@ -217,7 +217,18 @@ extrapolation. The coverage percentage describes observed **counter intervals**,
 not proof of continuous power readings: the underlying energy statistics also
 exclude invalid polling gaps. Current readings older than fifteen minutes are
 excluded. Periods are rolling UTC intervals, not local calendar days. Heating
-and DHW energy are not separated. There are no weather or tariff predictions.
+and DHW energy are not separated. The adviser makes no weather or tariff
+prediction of its own.
+
+**Forecast figures in local reports (unreleased).** Local measured-data
+reports (facts mode and Ollama) carry a *Forecast sources* block with
+numeric minima, maxima and means of the sources the Predictive Advisor already
+caches: outdoor temperature for the next 24 hours and the eight-day minimum,
+electricity price for the next 24 hours with the cheapest hour (UTC), and the
+PV forecast for the next 24 hours. A source you have not configured simply
+has no line. These are summaries of your weather, price and PV entities, not
+a prediction by the adviser, and they are **not** part of the cloud payload:
+the cloud allowlist is unchanged.
 
 Requests contain only selected numeric measurements, boolean health flags,
 calculated period summaries and fixed limitations. They never include the

@@ -227,6 +227,10 @@ def explain_recommendation(record: Mapping[str, Any], language: str = "en") -> d
             "Warmwasserladungen beanspruchen mehr Zeit als im Vergleichsverlauf.",
             "Hot-water charging takes more time than in the baseline.",
         ),
+        "cooling_surface_below_dew_point": (
+            "Die Kühlfläche liegt unter dem Taupunkt der Raumluft; dort kann Schwitzwasser entstehen.",
+            "The cooled surface lies below the room air's dew point, where condensate forms.",
+        ),
         "pv_forecast_surplus_window": (
             "Das Fenster hat hohe prognostizierte PV-Erzeugung; Überschuss nach Hausverbrauch ist nicht bestätigt.",
             "The window has high forecast PV generation; surplus after household load is unconfirmed.",

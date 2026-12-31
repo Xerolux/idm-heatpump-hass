@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -50,6 +50,11 @@ _MODE_DOMAIN_DHW: Final = "dhw"
 #: A backup-heater counter that moves further than this within one interval
 #: jumped or was reset; the difference is an artefact, not heater energy.
 _MAX_HEATER_INTERVAL_KWH: Final = 20.0
+#: The building model's heating limit is only used inside this range (°C);
+#: it mirrors the plausible range of ``AdvisorAnalytics.heating_limit_c``.
+_HEATING_LIMIT_RANGE: Final = (-10.0, 30.0)
+HEATING_LIMIT_SOURCE_STANDARD: Final = "standard_vdi_3807"
+HEATING_LIMIT_SOURCE_MODEL: Final = "building_model"
 
 
 def _power(value: Any) -> float | None:
@@ -112,6 +117,9 @@ class EnergyStatistics:
         self.electric_power_source = electric_power_source
         self.min_period_energy_kwh = max(0.0, float(min_period_energy_kwh))
         self.reference_heater = reference_heater
+        # Supplies the building model's fitted heating limit (°C) for the
+        # plant-specific degree days; None keeps the standard VDI figure only.
+        self.heating_limit_provider: Callable[[], float | None] | None = None
         self._store: Store[dict[str, Any]] = Store(hass, _STORAGE_VERSION, f"{DOMAIN}.energy_statistics.{entry_id}")
         self.ledger = EnergyLedger(hass, entry_id, season_start_month=season_start_month)
         self._max_interval = max(_MAX_INTERVAL_SECONDS, expected_poll_interval * 3.0)
@@ -730,6 +738,33 @@ class EnergyStatistics:
     def previous_season_degree_days(self) -> DegreeDays:
         """Degree days and specific heat of the completed season."""
         return degree_days(self.ledger.previous_season_records())
+
+    @property
+    def heating_limit_c(self) -> float | None:
+        """The building model's heating limit, when it supplied a plausible one."""
+        if self.heating_limit_provider is None:
+            return None
+        limit = _temperature(self.heating_limit_provider())
+        if limit is None or not _HEATING_LIMIT_RANGE[0] <= limit <= _HEATING_LIMIT_RANGE[1]:
+            return None
+        return round(limit, 1)
+
+    @property
+    def heating_limit_source(self) -> str:
+        """Which heating limit the plant-specific degree days are based on."""
+        return HEATING_LIMIT_SOURCE_MODEL if self.heating_limit_c is not None else HEATING_LIMIT_SOURCE_STANDARD
+
+    @property
+    def plant_degree_days_season(self) -> DegreeDays | None:
+        """Degree days of the current season around the building's own heating limit."""
+        limit = self.heating_limit_c
+        return degree_days(self.ledger.season_records(), limit) if limit is not None else None
+
+    @property
+    def previous_plant_degree_days_season(self) -> DegreeDays | None:
+        """Plant-specific degree days of the completed season."""
+        limit = self.heating_limit_c
+        return degree_days(self.ledger.previous_season_records(), limit) if limit is not None else None
 
     # ------------------------------------------------------------------
     # Reference heater estimate: what gas or oil would have cost.

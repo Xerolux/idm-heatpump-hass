@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
@@ -21,15 +22,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .advisor_analytics import AdvisorAnalytics, DailyBaseline
-from .advisor_inputs import circuit_heats, heating_target_key, room_temperature_celsius
+from .advisor_inputs import circuit_cools, circuit_heats, heating_target_key, room_temperature_celsius
 from .const import THERMAL_POWER_REGISTERS, HeatPumpStatus, select_thermal_power
 from .predictive_advisor import (
     _ROOM_TEMP_RANGE,
+    EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+    EVENT_IDM_ADVISOR_HEALTH_WARNING,
     PredictiveAdvisor,
     Recommendation,
     RecommendationCategory,
     RecommendationSeverity,
     clamp_confidence,
+    fire_advisor_event,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,6 +42,25 @@ _PRODUCER_INTERVAL: Final = timedelta(hours=6)
 _COOLDOWN_MIN_HOURS: Final = 3.0
 _COMPRESSOR_ON_KW: Final = 0.3
 _WINDOW_HOURS: Final = 3
+# Score warnings fire below this score and end only once the score has
+# recovered above the re-arm threshold, so a score hovering around the
+# warning threshold fires once instead of on every producer run.
+_SCORE_WARNING_THRESHOLD: Final = 60.0
+_SCORE_REARM_THRESHOLD: Final = 70.0
+#: Magnus formula coefficients for water over a flat surface (Alduchov and
+#: Eskridge, 1996): the dew point in °C from air temperature and humidity.
+_DEW_POINT_A: Final = 17.625
+_DEW_POINT_B: Final = 243.04
+#: A cooled surface closer than this to the room dew point condenses water.
+_DEW_POINT_MARGIN_K: Final = 1.0
+_COOLING_SURFACE_RANGE: Final = (-20.0, 40.0)
+_CONDENSATION_REASON: Final = "cooling_surface_below_dew_point"
+_HUMIDITY_SOURCE_LABELS: Final[dict[str, str]] = {
+    "zone_room": "zone room humidity",
+    "ext_humidity": "external humidity",
+}
+#: Zone-module room humidity registers (``zm1_room2_humidity``) in the snapshot.
+_ZONE_ROOM_HUMIDITY_KEY: Final = re.compile(r"^zm\d+_room\d+_humidity$")
 _PV_WINDOW_MIN_KWH: Final = 1.0
 _CURVE_MIN_DAYS: Final = 7
 _CURVE_DEVIATION_K: Final = 0.5
@@ -105,6 +128,143 @@ def _threshold_overshoot(z_score: float, threshold: float) -> float:
     if span <= 0:
         return 1.0
     return min(1.0, max(0.0, (abs(z_score) - span) / span))
+
+
+def evaluate_score_warnings(
+    state: dict[str, bool],
+    *,
+    health: Mapping[str, Any],
+    efficiency: Mapping[str, Any],
+) -> list[tuple[str, dict[str, Any]]]:
+    """Return the score warning events of one producer run and update ``state``.
+
+    ``state`` holds, per score (``advisor_health``/``advisor_efficiency``),
+    whether its warning is active. A score below the warning threshold starts
+    a warning; it ends only once the score recovers above the re-arm
+    threshold, so a score hovering at the threshold fires once. A missing
+    score neither fires nor ends anything.
+    """
+    readings: tuple[tuple[str, str, Any, dict[str, Any]], ...] = (
+        (
+            "advisor_health",
+            EVENT_IDM_ADVISOR_HEALTH_WARNING,
+            health.get("score"),
+            {"components": dict(health.get("components") or {})},
+        ),
+        (
+            "advisor_efficiency",
+            EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+            efficiency.get("score"),
+            {
+                "expected_cop": efficiency.get("expected_cop"),
+                "observed_cop": efficiency.get("observed_cop"),
+                "deviation_percent": efficiency.get("deviation_percent"),
+            },
+        ),
+    )
+    events: list[tuple[str, dict[str, Any]]] = []
+    for key, event_type, reading, details in readings:
+        score = _number(reading)
+        if score is None:
+            continue
+        active = state.get(key, False)
+        if not active and score < _SCORE_WARNING_THRESHOLD:
+            state[key] = True
+        elif active and score >= _SCORE_REARM_THRESHOLD:
+            state[key] = False
+        else:
+            continue
+        events.append(
+            (
+                event_type,
+                {
+                    "type": key,
+                    "active": state[key],
+                    "score": float(score),
+                    "threshold": _SCORE_WARNING_THRESHOLD,
+                    "rearm_at": _SCORE_REARM_THRESHOLD,
+                    **details,
+                    "write_actions": False,
+                },
+            )
+        )
+    return events
+
+
+def dew_point_c(air_temp_c: Any, humidity_pct: Any) -> float | None:
+    """Dew point in °C after the Magnus formula, or None without usable input."""
+    temperature = _number(air_temp_c)
+    humidity = _number(humidity_pct)
+    # 0 % humidity has no defined Magnus logarithm; dry air is not a finding.
+    if temperature is None or humidity is None or not 0.0 < humidity <= 100.0:
+        return None
+    gamma = math.log(humidity / 100.0) + (_DEW_POINT_A * temperature) / (_DEW_POINT_B + temperature)
+    return round((_DEW_POINT_B * gamma) / (_DEW_POINT_A - gamma), 2)
+
+
+def condensation_risk(
+    surface_c: Any,
+    room_temp_c: Any,
+    humidity_pct: Any,
+    humidity_source: str,
+) -> dict[str, Any] | None:
+    """The finding when a cooled surface lies below the room dew point plus margin."""
+    surface = _number(surface_c)
+    if surface is None:
+        return None
+    humidity = _number(humidity_pct)
+    dew_point = dew_point_c(room_temp_c, humidity)
+    if humidity is None or dew_point is None or surface >= dew_point + _DEW_POINT_MARGIN_K:
+        return None
+    return {
+        "surface_c": surface,
+        "dew_point_c": dew_point,
+        "margin_k": _DEW_POINT_MARGIN_K,
+        "humidity_pct": humidity,
+        "humidity_source": humidity_source,
+    }
+
+
+def forecast_summary(
+    *,
+    now: datetime,
+    weather_hours: list[tuple[datetime, float]],
+    price_hours: list[tuple[datetime, float]],
+    pv_hours: list[tuple[datetime, float]],
+) -> dict[str, Any]:
+    """Numeric summary of the cached forecasts for the AI report facts.
+
+    Weather and price figures cover the next 24 hours, the eight-day minimum
+    the whole cached outlook, PV the sum of the next 24 hours. A source
+    without hours yields ``None`` for each of its figures.
+    """
+    horizon = now + _FORECAST_HORIZON
+
+    def _stats(values: list[float]) -> tuple[float | None, float | None, float | None]:
+        if not values:
+            return None, None, None
+        return round(min(values), 2), round(max(values), 2), round(sum(values) / len(values), 2)
+
+    def _in_horizon(series: list[tuple[datetime, float]]) -> list[tuple[datetime, float]]:
+        return [(at, value) for at, value in series if now <= at <= horizon]
+
+    weather = [value for _at, value in _in_horizon(weather_hours)]
+    weather_min, weather_max, weather_mean = _stats(weather)
+    price = _in_horizon(price_hours)
+    price_min, price_max, price_mean = _stats([value for _at, value in price])
+    cheapest = min(price, key=lambda item: item[1], default=None)
+    pv = [value for _at, value in _in_horizon(pv_hours)]
+    return {
+        "weather_24h_min_c": weather_min,
+        "weather_24h_max_c": weather_max,
+        "weather_24h_mean_c": weather_mean,
+        "weather_8d_min_c": round(min(value for _at, value in weather_hours), 2) if weather_hours else None,
+        "price_24h_min_eur_per_kwh": price_min,
+        "price_24h_max_eur_per_kwh": price_max,
+        "price_24h_mean_eur_per_kwh": price_mean,
+        "price_cheapest_hour_utc": cheapest[0].astimezone(UTC).hour if cheapest is not None else None,
+        "pv_24h_kwh": round(sum(pv), 2) if pv else None,
+    }
 
 
 def _cop_domain(mode_value: Any) -> str:
@@ -375,6 +535,7 @@ class AdvisorEngine:
         self._plan: dict[str, Any] | None = None
         self.curve_observations: dict[str, dict[str, Any]] = {}
         self._curve_recommendations: dict[str, dict[str, Any]] = {}
+        self._score_warnings: dict[str, bool] = {}
 
     # ------------------------------------------------------------------
     # Snapshot feeding (coordinator listener)
@@ -569,8 +730,102 @@ class AdvisorEngine:
         stage = self._advisor.stage
         if stage in ("early_hints", "recommending", "established"):
             self._produce_anomalies(current)
+            self._produce_condensation(self._coordinator.data or {}, current)
+            self._produce_score_warnings()
         if stage in ("recommending", "established"):
             self._produce_heating_curve(current)
+
+    # ------------------------------------------------------------------
+    # Score warnings (health / efficiency events)
+    # ------------------------------------------------------------------
+
+    def _produce_score_warnings(self) -> None:
+        """Fire the score warning events the current scores call for."""
+        for event_type, payload in evaluate_score_warnings(
+            self._score_warnings, health=self.health, efficiency=self.efficiency
+        ):
+            fire_advisor_event(self._hass, event_type, payload)
+
+    # ------------------------------------------------------------------
+    # Condensation risk producer (cooling)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _room_humidity(data: Mapping[str, Any]) -> tuple[float | None, str]:
+        """Room humidity in % and its source: zone rooms first, the external input second."""
+        readings = [
+            value
+            for key, raw in data.items()
+            if isinstance(key, str) and _ZONE_ROOM_HUMIDITY_KEY.match(key) and (value := _number(raw)) is not None
+            if 0.0 <= value <= 100.0
+        ]
+        if readings:
+            return round(sum(readings) / len(readings), 1), "zone_room"
+        external = _number(data.get("ext_humidity"))
+        if external is not None and 0.0 <= external <= 100.0:
+            return external, "ext_humidity"
+        return None, "none"
+
+    def _produce_condensation(self, data: Mapping[str, Any], current: datetime) -> None:
+        """Warn when a cooling circuit's surface lies below the room dew point.
+
+        Floor or surface cooling below the dew point leaves condensate; the
+        coldest cooled surface is the lower of the cooling flow setpoint and
+        the measured circuit flow temperature. The finding needs a cooling
+        circuit, a surface temperature, a room temperature and a humidity.
+        """
+        found: dict[str, dict[str, Any]] = {}
+        humidity, humidity_source = self._room_humidity(data)
+        snoozed = self._advisor.is_snoozed(_CONDENSATION_REASON, current)
+        if not snoozed and humidity is not None:
+            for circuit in self._circuits:
+                if not circuit_cools(data, circuit):
+                    continue
+                surfaces = [
+                    value
+                    for key in (f"hc_{circuit}_setpoint_flow_cooling", f"hc_{circuit}_flow_temp")
+                    if (value := _number(data.get(key))) is not None
+                    and _COOLING_SURFACE_RANGE[0] <= value <= _COOLING_SURFACE_RANGE[1]
+                ]
+                if not surfaces:
+                    continue
+                risk = condensation_risk(min(surfaces), self._room_temp_for(circuit, data), humidity, humidity_source)
+                if risk is not None:
+                    found[circuit] = risk
+        stamp = _day_stamp(current)
+        quality = self._advisor.usable_fraction
+        for circuit, risk in found.items():
+            surface = risk["surface_c"]
+            dew_point = risk["dew_point_c"]
+            margin = risk["margin_k"]
+            label = _HUMIDITY_SOURCE_LABELS[risk["humidity_source"]]
+            self._advisor.submit(
+                Recommendation(
+                    id=f"anomaly_condensation_risk_{circuit}_{stamp}",
+                    category=RecommendationCategory.ANOMALY,
+                    severity=RecommendationSeverity.WARNING,
+                    title=f"Cooling surface of circuit {circuit.upper()} lies below the room dew point",
+                    description=(
+                        f"Cooling surface {surface:.1f} °C is below the room dew point {dew_point:.1f} °C "
+                        f"({risk['humidity_pct']:.0f} % {label}); keep the surface at least {margin:.1f} K "
+                        "above the dew point"
+                    ),
+                    title_key="anomaly_condensation_risk",
+                    title_values={
+                        "circuit": circuit.upper(),
+                        "surface": f"{surface:.1f}",
+                        "dew_point": f"{dew_point:.1f}",
+                    },
+                    current_value=dew_point,
+                    recommended_value=round(dew_point + margin, 2),
+                    unit="°C",
+                    reasons=(_CONDENSATION_REASON,),
+                    confidence=clamp_confidence(0.9 * (quality if quality is not None else 1.0)),
+                )
+            )
+        for circuit in self._circuits:
+            if circuit not in found:
+                self._advisor.retract(f"anomaly_condensation_risk_{circuit}_{stamp}")
 
     # ------------------------------------------------------------------
     # Anomaly producer (phase 3)
@@ -1227,6 +1482,15 @@ class AdvisorEngine:
     @property
     def price_hours(self) -> list[tuple[datetime, float]]:
         return self._price_hours
+
+    def forecast_summary(self, now: datetime | None = None) -> dict[str, Any]:
+        """Numeric summary of the cached forecasts (see :func:`forecast_summary`)."""
+        return forecast_summary(
+            now=now if now is not None else _utcnow(),
+            weather_hours=self.outlook_weather or self._weather_hours,
+            price_hours=self._price_hours,
+            pv_hours=self._pv_hours,
+        )
 
 
 async def advisor_forecast_loop(engine: AdvisorEngine, interval_seconds: float) -> None:

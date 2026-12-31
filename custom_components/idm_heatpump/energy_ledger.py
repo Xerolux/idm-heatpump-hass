@@ -280,11 +280,17 @@ class DayTotals:
         return round(self.cost_eur / self.thermal_kwh, 3)
 
 
-def heating_degree_days(outdoor_mean_c: float) -> float:
-    """Heating degree days of one day after VDI 3807: indoor 20 °C, heating limit 15 °C."""
-    if outdoor_mean_c >= _DEGREE_DAY_LIMIT_C:
+def heating_degree_days(outdoor_mean_c: float, heating_limit_c: float | None = None) -> float:
+    """Heating degree days of one day after VDI 3807: indoor 20 °C, heating limit 15 °C.
+
+    ``heating_limit_c`` moves the heating limit to the building's own fitted
+    limit while keeping the VDI shape (full weight below limit - 2 K, half
+    weight from there up to the limit).
+    """
+    limit = _DEGREE_DAY_LIMIT_C if heating_limit_c is None else heating_limit_c
+    if outdoor_mean_c >= limit:
         return 0.0
-    if outdoor_mean_c < _DEGREE_DAY_HALF_FROM_C:
+    if outdoor_mean_c < limit - (_DEGREE_DAY_LIMIT_C - _DEGREE_DAY_HALF_FROM_C):
         return _DEGREE_DAY_INDOOR_C - outdoor_mean_c
     return (_DEGREE_DAY_INDOOR_C - outdoor_mean_c) / 2.0
 
@@ -302,13 +308,15 @@ class DegreeDays:
     heat_per_degree_day: float | None
 
 
-def degree_days(records: list[tuple[date, DayRecord]]) -> DegreeDays:
+def degree_days(records: list[tuple[date, DayRecord]], heating_limit_c: float | None = None) -> DegreeDays:
     """Degree days of a period, with the specific heat of its cold days.
 
     A day counts when it recorded intervals and the outdoor temperature was
     observed for enough hours; a day with energy but too little outdoor
     coverage is excluded. Only counted days with real degree days and real
-    heating demand feed the specific heat.
+    heating demand feed the specific heat. ``heating_limit_c`` replaces the
+    standard 15 °C limit with the building's own (see
+    :func:`heating_degree_days`).
     """
     degree_day_sum = 0.0
     counted_days = 0
@@ -324,7 +332,7 @@ def degree_days(records: list[tuple[date, DayRecord]]) -> DegreeDays:
         counted_days += 1
         # outdoor_hours is at least _MIN_OUTDOOR_HOURS_PER_DAY here, so the
         # weighted mean is defined.
-        day_degree_days = heating_degree_days(record.outdoor_temp_hours / record.outdoor_hours)
+        day_degree_days = heating_degree_days(record.outdoor_temp_hours / record.outdoor_hours, heating_limit_c)
         degree_day_sum += day_degree_days
         if day_degree_days > 0 and record.heating_thermal_kwh >= _MIN_DAY_HEAT_KWH:
             heat_kwh += record.heating_thermal_kwh

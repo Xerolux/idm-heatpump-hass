@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -15,6 +16,7 @@ from custom_components.idm_heatpump.advisor_analytics import AdvisorAnalytics
 from custom_components.idm_heatpump.advisor_engine import AdvisorEngine
 from custom_components.idm_heatpump.binary_sensor import async_setup_entry as async_setup_binary_sensors
 from custom_components.idm_heatpump.predictive_advisor import (
+    EVENT_IDM_ADVISOR_ANOMALY,
     EVENT_IDM_ADVISOR_RECOMMENDATION,
     AdvisorCapabilities,
     ConfidenceLevel,
@@ -1430,3 +1432,71 @@ def test_mark_and_retract_match_by_topic_across_date_stamps() -> None:
     assert advisor.active_recommendations[0].status is RecommendationStatus.VIEWED
     assert len(advisor.history) == 1
     assert advisor.history[0].id == "anomaly_flow_rate_low_20261018"
+
+
+# ----------------------------------------------------------------------
+# Anomaly event (idm_advisor_anomaly)
+# ----------------------------------------------------------------------
+
+
+def _recording_advisor() -> tuple[PredictiveAdvisor, list[tuple[str, dict[str, Any]]]]:
+    events: list[tuple[str, dict[str, Any]]] = []
+    hass = SimpleNamespace(bus=SimpleNamespace(async_fire=lambda name, payload: events.append((name, payload))))
+    return PredictiveAdvisor(_coordinator(hass=hass)), events
+
+
+def test_anomaly_submission_fires_the_anomaly_event() -> None:
+    advisor, events = _recording_advisor()
+    assert (
+        advisor.submit(
+            _recommendation(
+                id="anomaly_spread_high_20261231",
+                category=RecommendationCategory.ANOMALY,
+                reasons=("spread_above_baseline",),
+            )
+        )
+        is True
+    )
+
+    assert [name for name, _payload in events] == [EVENT_IDM_ADVISOR_RECOMMENDATION, EVENT_IDM_ADVISOR_ANOMALY]
+    payload = events[1][1]
+    assert payload["action"] == "new"
+    assert payload["id"] == "anomaly_spread_high_20261231"
+    assert payload["reasons"] == ["spread_above_baseline"]
+    assert payload["severity"] == "info"
+    assert payload["confidence_level"] == "very_high"
+
+
+def test_anomaly_event_skips_other_categories_and_silent_resubmissions() -> None:
+    advisor, events = _recording_advisor()
+    anomaly = _recommendation(
+        id="anomaly_dhw_charge_long_20261231",
+        category=RecommendationCategory.ANOMALY,
+        reasons=("dhw_charge_time_above_baseline",),
+    )
+
+    # Another category fires the recommendation event only.
+    advisor.submit(_recommendation())
+    # The first anomaly issue fires; the unchanged resubmission is a no-op.
+    advisor.submit(anomaly)
+    advisor.submit(anomaly)
+
+    anomaly_events = [name for name, _payload in events if name == EVENT_IDM_ADVISOR_ANOMALY]
+    assert len(anomaly_events) == 1
+
+
+def test_anomaly_event_marks_a_changed_reissue_as_updated() -> None:
+    advisor, events = _recording_advisor()
+    anomaly = _recommendation(id="anomaly_flow_rate_low_20261231", category=RecommendationCategory.ANOMALY)
+
+    advisor.submit(anomaly)
+    advisor.submit(replace(anomaly, title="Flow fell further", confidence=0.4))
+
+    actions = [payload["action"] for name, payload in events if name == EVENT_IDM_ADVISOR_ANOMALY]
+    assert actions == ["new", "updated"]
+
+
+def test_anomaly_event_tolerates_a_bus_without_async_fire() -> None:
+    advisor = PredictiveAdvisor(_coordinator(hass=SimpleNamespace(bus=SimpleNamespace())))
+
+    assert advisor.submit(_recommendation(category=RecommendationCategory.ANOMALY)) is True

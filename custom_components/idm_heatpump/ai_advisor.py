@@ -219,6 +219,57 @@ def _coverage_bar(percent: float) -> str:
     return "`" + ("█" * filled) + ("░" * (10 - filled)) + "`"
 
 
+def _forecast_lines(forecast: Any, german: bool) -> list[str]:
+    """Render the numeric forecast summary; a figure without data gets no line."""
+    if not isinstance(forecast, dict):
+        return []
+
+    def number(key: str) -> str | None:
+        value = _number(forecast.get(key))
+        if value is None:
+            return None
+        return f"{value:.2f}".replace(".", ",") if german else f"{value:.2f}"
+
+    def spread(keys: tuple[str, str, str]) -> tuple[str | None, str | None, str | None]:
+        return number(keys[0]), number(keys[1]), number(keys[2])
+
+    def range_line(label_de: str, label_en: str, keys: tuple[str, str, str], unit: str) -> str | None:
+        low, high, mean = spread(keys)
+        if low is None or high is None or mean is None:
+            return None
+        middle = " / max " + high + (" / mittel " if german else " / mean ") + mean
+        return (label_de if german else label_en) + low + middle + unit
+
+    lines = [
+        range_line(
+            "Außentemperatur 24 h: min ",
+            "Outdoor temperature 24 h: min ",
+            ("weather_24h_min_c", "weather_24h_max_c", "weather_24h_mean_c"),
+            " °C",
+        ),
+        range_line(
+            "Strompreis 24 h: min ",
+            "Electricity price 24 h: min ",
+            ("price_24h_min_eur_per_kwh", "price_24h_max_eur_per_kwh", "price_24h_mean_eur_per_kwh"),
+            " €/kWh",
+        ),
+    ]
+    if (outlook := number("weather_8d_min_c")) is not None:
+        lines.append(("Minimum der 8-Tage-Aussicht: " if german else "Eight-day outlook minimum: ") + outlook + " °C")
+    if (pv := number("pv_24h_kwh")) is not None:
+        lines.append(("PV-Prognose 24 h: " if german else "PV forecast 24 h: ") + pv + " kWh")
+    hour = forecast.get("price_cheapest_hour_utc")
+    if isinstance(hour, int) and not isinstance(hour, bool):
+        lines.append(("Billigste Stunde (UTC): " if german else "Cheapest hour (UTC): ") + f"{hour:02d}:00")
+    body = [line for line in lines if line is not None]
+    if not body:
+        return []
+    header = (
+        "#### Prognosequellen (numerische Zusammenfassung)" if german else "#### Forecast sources (numeric summary)"
+    )
+    return [header, *body]
+
+
 def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, ...] = ()) -> str:
     """Render authoritative values without reusing rejected model prose."""
     german = language == "de"
@@ -528,6 +579,8 @@ def fact_report(facts: dict[str, Any], language: str, *, highlights: tuple[str, 
     lines: list[str] = list(intro_blocks)
     if highlights_block is not None:
         lines.append(highlights_block)
+    if forecast_lines := _forecast_lines(facts.get("forecast"), german):
+        lines.append("\n".join(forecast_lines))
     if suggestions := facts.get("local_recommendations"):
         lines.append(
             label("#### Lokale Empfehlungen", "#### Local recommendations")
@@ -1224,7 +1277,8 @@ class AiAdvisor:
             period = summarize_period(records, now - duration, now)
             previous_period = summarize_period(records, now - 2 * duration, now - duration)
         entry = getattr(self._coordinator, "config_entry", None)
-        advisor = getattr(getattr(entry, "runtime_data", None), "predictive_advisor", None)
+        runtime_data = getattr(entry, "runtime_data", None)
+        advisor = getattr(runtime_data, "predictive_advisor", None)
         suggestions = []
         if snapshot["connected"]:
             for rec in getattr(advisor, "active_recommendations", ())[:3]:
@@ -1236,10 +1290,16 @@ class AiAdvisor:
                     continue
                 if title:
                     suggestions.append(title[:240])
+        # Numeric minima, maxima and means of the forecast sources the advisor
+        # already caches. Local reports only: the cloud allowlist does not
+        # project this group.
+        summarize_forecast = getattr(getattr(runtime_data, "advisor_engine", None), "forecast_summary", None)
+        forecast = summarize_forecast() if callable(summarize_forecast) else {}
         return {
             "experimental": True,
             "purpose": report_type,
             "local_recommendations": suggestions,
+            "forecast": forecast or None,
             "learning": self.learning.comparison(snapshot)
             if self._options.get(CONF_AI_LEARNING) is True
             else {"status": "disabled"},
@@ -1263,7 +1323,10 @@ class AiAdvisor:
             "limitations": [
                 "History begins only when the feature is enabled; no Recorder backfill.",
                 "Energy counters require Smart statistics and exclude invalid polling gaps.",
-                "No separation of heating and DHW energy; no weather forecast or tariff prediction.",
+                (
+                    "No separation of heating and DHW energy. Forecast figures summarize the configured "
+                    "weather, price and PV sources; the adviser makes no prediction of its own."
+                ),
                 "No fault diagnosis or guaranteed savings; no actions can be executed.",
             ],
         }

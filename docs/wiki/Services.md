@@ -696,7 +696,8 @@ controller alarms or change plant settings. See [Predictive Advisor](Predictive-
 | `days` | no | 1–365 days, default 7 |
 
 Supported reasons: `heat_circle_flow_below_baseline`, `spread_above_baseline`,
-`compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`.
+`compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`,
+`cooling_surface_below_dew_point` (unreleased).
 
 ```yaml
 action: idm_heatpump.snooze_anomaly

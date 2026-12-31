@@ -15,6 +15,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.idm_heatpump import ai_advisor as ai
+from custom_components.idm_heatpump import ai_cloud
 from custom_components.idm_heatpump.ai_advisor_entities import IdmAiReportButton, IdmAiReportSensor
 from custom_components.idm_heatpump.config_flow import IdmHeatpumpOptionsFlow
 from custom_components.idm_heatpump.services import _handle_generate_ai_report
@@ -655,3 +656,71 @@ def test_an_unrenderable_recommendation_title_is_skipped():
     facts = obj.build_facts("daily", time.time())
 
     assert facts["local_recommendations"] == ["Der Heizkreis-Volumenstrom liegt 5 % unter der 7-Tage-Baseline"]
+
+
+# ----------------------------------------------------------------------
+# Forecast group (numeric summary of the configured forecast sources)
+# ----------------------------------------------------------------------
+
+
+_FORECAST_SUMMARY = {
+    "weather_24h_min_c": 3.0,
+    "weather_24h_max_c": 5.0,
+    "weather_24h_mean_c": 4.0,
+    "weather_8d_min_c": -8.0,
+    "price_24h_min_eur_per_kwh": 0.06,
+    "price_24h_max_eur_per_kwh": 0.2,
+    "price_24h_mean_eur_per_kwh": 0.13,
+    "price_cheapest_hour_utc": 2,
+    "pv_24h_kwh": 1.0,
+}
+
+
+def test_build_facts_carries_the_forecast_summary_of_the_advisor_engine():
+    obj = manager()
+    obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(
+        forecast_summary=lambda: _FORECAST_SUMMARY
+    )
+
+    facts = obj.build_facts("daily", time.time())
+
+    assert facts["forecast"] == _FORECAST_SUMMARY
+    report = ai.fact_report(facts, "de")
+    assert "#### Prognosequellen" in report
+    assert "3,00" in report and "0,06" in report and "02" in report
+    assert "#### Forecast sources" in ai.fact_report(facts, "en")
+
+
+def test_forecast_group_never_reaches_a_cloud_provider():
+    obj = manager()
+    obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(
+        forecast_summary=lambda: _FORECAST_SUMMARY
+    )
+    facts = obj.build_facts("daily", time.time())
+
+    # Both cloud paths project the same explicit allowlist; the forecast group is not part of it.
+    assert "forecast" not in ai_cloud.cloud_facts(facts)
+    assert "forecast" not in ai_cloud.compact_cloud_facts(facts)
+
+
+def test_forecast_group_is_empty_without_engine_or_hours():
+    obj = manager()
+
+    assert obj.build_facts("daily", time.time())["forecast"] is None
+    obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(forecast_summary=dict)
+    facts = obj.build_facts("daily", time.time())
+    assert facts["forecast"] is None
+    assert "Prognosequellen" not in ai.fact_report(facts, "de")
+
+
+def test_fact_report_lists_only_the_available_forecast_figures():
+    obj = manager()
+    obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(
+        forecast_summary=lambda: {**_FORECAST_SUMMARY, "price_24h_min_eur_per_kwh": None, "pv_24h_kwh": None}
+    )
+
+    report = ai.fact_report(obj.build_facts("daily", time.time()), "de")
+
+    assert "Außentemperatur 24 h" in report
+    assert "Strompreis" not in report
+    assert "PV" not in report

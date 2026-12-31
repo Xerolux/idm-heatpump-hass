@@ -18,6 +18,28 @@ def heating_target_key(data: Mapping[str, Any], circuit: str) -> str:
     return f"hc_{circuit}_room_setpoint_heat_{profile}"
 
 
+def circuit_cools(data: Mapping[str, Any], circuit: str) -> bool:
+    """Whether the circuit currently cools, so its flow temperature is a cooled surface.
+
+    Mirrors :func:`circuit_heats`: manual cooling always cools, a
+    time-program circuit cools while its active mode reads 2, and every
+    other selection does not.
+    """
+    selected = data.get(f"hc_{circuit}_mode")
+    if selected is None:
+        return False
+    try:
+        mode = CircuitMode(int(selected))
+    except (TypeError, ValueError):
+        return False
+    if mode is CircuitMode.MANUAL_COOL:
+        return True
+    if mode is not CircuitMode.TIMED:
+        return False
+    active = data.get(f"hc_{circuit}_active_mode")
+    return isinstance(active, int | float) and not isinstance(active, bool) and int(active) == 2
+
+
 def circuit_heats(data: Mapping[str, Any], circuit: str) -> bool:
     """Whether the circuit's selected mode gives its heating target a meaning.
 
