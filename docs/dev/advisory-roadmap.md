@@ -82,6 +82,8 @@ confidence floor below which the advisor stays silent.
 
 The most valuable and the largest item, and the only one that leaves the
 local system. Ordered by the owner on 2026-12-31; the server side comes first.
+The proposal — fields, k-anonymity, server and client steps, rollout order —
+is the [fleet comparison design](fleet-comparison-design.md).
 
 - A new notice revision (`idm-telemetry-v4`) with aggregated bands instead of
   new raw fields: COP by outdoor temperature band, health score band, plant
