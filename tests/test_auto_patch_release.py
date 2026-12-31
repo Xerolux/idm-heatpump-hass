@@ -210,7 +210,7 @@ def test_required_workflows_are_exact_sha_and_latest_attempt() -> None:
 
 
 def test_workflow_binds_all_jobs_to_authorized_commit_and_limits_token() -> None:
-    workflow = (ROOT / ".github/workflows/release.yml").read_text()
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert "workflow_run:" in workflow
     assert "github.event.workflow_run.head_repository.full_name == github.repository" in workflow
     assert "ref: ${{" not in workflow

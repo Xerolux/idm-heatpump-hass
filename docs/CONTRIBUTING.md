@@ -32,6 +32,11 @@ not as an internal audit log:
   sponsorship links and ⭐ star callout below the intro in both automatic
   and curated notes. Keep these links and diagnostic capture requests out
   of new release entries.
+- Leave the manual `release_notes` field empty to use the changelog.
+  An override must start with the matching version heading, keep the same
+  section headings in order and include bullets under each. Invalid overrides
+  trigger a warning and fall back to the versioned changelog. A malformed
+  changelog stops publication.
 - Follow the narrative with `### ⚠️ Upgrade notes`, and keep that block to
   at most five bullets: one-time resets (a model that relearns), counters
   that start fresh with the new version, new options or entities worth

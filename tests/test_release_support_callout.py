@@ -15,15 +15,15 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("mode", ["changelog", "curated"])
-def test_release_support_callout(tmp_path: Path, mode: str) -> None:
+NOTES = "## [9.9.9]\n\nRelease introduction.\n\n### ⚠️ Upgrade notes\n\n- Rollback is safe."
+
+
+def _generate(tmp_path: Path, curated: str, notes: str = NOTES) -> subprocess.CompletedProcess[bytes]:
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     generator = workflow.split("      - name: Generate release notes\n", 1)[1]
     code = textwrap.dedent(generator.split("          python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0])
     docs = tmp_path / "docs"
     docs.mkdir()
-    notes = "## [9.9.9]\n\nRelease introduction.\n\n### ⚠️ Upgrade notes\n\n- Rollback is safe."
-    curated = "" if mode == "changelog" else notes.replace("Release introduction.", "Curated intro.")
     (docs / "CHANGELOG.md").write_text(notes + "\n\n## [9.9.8]\nOld release.", encoding="utf-8")
     env = {
         **os.environ,
@@ -33,7 +33,14 @@ def test_release_support_callout(tmp_path: Path, mode: str) -> None:
         "CURATED_RELEASE_NOTES": curated,
         "REPOSITORY_URL": "https://github.com/Xerolux/idm-heatpump-hass",
     }
-    subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, check=True, capture_output=True)
+    return subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, check=True, capture_output=True)
+
+
+@pytest.mark.parametrize("mode", ["changelog", "curated"])
+def test_release_support_callout(tmp_path: Path, mode: str) -> None:
+    curated = "" if mode == "changelog" else NOTES.replace("Release introduction.", "Curated intro.")
+    run = _generate(tmp_path, curated)
+    assert b"::warning::" not in run.stdout
     result = (tmp_path / "temp_release_notes.md").read_text(encoding="utf-8")
     assert "share a diagnostic capture" not in result
     intro = "Release introduction." if mode == "changelog" else "Curated intro."
@@ -53,3 +60,33 @@ def test_release_support_callout(tmp_path: Path, mode: str) -> None:
     assert "Leave a star on GitHub" in header
     assert "](https://www.patreon.com/c/Xerolux)" in result.split("### ☕ Support the project")[1]
     assert "v9.9.8...v9.9.9" in result
+
+
+@pytest.mark.parametrize(
+    "curated",
+    [
+        "**Upgrade notes:** No migration. **New:** Flow diagram. **Verification:** CI passed.",
+        NOTES.replace("\n", " "),
+        NOTES.replace("9.9.9", "9.9.8"),
+        NOTES.replace("- Rollback", "Rollback"),
+        NOTES,
+        NOTES + "\n\n### ✨ New\n\n- ",
+    ],
+)
+def test_invalid_override_uses_complete_changelog(tmp_path: Path, curated: str) -> None:
+    notes = NOTES + "\n\n### ✨ New\n\n- Energy flow diagram."
+    run = _generate(tmp_path, curated, notes)
+    assert b"::warning::" in run.stdout
+    result = (tmp_path / "temp_release_notes.md").read_text(encoding="utf-8")
+    assert result.startswith("## [9.9.9]")
+    assert result.index("I run on coffee.") < result.index("### ⚠️ Upgrade notes")
+    assert notes[notes.index("###") :] in result
+    assert "Old release." not in result
+    assert "Verification:" not in result
+
+
+def test_invalid_changelog_stops_publication(tmp_path: Path) -> None:
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        _generate(tmp_path, NOTES, NOTES.replace("### ⚠️ Upgrade notes", "### ✨ New"))
+    assert b"Invalid changelog structure" in error.value.stderr
+    assert not (tmp_path / "temp_release_notes.md").exists()

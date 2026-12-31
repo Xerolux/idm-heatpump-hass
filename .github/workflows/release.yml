@@ -25,7 +25,7 @@ on:
         type: boolean
         default: true
       release_notes:
-        description: 'Curated release notes. Required for manual stable releases.'
+        description: 'Optional Markdown with matching version, sections and bullets. Defaults to docs/CHANGELOG.md.'
         required: false
         type: string
         default: ''
@@ -231,26 +231,52 @@ jobs:
           repository_url = os.environ["REPOSITORY_URL"]
           curated_notes = os.environ["CURATED_RELEASE_NOTES"].strip()
 
-          if curated_notes:
-              release_notes = curated_notes
-          else:
-              changelog_lines = Path("docs/CHANGELOG.md").read_text(encoding="utf-8").splitlines()
-              heading = f"## [{version}]"
-              start = next(
+          changelog_lines = Path("docs/CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          heading = f"## [{version}]"
+          start = next(
+              index
+              for index, line in enumerate(changelog_lines)
+              if line == heading or line.startswith(f"{heading} ")
+          )
+          end = next(
+              (
                   index
-                  for index, line in enumerate(changelog_lines)
-                  if line == heading or line.startswith(f"{heading} ")
-              )
-              end = next(
-                  (
-                      index
-                      for index in range(start + 1, len(changelog_lines))
-                      if changelog_lines[index].startswith("## [")
-                      or changelog_lines[index] == "## Related IDM Tools"
-                  ),
-                  len(changelog_lines),
-              )
-              release_notes = "\n".join(changelog_lines[start:end]).strip()
+                  for index in range(start + 1, len(changelog_lines))
+                  if changelog_lines[index].startswith("## [")
+                  or changelog_lines[index] == "## Related IDM Tools"
+              ),
+              len(changelog_lines),
+          )
+          release_notes = "\n".join(changelog_lines[start:end]).strip()
+
+          def sections(notes: str) -> list[str]:
+              lines = notes.splitlines()
+              if not lines or not (lines[0] == heading or lines[0].startswith(heading + " ")):
+                  return []
+              headers = []
+              has_bullet = False
+              for line in lines[1:]:
+                  if line.startswith("### "):
+                      if headers and not has_bullet:
+                          return []
+                      headers.append(line.rstrip())
+                      has_bullet = False
+                  elif line.startswith("#"):
+                      return []
+                  elif headers and line.startswith("- ") and line[2:].strip():
+                      has_bullet = True
+                  elif headers and line.strip() and not (has_bullet and line.startswith("  ")):
+                      return []
+              return headers if has_bullet else []
+
+          expected = sections(release_notes)
+          if not expected or expected[0] != "### ⚠️ Upgrade notes":
+              raise SystemExit("Invalid changelog structure for " + version)
+          if curated_notes:
+              if sections(curated_notes) == expected:
+                  release_notes = curated_notes
+              else:
+                  print("::warning::Invalid release_notes Markdown. Using docs/CHANGELOG.md.")
 
           # Keep support links above the first section in automatic and curated notes.
           support_callout = (
