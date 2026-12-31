@@ -51,16 +51,12 @@ _SCORE_REARM_THRESHOLD: Final = 70.0
 #: Eskridge, 1996): the dew point in °C from air temperature and humidity.
 _DEW_POINT_A: Final = 17.625
 _DEW_POINT_B: Final = 243.04
-#: A cooled surface closer than this to the room dew point condenses water.
+#: Advisory safety buffer; neither a measured surface nor a safety control.
 _DEW_POINT_MARGIN_K: Final = 1.0
-_COOLING_SURFACE_RANGE: Final = (-20.0, 40.0)
+_COOLING_WATER_RANGE: Final = (-20.0, 40.0)
 _CONDENSATION_REASON: Final = "cooling_surface_below_dew_point"
-_HUMIDITY_SOURCE_LABELS: Final[dict[str, str]] = {
-    "zone_room": "zone room humidity",
-    "ext_humidity": "external humidity",
-}
-#: Zone-module room humidity registers (``zm1_room2_humidity``) in the snapshot.
-_ZONE_ROOM_HUMIDITY_KEY: Final = re.compile(r"^zm\d+_room\d+_humidity$")
+#: Room humidity and temperature belonging to the very same zone-module room.
+_ZONE_ROOM_HUMIDITY_KEY: Final = re.compile(r"^(zm\d+_room\d+)_humidity$")
 _PV_WINDOW_MIN_KWH: Final = 1.0
 _CURVE_MIN_DAYS: Final = 7
 _CURVE_DEVIATION_K: Final = 0.5
@@ -192,10 +188,10 @@ def evaluate_score_warnings(
 
 
 def dew_point_c(air_temp_c: Any, humidity_pct: Any) -> float | None:
-    """Dew point in °C after the Magnus formula, or None without usable input."""
-    temperature = _number(air_temp_c)
+    """Room air dew point in °C, or None without plausible paired inputs."""
+    temperature = _room_temp(air_temp_c)
     humidity = _number(humidity_pct)
-    # 0 % humidity has no defined Magnus logarithm; dry air is not a finding.
+    # 0 % humidity has no defined Magnus logarithm.
     if temperature is None or humidity is None or not 0.0 < humidity <= 100.0:
         return None
     gamma = math.log(humidity / 100.0) + (_DEW_POINT_A * temperature) / (_DEW_POINT_B + temperature)
@@ -203,22 +199,26 @@ def dew_point_c(air_temp_c: Any, humidity_pct: Any) -> float | None:
 
 
 def condensation_risk(
-    surface_c: Any,
+    water_temp_c: Any,
     room_temp_c: Any,
     humidity_pct: Any,
     humidity_source: str,
 ) -> dict[str, Any] | None:
-    """The finding when a cooled surface lies below the room dew point plus margin."""
-    surface = _number(surface_c)
-    if surface is None:
+    """Potential risk comparing cooling water (not a surface) with room air."""
+    water = _number(water_temp_c)
+    if water is None or not _COOLING_WATER_RANGE[0] <= water <= _COOLING_WATER_RANGE[1]:
         return None
     humidity = _number(humidity_pct)
     dew_point = dew_point_c(room_temp_c, humidity)
-    if humidity is None or dew_point is None or surface >= dew_point + _DEW_POINT_MARGIN_K:
+    if humidity is None or dew_point is None:
+        return None
+    delta = round(water - dew_point, 3)
+    if delta >= _DEW_POINT_MARGIN_K:
         return None
     return {
-        "surface_c": surface,
+        "water_temp_c": water,
         "dew_point_c": dew_point,
+        "delta_k": delta,
         "margin_k": _DEW_POINT_MARGIN_K,
         "humidity_pct": humidity,
         "humidity_source": humidity_source,
@@ -751,81 +751,95 @@ class AdvisorEngine:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _room_humidity(data: Mapping[str, Any]) -> tuple[float | None, str]:
-        """Room humidity in % and its source: zone rooms first, the external input second."""
-        readings = [
-            value
-            for key, raw in data.items()
-            if isinstance(key, str) and _ZONE_ROOM_HUMIDITY_KEY.match(key) and (value := _number(raw)) is not None
-            if 0.0 <= value <= 100.0
-        ]
-        if readings:
-            return round(sum(readings) / len(readings), 1), "zone_room"
-        external = _number(data.get("ext_humidity"))
-        if external is not None and 0.0 <= external <= 100.0:
-            return external, "ext_humidity"
-        return None, "none"
+    def _highest_room_dew_point(data: Mapping[str, Any]) -> tuple[str, float, float] | None:
+        """Highest observed dew point from same-room pairs; never average humidity.
+
+        No verified room-to-heating-circuit relationship is available. The
+        global GLT humidity input is not a paired indoor measurement.
+        """
+        candidates: list[tuple[float, str, float, float]] = []
+        for key, raw in data.items():
+            match = _ZONE_ROOM_HUMIDITY_KEY.fullmatch(key) if isinstance(key, str) else None
+            if match is None:
+                continue
+            room = match.group(1)
+            temperature = _room_temp(data.get(f"{room}_temp"))
+            humidity = _number(raw)
+            dew_point = dew_point_c(temperature, humidity)
+            if dew_point is not None and temperature is not None and humidity is not None:
+                candidates.append((dew_point, room, temperature, humidity))
+        if not candidates:
+            return None
+        _dew_point, room, temperature, humidity = max(candidates)
+        return room, temperature, humidity
 
     def _produce_condensation(self, data: Mapping[str, Any], current: datetime) -> None:
-        """Warn when a cooling circuit's surface lies below the room dew point.
+        """Warn of potential plant-wide risk; no surface measurement or control.
 
-        Floor or surface cooling below the dew point leaves condensate; the
-        coldest cooled surface is the lower of the cooling flow setpoint and
-        the measured circuit flow temperature. The finding needs a cooling
-        circuit, a surface temperature, a room temperature and a humidity.
+        Prefer actual cooling water observations. A colder setpoint alone
+        is prospective, not evidence that the water reached that temperature.
         """
         found: dict[str, dict[str, Any]] = {}
-        humidity, humidity_source = self._room_humidity(data)
+        paired_room = self._highest_room_dew_point(data)
         snoozed = self._advisor.is_snoozed(_CONDENSATION_REASON, current)
-        if not snoozed and humidity is not None:
+        if not snoozed and paired_room is not None:
+            room, temperature, humidity = paired_room
             for circuit in self._circuits:
                 if not circuit_cools(data, circuit):
                     continue
-                surfaces = [
-                    value
-                    for key in (f"hc_{circuit}_setpoint_flow_cooling", f"hc_{circuit}_flow_temp")
-                    if (value := _number(data.get(key))) is not None
-                    and _COOLING_SURFACE_RANGE[0] <= value <= _COOLING_SURFACE_RANGE[1]
-                ]
-                if not surfaces:
-                    continue
-                risk = condensation_risk(min(surfaces), self._room_temp_for(circuit, data), humidity, humidity_source)
+                measured = condensation_risk(data.get(f"hc_{circuit}_flow_temp"), temperature, humidity, "zone_room")
+                requested = condensation_risk(
+                    data.get(f"hc_{circuit}_setpoint_flow_cooling"), temperature, humidity, "zone_room"
+                )
+                risk = measured if measured is not None else requested
                 if risk is not None:
-                    found[circuit] = risk
+                    found[circuit] = {**risk, "room": room, "measured": measured is not None}
         stamp = _day_stamp(current)
         quality = self._advisor.usable_fraction
         for circuit, risk in found.items():
-            surface = risk["surface_c"]
+            water = risk["water_temp_c"]
             dew_point = risk["dew_point_c"]
             margin = risk["margin_k"]
-            label = _HUMIDITY_SOURCE_LABELS[risk["humidity_source"]]
+            measured = risk["measured"]
+            source = "Measured cooling flow" if measured else "Requested cooling flow (prospective)"
+            delta = risk["delta_k"]
+            if delta < 0:
+                relation = "below"
+            elif delta == 0:
+                relation = "at"
+            else:
+                relation = "less than 1 K above"
             self._advisor.submit(
                 Recommendation(
                     id=f"anomaly_condensation_risk_{circuit}_{stamp}",
                     category=RecommendationCategory.ANOMALY,
                     severity=RecommendationSeverity.WARNING,
-                    title=f"Cooling surface of circuit {circuit.upper()} lies below the room dew point",
+                    title=f"Potential dew-point risk: {source.lower()} HC {circuit.upper()}",
                     description=(
-                        f"Cooling surface {surface:.1f} °C is below the room dew point {dew_point:.1f} °C "
-                        f"({risk['humidity_pct']:.0f} % {label}); keep the surface at least {margin:.1f} K "
-                        "above the dew point"
+                        f"{source} {water:.1f} °C is {relation} the highest observed room dew point "
+                        f"{dew_point:.1f} °C ({risk['room']}, {risk['humidity_pct']:.0f} % RH). "
+                        f"Plant-wide estimate, room-to-circuit assignment unknown. The {margin:.1f} K buffer "
+                        "is advisory: water temperature is not a measured surface temperature or condensation detection."
                     ),
-                    title_key="anomaly_condensation_risk",
+                    title_key="anomaly_condensation_risk" if measured else "anomaly_condensation_setpoint_risk",
                     title_values={
                         "circuit": circuit.upper(),
-                        "surface": f"{surface:.1f}",
+                        "water": f"{water:.1f}",
                         "dew_point": f"{dew_point:.1f}",
                     },
                     current_value=dew_point,
                     recommended_value=round(dew_point + margin, 2),
                     unit="°C",
                     reasons=(_CONDENSATION_REASON,),
-                    confidence=clamp_confidence(0.9 * (quality if quality is not None else 1.0)),
+                    confidence=clamp_confidence(0.6 * (quality if quality is not None else 1.0)),
                 )
             )
-        for circuit in self._circuits:
-            if circuit not in found:
-                self._advisor.retract(f"anomaly_condensation_risk_{circuit}_{stamp}")
+        # Retract stale warnings even across UTC day boundaries, without
+        # touching unrelated anomalies or implying that unobserved rooms are safe.
+        current_ids = {f"anomaly_condensation_risk_{circuit}_{stamp}" for circuit in found}
+        for recommendation in self._advisor.active_recommendations:
+            if _CONDENSATION_REASON in recommendation.reasons and recommendation.id not in current_ids:
+                self._advisor.retract(recommendation.id)
 
     # ------------------------------------------------------------------
     # Anomaly producer (phase 3)

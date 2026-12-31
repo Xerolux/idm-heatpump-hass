@@ -805,7 +805,7 @@ Siehe [Predictive Advisor](Predictive-Advisor).
 
 Unterstützte Gründe: `heat_circle_flow_below_baseline`, `spread_above_baseline`,
 `compressor_starts_above_baseline`, `dhw_charge_time_above_baseline`,
-`cooling_surface_below_dew_point` (unveröffentlicht).
+`cooling_surface_below_dew_point` (seit v0.47.0).
 
 ```yaml
 action: idm_heatpump.snooze_anomaly

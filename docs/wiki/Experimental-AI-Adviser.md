@@ -220,7 +220,7 @@ excluded. Periods are rolling UTC intervals, not local calendar days. Heating
 and DHW energy are not separated. The adviser makes no weather or tariff
 prediction of its own.
 
-**Forecast figures in the reports (unreleased).** Local measured-data
+**Forecast figures in the reports (since v0.47.0).** Local measured-data
 reports (facts mode and Ollama) carry a *Forecast sources* block with
 numeric minima, maxima and means of the sources the Predictive Advisor already
 caches: outdoor temperature for the next 24 hours and the eight-day minimum,

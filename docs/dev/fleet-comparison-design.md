@@ -38,14 +38,14 @@ household's schedule:
 
 | Field | Shape | Source in the integration |
 |-------|-------|---------------------------|
-| `cop_bands` | up to 6 entries: `outdoor_band` (`lt_-10`, `-10_0`, `0_5`, `5_10`, `10_15`, `gte_15`), `heating_cop`, `dhw_cop`, `heating_hours`, `dhw_hours` | `energy_ledger` day record split by outdoor temperature hour (the ledger already stores the outdoor hours and per-domain energies) |
+| `cop_bands` | up to 6 entries: `outdoor_band` (`lt_-10`, `-10_0`, `0_5`, `5_10`, `10_15`, `gte_15`), `heating_cop`, `dhw_cop`, `heating_hours`, `dhw_hours` | Observed energy-ledger intervals, aggregated locally into temperature bands before day totals (requires a new bounded accumulator; existing day records contain daily outdoor-temperature integrals and per-domain energy, not joint hourly samples) |
 | `health_score_band` | `lt_50`, `50_70`, `70_85`, `gte_85`, or `unknown` | `health_monitor` score of the report day |
 | `compressor_starts_per_heating_hour` | one number | `operation_analysis` |
 | `defrost_share_percent` | one number | defrost minutes / heating minutes of the day |
 
 Rules: a band is only sent with at least **3 hours** of observed compressor
 runtime in it; COP figures are rounded to one decimal; a day without a valid
-energy ledger contributes no `cop_bands` entry at all. No timestamps, no
+paired interval accumulator contributes no `cop_bands` entry at all. Never infer historical band COP from independent daily energy and outdoor totals; accumulate only aligned valid intervals with domain and compressor runtime evidence. No timestamps, no
 setpoints, no room temperatures, no identifiers beyond the existing `myidm_id`.
 
 ## Cohort and k-anonymity
@@ -54,12 +54,12 @@ setpoints, no room temperatures, no identifiers beyond the existing `myidm_id`.
   else `(navigator_family, "unknown")`. The model comes from the report as
   today; nothing new is read from the plant.
 - **k-anonymity:** the server answers a comparison only for a cohort with at
-  least **5 plants** reporting in the last 30 days. Below that the answer is
+  least **5 distinct plants** reporting in the last 30 days, and each individual returned metric/band must independently have at least five distinct valid contributing plants. A large cohort does not make a sparse band publishable; suppress that band entirely and do not return its count. Below the cohort floor the answer is
   `{"available": false, "reason": "cohort_too_small"}` and the installation
   shows *unknown* — never a comparison against two neighbours.
 - **Percentiles, not averages of neighbours:** the server returns the plant's
   percentile per band and the cohort's median; it never returns other plants'
-  values, counts per band beyond the cohort size, or any identifier.
+  values or any identifier. Return only eligible band counts, and use fixed coarse aggregation windows and rate limits; verify differencing/repeated-query resistance before deployment. Thresholding alone is not a proof of anonymity.
 
 ## Server changes (first)
 
@@ -104,9 +104,8 @@ Response body (proposal):
   no collection of the bands, no queue, no network contact — the existing
   fail-closed rule. The consent text names the four fields and the k-anonymity
   floor in plain words.
-- **Report builder:** `telemetry.py` fills the four fields from the ledger, the
-  health monitor and the operation analysis; all three are already computed
-  locally, nothing new is read from the plant.
+- **Report builder:** `telemetry.py` fills the four fields from the new local band accumulator fed by existing valid intervals, the
+  health monitor and the operation analysis; none requires additional plant reads. No historical band reconstruction from day totals.
 - **One analysis sensor** `telemetry_fleet_comparison` (opt-in with telemetry,
   Smart profile): state = `available` / `unknown` / `cohort_too_small` /
   `disabled`; attributes mirror the server's `comparison` object. Labelled as

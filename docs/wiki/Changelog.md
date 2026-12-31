@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.47.0 — 2026-12-31
+
+Advisor events as device triggers and building-specific degree-day attributes; same-room dew-point estimates with separate measured/target cooling water. Numeric forecasts require renewed cloud consent. Modbus diagnostics distinguish historical register errors from observed requests and socket state (#920). Fleet comparison (#922) is design only; API 2.29.1 unchanged.
+
 ## v0.46.0 — 2026-12-31
 
 AI report summary, changes and six read-only insights; Assist answers the most important recommendation; dismissed recommendations stay muted for 30 days; diagnostics preview the outbound payloads. For Home Assistant 2027.1: an energy flow diagram in the generated dashboard and a guide to the Heat tab, restart notice and unavailable entities. API pin 2.29.1 unchanged. [Advisor details](Experimental-AI-Adviser), [dashboard](Services).

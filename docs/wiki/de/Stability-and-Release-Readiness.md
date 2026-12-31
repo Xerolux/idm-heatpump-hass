@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Release-Entscheidung zu 0.47.0
+
+Vom Maintainer freigegebene gemeinsame Version #918, #919, #920 und #922. Gepaarte Raumtaupunkte, Soll-/Ist-Unterscheidung, anlagenweite Unsicherheit, erneute Cloud-Freigabe in lokalisierten Formularen und strukturierte historische Modbus-Diagnose. Flottenvergleich ist nur Konzept, kein neuer Telemetrieversand. Keine Reglerschreibzugriffe oder API-Pin-Änderung. Synthetische und simulierte HA-Regressionen; Bestätigung an realer Kühlanlage steht aus. [Release-Nachweise](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.47.0.md).
+
 ## Release-Entscheidung zu 0.46.0
 
 Advisor-Erweiterungen für #912 und das Home-Assistant-2027.1-Paket. Der ursprüngliche Release-Kandidat bestand das 100-%-Zeilen-Gate (23.120 Statements, 5.092 Tests) sowie die Lebenszyklus-Suite mit echtem Home Assistant 2026.11.0 und 2027.1.0b0. Die abschließende Korrektur trennt beobachtete Gesamtdauern und laufende Ladezeit von Zyklusmittelwerten und begrenzt Hydraulikhinweise auf bestätigten Heizbetrieb mit laufendem Verdichter; fehlende Nachweise bleiben unbekannt. Die sechs Einblicke und die Berichtsattribute entstehen aus Werten, die der Bericht ohnehin enthält; nicht erfasste Eingänge melden `unknown`. Nicht an einer laufenden Anlage verifiziert: die gesprochene Assist-Antwort, die Fokus-Karte und das Energiefluss-Diagramm im Browser und die 30-Tage-Stummschaltung über einen Neustart. Kein Schreibzugriff auf den Regler, kein Wechsel des API-Pins (2.29.1).
@@ -983,7 +987,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.46.0` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
+Integration im Quellstand `0.47.0` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

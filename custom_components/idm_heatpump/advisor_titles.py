@@ -52,8 +52,12 @@ TITLE_TEXTS: Final[dict[str, tuple[str, str]]] = {
         "Hot-water charging takes {percent}% longer than usual",
     ),
     "anomaly_condensation_risk": (
-        "Kühlfläche HK {circuit} ({surface} °C) liegt unter dem Taupunkt ({dew_point} °C)",
-        "Cooling surface HC {circuit} ({surface} °C) lies below the dew point ({dew_point} °C)",
+        "Mögliches Taupunktrisiko: Kühlvorlauf HK {circuit} ({water} °C), höchster Raumtaupunkt ({dew_point} °C)",
+        "Potential dew-point risk: cooling flow HC {circuit} ({water} °C), highest room dew point ({dew_point} °C)",
+    ),
+    "anomaly_condensation_setpoint_risk": (
+        "Voraussichtliches Taupunktrisiko: Kühl-Soll HK {circuit} ({water} °C), höchster Raumtaupunkt ({dew_point} °C)",
+        "Prospective dew-point risk: cooling target HC {circuit} ({water} °C), highest room dew point ({dew_point} °C)",
     ),
     "advisor_heating_curve_review": (
         "Heizkurve HK {circuit} prüfen: {curve} → {recommended}",

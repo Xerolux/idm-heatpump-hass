@@ -83,7 +83,7 @@ Das Abtaubit in Register 1090 löst auch bei kombinierten Werten Ereignisse aus.
 
 Jede Nutzlast trägt zusätzlich die `device_id` des Hauptgeräts des Eintrags.
 
-Dasselbe Gerät bietet die drei **Advisor**-Trigger (unveröffentlicht): `advisor_anomaly`
+Dasselbe Gerät bietet die drei **Advisor**-Trigger (seit v0.47.0): `advisor_anomaly`
 (eine Auffälligkeit wurde ausgelöst oder geändert), `advisor_health` und
 `advisor_efficiency` (der genannte Score fiel unter 60 oder erholte sich auf 70 oder mehr
 mit `active: false`). Sie abonnieren ihre eigenen Ereignisse (`idm_advisor_anomaly`,

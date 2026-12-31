@@ -251,7 +251,7 @@ ausgeschlossen. Zeiträume sind rollierende UTC-Intervalle, keine lokalen
 Kalendertage. Heiz- und Warmwasserenergie werden nicht getrennt. Der Berater
 erstellt keine eigene Wetter- oder Tarifvorhersage.
 
-**Prognosezahlen in den Berichten (unveröffentlicht).** Lokale
+**Prognosezahlen in den Berichten (seit v0.47.0).** Lokale
 Messwertberichte (Fakten-Modus und Ollama) führen einen Block
 *Prognosequellen* mit numerischen Minima, Maxima und Mitteln der Quellen, die
 der Predictive Advisor ohnehin vorhält: Außentemperatur der nächsten 24
