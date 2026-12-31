@@ -280,7 +280,9 @@ das Empfehlungs-Ereignis zu filtern:
 | `idm_advisor_health_warning` | Der Health-Score unter 60 fällt (`active: true`), und erneut, sobald er wieder 70 oder mehr erreicht (`active: false`) | `score`, `threshold`, `rearm_at`, `components` |
 | `idm_advisor_efficiency_warning` | Der Effizienz-Score unter 60 fällt, und erneut, sobald er wieder 70 oder mehr erreicht | `score`, `expected_cop`, `observed_cop`, `deviation_percent` |
 
-Ein Score, der zwischen 60 und 70 schwankt, feuert nicht erneut: Die Warnung
+Die drei gibt es zusätzlich als **Geräte-Trigger** des Hauptgeräts des Eintrags (Typen
+`advisor_anomaly`, `advisor_health`, `advisor_efficiency`); jede Nutzdaten-Struktur trägt
+die `device_id` des Hauptgeräts. Ein Score, der zwischen 60 und 70 schwankt, feuert nicht erneut: Die Warnung
 beginnt einmalig unter 60 und endet erst ab 70. Ein Score ohne Daten feuert
 nichts. Jede Nutzdaten-Struktur trägt `write_actions: false`.
 

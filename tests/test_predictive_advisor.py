@@ -1462,6 +1462,9 @@ def test_anomaly_submission_fires_the_anomaly_event() -> None:
     payload = events[1][1]
     assert payload["action"] == "new"
     assert payload["id"] == "anomaly_spread_high_20261231"
+    # Device trigger fields; the stub registry of this helper yields no device.
+    assert payload["type"] == "advisor_anomaly"
+    assert payload["device_id"] is None
     assert payload["reasons"] == ["spread_above_baseline"]
     assert payload["severity"] == "info"
     assert payload["confidence_level"] == "very_high"
@@ -1500,3 +1503,35 @@ def test_anomaly_event_tolerates_a_bus_without_async_fire() -> None:
     advisor = PredictiveAdvisor(_coordinator(hass=SimpleNamespace(bus=SimpleNamespace())))
 
     assert advisor.submit(_recommendation(category=RecommendationCategory.ANOMALY)) is True
+
+
+def test_main_device_id_resolves_the_entry_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The advisor events carry the main device's registry id once that device exists."""
+    advisor = PredictiveAdvisor(_coordinator())
+    main = SimpleNamespace(id="dev-main", identifiers={("idm_heatpump", "entry1")})
+    child = SimpleNamespace(id="dev-child", identifiers={("idm_heatpump", "entry1_heating_circuit_a")})
+    registry = SimpleNamespace()
+    monkeypatch.setattr(predictive_advisor_module.dr, "async_get", lambda _hass: registry)
+    monkeypatch.setattr(
+        predictive_advisor_module.dr, "async_entries_for_config_entry", lambda _registry, entry_id: [child, main]
+    )
+    assert advisor.main_device_id() == "dev-main"
+
+    # A registry without the main device answers None instead of raising.
+    monkeypatch.setattr(
+        predictive_advisor_module.dr, "async_entries_for_config_entry", lambda _registry, entry_id: [child]
+    )
+    assert advisor.main_device_id() is None
+
+    # A registry that cannot be read (a stub without entries) answers None as well.
+    monkeypatch.setattr(
+        predictive_advisor_module.dr,
+        "async_entries_for_config_entry",
+        lambda _registry, entry_id: MagicMock(),
+    )
+    assert advisor.main_device_id() is None
+
+    # No entry to look up: nothing to resolve.
+    advisor = PredictiveAdvisor(_coordinator())
+    advisor._coordinator.config_entry = SimpleNamespace(entry_id="", options={})
+    assert advisor.main_device_id() is None

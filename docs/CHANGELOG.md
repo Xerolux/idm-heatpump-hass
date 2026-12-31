@@ -21,13 +21,14 @@ All notable changes to this project will be documented in this file.
 ### ⚠️ Upgrade notes
 
 - **Nothing to reset, no new option.** All four additions are read-only, ride the Smart profile and appear after the update without configuration. The two degree-day sensors gain attributes; their standard figures stay as they are. Rollback is the previous version — nothing is stored differently.
+- **Cloud reports ask for consent again.** The numeric forecast figures joined the cloud payload, so the earlier cloud consent no longer applies: HA AI Task, OpenAI and Z.ai reports fail closed until you tick *Allow sending …* under *Configure → AI adviser* once more. Local reports (facts mode, Ollama) are unaffected.
 
 ### ✨ New
 
-- **Advisor events for findings and score drops.** Besides `idm_advisor_recommendation`, the advisor fires `idm_advisor_anomaly` when an anomaly recommendation is issued or changes, and `idm_advisor_health_warning` / `idm_advisor_efficiency_warning` when the named score falls below 60 and again (`active: false`) once it recovers to 70 or more. A score hovering at the threshold fires once. No plant write.
+- **Advisor events for findings and score drops.** Besides `idm_advisor_recommendation`, the advisor fires `idm_advisor_anomaly` when an anomaly recommendation is issued or changes, and `idm_advisor_health_warning` / `idm_advisor_efficiency_warning` when the named score falls below 60 and again (`active: false`) once it recovers to 70 or more. With hysteresis, and also offered as device triggers of the entry's main device. No plant write.
 - **Condensation risk during cooling.** A cooling circuit's coldest surface — the lower of its cooling flow setpoint and measured flow temperature — is compared with the room dew point (Magnus formula). Less than 1 K above it raises an advisor anomaly (`cooling_surface_below_dew_point`, snoozable) that is withdrawn when the condition clears. Computed, not yet confirmed on a cooling plant.
 - **Degree days around your building's heating limit.** Once the advisor has learned the building's heating limit, *Heating degree days* and *Heat per heating degree day* add `plant_degree_days`, `plant_heat_per_degree_day`, `heating_limit_c` and `heating_limit_source` — the same VDI 3807 shape around your own limit, so mild days your plant really heated count. The standard figures are unchanged.
-- **Forecast figures in local AI reports.** Local reports (facts mode and Ollama) list numeric minima, maxima and means of the configured weather, price and PV sources for the next 24 hours, the eight-day minimum and the cheapest hour (UTC). The cloud allowlist is unchanged; these figures never leave the instance.
+- **Forecast figures in AI reports.** Every report lists numeric minima, maxima and means of the configured weather, price and PV sources for the next 24 hours, the eight-day minimum and the cheapest hour (UTC). They are an explicit group of the cloud payload too, which is why the cloud consent is asked again.
 
 ## [0.46.0] - 2026-12-31
 

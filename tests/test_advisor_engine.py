@@ -1834,6 +1834,9 @@ def test_engine_fires_score_warnings_through_the_bus(monkeypatch: pytest.MonkeyP
         EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
     ]
     assert all(payload["write_actions"] is False for _event_type, payload in fired)
+    # Device trigger fields: the payload type is the trigger type of the device.
+    assert [payload["type"] for _event_type, payload in fired] == ["advisor_health", "advisor_efficiency"]
+    assert all("device_id" in payload for _event_type, payload in fired)
 
     # The second producer run stays silent: the warnings are already active.
     engine._hass.bus.async_fire.reset_mock()

@@ -173,7 +173,7 @@ liegen in der HA-Konfiguration und können in HA-Backups enthalten sein, werden 
 aus der Integrations-Diagnose entfernt. Schütze Konfiguration und Backups wie
 Zugangsdaten.
 
-IDM liefert an alle Anbieter einschließlich Ollama nur freigegebene numerische Temperaturen, den Betriebsmodus,
+IDM liefert an alle Anbieter einschließlich Ollama nur freigegebene numerische Temperaturen, den Betriebsmodus, nach erneuter Freigabe zusätzlich die numerischen Prognosewerte (Außentemperatur, Strompreis, PV-Ertrag),
 Energie-/COP-/Abdeckungszusammenfassungen des Zeitraums, lokale
 Baseline-Statistiken und explizite Health-Check-Zustände. Keine Entitäts-/
 Gerätenamen, Netzwerkadressen, Seriennummern, Web-PINs, rohen historischen Samples,
@@ -251,7 +251,7 @@ ausgeschlossen. Zeiträume sind rollierende UTC-Intervalle, keine lokalen
 Kalendertage. Heiz- und Warmwasserenergie werden nicht getrennt. Der Berater
 erstellt keine eigene Wetter- oder Tarifvorhersage.
 
-**Prognosezahlen in lokalen Berichten (unveröffentlicht).** Lokale
+**Prognosezahlen in den Berichten (unveröffentlicht).** Lokale
 Messwertberichte (Fakten-Modus und Ollama) führen einen Block
 *Prognosequellen* mit numerischen Minima, Maxima und Mitteln der Quellen, die
 der Predictive Advisor ohnehin vorhält: Außentemperatur der nächsten 24
@@ -259,8 +259,12 @@ Stunden und das Minimum der Acht-Tage-Aussicht, Strompreis der nächsten 24
 Stunden mit der billigsten Stunde (UTC) sowie die PV-Prognose der nächsten
 24 Stunden. Eine nicht konfigurierte Quelle bekommt schlicht keine Zeile.
 Das sind Zusammenfassungen Ihrer Wetter-, Preis- und PV-Entitäten, keine
-Vorhersage des Beraters, und sie gehören **nicht** zur Cloud-Nutzlast: Die
-Cloud-Allowlist bleibt unverändert.
+Vorhersage des Beraters. Dieselben neun Zahlen bilden eine eigene Gruppe der
+**Cloud-Nutzlast** (HA AI Task, OpenAI, Z.ai). Weil die Nutzlast gewachsen ist, wird
+**die Cloud-Freigabe erneut erfragt**: Eine früher gegebene Freigabe gilt nicht mehr, und
+Cloud-Berichte scheitern geschlossen, bis Sie unter *Konfigurieren → KI-Berater* das
+Feld *Ausgewählte Betriebsdaten …* einmal mehr ankreuzen. Die Diagnose-Vorschau
+(`outbound_payload_previews.ai_cloud`) zeigt genau diese Gruppe.
 
 Anfragen enthalten nur ausgewählte numerische Messwerte, boolesche Health-Flags,
 berechnete Zeitraumzusammenfassungen und feste Einschränkungen. Sie enthalten nie

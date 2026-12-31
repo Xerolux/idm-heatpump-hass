@@ -264,7 +264,9 @@ event:
 | `idm_advisor_health_warning` | The health score falls below 60 (`active: true`), and again once it has recovered to 70 or more (`active: false`) | `score`, `threshold`, `rearm_at`, `components` |
 | `idm_advisor_efficiency_warning` | The efficiency score falls below 60, and again once it has recovered to 70 or more | `score`, `expected_cop`, `observed_cop`, `deviation_percent` |
 
-A score hovering between 60 and 70 does not fire again: a warning starts once
+The three are also offered as **device triggers** of the entry's main device (types
+`advisor_anomaly`, `advisor_health`, `advisor_efficiency`); every payload carries the
+main device's `device_id`. A score hovering between 60 and 70 does not fire again: a warning starts once
 below 60 and ends only at 70 or more. A score without data fires nothing.
 Every payload carries `write_actions: false`.
 

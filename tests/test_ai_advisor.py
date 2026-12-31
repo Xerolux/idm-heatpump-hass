@@ -691,16 +691,19 @@ def test_build_facts_carries_the_forecast_summary_of_the_advisor_engine():
     assert "#### Forecast sources" in ai.fact_report(facts, "en")
 
 
-def test_forecast_group_never_reaches_a_cloud_provider():
+def test_forecast_group_reaches_cloud_providers_only_through_the_numeric_projection():
     obj = manager()
     obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(
-        forecast_summary=lambda: _FORECAST_SUMMARY
+        forecast_summary=lambda: {**_FORECAST_SUMMARY, "price_cheapest_hour_utc": "SECRET", "host": "SECRET"}
     )
     facts = obj.build_facts("daily", time.time())
 
-    # Both cloud paths project the same explicit allowlist; the forecast group is not part of it.
-    assert "forecast" not in ai_cloud.cloud_facts(facts)
-    assert "forecast" not in ai_cloud.compact_cloud_facts(facts)
+    # Both cloud paths project the same explicit allowlist; unknown names and non-numbers drop out.
+    projected = ai_cloud.cloud_facts(facts)["forecast"]
+    assert projected["weather_24h_min_c"] == 3.0
+    assert projected["price_cheapest_hour_utc"] is None
+    assert "host" not in projected
+    assert "SECRET" not in json.dumps(ai_cloud.compact_cloud_facts(facts))
 
 
 def test_forecast_group_is_empty_without_engine_or_hours():
