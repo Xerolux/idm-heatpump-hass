@@ -83,6 +83,13 @@ The defrost bit in register 1090 also triggers events in combined modes. The tra
 
 Every payload also carries the `device_id` of the entry's main device.
 
+The same device offers the three **advisor** triggers (unreleased): `advisor_anomaly`
+(a finding was issued or changed), `advisor_health` and `advisor_efficiency` (the named
+score fell below 60, or recovered to 70 or more with `active: false`). They subscribe to
+their own events (`idm_advisor_anomaly`, `idm_advisor_health_warning`,
+`idm_advisor_efficiency_warning`) and need the Predictive Advisor; see
+[Predictive Advisor](Predictive-Advisor).
+
 Event trigger:
 
 ```yaml

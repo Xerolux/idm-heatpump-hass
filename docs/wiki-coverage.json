@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "4cdbb6a9f204158d948a2333869490851c66b71d4eb11d01926b12528194d293"
+      "reviewed_source_sha256": "a6557a79d6f4be55faa20620654f6d6542f72d841195f13f01927fc6e3dd6c5b"
     },
     {
       "feature": "Model and register semantics",
@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "8bd5bec720f482f22cd895ad2a7be20c4b7b4de5212a37c083b9934a55a612e0"
+      "reviewed_source_sha256": "5fcbb16183e2228584ee7464ff91fc694a20658c031d380cb177dcbcb74d7ea1"
     },
     {
       "feature": "Core entities and device placement",
@@ -184,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "719fe61dd10fada1a3667f852d80a46be2be8397ce1d78cecef9074c50e83aba"
+      "reviewed_source_sha256": "6a5a7799084e5fd65474a4a74cdef348747ea8257c1310743578c6d706598351"
     },
     {
       "feature": "Experimental reports and providers",
@@ -199,7 +199,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "4be2b8411c9fa4100175d36b5609b92c59660e79da70f234f82784f3cd5c4ebb"
+      "reviewed_source_sha256": "2e4898af50f13a308af0b2ba31a15298535906e50dbecc28259913c9206d8184"
     },
     {
       "feature": "Diagnostics, health and repairs",

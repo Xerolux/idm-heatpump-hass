@@ -354,3 +354,52 @@ async def test_native_task_rejects_an_unserializable_structured_payload():
         pytest.raises(cloud.AdvisorError, match="ai_invalid_response"),
     ):
         await cloud.async_ha_task_report(MagicMock(), task_options(), "en", {})
+
+
+def test_consent_given_before_the_forecast_figures_joined_is_not_honoured():
+    """The consent key carries the payload scope: an older consent under the previous key fails closed."""
+    options_ = options()
+    assert options_[cloud.CONF_AI_CLOUD_CONSENT] is True
+
+    legacy = dict(options_)
+    legacy["ai_cloud_consent"] = True
+    legacy.pop(cloud.CONF_AI_CLOUD_CONSENT)
+    with pytest.raises(cloud.AdvisorError, match="ai_cloud_consent_required"):
+        cloud.validate_cloud(legacy)
+
+
+def test_projection_carries_the_numeric_forecast_figures():
+    facts = {
+        "forecast": {
+            "weather_24h_min_c": 3.0,
+            "weather_24h_max_c": 5.5,
+            "weather_24h_mean_c": 4.0,
+            "weather_8d_min_c": -8.0,
+            "price_24h_min_eur_per_kwh": 0.06,
+            "price_24h_max_eur_per_kwh": 0.2,
+            "price_24h_mean_eur_per_kwh": 0.13,
+            "price_cheapest_hour_utc": 2,
+            "pv_24h_kwh": 1.0,
+            "location": "SECRET",
+            "weather_24h_min_c_extra": "SECRET",
+        }
+    }
+
+    projected = cloud.cloud_facts(facts)["forecast"]
+
+    assert projected == {
+        "weather_24h_min_c": 3.0,
+        "weather_24h_max_c": 5.5,
+        "weather_24h_mean_c": 4.0,
+        "weather_8d_min_c": -8.0,
+        "price_24h_min_eur_per_kwh": 0.06,
+        "price_24h_max_eur_per_kwh": 0.2,
+        "price_24h_mean_eur_per_kwh": 0.13,
+        "price_cheapest_hour_utc": 2,
+        "pv_24h_kwh": 1.0,
+    }
+    assert "SECRET" not in json.dumps(projected)
+    # Without a forecast group every figure is unknown; a non-numeric value never leaves.
+    stringly = cloud.cloud_facts({"forecast": {"pv_24h_kwh": "1.0", "price_cheapest_hour_utc": True}})
+    assert stringly["forecast"]["pv_24h_kwh"] is None
+    assert stringly["forecast"]["price_cheapest_hour_utc"] is None

@@ -21,6 +21,7 @@ from enum import StrEnum
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 
 from .advisor_evidence import explain_recommendation
@@ -970,6 +971,8 @@ class PredictiveAdvisor:
                 self._hass,
                 EVENT_IDM_ADVISOR_ANOMALY,
                 {
+                    "device_id": self.main_device_id(),
+                    "type": "advisor_anomaly",
                     "action": "updated" if existing is not None or superseded_topic_recs else "new",
                     **rec.to_dict(),
                     "confidence_level": str(confidence_level(rec.confidence)),
@@ -977,6 +980,27 @@ class PredictiveAdvisor:
             )
         self._schedule_save()
         return True
+
+    def main_device_id(self) -> str | None:
+        """Registry id of the entry's main device, for the advisor events' device triggers.
+
+        Resolved on every fire rather than cached: advisor events are rare,
+        and the device may be registered after the advisor was constructed.
+        ``None`` until the device exists (or behind a stub registry); the
+        event still fires, it just matches no device trigger.
+        """
+        entry_id = getattr(getattr(self._coordinator, "config_entry", None), "entry_id", None)
+        if not entry_id:
+            return None
+        registry = dr.async_get(self._hass)
+        return next(
+            (
+                device.id
+                for device in dr.async_entries_for_config_entry(registry, str(entry_id))
+                if (DOMAIN, entry_id) in device.identifiers
+            ),
+            None,
+        )
 
     def mark(self, recommendation_id: str, status: RecommendationStatus) -> bool:
         """Set a user status (viewed, accepted, dismissed) on a recommendation.

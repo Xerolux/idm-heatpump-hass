@@ -17,7 +17,11 @@ from .health_monitor import HEALTH_CHECKS
 
 CONF_AI_PROVIDER = "ai_provider"
 CONF_AI_TASK_ENTITY = "ai_task_entity"
-CONF_AI_CLOUD_CONSENT = "ai_cloud_consent"
+#: The consent key carries the payload scope it was given for: the key was
+#: renamed when the numeric forecast figures joined the cloud payload, so an
+#: earlier consent under ``ai_cloud_consent`` no longer applies and the
+#: installation must agree again (fail closed) before anything is sent.
+CONF_AI_CLOUD_CONSENT = "ai_cloud_consent_incl_forecast"
 CONF_AI_CLOUD_MODEL = "ai_cloud_model"
 CONF_AI_OPENAI_KEY = "ai_openai_key"
 CONF_AI_ZAI_KEY = "ai_zai_key"
@@ -129,6 +133,21 @@ def cloud_facts(facts: dict[str, Any]) -> dict[str, Any]:
             "outdoor_bin_c",
         ),
         "learning_totals": ("total_days", "buckets", "ready_bins", "total_hours"),
+        # Numeric summary of the configured weather, price and PV forecast
+        # sources. Part of the payload since the consent key below was
+        # introduced: an older consent lives under the previous key and is
+        # not honoured, so every installation agreed to this group explicitly.
+        "forecast": (
+            "weather_24h_min_c",
+            "weather_24h_max_c",
+            "weather_24h_mean_c",
+            "weather_8d_min_c",
+            "price_24h_min_eur_per_kwh",
+            "price_24h_max_eur_per_kwh",
+            "price_24h_mean_eur_per_kwh",
+            "price_cheapest_hour_utc",
+            "pv_24h_kwh",
+        ),
         "comparison": (
             "electrical_kwh_observed_change_percent",
             "thermal_kwh_observed_change_percent",
