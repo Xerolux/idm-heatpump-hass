@@ -1523,14 +1523,6 @@ def test_main_device_id_resolves_the_entry_device(monkeypatch: pytest.MonkeyPatc
     )
     assert advisor.main_device_id() is None
 
-    # A registry that cannot be read (a stub without entries) answers None as well.
-    monkeypatch.setattr(
-        predictive_advisor_module.dr,
-        "async_entries_for_config_entry",
-        lambda _registry, entry_id: MagicMock(),
-    )
-    assert advisor.main_device_id() is None
-
     # No entry to look up: nothing to resolve.
     advisor = PredictiveAdvisor(_coordinator())
     advisor._coordinator.config_entry = SimpleNamespace(entry_id="", options={})

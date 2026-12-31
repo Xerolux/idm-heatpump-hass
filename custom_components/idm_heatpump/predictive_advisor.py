@@ -993,18 +993,14 @@ class PredictiveAdvisor:
         if not entry_id:
             return None
         registry = dr.async_get(self._hass)
-        try:
-            return next(
-                (
-                    device.id
-                    for device in dr.async_entries_for_config_entry(registry, str(entry_id))
-                    if (DOMAIN, entry_id) in device.identifiers
-                ),
-                None,
-            )
-        except (TypeError, AttributeError):
-            _LOGGER.debug("Advisor events fire without a device id: the device registry is unavailable")
-            return None
+        return next(
+            (
+                device.id
+                for device in dr.async_entries_for_config_entry(registry, str(entry_id))
+                if (DOMAIN, entry_id) in device.identifiers
+            ),
+            None,
+        )
 
     def mark(self, recommendation_id: str, status: RecommendationStatus) -> bool:
         """Set a user status (viewed, accepted, dismissed) on a recommendation.
