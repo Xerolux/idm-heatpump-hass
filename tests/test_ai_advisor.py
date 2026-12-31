@@ -713,6 +713,18 @@ def test_forecast_group_is_empty_without_engine_or_hours():
     assert "Prognosequellen" not in ai.fact_report(facts, "de")
 
 
+def test_forecast_summary_without_any_hours_renders_no_block():
+    obj = manager()
+    # The engine answers with a summary whose every figure is unknown.
+    obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(
+        forecast_summary=lambda: dict.fromkeys(_FORECAST_SUMMARY)
+    )
+
+    report = ai.fact_report(obj.build_facts("daily", time.time()), "en")
+
+    assert "Forecast sources" not in report
+
+
 def test_fact_report_lists_only_the_available_forecast_figures():
     obj = manager()
     obj._coordinator.config_entry.runtime_data.advisor_engine = SimpleNamespace(

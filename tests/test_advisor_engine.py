@@ -1867,6 +1867,7 @@ def test_condensation_risk_needs_a_cooled_surface_below_dew_point_plus_margin() 
     assert condensation_risk(19.1, 24.0, 70.0, "zone_room") is not None
     assert condensation_risk(19.3, 24.0, 70.0, "zone_room") is None
     assert condensation_risk(16.0, 24.0, None, "none") is None
+    assert condensation_risk(None, 24.0, 70.0, "zone_room") is None
 
 
 def _cooling_data(**overrides: Any) -> dict[str, Any]:
@@ -1909,6 +1910,9 @@ def test_condensation_producer_raises_and_retracts_the_finding() -> None:
     [
         {"hc_a_mode": 2},  # heating: no cooled surface
         {"hc_a_mode": 0},  # off
+        {"hc_a_mode": None},  # no mode reading
+        {"hc_a_mode": "nope"},  # unreadable mode
+        {"hc_a_mode": 1, "hc_a_active_mode": 1},  # time program, currently heating
         {"hc_a_setpoint_flow_cooling": None, "hc_a_flow_temp": None},  # no surface temperature
         {"hc_a_room_temp": None},  # no room temperature
         {"zm1_room1_humidity": None, "ext_humidity": None},  # no humidity
