@@ -1,14 +1,15 @@
-"""Device triggers for the plant events.
+"""Device triggers for the plant events and the advisor signals.
 
-Every trigger is the ``idm_heatpump_event`` bus event filtered to the entry's
-main device and one event type, so an automation starts with the event's
-values under ``trigger.event.data`` (``type``, ``device_id``, and the payload
-of the event type).
+Every trigger is one bus event (``idm_heatpump_event`` for the plant,
+``idm_advisor_*`` for the advisor) filtered to the entry's main device and one
+event type, so an automation starts with the event's values under
+``trigger.event.data`` (``type``, ``device_id``, and the payload of the event
+type).
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.device_automation import DEVICE_TRIGGER_BASE_SCHEMA
 from homeassistant.components.homeassistant.triggers import event as event_trigger
@@ -19,6 +20,11 @@ from homeassistant.helpers import device_registry as dr
 from .const import DOMAIN
 from .ha_compat import vol
 from .plant_events import EVENT_IDM_HEATPUMP_EVENT, PLANT_EVENT_TYPES
+from .predictive_advisor import (
+    EVENT_IDM_ADVISOR_ANOMALY,
+    EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+    EVENT_IDM_ADVISOR_HEALTH_WARNING,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -26,7 +32,15 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE
     from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 
-TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol.In(PLANT_EVENT_TYPES)})
+#: Advisor trigger type (the events' ``type`` field) -> bus event type.
+ADVISOR_TRIGGER_TYPES: Final[dict[str, str]] = {
+    "advisor_anomaly": EVENT_IDM_ADVISOR_ANOMALY,
+    "advisor_health": EVENT_IDM_ADVISOR_HEALTH_WARNING,
+    "advisor_efficiency": EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+}
+TRIGGER_TYPES: Final[tuple[str, ...]] = (*PLANT_EVENT_TYPES, *ADVISOR_TRIGGER_TYPES)
+
+TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol.In(TRIGGER_TYPES)})
 
 
 def _is_main_device(hass: HomeAssistant, device_id: str) -> bool:
@@ -48,7 +62,7 @@ def _is_main_device(hass: HomeAssistant, device_id: str) -> bool:
 
 
 async def async_get_triggers(hass: HomeAssistant, device_id: str) -> list[dict[str, Any]]:
-    """List the plant event triggers of an entry's main device."""
+    """List the plant and advisor triggers of an entry's main device."""
     if not _is_main_device(hass, device_id):
         return []
     return [
@@ -58,7 +72,7 @@ async def async_get_triggers(hass: HomeAssistant, device_id: str) -> list[dict[s
             CONF_DEVICE_ID: device_id,
             CONF_TYPE: event_type,
         }
-        for event_type in PLANT_EVENT_TYPES
+        for event_type in TRIGGER_TYPES
     ]
 
 
@@ -68,11 +82,11 @@ async def async_attach_trigger(
     action: TriggerActionType,
     trigger_info: TriggerInfo,
 ) -> CALLBACK_TYPE:
-    """Subscribe to the plant event of the configured type on the device."""
+    """Subscribe to the plant or advisor event of the configured type on the device."""
     event_config = event_trigger.TRIGGER_SCHEMA(
         {
             CONF_PLATFORM: "event",
-            "event_type": EVENT_IDM_HEATPUMP_EVENT,
+            "event_type": ADVISOR_TRIGGER_TYPES.get(config[CONF_TYPE], EVENT_IDM_HEATPUMP_EVENT),
             "event_data": {
                 CONF_DEVICE_ID: config[CONF_DEVICE_ID],
                 CONF_TYPE: config[CONF_TYPE],

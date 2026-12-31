@@ -225,7 +225,7 @@ async def test_weather_requires_entity_and_comfort_windows_are_validated() -> No
         {
             "ai_unverified_text": True,
             "ai_provider": "ha_task",
-            "ai_cloud_consent": True,
+            "ai_cloud_consent_incl_forecast": True,
             "ai_task_entity": "ai_task.test",
             "ai_api_key": "-",
         }

@@ -147,7 +147,7 @@ saved key; a single `-` deletes it. Saved keys are never prefilled. They are sto
 in HA configuration and may be included in HA backups, but are redacted from
 integration diagnostics. Protect configuration and backups as credentials.
 
-For all providers, including Ollama, IDM supplies only allowlisted numerical temperatures, operating mode,
+For all providers, including Ollama, IDM supplies only allowlisted numerical temperatures, operating mode, the numeric forecast figures (outdoor temperature, electricity price, PV yield) after the renewed consent,
 period energy/COP/coverage summaries, local baseline statistics and explicit
 health-check states. No entity/device names, network addresses, serial numbers,
 web PINs, raw historical samples, lifetime energy counters or HA configuration
@@ -220,15 +220,18 @@ excluded. Periods are rolling UTC intervals, not local calendar days. Heating
 and DHW energy are not separated. The adviser makes no weather or tariff
 prediction of its own.
 
-**Forecast figures in local reports (unreleased).** Local measured-data
+**Forecast figures in the reports (unreleased).** Local measured-data
 reports (facts mode and Ollama) carry a *Forecast sources* block with
 numeric minima, maxima and means of the sources the Predictive Advisor already
 caches: outdoor temperature for the next 24 hours and the eight-day minimum,
 electricity price for the next 24 hours with the cheapest hour (UTC), and the
 PV forecast for the next 24 hours. A source you have not configured simply
 has no line. These are summaries of your weather, price and PV entities, not
-a prediction by the adviser, and they are **not** part of the cloud payload:
-the cloud allowlist is unchanged.
+a prediction by the adviser. The same nine figures are an explicit group of the
+**cloud payload** (HA AI Task, OpenAI, Z.ai). Because the payload grew, **the cloud
+consent is asked again**: a consent given before no longer applies, and cloud reports
+fail closed until you tick *Allow sending …* under *Configure → AI adviser* once more.
+The diagnostics preview (`outbound_payload_previews.ai_cloud`) shows the exact group.
 
 Requests contain only selected numeric measurements, boolean health flags,
 calculated period summaries and fixed limitations. They never include the

@@ -744,7 +744,7 @@ class AdvisorEngine:
         for event_type, payload in evaluate_score_warnings(
             self._score_warnings, health=self.health, efficiency=self.efficiency
         ):
-            fire_advisor_event(self._hass, event_type, payload)
+            fire_advisor_event(self._hass, event_type, {"device_id": self._advisor.main_device_id(), **payload})
 
     # ------------------------------------------------------------------
     # Condensation risk producer (cooling)
