@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from custom_components.idm_heatpump.ai_advisor_entities import IdmAiReportSensor
 from custom_components.idm_heatpump.heatpump_insights import (
     analyze_bivalence_and_lockout,
@@ -85,8 +87,10 @@ def test_insight_branches_and_payload() -> None:
 
     unknown = analyze_hydraulic_balance(flow_temp_c=None, return_temp_c=None)
     assert unknown.status == "unknown"
-    assert analyze_hydraulic_balance(flow_temp_c=30.0, return_temp_c=24.0, compressor_running=None).status == "ok"
-    rooms = analyze_hydraulic_balance(flow_temp_c=30.0, return_temp_c=26.0, lagging_rooms=["Bath"])
+    assert analyze_hydraulic_balance(flow_temp_c=30.0, return_temp_c=24.0, compressor_running=None).status == "unknown"
+    rooms = analyze_hydraulic_balance(
+        flow_temp_c=30.0, return_temp_c=26.0, compressor_running=True, lagging_rooms=["Bath"]
+    )
     assert rooms.status == "hint" and rooms.metrics["lagging_rooms"] == ["Bath"]
 
     assert analyze_bivalence_and_lockout(outdoor_temp_c=None, bivalence_temp_c=None).status == "unknown"
@@ -96,8 +100,8 @@ def test_insight_branches_and_payload() -> None:
     assert calm.status == "unknown"
 
     only_drop = analyze_dhw_hygiene_and_loss(dhw_setpoint_c=None, overnight_drop_k=2.0)
-    assert only_drop.status == "ok"
-    assert analyze_dhw_hygiene_and_loss(dhw_setpoint_c=None, avg_charge_minutes=90.0).status == "ok"
+    assert only_drop.status == "unknown"
+    assert analyze_dhw_hygiene_and_loss(dhw_setpoint_c=None, avg_charge_minutes=90.0).status == "unknown"
 
     sunny = analyze_passive_preheat_outlook(current_outdoor_c=6.0, forecast_min_outdoor_c=2.0, pv_forecast_kwh=9.0)
     assert sunny.status == "ok"
@@ -128,7 +132,13 @@ def test_insights_are_stored_with_the_report_facts() -> None:
     coordinator = SimpleNamespace(
         config_entry=entry,
         last_update_success=True,
-        data={"outdoor_temp": 2.0, "hp_flow_temp": 40.0, "hp_return_temp": 36.0, "dhw_setpoint": 52.0},
+        data={
+            "outdoor_temp": 2.0,
+            "hp_flow_temp": 40.0,
+            "hp_return_temp": 36.0,
+            "dhw_setpoint": 52.0,
+            "hp_operating_mode": 1,
+        },
         energy_statistics=SimpleNamespace(
             total_electrical_kwh=10.0,
             total_thermal_kwh=30.0,
@@ -138,7 +148,7 @@ def test_insights_are_stored_with_the_report_facts() -> None:
         operation_analysis=SimpleNamespace(
             supports_compressor=False,
             supports_alarm=False,
-            supports_operating_mode=False,
+            supports_operating_mode=True,
             compressor_running=True,
             defrost_starts_today=lambda: 9,
             defrost_seconds_today=lambda: 120.0,
@@ -158,11 +168,12 @@ def test_insights_are_stored_with_the_report_facts() -> None:
         "preheat_outlook",
     }
     assert insights["defrost_monitor"]["status"] == "hint"
-    assert insights["defrost_monitor"]["metrics"]["avg_defrost_minutes"] == 2.0
+    assert insights["defrost_monitor"]["metrics"]["avg_defrost_minutes"] is None
+    assert insights["defrost_monitor"]["metrics"]["observed_defrost_minutes"] == 2.0
     assert insights["immersion_heater_tracker"]["status"] == "warning"
     assert insights["immersion_heater_tracker"]["metrics"]["share_percent"] == 10.0
     assert insights["hydraulic_balance"]["status"] == "ok"
-    assert insights["dhw_comfort_loss"]["status"] == "ok"
+    assert insights["dhw_comfort_loss"]["status"] == "unknown"
     assert insights["bivalence_lockout"]["status"] == "unknown"
     assert insights["preheat_outlook"]["status"] == "unknown"
 
@@ -189,3 +200,69 @@ def test_insights_are_stored_with_the_report_facts() -> None:
     assert sensor.extra_state_attributes["insights"] == [{"key": "defrost_monitor", "status": "ok"}]
     assert sensor.extra_state_attributes["short_summary"] is None
     assert sensor.extra_state_attributes["report_delta"] is None
+
+
+@pytest.mark.parametrize(
+    "mode, running, expected",
+    [
+        (1, True, "warning"),
+        (2, True, "unknown"),
+        (4, True, "unknown"),
+        (8, True, "unknown"),
+        (0, True, "unknown"),
+        (None, True, "unknown"),
+        (1, None, "unknown"),
+        (1, False, "unknown"),
+    ],
+)
+def test_insight_observation_boundaries(mode, running, expected):
+    """The real snapshot projection never turns another mode into a heat-only diagnosis."""
+    from types import SimpleNamespace
+
+    from custom_components.idm_heatpump.ai_advisor import _insight_source
+    from custom_components.idm_heatpump.heatpump_insights import build_insights
+
+    sample = {
+        "connected": True,
+        "outdoor_temp": 1.0,
+        "hp_flow_temp": 30.0,
+        "hp_return_temp": 29.0,
+        "mode": mode,
+        "dhw_setpoint": None,
+    }
+    operation = SimpleNamespace(
+        supports_operating_mode=True,
+        compressor_running=running,
+        defrost_starts_today=lambda: 2,
+        defrost_seconds_today=lambda: 840.0,
+        dhw_charge_minutes=lambda: 28.0,
+    )
+    results = {r.key: r for r in build_insights(_insight_source(sample, operation, None))}
+    assert results["defrost_monitor"].status == "ok"
+    assert results["defrost_monitor"].metrics["observed_defrost_minutes"] == 14.0
+    assert results["defrost_monitor"].metrics["avg_defrost_minutes"] is None
+    assert results["hydraulic_balance"].status == expected
+    assert results["dhw_comfort_loss"].status == "unknown"
+    assert results["dhw_comfort_loss"].metrics["current_charge_minutes"] == 28.0
+    assert results["dhw_comfort_loss"].metrics["avg_charge_minutes"] is None
+
+    operation.supports_operating_mode = False
+    insufficient = {r.key: r for r in build_insights(_insight_source(sample, operation, None))}
+    assert insufficient["defrost_monitor"].status == "unknown"
+    assert insufficient["defrost_monitor"].metrics["defrost_count"] is None
+
+
+def test_duration_and_hydraulic_heuristics_keep_distinct_evidence():
+    measured = analyze_defrost_cycles(
+        outdoor_temp_c=1.0, defrost_count=2, avg_defrost_minutes=14.0, observed_defrost_minutes=28.0
+    )
+    assert measured.status == "warning"
+    ordinary = analyze_defrost_cycles(
+        outdoor_temp_c=1.0, defrost_count=2, avg_defrost_minutes=7.0, observed_defrost_minutes=14.0
+    )
+    assert ordinary.status == "ok"
+    # A cycle can straddle midnight, giving observed duration with no observed starts.
+    partial = analyze_defrost_cycles(outdoor_temp_c=1.0, defrost_count=0, observed_defrost_minutes=14.0)
+    assert partial.status == "ok" and partial.metrics["avg_defrost_minutes"] is None
+    assert analyze_hydraulic_balance(flow_temp_c=25.0, return_temp_c=30.0, compressor_running=True).status == "unknown"
+    assert analyze_dhw_hygiene_and_loss(dhw_setpoint_c=49.0, current_charge_minutes=0.0).status == "unknown"

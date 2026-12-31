@@ -199,7 +199,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "3a1c84b03ebea641895a69e5b331b7798db4ea0dbc46e9c786b56e14270636fc"
+      "reviewed_source_sha256": "421292c89aecca08ceed729b564e138cd51091d2f6ca877ddbff7f18667b4195"
     },
     {
       "feature": "Diagnostics, health and repairs",

@@ -4,6 +4,12 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.46.0 release decision
+
+Advisor additions for #912 and the Home Assistant 2027.1 package. The original release candidate passed the 100 % line gate (23,120 statements, 5,092 tests) and the real-Home-Assistant lifecycle suite on 2026.11.0 and 2027.1.0b0. The final correction distinguishes observed total and current charge durations from cycle means, limits hydraulic insights to confirmed heating with a running compressor, and keeps missing evidence unknown. The six insights and the report attributes are computed from values the report already holds; inputs the integration does not collect report `unknown`. Not verified on a running plant: the spoken Assist answer, the focus card and the energy flow diagram in a browser, and the 30-day mute across a restart. No controller write, no API pin change (2.29.1).
+
+The corrected candidate passed 5,103 local unit tests (23,127 statements, 100 % line coverage), strict typing and 43 lifecycle tests on real Home Assistant 2026.11.0 with a simulated controller.
+
 ## 0.45.2 release decision
 
 Heat diagnostics with API 2.29.1 for #900. Compare Web, Modbus and Analytics separately. [Instructions](Smart-Energy-and-Comfort#heat-comparison). Synthetic intervals and archived snapshots. A long observation on the affected installation remains pending.
@@ -927,7 +933,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.45.2` and `idm-heatpump-api` `2.29.1` form the current
+Source-tree integration `0.46.0` and `idm-heatpump-api` `2.29.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

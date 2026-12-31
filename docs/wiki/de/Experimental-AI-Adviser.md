@@ -274,11 +274,11 @@ Jeder erzeugte Bericht ergänzt am Sensor vier Attribute:
 
 | `key` | Bewertet | Eingänge und Status |
 |---|---|---|
-| `defrost_monitor` | Häufigkeit und Dauer von Abtauvorgängen an kalten Tagen | Abtau-Starts und -Minuten des heutigen Tages bei der aktuellen Außentemperatur. `warning` ab 12 Starts oder durchschnittlich 12 Minuten unter 5 °C, `hint` ab 7 Starts |
+| `defrost_monitor` | Häufigkeit und Dauer von Abtauvorgängen an kalten Tagen | Beobachtete Abtau-Starts und gesamte beobachtete Abtau-Minuten des heutigen Tages bei der aktuellen Außentemperatur. `warning` ab 12 Starts bei höchstens 5 °C, `hint` ab 7 Starts. Die Tagessumme ist kein Durchschnitt abgeschlossener Vorgänge; `avg_defrost_minutes` bleibt ohne zugeordnete Einzeldauern nicht verfügbar. |
 | `immersion_heater_tracker` | Heizstab-Anteil am Strom von gestern | Nur, wenn die Anlage einen Heizstab-Zähler meldet. `hint` ab 3 %, `warning` ab 10 % |
-| `hydraulic_balance` | Spreizung zwischen Vor- und Rücklauf bei laufendem Verdichter | `warning` unter 2 K, `hint` über 8 K |
+| `hydraulic_balance` | Spreizung zwischen Vor- und Rücklauf im bestätigten Heizbetrieb bei laufendem Verdichter | `warning` unter 2 K, `hint` über 8 K; Kühlen, Warmwasser, Abtauen, unbekannte Betriebsart oder negative Spreizung sind keine Heizungsdiagnose |
 | `bivalence_lockout` | Außentemperatur gegenüber dem Bivalenzpunkt | `unknown` – die Integration kennt weder deinen Bivalenzpunkt noch eine Raumabkühlung während einer Netzsperre |
-| `dhw_comfort_loss` | Warmwasser-Sollwert und Ladedauer | `hint` ab einem Sollwert von 55 °C; ein nächtlicher Temperaturabfall wird nicht erfasst |
+| `dhw_comfort_loss` | Warmwasser-Sollwert und beobachtete Dauer der aktuellen Ladung | `hint` ab einem Sollwert von 55 °C; ein nächtlicher Temperaturabfall wird nicht erfasst, daher belegt ein normaler Sollwert allein keine geringen Bereitschaftsverluste |
 | `preheat_outlook` | Kälteeinbruch nach einer milden oder sonnigen Phase | `unknown` – es werden keine Wetter- oder PV-Prognosen erfasst |
 
 Drei weitere Stellen nutzen diese Attribute:

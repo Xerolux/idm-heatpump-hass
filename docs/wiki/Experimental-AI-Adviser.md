@@ -242,11 +242,11 @@ Every generated report adds four attributes to the sensor:
 
 | `key` | Evaluates | Inputs and status |
 |---|---|---|
-| `defrost_monitor` | Defrost frequency and duration on cold days | Today's defrost starts and minutes at the current outdoor temperature. `warning` from 12 starts or 12 minutes on average below 5 °C, `hint` from 7 starts |
+| `defrost_monitor` | Defrost frequency and duration on cold days | Today's observed defrost starts and total observed minutes at the current outdoor temperature. `warning` from 12 starts at or below 5 °C, `hint` from 7 starts. The daily total is not an average of completed cycles; `avg_defrost_minutes` is unavailable without paired durations. |
 | `immersion_heater_tracker` | Backup-heater share of yesterday's electricity | Only where the plant reports a heater counter. `hint` from 3 %, `warning` from 10 % |
-| `hydraulic_balance` | Flow/return spread while the compressor runs | `warning` below 2 K, `hint` above 8 K |
+| `hydraulic_balance` | Flow/return spread in confirmed space heating with the compressor running | `warning` below 2 K, `hint` above 8 K; cooling, DHW, defrost, unknown mode or a reversed spread are not heating diagnoses |
 | `bivalence_lockout` | Outdoor temperature against the bivalence point | `unknown` — the integration does not know your bivalence point or a room cooldown during a grid lockout |
-| `dhw_comfort_loss` | DHW setpoint and charge duration | `hint` from a 55 °C setpoint; an overnight temperature drop is not collected |
+| `dhw_comfort_loss` | DHW setpoint and observed elapsed time of the current charge | `hint` from a 55 °C setpoint; an overnight temperature drop is not collected, so a normal setpoint alone cannot establish low standby losses |
 | `preheat_outlook` | Cold snap after a mild or sunny window | `unknown` — no weather or PV forecast is collected |
 
 Three more places use these attributes:
