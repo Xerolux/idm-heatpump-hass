@@ -45,6 +45,12 @@ class _Definition:
         self.requires_reference_heater = requires_reference_heater
 
 
+def _plant_figure(statistics: EnergyStatistics, figure: str) -> Any:
+    """One figure of the plant-specific degree days, None without a building heating limit."""
+    plant = statistics.plant_degree_days_season
+    return getattr(plant, figure) if plant is not None else None
+
+
 _ENERGY_DEFINITIONS = (
     _Definition(
         "energy_electrical_total", lambda s: s.total_electrical_kwh, "mdi:flash", SensorStateClass.TOTAL_INCREASING
@@ -319,6 +325,9 @@ _ENERGY_DEFINITIONS = (
             "counted_days": s.degree_days_season.counted_days,
             "excluded_days": s.degree_days_season.excluded_days,
             "season_start": s.season_start.isoformat(),
+            "heating_limit_source": s.heating_limit_source,
+            "heating_limit_c": s.heating_limit_c,
+            "plant_degree_days": _plant_figure(s, "degree_days"),
         },
         unit="K·d",
     ),
@@ -331,6 +340,9 @@ _ENERGY_DEFINITIONS = (
             "previous_season": s.previous_season_degree_days.heat_per_degree_day,
             "heat_kwh": round(s.degree_days_season.heat_kwh, 2),
             "season_start": s.season_start.isoformat(),
+            "heating_limit_source": s.heating_limit_source,
+            "heating_limit_c": s.heating_limit_c,
+            "plant_heat_per_degree_day": _plant_figure(s, "heat_per_degree_day"),
         },
         unit="kWh/K·d",
     ),

@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "e6b9037bfc64ecca6018f4a34bdad22f8ffda53a88826c95124adfc9ba5a2210"
+      "reviewed_source_sha256": "4cdbb6a9f204158d948a2333869490851c66b71d4eb11d01926b12528194d293"
     },
     {
       "feature": "Model and register semantics",
@@ -133,7 +133,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "94624f2d842ea29970f49b866dcc5ea26e2992fbf1dbe1076ee0aa4fc7c5876c"
+      "reviewed_source_sha256": "13fa839126c7f23d3d6fe507e55e055ee47c07be6ee46783ad773fdaf39aa518"
     },
     {
       "feature": "External climate and power forwarding",
@@ -184,7 +184,7 @@
         "Configuration.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "f83333dac2e23359518a824c6067f7c497a410746a5abd4198d7b039134df1ea"
+      "reviewed_source_sha256": "719fe61dd10fada1a3667f852d80a46be2be8397ce1d78cecef9074c50e83aba"
     },
     {
       "feature": "Experimental reports and providers",
@@ -199,7 +199,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "421292c89aecca08ceed729b564e138cd51091d2f6ca877ddbff7f18667b4195"
+      "reviewed_source_sha256": "4be2b8411c9fa4100175d36b5609b92c59660e79da70f234f82784f3cd5c4ebb"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -261,7 +261,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "0ac260b1b37b499084791c97e7f7411aad183a7dc0d93ad1fdf7b898a360c36e"
+      "reviewed_source_sha256": "6b8ad0cae971f2b14b538d1066507c54e7f208e936834a9fc39f58ec34db1c21"
     },
     {
       "feature": "Controller time programs",

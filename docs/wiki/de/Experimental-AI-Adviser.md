@@ -248,8 +248,19 @@ Extrapolation ausgeschlossen. Der Abdeckungsprozentwert beschreibt beobachtete
 zugrunde liegenden Energie-Statistiken schließen ebenfalls ungültige
 Abfrage-Lücken aus. Aktuelle Messwerte, die älter als fünfzehn Minuten sind, werden
 ausgeschlossen. Zeiträume sind rollierende UTC-Intervalle, keine lokalen
-Kalendertage. Heiz- und Warmwasserenergie werden nicht getrennt. Es gibt keine
-Wetter- oder Tarifvorhersagen.
+Kalendertage. Heiz- und Warmwasserenergie werden nicht getrennt. Der Berater
+erstellt keine eigene Wetter- oder Tarifvorhersage.
+
+**Prognosezahlen in lokalen Berichten (unveröffentlicht).** Lokale
+Messwertberichte (Fakten-Modus und Ollama) führen einen Block
+*Prognosequellen* mit numerischen Minima, Maxima und Mitteln der Quellen, die
+der Predictive Advisor ohnehin vorhält: Außentemperatur der nächsten 24
+Stunden und das Minimum der Acht-Tage-Aussicht, Strompreis der nächsten 24
+Stunden mit der billigsten Stunde (UTC) sowie die PV-Prognose der nächsten
+24 Stunden. Eine nicht konfigurierte Quelle bekommt schlicht keine Zeile.
+Das sind Zusammenfassungen Ihrer Wetter-, Preis- und PV-Entitäten, keine
+Vorhersage des Beraters, und sie gehören **nicht** zur Cloud-Nutzlast: Die
+Cloud-Allowlist bleibt unverändert.
 
 Anfragen enthalten nur ausgewählte numerische Messwerte, boolesche Health-Flags,
 berechnete Zeitraumzusammenfassungen und feste Einschränkungen. Sie enthalten nie

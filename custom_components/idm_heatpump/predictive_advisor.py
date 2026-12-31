@@ -38,6 +38,13 @@ from .coordinator import IdmCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 EVENT_IDM_ADVISOR_RECOMMENDATION: Final = "idm_advisor_recommendation"
+#: Fired beside the recommendation event when an anomaly recommendation is
+#: issued or changes, so an automation can listen for findings alone.
+EVENT_IDM_ADVISOR_ANOMALY: Final = "idm_advisor_anomaly"
+#: Fired when the advisor's health or efficiency score falls below its
+#: warning threshold, and again with ``active: False`` once it recovers.
+EVENT_IDM_ADVISOR_HEALTH_WARNING: Final = "idm_advisor_health_warning"
+EVENT_IDM_ADVISOR_EFFICIENCY_WARNING: Final = "idm_advisor_efficiency_warning"
 
 _STORAGE_VERSION: Final = 1
 _STORAGE_SAVE_DELAY: Final = 10.0
@@ -68,6 +75,7 @@ ANOMALY_REASONS: Final = frozenset(
         "spread_above_baseline",
         "compressor_starts_above_baseline",
         "dhw_charge_time_above_baseline",
+        "cooling_surface_below_dew_point",
     }
 )
 _SNOOZE_MAX_DAYS: Final = 365
@@ -636,6 +644,17 @@ def _entry_options(coordinator: IdmCoordinator) -> Mapping[str, Any]:
     return options if isinstance(options, Mapping) else {}
 
 
+def fire_advisor_event(hass: HomeAssistant, event_type: str, payload: dict[str, Any]) -> None:
+    """Fire one advisor event, tolerating stub event buses."""
+    fire = getattr(getattr(hass, "bus", None), "async_fire", None)
+    if not callable(fire):
+        return
+    try:
+        fire(event_type, payload)
+    except Exception:  # pragma: no cover - defensive against broken test doubles
+        _LOGGER.debug("Could not fire %s", event_type, exc_info=True)
+
+
 def _configured_circuits(coordinator: IdmCoordinator) -> tuple[str, ...]:
     """Return the configured heating-circuit letters, lower-cased."""
     raw = _entry_options(coordinator).get(CONF_HEATING_CIRCUITS, ["a"])
@@ -946,6 +965,16 @@ class PredictiveAdvisor:
             "updated" if existing is not None or superseded_topic_recs else "new",
             rec,
         )
+        if rec.category is RecommendationCategory.ANOMALY:
+            fire_advisor_event(
+                self._hass,
+                EVENT_IDM_ADVISOR_ANOMALY,
+                {
+                    "action": "updated" if existing is not None or superseded_topic_recs else "new",
+                    **rec.to_dict(),
+                    "confidence_level": str(confidence_level(rec.confidence)),
+                },
+            )
         self._schedule_save()
         return True
 
@@ -1082,16 +1111,11 @@ class PredictiveAdvisor:
 
     def _fire(self, action: str, rec: Recommendation) -> None:
         """Fire the recommendation event, tolerating stub event buses."""
-        fire = getattr(getattr(self._hass, "bus", None), "async_fire", None)
-        if not callable(fire):
-            return
-        try:
-            fire(
-                EVENT_IDM_ADVISOR_RECOMMENDATION,
-                {"action": action, **rec.to_dict(), "confidence_level": str(confidence_level(rec.confidence))},
-            )
-        except Exception:  # pragma: no cover - defensive against broken test doubles
-            _LOGGER.debug("Could not fire %s", EVENT_IDM_ADVISOR_RECOMMENDATION, exc_info=True)
+        fire_advisor_event(
+            self._hass,
+            EVENT_IDM_ADVISOR_RECOMMENDATION,
+            {"action": action, **rec.to_dict(), "confidence_level": str(confidence_level(rec.confidence))},
+        )
 
     # ------------------------------------------------------------------
     # Persistence

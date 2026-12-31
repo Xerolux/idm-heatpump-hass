@@ -51,6 +51,10 @@ TITLE_TEXTS: Final[dict[str, tuple[str, str]]] = {
         "Die Warmwasserladung dauert {percent} % länger als üblich",
         "Hot-water charging takes {percent}% longer than usual",
     ),
+    "anomaly_condensation_risk": (
+        "Kühlfläche HK {circuit} ({surface} °C) liegt unter dem Taupunkt ({dew_point} °C)",
+        "Cooling surface HC {circuit} ({surface} °C) lies below the dew point ({dew_point} °C)",
+    ),
     "advisor_heating_curve_review": (
         "Heizkurve HK {circuit} prüfen: {curve} → {recommended}",
         "Review heating curve HC {circuit}: {curve} -> {recommended}",

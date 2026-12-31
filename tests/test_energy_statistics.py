@@ -818,6 +818,54 @@ def test_seasonal_carnot_and_degree_day_properties_with_history() -> None:
     assert previous_degree_days.heat_per_degree_day is None
 
 
+def _statistics_with_season_days() -> EnergyStatistics:
+    """Statistics with one season day at 0 °C and one previous-season day at 17 °C outdoor mean."""
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    previous_day = stats.ledger.season_start() - timedelta(days=1)
+    stats.ledger._days = {
+        today: DayRecord(hours=24.0, outdoor_hours=18.0, heating_thermal_kwh=15.0),
+        previous_day: DayRecord(hours=24.0, outdoor_hours=24.0, outdoor_temp_hours=17.0 * 24.0),
+    }
+    return stats
+
+
+def test_plant_degree_days_need_a_usable_building_heating_limit() -> None:
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30)
+    assert stats.heating_limit_c is None
+    assert stats.heating_limit_source == "standard_vdi_3807"
+    assert stats.plant_degree_days_season is None
+    assert stats.previous_plant_degree_days_season is None
+
+    # A fitted limit inside the building model's plausible range is used.
+    stats.heating_limit_provider = lambda: 18.0
+    assert stats.heating_limit_c == 18.0
+    assert stats.heating_limit_source == "building_model"
+    # A limit outside the plausible range falls back to the standard figure.
+    stats.heating_limit_provider = lambda: 45.0
+    assert stats.heating_limit_c is None
+    assert stats.heating_limit_source == "standard_vdi_3807"
+    stats.heating_limit_provider = lambda: None
+    assert stats.heating_limit_c is None
+
+
+def test_plant_degree_days_recompute_the_same_days_with_the_building_limit() -> None:
+    stats = _statistics_with_season_days()
+    stats.heating_limit_provider = lambda: 18.0
+
+    # The standard figure stays untouched: 20 K·d today; the mild day lies above
+    # the 15 °C standard heating limit and counts 0 K·d.
+    assert stats.degree_days_season.degree_days == pytest.approx(20.0)
+    assert stats.previous_season_degree_days.degree_days == pytest.approx(0.0)
+    # With the building's limit of 18 °C the mild day counts half from 16 °C: 1.5 K·d.
+    plant = stats.plant_degree_days_season
+    previous_plant = stats.previous_plant_degree_days_season
+    assert plant is not None and previous_plant is not None
+    assert plant.degree_days == pytest.approx(20.0)
+    assert previous_plant.degree_days == pytest.approx(1.5)
+    assert plant.heat_per_degree_day == pytest.approx(0.75)
+
+
 def test_reference_heater_properties_with_a_valid_gas_config() -> None:
     stats = EnergyStatistics(
         SimpleNamespace(),
@@ -1143,6 +1191,9 @@ def test_seasonal_entities_publish_carnot_and_degree_day_figures(monkeypatch: py
         "counted_days": 1,
         "excluded_days": 0,
         "season_start": stats.season_start.isoformat(),
+        "heating_limit_source": "standard_vdi_3807",
+        "heating_limit_c": None,
+        "plant_degree_days": None,
     }
 
     heat_per_degree_day = entities["energy_heat_per_degree_day_season"]
@@ -1153,7 +1204,21 @@ def test_seasonal_entities_publish_carnot_and_degree_day_figures(monkeypatch: py
         "previous_season": None,
         "heat_kwh": pytest.approx(15.0),
         "season_start": stats.season_start.isoformat(),
+        "heating_limit_source": "standard_vdi_3807",
+        "heating_limit_c": None,
+        "plant_heat_per_degree_day": None,
     }
+
+    # With a building heating limit the plant-specific figures join as attributes.
+    stats.heating_limit_provider = lambda: 18.0
+    entities = _entity_map(stats)
+    attributes = entities["energy_degree_days_season"].extra_state_attributes
+    assert attributes["heating_limit_source"] == "building_model"
+    assert attributes["heating_limit_c"] == 18.0
+    assert attributes["plant_degree_days"] == pytest.approx(20.0)
+    assert entities["energy_heat_per_degree_day_season"].extra_state_attributes["plant_heat_per_degree_day"] == (
+        pytest.approx(0.75)
+    )
 
     # Without any history the values are unpublished and the sensors unavailable.
     empty = EnergyStatistics(SimpleNamespace(), "entry", 30)

@@ -17,6 +17,10 @@ from custom_components.idm_heatpump.advisor_engine import (
     AdvisorEngine,
     advisor_forecast_loop,
     best_window,
+    condensation_risk,
+    dew_point_c,
+    evaluate_score_warnings,
+    forecast_summary,
     parse_hourly_temperatures,
     parse_price_hourly,
     parse_pv_hourly_kwh,
@@ -25,6 +29,8 @@ from custom_components.idm_heatpump.advisor_titles import TITLE_TEXTS
 from custom_components.idm_heatpump.binary_sensor import async_setup_entry as async_setup_binary_sensors
 from custom_components.idm_heatpump.const import HeatPumpStatus
 from custom_components.idm_heatpump.predictive_advisor import (
+    EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+    EVENT_IDM_ADVISOR_HEALTH_WARNING,
     PredictiveAdvisor,
     RecommendationCategory,
     RecommendationSeverity,
@@ -1743,3 +1749,236 @@ async def test_forecast_solar_lookup_declines_without_a_configured_entity() -> N
     engine, _advisor, _analytics, _coordinator = _engine({"power_consumption_hp": 2.0})
     engine._pv_forecast_entity = None
     assert await engine._fetch_forecast_solar_hourly_kwh(T0) is None
+
+
+# ----------------------------------------------------------------------
+# Score warning events (idm_advisor_health_warning / _efficiency_warning)
+# ----------------------------------------------------------------------
+
+
+def test_evaluate_score_warnings_fires_once_with_hysteresis() -> None:
+    state: dict[str, bool] = {}
+    low = {"score": 59.0, "components": {"hydraulics": 40.0}}
+    healthy = {"score": 75.0, "components": {"hydraulics": 100.0}}
+    borderline = {"score": 65.0, "components": {"hydraulics": 90.0}}
+
+    first = evaluate_score_warnings(state, health=low, efficiency={"score": 90})
+    assert [event_type for event_type, _payload in first] == [EVENT_IDM_ADVISOR_HEALTH_WARNING]
+    assert first[0][1] == {
+        "type": "advisor_health",
+        "active": True,
+        "score": 59.0,
+        "threshold": 60.0,
+        "rearm_at": 70.0,
+        "components": {"hydraulics": 40.0},
+        "write_actions": False,
+    }
+    # Still low, or hovering between the two thresholds: nothing new.
+    assert evaluate_score_warnings(state, health=low, efficiency={"score": 90}) == []
+    assert evaluate_score_warnings(state, health=borderline, efficiency={"score": 90}) == []
+    # Above the re-arm threshold the warning ends with active=False.
+    recovered = evaluate_score_warnings(state, health=healthy, efficiency={"score": 90})
+    assert [(event_type, payload["active"]) for event_type, payload in recovered] == [
+        (EVENT_IDM_ADVISOR_HEALTH_WARNING, False)
+    ]
+    assert state == {"advisor_health": False}
+
+
+def test_evaluate_score_warnings_covers_efficiency_and_ignores_missing_scores() -> None:
+    state: dict[str, bool] = {"advisor_health": True}
+    efficiency = {
+        "score": 45,
+        "expected_cop": 3.5,
+        "observed_cop": 2.1,
+        "deviation_percent": -40.0,
+    }
+
+    events = evaluate_score_warnings(state, health={"score": None, "components": {}}, efficiency=efficiency)
+
+    assert [event_type for event_type, _payload in events] == [EVENT_IDM_ADVISOR_EFFICIENCY_WARNING]
+    payload = events[0][1]
+    assert payload["active"] is True
+    assert payload["score"] == 45.0
+    assert payload["expected_cop"] == 3.5
+    assert payload["observed_cop"] == 2.1
+    assert payload["deviation_percent"] == -40.0
+    # A missing health score neither fires nor re-arms the existing warning.
+    assert state == {"advisor_health": True, "advisor_efficiency": True}
+
+
+def test_engine_fires_score_warnings_through_the_bus(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, _advisor, _analytics, _coordinator = _engine({"power_consumption_hp": 2.0})
+    monkeypatch.setattr(
+        AdvisorEngine,
+        "health",
+        property(lambda self: {"score": 30.0, "components": {"compressor": 30.0}}),
+    )
+    monkeypatch.setattr(
+        AdvisorEngine,
+        "efficiency",
+        property(
+            lambda self: {
+                "score": 55,
+                "expected_cop": 4.0,
+                "observed_cop": 3.0,
+                "deviation_percent": -25.0,
+            }
+        ),
+    )
+
+    engine._produce_score_warnings()
+
+    fired = [call.args for call in engine._hass.bus.async_fire.call_args_list]
+    assert [event_type for event_type, _payload in fired] == [
+        EVENT_IDM_ADVISOR_HEALTH_WARNING,
+        EVENT_IDM_ADVISOR_EFFICIENCY_WARNING,
+    ]
+    assert all(payload["write_actions"] is False for _event_type, payload in fired)
+
+    # The second producer run stays silent: the warnings are already active.
+    engine._hass.bus.async_fire.reset_mock()
+    engine._produce_score_warnings()
+    engine._hass.bus.async_fire.assert_not_called()
+
+
+# ----------------------------------------------------------------------
+# Dew point and condensation risk
+# ----------------------------------------------------------------------
+
+
+def test_dew_point_magnus_formula() -> None:
+    assert dew_point_c(24.0, 70.0) == pytest.approx(18.2, abs=0.15)
+    assert dew_point_c(20.0, 100.0) == pytest.approx(20.0, abs=0.05)
+    assert dew_point_c(20.0, 0.0) is None
+    assert dew_point_c(None, 50.0) is None
+    assert dew_point_c(20.0, 150.0) is None
+    assert dew_point_c(float("nan"), 50.0) is None
+
+
+def test_condensation_risk_needs_a_cooled_surface_below_dew_point_plus_margin() -> None:
+    risk = condensation_risk(surface_c=16.0, room_temp_c=24.0, humidity_pct=70.0, humidity_source="zone_room")
+
+    assert risk is not None
+    assert risk["dew_point_c"] == pytest.approx(18.2, abs=0.15)
+    assert risk["margin_k"] == 1.0
+    assert risk["humidity_pct"] == 70.0
+    assert risk["humidity_source"] == "zone_room"
+    # Below dew point plus the 1 K margin (18.2 + 1.0) there is a finding; at or above it none.
+    assert condensation_risk(19.1, 24.0, 70.0, "zone_room") is not None
+    assert condensation_risk(19.3, 24.0, 70.0, "zone_room") is None
+    assert condensation_risk(16.0, 24.0, None, "none") is None
+    assert condensation_risk(None, 24.0, 70.0, "zone_room") is None
+
+
+def _cooling_data(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "hc_a_mode": 5,  # manual cooling
+        "hc_a_setpoint_flow_cooling": 16.0,
+        "hc_a_flow_temp": 17.0,
+        "hc_a_room_temp": 24.0,
+        "zm1_room1_humidity": 70.0,
+    }
+    data.update(overrides)
+    return data
+
+
+def test_condensation_producer_raises_and_retracts_the_finding() -> None:
+    engine, advisor, _analytics, _coordinator = _engine(_cooling_data())
+    data = dict(_cooling_data())
+
+    engine._produce_condensation(data, T0)
+
+    findings = [rec for rec in advisor.active_recommendations if rec.category is RecommendationCategory.ANOMALY]
+    assert [rec.id for rec in findings] == [f"anomaly_condensation_risk_a_{T0.strftime('%Y%m%d')}"]
+    finding = findings[0]
+    assert finding.reasons == ("cooling_surface_below_dew_point",)
+    assert finding.severity is RecommendationSeverity.WARNING
+    assert finding.title_key == "anomaly_condensation_risk"
+    assert finding.title_values == {"circuit": "A", "surface": "16.0", "dew_point": "18.2"}
+    assert finding.current_value == pytest.approx(18.2, abs=0.15)
+    assert finding.recommended_value == pytest.approx(19.2, abs=0.15)
+    assert "16.0" in finding.description and "70" in finding.description and "zone" in finding.description
+    assert {"surface", "dew_point", "circuit"} <= _template_names(TITLE_TEXTS["anomaly_condensation_risk"][0])
+
+    # A warmer cooling setpoint resolves the condition: the finding is withdrawn.
+    engine._produce_condensation(_cooling_data(hc_a_setpoint_flow_cooling=21.0, hc_a_flow_temp=21.5), T0)
+    assert engine.anomaly_active is False
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"hc_a_mode": 2},  # heating: no cooled surface
+        {"hc_a_mode": 0},  # off
+        {"hc_a_mode": None},  # no mode reading
+        {"hc_a_mode": "nope"},  # unreadable mode
+        {"hc_a_mode": 1, "hc_a_active_mode": 1},  # time program, currently heating
+        {"hc_a_setpoint_flow_cooling": None, "hc_a_flow_temp": None},  # no surface temperature
+        {"hc_a_room_temp": None},  # no room temperature
+        {"zm1_room1_humidity": None, "ext_humidity": None},  # no humidity
+        {"zm1_room1_humidity": 250.0},  # implausible humidity
+        {"zm1_room1_humidity": 40.0},  # dry enough: dew point far below the surface
+    ],
+)
+def test_condensation_producer_stays_silent_without_a_risk(overrides: dict[str, Any]) -> None:
+    engine, _advisor, _analytics, _coordinator = _engine(_cooling_data(**overrides))
+
+    engine._produce_condensation(dict(engine._coordinator.data), T0)
+
+    assert engine.anomaly_active is False
+
+
+def test_condensation_producer_uses_external_humidity_and_time_program_cooling() -> None:
+    data = _cooling_data(hc_a_mode=1, hc_a_active_mode=2, zm1_room1_humidity=None, ext_humidity=75.0)
+    engine, advisor, _analytics, _coordinator = _engine(data)
+
+    engine._produce_condensation(data, T0)
+
+    finding = next(rec for rec in advisor.active_recommendations if rec.category is RecommendationCategory.ANOMALY)
+    assert "external humidity" in finding.description and "75" in finding.description
+
+
+# ----------------------------------------------------------------------
+# Forecast summary for the AI report facts
+# ----------------------------------------------------------------------
+
+
+def test_forecast_summary_summarizes_the_cached_hours() -> None:
+    engine, _advisor, _analytics, _coordinator = _engine({})
+    engine._weather_hours = [(_hour(1), 5.0), (_hour(2), 3.0), (_hour(30), -8.0)]
+    engine._price_hours = [(_hour(1), 0.2), (_hour(2), 0.06), (_hour(26), 0.4)]
+    engine._pv_hours = [(_hour(1), 1.0), (_hour(30), 9.0)]
+
+    summary = forecast_summary(
+        now=T0,
+        weather_hours=engine.weather_hours,
+        price_hours=engine.price_hours,
+        pv_hours=engine.pv_hours,
+    )
+
+    assert summary == {
+        "weather_24h_min_c": 3.0,
+        "weather_24h_max_c": 5.0,
+        "weather_24h_mean_c": 4.0,
+        "weather_8d_min_c": -8.0,
+        "price_24h_min_eur_per_kwh": 0.06,
+        "price_24h_max_eur_per_kwh": 0.2,
+        "price_24h_mean_eur_per_kwh": 0.13,
+        "price_cheapest_hour_utc": _hour(2).hour,
+        "pv_24h_kwh": 1.0,
+    }
+    assert engine.forecast_summary(now=T0) == summary
+
+
+def test_forecast_summary_leaves_missing_sources_empty() -> None:
+    assert forecast_summary(now=T0, weather_hours=[], price_hours=[], pv_hours=[]) == {
+        "weather_24h_min_c": None,
+        "weather_24h_max_c": None,
+        "weather_24h_mean_c": None,
+        "weather_8d_min_c": None,
+        "price_24h_min_eur_per_kwh": None,
+        "price_24h_max_eur_per_kwh": None,
+        "price_24h_mean_eur_per_kwh": None,
+        "price_cheapest_hour_utc": None,
+        "pv_24h_kwh": None,
+    }

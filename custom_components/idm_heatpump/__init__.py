@@ -1262,6 +1262,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
                 # forecasts into recommendations. Still strictly read-only.
                 advisor_analytics = AdvisorAnalytics(hass, entry.entry_id)
                 await advisor_analytics.async_load()
+                if energy_statistics is not None:
+                    # The building model's heating limit feeds the plant-specific
+                    # degree days (attributes of the two degree-day sensors).
+                    energy_statistics.heating_limit_provider = advisor_analytics.heating_limit_c
                 advisor_engine = AdvisorEngine(
                     hass,
                     coordinator,
