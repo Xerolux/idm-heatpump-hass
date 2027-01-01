@@ -11,6 +11,7 @@ import pytest
 from custom_components.idm_heatpump import health_monitor as module
 from custom_components.idm_heatpump.energy_ledger import DayRecord
 from custom_components.idm_heatpump.energy_statistics import EnergyStatistics
+from custom_components.idm_heatpump.plant_history import HistoryDay, PlantHistory
 
 
 def _coordinator(data, failures=0):
@@ -641,3 +642,205 @@ def test_health_score_sensor_availability_follows_the_score() -> None:
     failing.last_update_success = False
     failing_sensor = module.health_score_entities(failing)[0]
     assert failing_sensor.available is False
+
+
+# ----------------------------------------------------------------------
+# Checks over the daily plant history and the winter-readiness sensor
+# ----------------------------------------------------------------------
+
+
+def _history_coordinator(data, days: dict[int, HistoryDay] | None = None, options: dict | None = None):
+    """A coordinator whose plant history holds ``days`` (offset -> record) before today."""
+    today = module._history_today()
+    history = PlantHistory(SimpleNamespace(), "entry", lambda key: None, expected_poll_interval=30)
+    for offset, record in (days or {}).items():
+        history._days[today - timedelta(days=offset)] = record
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry"
+    coordinator.config_entry.options = options or {}
+    coordinator.data = data
+    coordinator.poll_statistics.consecutive_failures = 0
+    coordinator.last_update_success = True
+    coordinator.unused_registers = frozenset()
+    coordinator.plant_history = history
+    return coordinator
+
+
+def _tank_day(top_bin: int = 50) -> HistoryDay:
+    """A day whose tank top stood at ``top_bin`` °C all day."""
+    bins = [0.0] * 101
+    bins[top_bin] = 24.0 * 60.0
+    return HistoryDay(observed_hours=24.0, dhw_hours=24.0, dhw_bins=bins)
+
+
+def _history_checks(coordinator) -> dict:
+    return {sensor._check.key: sensor for sensor in module.health_binary_entities(coordinator)}
+
+
+def test_history_checks_stay_unknown_without_a_plant_history() -> None:
+    coordinator = _score_coordinator({"power_consumption_hp": 2.0})
+    assert isinstance(coordinator.plant_history, MagicMock)  # a mock is no history
+    # Without the energy statistics there are no outdoor means to look up.
+    assert module._outdoor_means(SimpleNamespace(), module._history_today()) == {}
+    checks = _history_checks(coordinator)
+
+    for key in ("health_legionella_hold", "health_recurrent_fault_flags"):
+        assert checks[key].is_on is None
+        assert checks[key].available is False
+        assert checks[key].extra_state_attributes == {}
+    assert "health_legionella_hold" in module._HEALTH_CHECK_WEIGHTS
+    assert "health_recurrent_fault_flags" in module._HEALTH_CHECK_WEIGHTS
+
+
+def test_legionella_check_flags_a_week_without_the_hygiene_temperature() -> None:
+    cold = {offset: _tank_day() for offset in range(1, 8)}
+    coordinator = _history_coordinator({"dhw_temp_top": 50.0}, cold)
+    sensor = _history_checks(coordinator)["health_legionella_hold"]
+
+    assert sensor.is_on is True
+    assert sensor.extra_state_attributes == {
+        "threshold_c": 60.0,
+        "hold_minutes": 10.0,
+        "window_days": 7,
+        "complete_days": 7,
+        "best_day": None,  # nothing reached 60 °C, so no day is the best one
+        "best_minutes": 0.0,
+        "minutes_by_day": {
+            (module._history_today() - timedelta(days=offset)).isoformat(): 0.0 for offset in range(1, 8)
+        },
+    }
+
+    # One day that held 60 °C for twelve minutes clears the finding.
+    hot = {**cold, 3: _tank_day()}
+    hot[3].dhw_bins[50] = 0.0
+    hot[3].dhw_bins[62] = 12.0
+    assert _history_checks(_history_coordinator({"dhw_temp_top": 50.0}, hot))["health_legionella_hold"].is_on is False
+
+    # Fewer than five complete days: no verdict.
+    short = {offset: _tank_day() for offset in (1, 2, 3, 4)}
+    assert _history_checks(_history_coordinator({}, short))["health_legionella_hold"].is_on is None
+
+
+def test_legionella_check_clamps_the_options_to_their_ranges() -> None:
+    days = {offset: _tank_day() for offset in range(1, 8)}
+    days[2].dhw_bins = [0.0] * 101
+    days[2].dhw_bins[70] = 30.0
+    coordinator = _history_coordinator(
+        {}, days, options={"legionella_temperature": 999.0, "legionella_hold_minutes": -5.0}
+    )
+    sensor = _history_checks(coordinator)["health_legionella_hold"]
+
+    # Clamped to 75 °C, which the 70 °C day misses: the finding stays.
+    assert sensor.is_on is True
+    assert sensor.extra_state_attributes["threshold_c"] == 75.0
+    assert sensor.extra_state_attributes["hold_minutes"] == 1.0
+
+    coordinator = _history_coordinator(
+        {}, days, options={"legionella_temperature": 70.0, "legionella_hold_minutes": 30.0}
+    )
+    assert _history_checks(coordinator)["health_legionella_hold"].is_on is False
+
+
+def test_fault_flag_check_names_the_flag_and_its_outdoor_bands() -> None:
+    days: dict[int, HistoryDay] = {}
+    for offset in range(1, 31):
+        record = HistoryDay(observed_hours=24.0)
+        if offset in (2, 9, 21):
+            record.flag_starts["fault_heat_source_pressure_switch"] = 1
+            record.flag_minutes["fault_heat_source_pressure_switch"] = 900.0
+        days[offset] = record
+    coordinator = _history_coordinator({}, days)
+    # Without the energy ledger the bands stay unknown and the verdict stands.
+    without_ledger = _history_checks(coordinator)["health_recurrent_fault_flags"]
+    assert without_ledger.is_on is True
+    assert without_ledger.extra_state_attributes["flags"]["fault_heat_source_pressure_switch"]["bands"] == {
+        "unknown": 3
+    }
+    means = {2: -3.0, 9: 4.0}  # day 21 has no ledger record: band unknown
+
+    def _records(start, end):
+        # ``start`` is thirty days before today; the history keeps its days by
+        # offset from today.
+        records = []
+        for index in range(30):
+            mean = means.get(30 - index)
+            records.append(
+                (
+                    start + timedelta(days=index),
+                    SimpleNamespace(outdoor_temp_hours=mean * 24.0, outdoor_hours=24.0)
+                    if mean is not None
+                    else SimpleNamespace(outdoor_temp_hours=0.0, outdoor_hours=0.0),
+                )
+            )
+        return records
+
+    coordinator.energy_statistics = SimpleNamespace(ledger=SimpleNamespace(day_records=_records))
+    sensor = _history_checks(coordinator)["health_recurrent_fault_flags"]
+
+    assert sensor.is_on is True
+    assert sensor.extra_state_attributes == {
+        "window_days": 30,
+        "observed_days": 30,
+        "starts_limit": 3,
+        "flags": {
+            "fault_heat_source_pressure_switch": {
+                "starts": 3,
+                "minutes": 2700.0,
+                "bands": {"below_0": 1, "0_to_10": 1, "unknown": 1},
+            }
+        },
+    }
+
+    # Below the limit the check passes; with too few observed days it stays unknown.
+    days[21].flag_starts.clear()
+    assert _history_checks(coordinator)["health_recurrent_fault_flags"].is_on is False
+    for record in days.values():
+        record.observed_hours = 1.0
+    assert _history_checks(coordinator)["health_recurrent_fault_flags"].is_on is None
+    assert _history_checks(coordinator)["health_recurrent_fault_flags"].extra_state_attributes["flags"] != {}
+
+
+def test_health_entities_never_write_for_the_history_checks() -> None:
+    coordinator = _history_coordinator({"dhw_temp_top": 50.0}, {offset: _tank_day() for offset in range(1, 8)})
+    for entity in (*module.health_binary_entities(coordinator), *module.health_report_entities(coordinator)):
+        entity.is_on if hasattr(entity, "is_on") else entity.native_value
+        _ = entity.extra_state_attributes
+    coordinator.async_write_register.assert_not_called()
+
+
+def test_winter_readiness_sensor_summarises_its_checks() -> None:
+    cold_week = {offset: _tank_day() for offset in range(1, 8)}
+    coordinator = _history_coordinator({"dhw_temp_top": 50.0, "dhw_setpoint": 48.0}, cold_week)
+    sensor = module.health_report_entities(coordinator)[1]
+
+    assert sensor.entity_description.device_class == "enum"
+    assert sensor.entity_description.translation_key == "health_winter_readiness"
+    assert sensor._attr_options == ["ok", "problem", "unknown"]
+    assert sensor.native_value == "problem"
+    attributes = sensor.extra_state_attributes
+    assert attributes["problem_checks"] == ["health_legionella_hold"]
+    assert attributes["checks"]["health_communication"] is False
+    assert attributes["checks"]["health_heater_on_mild_days"] is None
+    assert attributes["evaluated_checks"] >= 3
+    assert attributes["write_actions"] is False
+    assert set(attributes["checks"]) == set(module._WINTER_CHECKS)
+
+    # A passing hygiene week leaves only passing checks.
+    coordinator.plant_history._days[module._history_today() - timedelta(days=1)].dhw_bins[62] = 12.0
+    assert sensor.native_value == "ok"
+    assert sensor.extra_state_attributes["problem_checks"] == []
+    unknown = sensor.extra_state_attributes["unknown_checks"]
+    # The alarm history is not attached and seven history days are fewer than
+    # the fault-flag check needs; the hygiene check itself has its verdict.
+    assert {"health_recurrent_alarms", "health_recurrent_fault_flags"} <= set(unknown)
+    assert "health_legionella_hold" not in unknown
+    assert "health_communication" not in unknown
+
+    # Without a history and without a snapshot only the communication check has a verdict.
+    bare = MagicMock()
+    bare.config_entry.entry_id = "entry"
+    bare.config_entry.options = {}
+    bare.data = {}
+    bare.poll_statistics.consecutive_failures = 0
+    bare.last_update_success = True
+    assert module.health_report_entities(bare)[1].native_value == "unknown"

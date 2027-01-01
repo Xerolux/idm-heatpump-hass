@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from statistics import median
 from typing import Any, Final, TypeVar
 
@@ -15,14 +15,22 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
+from homeassistant.util import dt as dt_util
 
 from .binary_semantics import binary_value_is_on
 from .calculated_sensors import _cop
+from .const import (
+    CONF_LEGIONELLA_HOLD_MINUTES,
+    CONF_LEGIONELLA_TEMPERATURE,
+    DEFAULT_LEGIONELLA_HOLD_MINUTES,
+    DEFAULT_LEGIONELLA_TEMPERATURE,
+)
 from .coordinator import IdmCoordinator
 from .energy_ledger import EnergyLedger
 from .energy_trends import dhw_efficiency_drop, efficiency_drop, mild_day_heater, standby_trend
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .ha_compat import BinarySensorDeviceClass
+from .plant_history import PlantHistory
 from .temperature_plausibility import is_uninitialized_temperature
 
 #: A hot-water charge running this long without the tank lifting above its
@@ -232,6 +240,108 @@ def _recurrent_alarms(_coordinator: IdmCoordinator, analysis: Any) -> bool | Non
 
 
 # ----------------------------------------------------------------------
+# Checks over the daily plant history (tank temperature and fault flags)
+# ----------------------------------------------------------------------
+
+#: The Legionella check tolerates these option ranges.
+_LEGIONELLA_TEMPERATURE_RANGE: Final = (45.0, 75.0)
+_LEGIONELLA_HOLD_RANGE: Final = (1.0, 120.0)
+_FAULT_FLAG_WINDOW_DAYS: Final = 30
+
+
+def _plant_history(coordinator: IdmCoordinator) -> PlantHistory | None:
+    """The entry's daily tank-temperature and fault-flag history, None without the monitor."""
+    history = getattr(coordinator, "plant_history", None)
+    return history if isinstance(history, PlantHistory) else None
+
+
+def _history_today() -> date:
+    """Today's local date; the day records are keyed by local days."""
+    return dt_util.as_local(datetime.now(UTC)).date()
+
+
+def _legionella_settings(coordinator: IdmCoordinator) -> tuple[float, float]:
+    """The clamped Legionella threshold and hold time from the entry options."""
+    options = getattr(getattr(coordinator, "config_entry", None), "options", {}) or {}
+    low, high = _LEGIONELLA_TEMPERATURE_RANGE
+    temperature = max(low, min(high, float(options.get(CONF_LEGIONELLA_TEMPERATURE, DEFAULT_LEGIONELLA_TEMPERATURE))))
+    low, high = _LEGIONELLA_HOLD_RANGE
+    hold = max(low, min(high, float(options.get(CONF_LEGIONELLA_HOLD_MINUTES, DEFAULT_LEGIONELLA_HOLD_MINUTES))))
+    return temperature, hold
+
+
+def _legionella_hold(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Whether the tank top missed a hygiene temperature for a whole week.
+
+    A week without any day that held the configured temperature for the
+    configured time is the finding. It observes the tank top only and says
+    nothing about the rest of the hot-water installation.
+    """
+    history = _plant_history(coordinator)
+    if history is None:
+        return None
+    temperature, hold = _legionella_settings(coordinator)
+    reached = history.legionella_hold(today=_history_today(), temperature_c=temperature, hold_minutes=hold).reached
+    return None if reached is None else not reached
+
+
+def _legionella_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    history = _plant_history(coordinator)
+    if history is None:
+        return {}
+    temperature, hold = _legionella_settings(coordinator)
+    result = history.legionella_hold(today=_history_today(), temperature_c=temperature, hold_minutes=hold)
+    return {
+        "threshold_c": result.threshold_c,
+        "hold_minutes": result.hold_minutes,
+        "window_days": result.window_days,
+        "complete_days": result.complete_days,
+        "best_day": result.best_day,
+        "best_minutes": result.best_minutes,
+        "minutes_by_day": result.minutes_by_day,
+    }
+
+
+def _outdoor_means(coordinator: IdmCoordinator, today: date) -> dict[date, float | None]:
+    """The ledger's outdoor mean per day, for the temperature bands of the fault flags."""
+    ledger = _energy_ledger(coordinator)
+    means: dict[date, float | None] = {}
+    if ledger is None:
+        return means
+    for day, record in ledger.day_records(today - timedelta(days=_FAULT_FLAG_WINDOW_DAYS), today):
+        mean = record.outdoor_temp_hours / record.outdoor_hours if record.outdoor_hours > 0 else None
+        means[day] = mean
+    return means
+
+
+def _recurrent_fault_flags(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
+    """Flag a single fault flag that started repeatedly within thirty days.
+
+    The aggregate alarm has its own check; this one names the flag and the
+    outdoor band its starts fell into.
+    """
+    history = _plant_history(coordinator)
+    if history is None:
+        return None
+    today = _history_today()
+    return history.fault_flag_frequency(today=today, outdoor_means=_outdoor_means(coordinator, today)).problem
+
+
+def _fault_flag_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[str, Any]:
+    history = _plant_history(coordinator)
+    if history is None:
+        return {}
+    today = _history_today()
+    result = history.fault_flag_frequency(today=today, outdoor_means=_outdoor_means(coordinator, today))
+    return {
+        "window_days": result.window_days,
+        "observed_days": result.observed_days,
+        "starts_limit": result.starts_limit,
+        "flags": result.flags,
+    }
+
+
+# ----------------------------------------------------------------------
 # Seasonal checks over the energy statistics' day ledger
 # ----------------------------------------------------------------------
 
@@ -424,7 +534,36 @@ HEALTH_CHECKS: tuple[HealthCheck, ...] = (
         "mdi:water-boiler",
         evidence=_dhw_evidence,
     ),
+    HealthCheck(
+        "health_legionella_hold",
+        "Hot-water hygiene temperature not reached",
+        _legionella_hold,
+        "mdi:water-thermometer",
+        evidence=_legionella_evidence,
+    ),
+    HealthCheck(
+        "health_recurrent_fault_flags",
+        "Fault flag recurring",
+        _recurrent_fault_flags,
+        "mdi:alert-decagram-outline",
+        evidence=_fault_flag_evidence,
+    ),
 )
+
+#: The checks the winter-readiness sensor summarises: everything that should
+#: be in order before the heating season, apart from the score's efficiency
+#: trends, which need a season of data.
+_WINTER_CHECKS: Final[tuple[str, ...]] = (
+    "health_communication",
+    "health_implausible_sensor",
+    "health_dhw_not_reaching_target",
+    "health_heater_on_mild_days",
+    "health_recurrent_alarms",
+    "health_recurrent_fault_flags",
+    "health_legionella_hold",
+)
+#: Verdicts the readiness sensor needs before it says *ok*.
+_WINTER_MIN_EVALUATED: Final = 3
 
 
 #: Severity weight deducted from the health score for each active check. The
@@ -445,6 +584,8 @@ _HEALTH_CHECK_WEIGHTS: Final[dict[str, int]] = {
     "health_standby_power_rise": 10,
     "health_heater_on_mild_days": 10,
     "health_dhw_efficiency_drop": 10,
+    "health_legionella_hold": 10,
+    "health_recurrent_fault_flags": 15,
 }
 
 
@@ -574,8 +715,58 @@ class IdmHealthReportSensor(IdmCoordinatorEntityBase, SensorEntity):
         }
 
 
-def health_report_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthReportSensor]:
-    return [IdmHealthReportSensor(coordinator, analysis)]
+def health_report_entities(
+    coordinator: IdmCoordinator, analysis: Any = None
+) -> list[IdmHealthReportSensor | IdmWinterReadinessSensor]:
+    return [IdmHealthReportSensor(coordinator, analysis), IdmWinterReadinessSensor(coordinator, analysis)]
+
+
+class IdmWinterReadinessSensor(IdmCoordinatorEntityBase, SensorEntity):
+    """Checklist of the checks that should pass before the heating season."""
+
+    def __init__(self, coordinator: IdmCoordinator, analysis: Any = None) -> None:
+        super().__init__(coordinator)
+        assert coordinator.config_entry is not None
+        self._analysis = analysis
+        self._attr_unique_id = build_entity_unique_id(coordinator.config_entry.entry_id, "health_winter_readiness")
+        self._attr_options = ["ok", "problem", "unknown"]
+        self.entity_description = SensorEntityDescription(
+            key="health_winter_readiness",
+            translation_key="health_winter_readiness",
+            icon="mdi:snowflake-alert",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            device_class=SensorDeviceClass.ENUM,
+        )
+
+    def _checks(self) -> dict[str, bool | None]:
+        checks = {
+            check.key: check.evaluate(self.coordinator, self._analysis)
+            if check.key == "health_communication" or self.coordinator.last_update_success is not False
+            else None
+            for check in HEALTH_CHECKS
+            if check.key in _WINTER_CHECKS
+        }
+        return checks
+
+    @property
+    def native_value(self) -> str | None:
+        checks = self._checks()
+        if any(value is True for value in checks.values()):
+            return "problem"
+        if sum(value is False for value in checks.values()) >= _WINTER_MIN_EVALUATED:
+            return "ok"
+        return "unknown"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        checks = self._checks()
+        return {
+            "checks": checks,
+            "problem_checks": [key for key, value in checks.items() if value is True],
+            "unknown_checks": [key for key, value in checks.items() if value is None],
+            "evaluated_checks": sum(isinstance(value, bool) for value in checks.values()),
+            "write_actions": False,
+        }
 
 
 class IdmHealthScoreSensor(IdmCoordinatorEntityBase, SensorEntity):

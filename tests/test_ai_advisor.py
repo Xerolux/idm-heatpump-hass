@@ -168,8 +168,9 @@ async def test_history_is_bounded_persistent_and_allowlisted():
     assert len(obj.records) == 2
     facts = obj.build_facts("weekly", now)
     assert facts["period"]["energy_counter_coverage_percent"] < 1
-    # One entry per health check, including the four seasonal ledger checks.
-    assert len(facts["health_checks_current"]) == 12
+    # One entry per health check: the four seasonal ledger checks and the two
+    # over the daily plant history included.
+    assert len(facts["health_checks_current"]) == 14
     obj._coordinator.last_update_success = False
     assert all(v is None for v in obj.build_facts("health", now)["health_checks_current"].values())
     await obj.async_stop()

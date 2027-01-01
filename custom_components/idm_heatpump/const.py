@@ -143,6 +143,11 @@ CONF_ENERGY_MANAGER_TARGET: str = "energy_manager_dhw_target"
 CONF_ENERGY_MANAGER_TIMEOUT: str = "energy_manager_dhw_timeout"
 CONF_ENERGY_MANAGER_COOLDOWN: str = "energy_manager_cooldown"
 CONF_HEALTH_MONITOR: str = "health_monitor"
+#: The health monitor's hot-water hygiene check: the tank top must reach this
+#: temperature for the hold time on one day of each week (inferred from the
+#: tank sensor only).
+CONF_LEGIONELLA_TEMPERATURE: str = "legionella_temperature"
+CONF_LEGIONELLA_HOLD_MINUTES: str = "legionella_hold_minutes"
 CONF_ENERGY_PRICE: str = "energy_price_per_kwh"
 CONF_DYNAMIC_PRICE_ENTITY: str = "dynamic_price_entity"
 CONF_ENERGY_ELECTRIC_POWER_SOURCE: str = "energy_electric_power_source"
@@ -340,6 +345,8 @@ DEFAULT_ENERGY_MANAGER_TARGET: int = 55
 DEFAULT_ENERGY_MANAGER_TIMEOUT: int = 90
 DEFAULT_ENERGY_MANAGER_COOLDOWN: int = 60
 DEFAULT_HEALTH_MONITOR: bool = False
+DEFAULT_LEGIONELLA_TEMPERATURE: float = 60.0
+DEFAULT_LEGIONELLA_HOLD_MINUTES: float = 10.0
 DEFAULT_PREDICTIVE_ADVISOR: bool = True
 DEFAULT_ENERGY_PRICE: float = 0.30
 DEFAULT_ENERGY_CO2_FACTOR: float = 350.0

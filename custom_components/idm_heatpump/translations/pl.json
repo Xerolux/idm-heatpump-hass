@@ -1897,6 +1897,9 @@
       "health_implausible_sensor": {
         "name": "Nieprawdopodobna wartość czujnika"
       },
+      "health_legionella_hold": {
+        "name": "Hot-water hygiene temperature not reached"
+      },
       "health_long_defrost": {
         "name": "Cykl odszraniania nienaturalnie długi"
       },
@@ -1908,6 +1911,9 @@
       },
       "health_recurrent_alarms": {
         "name": "Powtarzające się alarmy PC"
+      },
+      "health_recurrent_fault_flags": {
+        "name": "Fault flag recurring repeatedly"
       },
       "health_shortening_cycles": {
         "name": "Skracające się cykle sprężarki"
@@ -2952,6 +2958,9 @@
       },
       "health_score": {
         "name": "Wskaźnik kondycji instalacji"
+      },
+      "health_winter_readiness": {
+        "name": "Winter readiness"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"

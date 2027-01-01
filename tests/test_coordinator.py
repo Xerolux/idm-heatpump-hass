@@ -3978,6 +3978,38 @@ class TestAnalysisAndStatisticsHooks:
         assert data["temp"] == 20.0
         assert any("Could not update IDM operation analysis" in record.getMessage() for record in caplog.records)
 
+    async def test_poll_feeds_the_attached_plant_history(self, mock_hass, mock_config_entry):
+        coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
+        history = SimpleNamespace(process_snapshot=MagicMock())
+        coord.attach_plant_history(history)
+        assert coord.plant_history is history
+
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            data = await coord._async_update_data()
+
+        history.process_snapshot.assert_called_once_with(data, coord.unused_registers)
+
+    async def test_plant_history_failure_does_not_break_the_poll(self, mock_hass, mock_config_entry, caplog):
+        coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
+        coord.attach_plant_history(SimpleNamespace(process_snapshot=MagicMock(side_effect=RuntimeError("history bug"))))
+
+        with (
+            patch("custom_components.idm_heatpump.coordinator.ir"),
+            caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump.coordinator"),
+        ):
+            data = await coord._async_update_data()
+
+        assert data["temp"] == 20.0
+        assert any("Could not update IDM plant history" in record.getMessage() for record in caplog.records)
+
+    async def test_plant_history_is_a_no_op_without_an_attached_history(self, mock_hass, mock_config_entry):
+        coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
+        assert coord.plant_history is None
+
+        coord._process_plant_history({"temp": 20.0})  # nothing attached, nothing raised
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            coord._process_plant_history(await coord._async_update_data())
+
     async def test_poll_feeds_the_attached_energy_statistics(self, mock_hass, mock_config_entry):
         coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
         statistics = SimpleNamespace(

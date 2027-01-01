@@ -987,6 +987,9 @@
       "health_implausible_sensor": {
         "name": "Valor de sensor inverosímil"
       },
+      "health_legionella_hold": {
+        "name": "Hot-water hygiene temperature not reached"
+      },
       "health_long_defrost": {
         "name": "Ciclo de desescarche anormalmente largo"
       },
@@ -998,6 +1001,9 @@
       },
       "health_recurrent_alarms": {
         "name": "Alarmas recurrentes de la BC"
+      },
+      "health_recurrent_fault_flags": {
+        "name": "Fault flag recurring repeatedly"
       },
       "health_shortening_cycles": {
         "name": "Ciclos del compresor que se acortan"
@@ -1954,6 +1960,9 @@
       },
       "health_score": {
         "name": "Puntuación de salud de la instalación"
+      },
+      "health_winter_readiness": {
+        "name": "Winter readiness"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"

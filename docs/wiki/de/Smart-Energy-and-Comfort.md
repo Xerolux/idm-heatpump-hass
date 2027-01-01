@@ -819,13 +819,49 @@ mit `top_issues` als Attributen. Beides sind Heuristiken für den schnellen
 Blick — sie ändern keine Wärmepumpen-Einstellung und ersetzen keine
 Techniker-Diagnose.
 
-Die acht Prüfungen sind: Kommunikationsfehler, häufige Verdichterstarts,
+Die vierzehn Prüfungen sind: Kommunikationsfehler, häufige Verdichterstarts,
 niedriger momentaner COP, Warmwasser unter dem Zielwert, unplausible
-Temperaturen, langer Abtauzyklus, kürzer werdende Verdichterzyklen und
-wiederholte Alarmübergänge. Ein Niedrig-COP-Flag kann beim Verdichterstart
+Temperaturen, langer Abtauzyklus, kürzer werdende Verdichterzyklen,
+wiederholte Alarmübergänge, vier Saisonalvergleiche über das Energie-Buch
+(Standby-Leistung, Heizstab an milden Tagen, Effizienz gegen die Vorsaison,
+Warmwasser-Effizienz gegen das Vorjahr) und die zwei über die Tages-Historie
+weiter unten. Ein Niedrig-COP-Flag kann beim Verdichterstart
 kurz erscheinen. Diese Prüfungen belegen für sich allein noch keinen Fehler.
 Der Bericht listet, welche Prüfungen aktiv sind; bei der Interpretation des
 Ergebnisses müssen auch nicht verfügbare Eingangsdaten berücksichtigt werden.
+
+**Zwei Prüfungen über eine Tages-Historie (unveröffentlicht).** Mit
+eingeschaltetem Monitor führt die Integration eine fünf Wochen lange lokale
+Historie darüber, wie viele Minuten der Speicher oben in jedem Ein-Kelvin-Band
+stand, und wie oft und wie lange jedes einzelne Störmerkmal aktiv war (die
+Sammelstörung behält ihre eigene Prüfung):
+
+- *Warmwasser-Hygienetemperatur nicht erreicht* (`health_legionella_hold`):
+  Der Speicher oben muss `legionella_temperature` (Standard 60 °C, 45–75)
+  insgesamt `legionella_hold_minutes` lang (Standard 10, 1–120) an mindestens
+  einem Tag der letzten sieben erreichen; für ein Urteil werden fünf
+  vollständige Tage gebraucht (je zwanzig Stunden Speicherwerte). Beobachtet
+  wird nur der Speicherfühler: Eine Anlage, die dauerhaft 60 °C hält, besteht
+  jeden Tag, und die Prüfung sagt nichts über den Rest der
+  Warmwasser-Installation, ein kälteres Konzept oder andere Hygienemaßnahmen.
+  Passe die zwei Optionen an deine Anlage an.
+- *Störmerkmal wiederholt sich* (`health_recurrent_fault_flags`): ein
+  einzelnes Merkmal (Wärmequellenkreis oder Druckschalter,
+  Ladepumpen-Verriegelung, Booster sowie die Web-Merkmale Hochdruck,
+  Durchflussschalter, E-Heizstab und Taupunkt), das innerhalb von dreißig
+  Tagen dreimal oder öfter anlief; dafür sind zehn Tage mit zwölf Stunden
+  Abfragen nötig. Die Attribute nennen jedes Merkmal mit seinen Starts und
+  aktiven Minuten sowie die Starts je Außenbereich (unter 0 °C, 0–10 °C, ab
+  10 °C), damit ein Merkmal, das nur bei Frost erscheint, von einem
+  dauerhaften unterschieden wird.
+
+Beide beginnen zu sammeln, sobald der Monitor eingeschaltet ist; die ersten
+Urteile folgen nach fünf bzw. zehn Tagen. **Wintercheck**
+(`health_winter_readiness`, unveröffentlicht) fasst die Prüfungen zusammen,
+vor der Heizsaison in Ordnung sein sollten — Kommunikation, plausible
+Sensoren, Warmwasser-Zielwert, Heizstab an milden Tagen, wiederholte Alarme,
+sich wiederholende Störmerkmale und die Hygienetemperatur — als `ok`,
+`problem` oder `unknown`, mit jedem Urteil im Attribut `checks`.
 
 Die Warmwasser-Prüfung folgt dem Ladezyklus des Reglers selbst
 ([#713](https://github.com/Xerolux/idm-heatpump-hass/issues/713)):

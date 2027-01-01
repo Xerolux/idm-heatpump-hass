@@ -190,6 +190,8 @@
               "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -252,6 +254,8 @@
               "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -670,7 +674,9 @@
           "room_temp_forwarding_offset_g": "Heating circuit G offset",
           "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -772,7 +778,9 @@
           "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         }
       },
       "guided_detail": {
@@ -880,7 +888,9 @@
           "room_temp_forwarding_offset_g": "Heating circuit G offset",
           "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -982,7 +992,9 @@
           "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         }
       },
       "guided_review": {
@@ -1438,14 +1450,18 @@
               "short_cycle_minutes": "Short compressor-cycle threshold",
               "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-              "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time"
             },
             "data_description": {
               "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
               "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time"
             }
           },
           "reports": {
@@ -1781,6 +1797,8 @@
               "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -1843,6 +1861,8 @@
               "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -2222,7 +2242,9 @@
           "room_temp_forwarding_offset_g": "Heating circuit G offset",
           "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -2324,7 +2346,9 @@
           "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         }
       },
       "guided_detail": {
@@ -2432,7 +2456,9 @@
           "room_temp_forwarding_offset_g": "Heating circuit G offset",
           "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-          "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+          "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -2534,7 +2560,9 @@
           "room_temp_forwarding_offset_g": "Added to the averaged room temperature before the write; a result outside the register range is never written.",
           "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+          "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+          "legionella_temperature": "Legionella check: temperature",
+          "legionella_hold_minutes": "Legionella check: hold time"
         }
       },
       "guided_review": {
@@ -2971,14 +2999,18 @@
               "short_cycle_minutes": "Short compressor-cycle threshold",
               "cycling_starts_per_hour": "Conspicuous cycling: starts per hour",
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
-              "cycling_starts_per_day": "Conspicuous cycling: starts per day"
+              "cycling_starts_per_day": "Conspicuous cycling: starts per day",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time"
             },
             "data_description": {
               "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
               "short_cycle_minutes": "Duration below which a fully observed compressor cycle is considered short. The integration does not stop or control the compressor; it only turns on the short-cycle diagnostic binary sensor. A higher value therefore produces notices more often.",
               "cycling_starts_per_hour": "More compressor starts within any rolling hour than this mark conspicuous cycling.",
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
-              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off."
+              "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
+              "legionella_temperature": "Legionella check: temperature",
+              "legionella_hold_minutes": "Legionella check: hold time"
             }
           },
           "reports": {
@@ -3166,6 +3198,9 @@
       "health_implausible_sensor": {
         "name": "Implausible sensor value"
       },
+      "health_legionella_hold": {
+        "name": "Hot-water hygiene temperature not reached"
+      },
       "health_long_defrost": {
         "name": "Defrost cycle unusually long"
       },
@@ -3177,6 +3212,9 @@
       },
       "health_recurrent_alarms": {
         "name": "Recurring heat-pump alarms"
+      },
+      "health_recurrent_fault_flags": {
+        "name": "Fault flag recurring repeatedly"
       },
       "health_shortening_cycles": {
         "name": "Compressor cycles getting shorter"
@@ -4221,6 +4259,9 @@
       },
       "health_score": {
         "name": "Plant health score"
+      },
+      "health_winter_readiness": {
+        "name": "Winter readiness"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
