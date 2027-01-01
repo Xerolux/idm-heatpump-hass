@@ -226,7 +226,8 @@ gibt es nur bei entsprechender Abweichung.
 ### Woher die externen Eingaben kommen
 
 - **Wetter**: die bestehende Option *Wetter-Entität* (stündliche Prognose
-  über `weather.get_forecasts`).
+  über `weather.get_forecasts`; ihre aktuelle Außentemperatur speist auch
+  die Beobachtung zur Außensensor-Abweichung).
 - **PV-Prognose**: optionaler Sensor in den Optionen
   (*PV-Prognose-Sensor für den Predictive Advisor (optional)*). Das Feld
   darf leer gelassen werden — der Advisor funktioniert auch ohne; der
@@ -315,6 +316,50 @@ Kühlung. Die Meldung wird bei Ende der Bedingung auch über Tagesgrenzen hinweg
 zurückgezogen. Weder Kühlwasser noch Sollwert messen die Oberfläche oder
 Schwitzwasser; es ist nur ein Hinweis, kein automatischer Schutz und kein
 Reglerschreibzugriff. An einer realen Kühlanlage noch nicht bestätigt.
+
+### Außensensor-Plausibilität und Kalttag-Heizgrenze
+
+Zwei weitere rein beobachtende Auffälligkeiten laufen im selben
+Produzentenzyklus wie das Schwitzwasserrisiko und nutzen dieselben
+`idm_advisor_recommendation`-/`idm_advisor_anomaly`-Ereignisse mit stabilen
+Stummschalt-Grundcodes und Tages-IDs. Beide legen ihre Tagesaggregate in der
+persistenten Analytik des Beraters ab (35 Tage, überlebt Neustarts) und
+werten nur abgeschlossene Lokaltage aus.
+
+**Außensensor-Abweichung** (`outdoor_sensor_offset_vs_weather`). Ist eine
+Wetter-Entität konfiguriert, vergleicht jeder Abruf die eigene Außentemperatur
+des Reglers mit der aktuellen Temperatur der Entität. Pro abgeschlossenem
+Lokaltag bildet der Advisor je Quelle den Mittelwert über die Messwerte des
+Tages und deren Differenz (Regler − Wetter); die Auffälligkeit nutzt den
+**Median** der Tagesdifferenzen über die letzten 30 gültigen Tage, sodass
+ein einzelner warmer Nachmittag keine Abweichung erfindet. Ein Tag zählt,
+wenn beide Quellen mindestens 12 Messwerte geliefert haben; nötig sind
+mindestens **14 gültige Tage** und ein Median von **3,0 K** oder mehr —
+positiv bedeutet, dass der Regler-Fühler wärmer liest. Die Konfidenz ist auf
+0,5 begrenzt: Die Wetter-Entität ist kein Referenzfühler, und ihre eigene
+Aufstellungs- und Übertragungsverzerrung ist unbekannt — der Beleg nennt die
+Wetter-Entität und sagt das explizit. Ohne konfigurierte Wetter-Entität
+erscheint die Auffälligkeit nie.
+
+**Kalttag-Heizgrenze** (`room_setpoint_unmet_on_cold_days`). Pro Heizkreis
+und nur solange dieser auf seinen Sollwert heizt (Aus, Standby und Kühlung
+tragen nichts bei), zählt der Advisor, wie oft der Raum mindestens 1 K
+unter diesem Sollwert liegt. Ein **Kalttag** ist ein abgeschlossener
+Lokaltag mit einer mittleren Außentemperatur von höchstens 0,0 °C; ein
+Kalttag gilt als **unversorgt**, wenn mindestens 60 % seiner Messwerte —
+der Tag zählt erst ab 24 Messwerten — unter dem Sollwert lagen. Nötig sind
+mindestens **3 Kalttage** in den letzten **14 Tagen** und mindestens
+min(2, die Hälfte der Kalttage) unversorgte — die Hälfte rundet auf, also
+zwei — für denselben Heizkreis. Der Beleg nennt die Kalttage, die
+unversorgten Tage, die mittlere Unterversorgung und den Mittelwert des
+kältesten Tages. Die Konfidenz ist auf 0,7 begrenzt.
+
+Beide Auffälligkeiten benennen ihre Grenzen ausdrücklich: Diese Regler
+bieten kein Maximaldurchfluss- oder Leistungsregister zum Auslesen, und die
+Wetterquelle kann selbst danebenliegen (Sonneneinstrahlung, Standort,
+Anbietermodell). Die Ursache kann genauso Hydraulik, Dämmung, Wetter oder
+ein hoher Sollwert sein. Es sind Beobachtungen, keine Diagnosen, und nichts
+wird an die Wärmepumpe geschrieben.
 
 ### Wie die Konfidenz entsteht
 

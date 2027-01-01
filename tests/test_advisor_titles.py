@@ -142,6 +142,8 @@ class TestRecommendationCarriesTheKey:
         ("anomaly_spread_high_k", {"delta": "2.5"}),
         ("anomaly_compressor_starts", {"percent": "60", "days": "12"}),
         ("anomaly_dhw_charge_long", {"percent": "35"}),
+        ("anomaly_outdoor_sensor_offset", {"offset": "+4.20", "days": "18"}),
+        ("anomaly_capacity_limit", {"circuit": "A", "undersupplied": "3", "cold_days": "5"}),
         ("advisor_dhw_window_pv", {"window": "13:00-15:00", "pv_kwh": "4.2"}),
         ("advisor_dhw_window_conflict", {}),
     ],
@@ -155,3 +157,17 @@ def test_every_template_renders_with_its_documented_placeholders(key: str, value
         expected_de = value.replace(".", ",")
         assert expected_de in german
         assert value in english
+
+
+def test_new_finding_titles_render_with_decimals_and_circuit() -> None:
+    german = render_title("anomaly_outdoor_sensor_offset", {"offset": "+4.20", "days": "18"}, "de")
+    english = render_title("anomaly_outdoor_sensor_offset", {"offset": "+4.20", "days": "18"}, "en")
+
+    assert german == "Außensensor weicht über 18 Tage um +4,20 K von der Wetterquelle ab"
+    assert english == "Outdoor sensor reads +4.20 K off the weather source over 18 days"
+
+    german = render_title("anomaly_capacity_limit", {"circuit": "A", "undersupplied": "3", "cold_days": "5"}, "de")
+    english = render_title("anomaly_capacity_limit", {"circuit": "A", "undersupplied": "3", "cold_days": "5"}, "en")
+
+    assert german == "HK A erreichte an 3 von 5 kalten Tagen den Raum-Sollwert nicht"
+    assert english == "HC A fell below its room setpoint on 3 of 5 cold days"

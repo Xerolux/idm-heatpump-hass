@@ -373,6 +373,23 @@ def test_recommendation_explains_values_reasons_and_confidence_in_both_languages
         assert result["first_check"] and result["missing_evidence"]
         assert result["reason_codes"] == ["room_temperature_above_target"]
     assert recommendation.summary("en")["explanation"] != recommendation.summary("de")["explanation"]
+    for reason, marker in (
+        ("outdoor_sensor_offset_vs_weather", "weather source may itself be off"),
+        ("room_setpoint_unmet_on_cold_days", "no max-flow or capacity register"),
+    ):
+        finding = Recommendation(
+            id=f"anomaly_{reason}_20261231",
+            category=RecommendationCategory.ANOMALY,
+            severity=RecommendationSeverity.HINT,
+            title="Finding",
+            confidence=0.4,
+            reasons=(reason,),
+        )
+        english = finding.summary("en")["explanation"]
+        german = finding.summary("de")["explanation"]
+        assert marker in english["supporting_observations"][0]
+        assert english["supporting_observations"] != german["supporting_observations"]
+        assert german["reason_codes"] == [reason]
     window = Recommendation(
         id="window",
         category=RecommendationCategory.DHW,

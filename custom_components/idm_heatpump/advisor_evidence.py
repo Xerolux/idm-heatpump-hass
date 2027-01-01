@@ -231,6 +231,14 @@ def explain_recommendation(record: Mapping[str, Any], language: str = "en") -> d
             "Kühlwasser-Istwert oder Kühl-Sollwert liegt innerhalb des Taupunktpuffers eines beobachteten Raums. Raumzuordnung und Oberflächentemperatur sind unbekannt.",
             "Measured or requested cooling water is within the dew-point buffer of an observed room. Room assignment and surface temperature are unknown.",
         ),
+        "outdoor_sensor_offset_vs_weather": (
+            "Der Mittelwert des Regler-Außenfühlers weicht über Tage vom unabhängigen Wetterquellwert ab; die Wetterquelle kann selbst falsch stehen.",
+            "The controller outdoor sensor's mean drifts from the independent weather source over days; the weather source may itself be off.",
+        ),
+        "room_setpoint_unmet_on_cold_days": (
+            "An kalten Tagen lag der Raum überwiegend mindestens 1 K unter dem Sollwert. Es gibt kein Maximaldurchfluss- oder Leistungsregister; Ursache kann auch Hydraulik, Dämmung, Wetter oder der Sollwert sein.",
+            "On cold days the room sat mostly at least 1 K below its setpoint. There is no max-flow or capacity register; the cause may equally be hydraulics, insulation, weather or the setpoint.",
+        ),
         "pv_forecast_surplus_window": (
             "Das Fenster hat hohe prognostizierte PV-Erzeugung; Überschuss nach Hausverbrauch ist nicht bestätigt.",
             "The window has high forecast PV generation; surplus after household load is unconfirmed.",
