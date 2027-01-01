@@ -60,7 +60,7 @@ Bei eingeschaltetem Webzugriff ist die lokale PIN erforderlich. Für reinen Modb
 
 **Erkennung und Schreibschutz prüfen**
 
-Prüfe Heizkreise und Anzahl der Zonenmodule. Lass die Navigator-Auswahl auf Automatik, sofern die Erkennung stimmt. Im Beispiel erkennt Modbus zwei Kreise, während die Softwareversion über Web fehlt. Aktiviere für den Einstieg den **Anlagenschreibschutz**. Bereits gestartete Aktionen dürfen ihren Ausgangszustand wiederherstellen.
+Mit Modbus ist **Standard** für lokales Lesen und Steuern vorausgewählt. **Erweitert** ergänzt lokale Analysen und den Predictive Advisor. Prüfe Heizkreise und Anzahl der Zonenmodule. Lass die Navigator-Auswahl auf Automatik, sofern die Erkennung stimmt. Im Beispiel erkennt Modbus zwei Kreise, während die Softwareversion über Web fehlt. Aktiviere für den Einstieg den **Anlagenschreibschutz**. Bereits gestartete Aktionen dürfen ihren Ausgangszustand wiederherstellen.
 
 <figure class="flow-shot"><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/de/review.png"><img src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/de/review.png" alt="Erkennung und Schreibschutz prüfen" width="560" loading="lazy"></a></figure>
 
@@ -174,7 +174,7 @@ Hinterlege beim unterstützten Navigator 10 die PIN über die Neukonfiguration. 
 
 **Ausstattung und Zonen**
 
-Wähle Smart oder Vanilla. Gleiche Kaskade, Zonen und aktive Räume mit der Anlage ab. Raumzahlen oberhalb der gewählten Modulanzahl bleiben unberücksichtigt. Nutze den Differenzbetrieb nur für passende Kreise.
+Wähle Standard (Vanilla) oder Erweitert (Smart). Gleiche Kaskade, Zonen und aktive Räume mit der Anlage ab. Raumzahlen oberhalb der gewählten Modulanzahl bleiben unberücksichtigt. Nutze den Differenzbetrieb nur für passende Kreise.
 
 <details class="flow-shot"><summary>Bild 18 · Ausstattung und Zonen</summary>
 

@@ -484,7 +484,7 @@
       },
       "web_only_options": {
         "title": "Web data settings – {name}",
-        "description": "Select the polling interval and write protection for web-only operation.",
+        "description": "Select the polling interval and write protection for web-only operation. New web-only installations use Standard. The Predictive Advisor requires Modbus.",
         "data": {
           "web_scan_interval": "Web supplement interval",
           "write_protection": "Plant write protection"
@@ -500,12 +500,14 @@
         "data": {
           "model_override": "Confirm Navigator model",
           "plant_model_family": "Heat pump series",
-          "write_protection": "Plant write protection"
+          "write_protection": "Plant write protection",
+          "feature_profile": "Feature profile"
         },
         "data_description": {
           "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
           "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
-          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended."
+          "write_protection": "Refuse every write to the heat pump from this integration: control entities, services, the controller clock and the automatic forwarders. Readings and recommendations are unaffected. Changes the integration started earlier, such as a running hot-water boost, can still be ended.",
+          "feature_profile": "Enable write protection for read-only access. Advanced adds the Predictive Advisor, efficiency and cycle analysis. AI reports, telemetry and fleet comparison stay off. Change profiles later under Configure."
         }
       },
       "knx_bridge": {
@@ -4907,8 +4909,8 @@
   "selector": {
     "feature_profile": {
       "options": {
-        "smart": "iDM Smart Energy & Comfort (recommended)",
-        "vanilla": "Vanilla – core IDM entities only"
+        "smart": "Advanced · Smart Energy & Comfort",
+        "vanilla": "Standard (Vanilla) · Local readings and controls"
       }
     },
     "reference_heater_fuel": {

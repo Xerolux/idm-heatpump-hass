@@ -3347,6 +3347,7 @@ class TestWebOnlyFallbackDuringSetup:
         _, kwargs = flow.async_create_entry.call_args
         assert kwargs["options"][CONF_WEB_ENABLED] is True
         assert kwargs["options"][CONF_WEB_SCAN_INTERVAL] == 45
+        assert kwargs["options"]["feature_profile"] == "vanilla"
         assert CONF_SCAN_INTERVAL in kwargs["options"], "web-only entries still need the Modbus defaults"
 
 

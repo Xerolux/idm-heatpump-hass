@@ -99,11 +99,14 @@ Das **Funktionsprofil** steuert optionale IDM-spezifische Entitäten:
 | `iDM Smart Energy & Comfort` | Berechnete COP- und Abweichungssensoren, Verdichter-Zyklusanalyse, persistente Energie-, COP- und Kostenstatistiken, Kurzzyklus-Erkennung und Warmwasser-Boost-Steuerungen; optionale Health- und Komfortfunktionen |
 | `Vanilla` | Zentrale IDM-Register-Entitäten, Klima-Steuerungen, Warmwasserbereiter, Diagnose und konfigurierte Webdaten |
 
-Das Smart-Profil ist standardmäßig aktiviert, um das vollständige bestehende
-Verhalten der Integration zu erhalten. Vanilla ist nützlich, wenn nur die
-ursprünglichen Reglerwerte und Steuerungen verfügbar gemacht werden sollen. Der
-Wechsel des Profils lädt den Eintrag neu; optionale Entitäten können entfernt
-oder neu erstellt werden, während die Kern-Entitäts-IDs unverändert bleiben.
+Nach der Erkennung ist bei neuen Anlagen **Standard** (Vanilla) vorausgewählt.
+Beide Profile erlauben lokales Lesen und Steuern. Für reinen Lesebetrieb
+aktiviere den Anlagenschreibschutz. **Erweitert** (Smart) ergänzt den lokalen
+Predictive Advisor und die Analysen nach Bestätigung des Beta-Hinweises.
+KI-Berichte, Telemetrie und Flottenvergleich bleiben bei der Installation aus.
+Bestehende Anlagen behalten ihr Profil. Ein späterer Profilwechsel lädt den
+Eintrag neu und kann optionale Entitäten entfernen oder neu erstellen.
+Die IDs der Kernentitäten bleiben erhalten.
 
 Das Profil schreibt von sich aus keine Energiewerte und verändert die Heizkurve
 nicht. Externe PV-, Batterie-, Raumtemperatur-, Feuchtigkeits- und

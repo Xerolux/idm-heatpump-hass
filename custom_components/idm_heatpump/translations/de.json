@@ -484,7 +484,7 @@
       },
       "web_only_options": {
         "title": "Web-Daten Einstellungen – {name}",
-        "description": "Wähle Abfrageintervall und Schreibschutz für den reinen Webbetrieb.",
+        "description": "Wähle Abfrageintervall und Schreibschutz für den reinen Webbetrieb. Neue Anlagen starten im Webbetrieb mit Standard. Der Predictive Advisor benötigt Modbus.",
         "data": {
           "web_scan_interval": "Web-Zusatzdaten-Intervall",
           "write_protection": "Anlagenschreibschutz"
@@ -500,12 +500,14 @@
         "data": {
           "model_override": "Navigator-Modell bestätigen",
           "plant_model_family": "Wärmepumpen-Baureihe",
-          "write_protection": "Anlagenschreibschutz"
+          "write_protection": "Anlagenschreibschutz",
+          "feature_profile": "Funktionsprofil"
         },
         "data_description": {
           "model_override": "„Automatisch“ verwendet die Erkennung. Wähle ein konkretes Modell nur bei einer falschen oder fehlenden Erkennung; eine falsche Wahl kann Entitäten ausblenden.",
           "plant_model_family": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell. Das Modell wird für den optionalen Firmware-Check und die Telemetrie genutzt; gesendet wird nur, was du aktivierst.",
-          "write_protection": "Lehnt jeden Schreibzugriff dieser Integration auf die Wärmepumpe ab: Steuer-Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben. Messwerte und Empfehlungen bleiben unverändert. Von der Integration früher gestartete Änderungen, etwa eine laufende Warmwasser-Aufladung, können weiterhin beendet werden."
+          "write_protection": "Lehnt jeden Schreibzugriff dieser Integration auf die Wärmepumpe ab: Steuer-Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben. Messwerte und Empfehlungen bleiben unverändert. Von der Integration früher gestartete Änderungen, etwa eine laufende Warmwasser-Aufladung, können weiterhin beendet werden.",
+          "feature_profile": "Beide Profile erlauben lokales Lesen und Schreiben. Für reinen Lesebetrieb aktiviere den Schreibschutz. Erweitert ergänzt den Predictive Advisor sowie Effizienz- und Taktanalysen. KI-Berichte, Telemetrie und Flottenvergleich bleiben aus. Das Profil kannst du später unter Konfigurieren wechseln."
         }
       },
       "knx_bridge": {
@@ -4907,8 +4909,8 @@
   "selector": {
     "feature_profile": {
       "options": {
-        "smart": "iDM Smart Energy & Comfort (empfohlen)",
-        "vanilla": "Vanilla – nur grundlegende IDM-Entitäten"
+        "smart": "Erweitert · Smart Energy & Comfort",
+        "vanilla": "Standard (Vanilla) · Lokal lesen und steuern"
       }
     },
     "reference_heater_fuel": {

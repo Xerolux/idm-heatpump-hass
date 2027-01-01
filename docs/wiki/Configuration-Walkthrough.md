@@ -60,7 +60,7 @@ With local web access selected, supply the local PIN. For Modbus alone, turn tha
 
 **Review detection and write protection**
 
-Check the circuit letters and zone count. Leave the Navigator override on automatic unless detection is wrong. The example detects two circuits over Modbus without a web software version. Enable **Plant write protection** to start with monitoring. A previously started action can still restore its original state.
+With Modbus, **Standard** is preselected for local readings and controls. **Advanced** adds local analysis and the Predictive Advisor. Check the circuit letters and zone count. Leave the Navigator override on automatic unless detection is wrong. The example detects two circuits over Modbus without a web software version. Enable **Plant write protection** to start with monitoring. A previously started action can still restore its original state.
 
 <figure class="flow-shot"><a href="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/en/review.png"><img src="https://xerolux.github.io/idm-heatpump-hass/docs/images/config-flow/en/review.png" alt="Review detection and write protection" width="560" loading="lazy"></a></figure>
 
@@ -174,7 +174,7 @@ On a supported Navigator 10, store the PIN via Reconfigure. Enable additional we
 
 **Equipment and zones**
 
-Choose Smart or Vanilla, then match the cascade, zones and active rooms to the installation. Room counts beyond the chosen module count are ignored. Use differential mode only for suitable circuits.
+Choose Standard (Vanilla) or Advanced (Smart), then match the cascade, zones and active rooms to the installation. Room counts beyond the chosen module count are ignored. Use differential mode only for suitable circuits.
 
 <details class="flow-shot"><summary>Screenshot 18 · Equipment and zones</summary>
 

@@ -448,7 +448,7 @@
       },
       "web_only_options": {
         "title": "Web data settings – {name}",
-        "description": "Web-Only mode is active. Configure how often the integration reads sensor data from the Navigator web interface. Modbus-based entities (heating circuits, zones, writable controls) are not available in this mode.",
+        "description": "Web-Only mode is active. Configure how often the integration reads sensor data from the Navigator web interface. Modbus-based entities (heating circuits, zones, writable controls) are not available in this mode. Les nouvelles installations web utilisent le profil Standard. Le conseiller prédictif nécessite Modbus.",
         "data": {
           "web_scan_interval": "Web supplement interval"
         },
@@ -460,11 +460,13 @@
         "title": "IDM system detected",
         "data": {
           "model_override": "Confirm Navigator model",
-          "plant_model_family": "Heat pump series"
+          "plant_model_family": "Heat pump series",
+          "feature_profile": "Profil"
         },
         "data_description": {
           "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
-          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
+          "feature_profile": "Activez la protection en écriture pour la lecture seule. Le profil avancé ajoute le conseiller prédictif et les analyses de rendement et de cycles. Rapports IA, télémétrie et comparaison du parc restent désactivés. Profil modifiable ultérieurement."
         }
       },
       "knx_bridge": {
@@ -3568,8 +3570,8 @@
   "selector": {
     "feature_profile": {
       "options": {
-        "smart": "iDM Smart Energy & Comfort (recommended)",
-        "vanilla": "Vanilla – core IDM entities only"
+        "smart": "Avancé · Smart Energy & Comfort",
+        "vanilla": "Standard (Vanilla) · Lecture et commande locales"
       }
     },
     "model_override": {
