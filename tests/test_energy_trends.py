@@ -11,6 +11,7 @@ from custom_components.idm_heatpump.energy_ledger import DayRecord
 from custom_components.idm_heatpump.energy_trends import (
     dhw_efficiency_drop,
     efficiency_drop,
+    energy_bridge,
     mild_day_heater,
     standby_trend,
 )
@@ -394,3 +395,116 @@ def test_dhw_efficiency_drop_shifts_february_29_into_the_previous_year() -> None
     assert result.previous_cop == pytest.approx(4.0)
     assert result.drop_percent == pytest.approx(25.0)
     assert result.problem is True
+
+
+# ----------------------------------------------------------------------
+# Week-over-week energy bridge
+# ----------------------------------------------------------------------
+
+
+def _bridge_day(
+    mean_c: float,
+    *,
+    heating_electrical: float = 0.0,
+    heating_thermal: float = 0.0,
+    dhw_electrical: float = 0.0,
+    dhw_thermal: float = 0.0,
+    other_electrical: float = 0.0,
+    hours: float = 24.0,
+) -> DayRecord:
+    """One complete day with its heating and hot-water energies."""
+    return DayRecord(
+        hours=hours,
+        electrical_kwh=heating_electrical + dhw_electrical + other_electrical,
+        heating_electrical_kwh=heating_electrical,
+        heating_thermal_kwh=heating_thermal,
+        dhw_electrical_kwh=dhw_electrical,
+        dhw_thermal_kwh=dhw_thermal,
+        outdoor_hours=hours,
+        outdoor_temp_hours=mean_c * hours,
+    )
+
+
+def _two_weeks(previous: list[DayRecord], recent: list[DayRecord]) -> list[tuple[date, DayRecord]]:
+    """The previous week and the recent week before ``TODAY``, plus a decoy today."""
+    records = [(TODAY - timedelta(days=14 - i), record) for i, record in enumerate(previous)]
+    records += [(TODAY - timedelta(days=7 - i), record) for i, record in enumerate(recent)]
+    records.append((TODAY, _bridge_day(-20.0, other_electrical=1000.0)))
+    random.Random(7).shuffle(records)
+    return records
+
+
+def test_energy_bridge_attributes_a_colder_week_to_the_weather() -> None:
+    # 4 kWh of heat per degree day at a heating COP of 4; the colder week
+    # needs 25 degree days instead of 15 per day, so 25 kWh instead of 15.
+    result = energy_bridge(
+        _two_weeks(
+            [_bridge_day(5.0, heating_electrical=15.0, heating_thermal=60.0)] * 7,
+            [_bridge_day(-5.0, heating_electrical=25.0, heating_thermal=100.0)] * 7,
+        ),
+        today=TODAY,
+    )
+
+    assert result.delta_kwh == pytest.approx(70.0)
+    assert result.weather_kwh == pytest.approx(70.0)
+    assert result.hot_water_kwh is None
+    assert result.efficiency_kwh == pytest.approx(0.0)
+    assert result.other_kwh == pytest.approx(0.0)
+    assert result.recent_electrical_kwh == pytest.approx(175.0)
+    assert result.previous_electrical_kwh == pytest.approx(105.0)
+    assert result.degree_days_recent == pytest.approx(175.0)
+    assert result.degree_days_previous == pytest.approx(105.0)
+
+
+def test_energy_bridge_separates_efficiency_from_weather_and_hot_water() -> None:
+    result = energy_bridge(
+        _two_weeks(
+            [_bridge_day(5.0, heating_electrical=15.0, heating_thermal=60.0, dhw_electrical=2.0, dhw_thermal=6.0)] * 7,
+            [_bridge_day(-5.0, heating_electrical=30.0, heating_thermal=100.0, dhw_electrical=5.0, dhw_thermal=12.0)]
+            * 7,
+        ),
+        today=TODAY,
+    )
+
+    # Weather explains 70 kWh (the colder week's degree days at the previous
+    # efficiency), the changed hot-water demand 14 kWh (2 kWh more per day
+    # expected at the previous hot-water COP), and efficiency 42 kWh (35 kWh
+    # heating plus 7 kWh hot water beyond both expectations).
+    assert result.delta_kwh == pytest.approx(126.0)
+    assert result.weather_kwh == pytest.approx(70.0)
+    assert result.hot_water_kwh == pytest.approx(14.0)
+    assert result.efficiency_kwh == pytest.approx(42.0)
+    assert result.other_kwh == pytest.approx(0.0)
+    assert result.weather_kwh + result.hot_water_kwh + result.efficiency_kwh + result.other_kwh == pytest.approx(
+        result.delta_kwh
+    )
+
+
+def test_energy_bridge_leaves_a_frost_free_week_wholly_in_the_remainder() -> None:
+    result = energy_bridge(
+        _two_weeks(
+            [_bridge_day(20.0, other_electrical=3.0)] * 7,
+            [_bridge_day(21.0, other_electrical=4.0)] * 7,
+        ),
+        today=TODAY,
+    )
+
+    assert result.delta_kwh == pytest.approx(7.0)
+    assert result.weather_kwh is None
+    assert result.hot_water_kwh is None
+    assert result.efficiency_kwh == pytest.approx(0.0)
+    assert result.other_kwh == pytest.approx(7.0)
+    assert result.degree_days_recent == pytest.approx(0.0)
+
+
+def test_energy_bridge_stays_silent_below_six_complete_days_per_window() -> None:
+    short = [_bridge_day(0.0, other_electrical=1.0)] * 5 + [_bridge_day(0.0, other_electrical=1.0, hours=12.0)] * 2
+    result = energy_bridge(_two_weeks([_bridge_day(5.0)] * 7, short), today=TODAY)
+
+    assert result.delta_kwh is None
+    assert result.weather_kwh is None
+    assert result.other_kwh is None
+    assert result.recent_electrical_kwh == pytest.approx(7.0)
+    assert result.degree_days_recent == pytest.approx(100.0)
+
+    assert energy_bridge([], today=TODAY).delta_kwh is None

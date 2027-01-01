@@ -24,6 +24,7 @@ from .const import (
     select_thermal_power,
 )
 from .energy_ledger import EnergyInterval, EnergyLedger, degree_days
+from .energy_trends import EnergyBridge, energy_bridge
 from .reference_heater import ReferenceHeaterConfig, ReferenceHeaterEstimate, reference_heater_estimate
 
 if TYPE_CHECKING:
@@ -53,6 +54,8 @@ _MAX_HEATER_INTERVAL_KWH: Final = 20.0
 #: The building model's heating limit is only used inside this range (°C);
 #: it mirrors the plausible range of ``AdvisorAnalytics.heating_limit_c``.
 _HEATING_LIMIT_RANGE: Final = (-10.0, 30.0)
+#: Length in days of each of the two weeks the energy bridge compares.
+_BRIDGE_WINDOW_DAYS: Final = 7
 HEATING_LIMIT_SOURCE_STANDARD: Final = "standard_vdi_3807"
 HEATING_LIMIT_SOURCE_MODEL: Final = "building_model"
 
@@ -685,6 +688,17 @@ class EnergyStatistics:
     def standby_power_week_w(self) -> float | None:
         """Mean standby power of the last seven complete days."""
         return self.ledger.last_days(7).standby_power_w()
+
+    @property
+    def bridge_week(self) -> EnergyBridge:
+        """The last week's electricity against the week before, split by cause."""
+        today = self.ledger.today()
+        return self.ledger.cached_trend(
+            "energy_bridge",
+            lambda: energy_bridge(
+                self.ledger.day_records(today - timedelta(days=2 * _BRIDGE_WINDOW_DAYS), today), today=today
+            ),
+        )
 
     @property
     def heater_share_month_percent(self) -> float | None:

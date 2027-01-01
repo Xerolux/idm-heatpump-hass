@@ -16,6 +16,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **One new read-only sensor.** *Electricity change vs. previous week* appears with the Smart profile's energy statistics and needs two weeks of day records before it becomes available. Nothing is written to the plant; rollback is the previous version.
+
+### ✨ New
+
+- **Week-over-week electricity, split by cause.** The energy ledger now explains a changed weekly consumption instead of only showing it: `energy_bridge_week` compares the last seven complete days with the seven before and attributes the difference to weather (degree days at last week's efficiency), hot water, efficiency and a labelled remainder. An analysis of your own day records, nothing leaves Home Assistant.
+
 ## [0.47.0] - 2026-12-31
 
 ### ⚠️ Upgrade notes

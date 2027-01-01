@@ -6,14 +6,15 @@ import math
 from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import median
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
-if TYPE_CHECKING:
-    from .energy_ledger import DayRecord
+from .energy_ledger import DayRecord, degree_days
 
 #: A day feeds the mild-day figure only when the outdoor temperature was
 #: observed for at least this many hours (the ledger's own coverage rule).
 _MIN_OUTDOOR_HOURS_PER_DAY: Final = 18.0
+#: A day counts as complete for the week bridge from this many observed hours.
+_BRIDGE_MIN_DAY_HOURS: Final = 20.0
 #: A day counts as a standby day when the heat pump stood still this long.
 _MIN_STANDBY_HOURS: Final = 4.0
 _RECENT_WINDOW_DAYS: Final = 7
@@ -264,4 +265,109 @@ def dhw_efficiency_drop(
         previous_cop=round(previous_cop, 2),
         drop_percent=round(drop_percent, 1),
         problem=drop_percent >= _DROP_ON_PERCENT,
+    )
+
+
+@dataclass(frozen=True)
+class EnergyBridge:
+    """Electricity of the last week against the week before, split by cause."""
+
+    # Recent minus previous electricity, None with too few complete days in a window.
+    delta_kwh: float | None
+    # What the changed heating demand explains: the recent week's degree days
+    # at the previous week's heat per degree day and heating COP.
+    weather_kwh: float | None
+    # What the changed hot-water demand explains: the recent week's hot-water
+    # heat at the previous week's hot-water COP.
+    hot_water_kwh: float | None
+    # What the plant used beyond or below those two expectations.
+    efficiency_kwh: float | None
+    # The remainder (standby, defrost, cooling, gaps), so the four parts add up to the delta.
+    other_kwh: float | None
+    recent_electrical_kwh: float
+    previous_electrical_kwh: float
+    degree_days_recent: float | None
+    degree_days_previous: float | None
+
+
+def energy_bridge(
+    records: list[tuple[date, DayRecord]],
+    *,
+    today: date,
+    min_days: int = 6,
+    min_kwh: float = 1.0,
+) -> EnergyBridge:
+    """Split the week-over-week change in electricity into its causes.
+
+    A window is complete with ``min_days`` days of at least twenty observed
+    hours. The weather part needs degree days and real heating heat in the
+    previous week, the hot-water part real hot-water heat there; a part is
+    None without that basis, and the electricity it would have explained
+    then stays in the remainder. Every figure is an analysis of the ledger's
+    own day records, not a measurement of a single consumer.
+    """
+    recent_start = today - timedelta(days=_RECENT_WINDOW_DAYS)
+    previous_start = today - timedelta(days=2 * _RECENT_WINDOW_DAYS)
+    recent = _window(records, recent_start, today)
+    previous = _window(records, previous_start, recent_start)
+    recent_electrical = sum(record.electrical_kwh for _day, record in recent)
+    previous_electrical = sum(record.electrical_kwh for _day, record in previous)
+    recent_degree_days = degree_days(recent).degree_days
+    previous_degree_days = degree_days(previous).degree_days
+    if (
+        sum(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in recent) < min_days
+        or sum(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in previous) < min_days
+    ):
+        return EnergyBridge(
+            delta_kwh=None,
+            weather_kwh=None,
+            hot_water_kwh=None,
+            efficiency_kwh=None,
+            other_kwh=None,
+            recent_electrical_kwh=round(recent_electrical, 2),
+            previous_electrical_kwh=round(previous_electrical, 2),
+            degree_days_recent=recent_degree_days,
+            degree_days_previous=previous_degree_days,
+        )
+
+    def _sum(window: list[tuple[date, DayRecord]], field: str) -> float:
+        return sum(getattr(record, field) for _day, record in window)
+
+    expected_kwh: dict[str, float] = {}
+    weather_kwh: float | None = None
+    previous_heating_thermal = _sum(previous, "heating_thermal_kwh")
+    previous_heating_electrical = _sum(previous, "heating_electrical_kwh")
+    heat_per_degree_day = degree_days(previous).heat_per_degree_day
+    if (
+        previous_degree_days
+        and recent_degree_days is not None
+        and heat_per_degree_day is not None
+        and previous_heating_thermal >= min_kwh
+        and previous_heating_electrical > 0
+    ):
+        expected = heat_per_degree_day * recent_degree_days / (previous_heating_thermal / previous_heating_electrical)
+        expected_kwh["heating_electrical_kwh"] = expected
+        weather_kwh = expected - previous_heating_electrical
+
+    hot_water_kwh: float | None = None
+    previous_hot_water_thermal = _sum(previous, "dhw_thermal_kwh")
+    previous_hot_water_electrical = _sum(previous, "dhw_electrical_kwh")
+    if previous_hot_water_thermal >= min_kwh and previous_hot_water_electrical > 0:
+        expected = _sum(recent, "dhw_thermal_kwh") / (previous_hot_water_thermal / previous_hot_water_electrical)
+        expected_kwh["dhw_electrical_kwh"] = expected
+        hot_water_kwh = expected - previous_hot_water_electrical
+
+    efficiency_kwh = sum(_sum(recent, field) - expected for field, expected in expected_kwh.items())
+    delta = recent_electrical - previous_electrical
+    attributed = (weather_kwh or 0.0) + (hot_water_kwh or 0.0) + efficiency_kwh
+    return EnergyBridge(
+        delta_kwh=round(delta, 2),
+        weather_kwh=None if weather_kwh is None else round(weather_kwh, 2),
+        hot_water_kwh=None if hot_water_kwh is None else round(hot_water_kwh, 2),
+        efficiency_kwh=round(efficiency_kwh, 2),
+        other_kwh=round(delta - attributed, 2),
+        recent_electrical_kwh=round(recent_electrical, 2),
+        previous_electrical_kwh=round(previous_electrical, 2),
+        degree_days_recent=round(recent_degree_days, 2) if recent_degree_days is not None else None,
+        degree_days_previous=round(previous_degree_days, 2) if previous_degree_days is not None else None,
     )

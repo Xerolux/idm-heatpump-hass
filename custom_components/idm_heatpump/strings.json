@@ -3983,6 +3983,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_bridge_week": {
+        "name": "Electricity change vs. previous week"
+      },
       "energy_carnot_factor_season": {
         "name": "Heat pump Carnot efficiency factor season"
       },

@@ -2714,6 +2714,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_bridge_week": {
+        "name": "Zmiana zużycia energii względem poprzedniego tygodnia"
+      },
       "energy_carnot_factor_season": {
         "name": "Współczynnik Carnota PC w tym sezonie"
       },

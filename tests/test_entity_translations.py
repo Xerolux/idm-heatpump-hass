@@ -238,6 +238,7 @@ class TestTranslationFilesStayInSync:
             "energy_cop_dhw_season",
             "energy_electrical_standby_total",
             "energy_standby_power_week",
+            "energy_bridge_week",
             "energy_heater_share_month",
             "energy_heater_share_season",
             "energy_cost_season",

@@ -3983,6 +3983,9 @@
       "electric_heater_power": {
         "name": "E-Heizstab Leistung"
       },
+      "energy_bridge_week": {
+        "name": "Stromverbrauchsänderung zur Vorwoche"
+      },
       "energy_carnot_factor_season": {
         "name": "Wärmepumpen-Carnot-Wirkungsgrad Saison"
       },
