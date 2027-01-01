@@ -303,9 +303,9 @@ Takten**-Problembinärsensor einschaltet:
 | `cycling_starts_per_hour` | Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten | 3 (1–12) |
 | `cycling_critical_run_minutes` | Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten | 6 (1–30) |
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
-| `legionella_temperature` | Temperaturschwelle des oberen Speicherfühlers zur Beobachtung, keine Trinkwasserhygieneprüfung (unveröffentlicht) | 60 (45–75 °C) |
-| `legionella_hold_minutes` | Summierte Minuten pro Tag an oder über der Schwelle, keine durchgehende Haltezeit (unveröffentlicht) | 10 (1–120) |
-| `maintenance_interval_hours` | Betriebsstunden nach bestätigter Referenz; Überwachung mit `reset_maintenance` starten; 0 schaltet ihn aus (unveröffentlicht) | 0 (aus; 0–50.000 in Schritten von 100) |
+| `legionella_temperature` | Temperaturschwelle des oberen Speicherfühlers zur Beobachtung, keine Trinkwasserhygieneprüfung (ab 0.48.0-b1) | 60 (45–75 °C) |
+| `legionella_hold_minutes` | Summierte Minuten pro Tag an oder über der Schwelle, keine durchgehende Haltezeit (ab 0.48.0-b1) | 10 (1–120) |
+| `maintenance_interval_hours` | Betriebsstunden nach bestätigter Referenz; Überwachung mit `reset_maintenance` starten; 0 schaltet ihn aus (ab 0.48.0-b1) | 0 (aus; 0–50.000 in Schritten von 100) |
 
 Die Taktgrenzen findest du unter **Berater & KI → Anlagenzustand & Taktung**. Die Kennzahlen sind unter
 [Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
@@ -1112,7 +1112,7 @@ Die Live-Beobachtung protokolliert für bis zu 14 Tage maximal 4.096 Ereignisse.
 
 Bei aktivem Advisor lassen sich ab morgen 1, 3 oder 7 Kalendertage anzeigen. Grundlage sind stündliche Außentemperaturen oder ersatzweise der Mittelwert aus Tagesminimum und Maximum. Wärmebedarf ergibt sich aus der positiven Temperaturdifferenz zur Raumtemperatur (ersatzweise 21 °C), dem gelernten Wärmeverlust und der Tageslänge. Die Heizstromschätzung teilt den Wärmebedarf durch den beobachteten Heiz-COP. Warmwasser und Heizstab sind nicht eingerechnet. PV erscheint nur bei vollständiger Tagesabdeckung. Fehlende Daten werden nicht hochgerechnet. Die Ansicht ist experimentell und steuert nichts.
 
-## Konfigurations-Wächter (unveröffentlicht)
+## Konfigurations-Wächter (ab 0.48.0-b1)
 
 Rufe den Dienst `idm_heatpump.save_setpoint_snapshot` einmal auf, wenn die
 Anlage so eingestellt ist, wie du sie haben willst. Von da an liest der

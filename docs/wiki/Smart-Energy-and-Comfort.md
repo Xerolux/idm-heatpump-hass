@@ -139,7 +139,7 @@ locally). From it, further read-only figures are derived:
   of the period's electricity was unpriced, and the season cost sensor stays
   unavailable on the same condition. Tariff sensors priced per **MWh**
   (EUR/MWh or €/MWh) are accepted alongside €/kWh, EUR/kWh and ct/kWh.
-- **Electricity change vs. previous week (unreleased).** `energy_bridge_week`
+- **Electricity change vs. previous week (from 0.48.0-b1).** `energy_bridge_week`
   puts the electricity of the last seven complete days against the seven
   before and splits the difference into four parts: `weather_kwh` (the recent
   week's heating degree days at the previous week's average heating
@@ -763,7 +763,7 @@ can appear briefly during compressor startup. These checks do not by
 themselves prove a fault. The report lists which checks are active;
 unavailable input data must also be considered when interpreting the result.
 
-**Two observations over daily history (unreleased).** With the monitor switched
+**Two observations over daily history (from 0.48.0-b1).** With the monitor switched
 on, the integration keeps a five-week local history of how many minutes the
 tank top spent in each one-kelvin band and of how often and how long each
 single fault flag was active (the collective alarm keeps its own check):

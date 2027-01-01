@@ -381,7 +381,7 @@ service says so instead of returning an empty dashboard.
 
 ## reset_maintenance
 
-Starts the **maintenance interval** (unreleased) again from the controller's
+Starts the **maintenance interval** (from 0.48.0-b1) again from the controller's
 current run-hour reading. Set `maintenance_interval_hours` under
 *Advice & AI → Health & cycling* (0 keeps the reminder off); the sensor
 *Maintenance hours remaining* (`maintenance_hours_remaining`) counts down
@@ -463,7 +463,7 @@ is `since_trackers_enabled`; `write_actions` is always `False`.
 ## save_setpoint_snapshot
 
 Stores the currently confirmed writable setpoints as the reference of the
-**configuration guard** (unreleased): heating curves, room and flow
+**configuration guard** (from 0.48.0-b1): heating curves, room and flow
 setpoints, modes, limits and switches. From then on the enum sensor
 *Setpoint deviation from snapshot* (`config_drift`) reads `ok` or `drift`, and
 a repair issue names the registers that differ from the snapshot — an

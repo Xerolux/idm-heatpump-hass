@@ -153,7 +153,7 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
   derselben Bedingung nicht verfügbar.
   Tarif-Sensoren mit der Einheit **MWh** (EUR/MWh oder €/MWh) werden neben
   €/kWh, EUR/kWh und ct/kWh akzeptiert.
-- **Stromverbrauchsänderung zur Vorwoche (unveröffentlicht).**
+- **Stromverbrauchsänderung zur Vorwoche (ab 0.48.0-b1).**
   `energy_bridge_week` stellt den Strom der letzten sieben vollen Tage den
   sieben davor gegenüber und zerlegt die Differenz in vier Teile:
   `weather_kwh` (die Heizgradtage der jüngsten Woche zum mittleren
@@ -834,7 +834,7 @@ kurz erscheinen. Diese Prüfungen belegen für sich allein noch keinen Fehler.
 Der Bericht listet, welche Prüfungen aktiv sind; bei der Interpretation des
 Ergebnisses müssen auch nicht verfügbare Eingangsdaten berücksichtigt werden.
 
-**Zwei Beobachtungen über eine Tages-Historie (unveröffentlicht).** Mit
+**Zwei Beobachtungen über eine Tages-Historie (ab 0.48.0-b1).** Mit
 eingeschaltetem Monitor führt die Integration eine fünf Wochen lange lokale
 Historie darüber, wie viele Minuten der Speicher oben in jedem Ein-Kelvin-Band
 stand, und wie oft und wie lange jedes einzelne Störmerkmal aktiv war (die
