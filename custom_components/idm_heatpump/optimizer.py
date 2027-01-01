@@ -19,6 +19,7 @@ from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.storage import Store
 
 from . import advisor_simulation as sim
+from .advisor_inputs import circuit_heats, heating_target_key
 from .const import CONF_DYNAMIC_PRICE_ENTITY, CONF_ENERGY_PRICE, DOMAIN
 from .energy_manager import _spawn_background_task
 
@@ -375,6 +376,51 @@ def legacy(records: Any, now: int) -> list[dict[str, Any]]:
     return result
 
 
+def circuit_evidence(engine: Any, data: dict[str, Any], tolerance: float) -> dict[str, Any]:
+    """Keep independent, mode-aware samples. A missing target never implies comfort."""
+    result = {}
+    for key in getattr(engine, "circuits", ()):
+        room = engine._room_temp_for(key, data)
+        target = data.get(heating_target_key(data, key)) if circuit_heats(data, key) else None
+        curve = data.get(f"hc_{key}_heating_curve")
+        sample = {"room": room, "curve": curve if finite(curve) else None}
+        if target is not None and finite(target) and 5 <= target <= 35:
+            sample.update(target=target, floor=round(target - tolerance, 3))
+            if room is not None:
+                sample["cold"] = room < target - tolerance
+        result[key] = sample
+    return result
+
+
+def source_report(hass: Any, sources: dict[str, str], readings: dict[str, Any], now: datetime) -> dict[str, Any]:
+    """Report source problems only to the local administrator. Never infer fresh power from silence."""
+    report: dict[str, Any] = {}
+    for key in (*FORECAST_SOURCES, *sim.EXTRAS, "solar"):
+        entity = sources.get(key)
+        state = hass.states.get(entity) if entity else None
+        item = report[key] = {"entity": entity}
+        if not entity:
+            item["status"] = "unset"
+        elif not state or getattr(state, "state", None) in ("unknown", "unavailable"):
+            item["status"] = "offline"
+        elif key == "weather":
+            item["status"] = "configured"
+        elif key == "solar":
+            item["status"] = "ok" if any(h >= now.timestamp() // 3600 for h in solar_map(state)) else "forecast"
+        else:
+            age = int((now - state.last_reported).total_seconds())
+            item["age"] = age
+            if ("dhw_gap" if key == "dhw" else key) in readings:
+                item["status"] = "ok"
+            elif age > 900 and re.fullmatch(r"[+-]?0+(?:\.0+)?", state.state):
+                item["status"] = "zero"
+            elif age < 0 or age > 900:
+                item["status"] = "old"
+            else:
+                item["status"] = "invalid"
+    return report
+
+
 class Optimizer:
     def __init__(self, hass: Any, entry: Any) -> None:
         self.hass = hass
@@ -451,7 +497,7 @@ class Optimizer:
                         "idm-smart-optimizer",
                         sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=0420-curve1",
+                        module_url="/api/idm_heatpump/optimizer.js?v=advisor2-1",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,
@@ -534,6 +580,7 @@ class Optimizer:
             if op and op.supports_operating_mode is True:
                 meters["defrost"] = op.total_defrost_starts
             if engine and hasattr(engine, "comfort_reading"):
+                item["circuits"] = circuit_evidence(engine, data, self.settings["comfort"])
                 indoor, target = engine.comfort_reading()
                 if sim.numeric(indoor) and sim.numeric(target):
                     item.update(indoor=indoor, target=target, cold=indoor < target - self.settings["comfort"])
@@ -645,6 +692,34 @@ class Optimizer:
         item["observed"] = int(time.time())
         self.enrich(item, fresh, now)
         return item
+
+    def panel(self) -> dict[str, Any]:
+        """Resolve renamed entities at display time without storing IDs in observations."""
+        from homeassistant.helpers import entity_registry as er
+
+        from .entity import build_entity_unique_id
+
+        live = self.current()
+        sources = self.entry.options["optimizer_sources"]
+        report = source_report(self.hass, sources, live["readings"], datetime.now(UTC))
+        engine = getattr(self.entry.runtime_data, "advisor_engine", None)
+        history: dict[str, str] = {}
+        if engine is not None and getattr(engine, "circuits", None):
+            registry = er.async_get(self.hass)
+            keys = {"power": "energy_electrical_total", "heat": "energy_thermal_total", "outdoor": "outdoor_temp"}
+            keys.update({c: f"hc_{c}_room_temp" for c in engine.circuits})
+            for name, key in keys.items():
+                entity = engine._room_temp_entities.get(name) or registry.async_get_entity_id(
+                    "sensor", DOMAIN, build_entity_unique_id(self.entry.entry_id, key)
+                )
+                if entity:
+                    history[name] = entity
+        epochs = {
+            key: value[1]
+            for key, value in getattr(getattr(engine, "analytics", None), "_curve_epochs", {}).items()
+            if key in history
+        }
+        return {"live": live, "sources": report, "history": history, "epochs": epochs}
 
     async def sample(self) -> dict[str, Any]:
         from .advisor_engine import parse_price_hourly
@@ -760,7 +835,7 @@ class OptimizerView(HomeAssistantView):
                     "analysis": o.analysis,
                     "advisor": advisor_summary(o.entry.runtime_data),
                     "grid": o.grid_status(),
-                    "live": o.current(),
+                    **o.panel(),
                     "days": o.days,
                     "title": o.entry.title,
                     "rows": [r for r in o.rows if time.time() - AGE < r["observed"]],

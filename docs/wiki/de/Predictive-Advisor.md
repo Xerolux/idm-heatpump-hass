@@ -1,5 +1,32 @@
 # Predictive Advisor
 
+## Advisor 2.0 im lokalen Adminbereich
+
+Unter **Geräte & Dienste → IDM Heatpump → Konfigurieren → Berater & KI →
+Smart Energy Optimizer · Beobachtung** lassen sich die Quellen zuordnen.
+Die Quellenliste im Panel zeigt Alter und Fehlergrund. Vorschläge beruhen
+auf Entitätsnamen und Einheiten. Prüfen Sie Zählrichtung und Messpunkt
+und bestätigen Sie die Auswahl in den Optionen. Die Hauslast enthält
+die Wallbox und schließt Wärmepumpe und Akku aus. Ein seit mehr als
+15 Minuten unbestätigter Nullwert gilt für den Boost als unsicher.
+
+Die erste Karte nennt den nächsten Schritt auch bei stehendem Verdichter.
+Der Live-Hinweis zum Warmwasser gilt nur für zusätzliches Aufheizen.
+Bei abweichenden Heizkreisen zuerst Referenzfühler und Wärmeverteilung
+prüfen. Die Untergrenze ergibt sich aus aktivem Heizsoll minus Toleranz.
+100 % Abdeckung bedeutet vollständige Messzeit. Die Stunden unter der
+Grenze stehen separat dabei. Messpaare pro Kreis beginnen ab Version 2.0
+und überbrücken höchstens 20 Minuten.
+
+Die Ansicht fragt lokale HA-Tagesstatistiken für 1, 7, 30 oder 365
+abgeschlossene Kalendertage ab. Fehlende Tage bleiben offen. Die Arbeitszahl
+verwendet nur Tage mit beiden Energiezählern. Die Erfolgskontrolle vergleicht
+bis zu sieben Tage beiderseits des Beobachtungsbeginns ohne den Wechseltag.
+Auch die erste Erfassung startet eine Beobachtung. Wetter und Nutzung
+beeinflussen den Vergleich. Er belegt keine Einsparung. Ohne Recorder
+bleiben die aktuellen Hinweise und das lokale 14-Tage-Protokoll verfügbar.
+Die Auswertung sendet keine Daten an eine Flotte oder einen Cloud-Dienst.
+
 Der Predictive Advisor ist eine strikt **lesende** Analyse- und
 Empfehlungsebene für Ihre Wärmepumpe. Er beobachtet die Messdaten, lernt,
 wie sich Ihre Anlage verhält, und wandelt das in nachvollziehbare
@@ -227,8 +254,7 @@ gibt es nur bei entsprechender Abweichung.
 
 - **Wetter**: die bestehende Option *Wetter-Entität* (stündliche Prognose
   über `weather.get_forecasts`; ihre aktuelle Außentemperatur speist auch
-  die Beobachtung zur Außensensor-Abweichung). Die noch unveröffentlichte
-  Folgekorrektur nach 0.48.0-b2 rechnet Prognosen aus der angegebenen Einheit
+  die Beobachtung zur Außensensor-Abweichung). Version 0.48.0-b3 rechnet Prognosen aus der angegebenen Einheit
   Celsius oder Fahrenheit einmal für beide Zeithorizonte um. Fehlende,
   unbekannte oder während der Abfrage wechselnde Einheiten lassen die
   Wetterprognose aus; Preis- und PV-Beratung können weiter arbeiten.
@@ -332,8 +358,7 @@ Stummschalt-Grundcodes und Tages-IDs. Beide legen ihre Tagesaggregate in der
 persistenten Analytik des Beraters ab (35 Tage, überlebt Neustarts) und
 werten nur abgeschlossene Lokaltage aus. Ungepaarte Außenwertsummen einer
 frühen Beta können die Stundenabdeckung nicht belegen und werden neu gelernt;
-die übrige Berater-Historie bleibt erhalten. Die noch unveröffentlichte
-Folgekorrektur bindet die Wertepaar-Historie an die Wetter-Entität. Beta-2-Paare
+die übrige Berater-Historie bleibt erhalten. Version 0.48.0-b3 bindet die Wertepaar-Historie an die Wetter-Entität. Beta-2-Paare
 ohne Quellenangabe werden einmal neu gelernt. Ein Anbieterwechsel leert nur
 diesen Vergleich, nicht die Kalttag- oder Modellhistorie.
 

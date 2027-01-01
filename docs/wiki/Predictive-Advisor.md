@@ -1,5 +1,29 @@
 # Predictive Advisor
 
+## Advisor 2.0 in the local admin panel
+
+Choose sources in **Devices & services → IDM Heatpump → Configure →
+Advisor & AI → Smart Energy Optimizer**. The panel shows reporting age and
+reasons for missing values. Suggestions use entity names and units. Confirm
+meter direction and scope before selecting a suggestion in options. House
+load includes EV charging and excludes the heat pump and battery. A zero
+without confirmation for more than 15 minutes cannot clear a boost.
+
+The first card suggests next steps even while the compressor is idle. The
+live hot water message applies only to extra heating. If circuits disagree,
+check reference sensors and heat distribution first. The comfort floor is
+the active heating target minus tolerance. Full coverage means the period
+was observed. Hours below the floor are shown separately. Per-circuit
+observations start with Advisor 2.0 and exclude gaps over 20 minutes.
+
+Local HA daily statistics cover the last 1, 7, 30 or 365 completed calendar
+days. Missing days stay missing. The performance factor uses only days with
+both energy counters. The review compares up to seven days on each side
+of a curve observation, excluding the transition day. Initial observations
+also start a period. Weather and usage affect results, so the comparison
+cannot establish savings. Live guidance and the local 14-day log remain
+available without Recorder. No fleet or cloud reporting is added.
+
 The Predictive Advisor is a strictly **read-only** analysis and
 recommendation layer for your heat pump. It observes the measured data,
 learns how your plant behaves and turns that into explainable
@@ -213,7 +237,7 @@ warrants it.
 
 - **Weather**: the existing *Weather entity* option (hourly forecast via
   `weather.get_forecasts`; its current-conditions temperature also feeds the
-  outdoor-sensor-offset observation). The unreleased follow-up to 0.48.0-b2
+  outdoor-sensor-offset observation). Version 0.48.0-b3
   converts forecasts from the selected entity's declared Celsius or Fahrenheit
   unit once before calculating both horizons. Missing, unsupported or changing
   units omit weather predictions; price and PV advice can still work.
@@ -314,7 +338,7 @@ snooze reasons and per-day ids. Both store their daily aggregates in the
 advisor's persistent analytics (35 days, restart-safe) and evaluate only
 completed local days. Earlier beta's unmatched outdoor aggregates cannot
 establish paired or hourly coverage and are learned again; the remaining
-advisor history is retained. The unreleased follow-up binds paired history to
+advisor history is retained. Version 0.48.0-b3 binds paired history to
 its weather entity; Beta 2 pairs without an entity reference relearn once.
 Switching providers clears just this comparison, never the cold-day or model history.
 
