@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -508,3 +509,29 @@ def test_energy_bridge_stays_silent_below_six_complete_days_per_window() -> None
     assert result.degree_days_recent == pytest.approx(100.0)
 
     assert energy_bridge([], today=TODAY).delta_kwh is None
+
+
+def test_energy_bridge_missing_outdoor_data_does_not_invent_causes() -> None:
+    day = _bridge_day(5.0, heating_electrical=15.0, heating_thermal=60.0)
+    week = [day] * 6 + [replace(day, outdoor_hours=0.0, outdoor_temp_hours=0.0)]
+    result = energy_bridge(_two_weeks(week, week), today=TODAY)
+    assert result.delta_kwh == 0.0
+    assert result.weather_kwh is None
+    assert result.efficiency_kwh == 0.0
+    assert result.other_kwh == 0.0
+    assert result.degree_days_recent == result.degree_days_previous == 90.0
+
+
+def test_energy_bridge_identical_mixed_heating_days_do_not_invent_causes() -> None:
+    week = [_bridge_day(5.0, heating_thermal=60.0, heating_electrical=15.0)] * 6 + [_bridge_day(10.0)]
+    result = energy_bridge(_two_weeks(week, week), today=TODAY)
+    assert result.delta_kwh == result.weather_kwh == result.efficiency_kwh == result.other_kwh == 0.0
+
+
+def test_energy_bridge_partial_window_keeps_unexplained_heating_in_remainder() -> None:
+    day = _bridge_day(5.0, heating_thermal=60.0, heating_electrical=15.0)
+    result = energy_bridge(_two_weeks([day] * 7, [day] * 6), today=TODAY)
+    assert result.delta_kwh == -15.0
+    assert result.weather_kwh is None
+    assert result.efficiency_kwh == 0.0
+    assert result.other_kwh == -15.0

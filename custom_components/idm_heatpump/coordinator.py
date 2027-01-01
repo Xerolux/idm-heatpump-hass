@@ -2766,3 +2766,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     pass
         # Release any held web client so the persistent connection is closed.
         await self._web_client_pool.close()
+        if self._plant_history is not None:
+            try:
+                await self._plant_history.async_save()
+            except Exception:
+                _LOGGER.warning("Failed to persist IDM plant history during unload", exc_info=True)

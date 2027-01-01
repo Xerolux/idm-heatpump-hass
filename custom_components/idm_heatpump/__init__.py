@@ -241,7 +241,7 @@ from .model_resolution import (
 )
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
-from .plant_history import PlantHistory
+from .plant_history import PlantHistory, async_remove_plant_history
 from .polling_plan import ensure_entity_aware_polling
 from .predictive_advisor import PredictiveAdvisor
 from .reference_heater import ReferenceHeaterConfig
@@ -1892,6 +1892,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None
         await entry.runtime_data.client.disconnect()
     except Exception:
         _LOGGER.debug("Error disconnecting client for %s", entry.title, exc_info=True)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
+    """Discard the entry’s local plant history on explicit integration removal."""
+    await async_remove_plant_history(hass, entry.entry_id)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:

@@ -744,7 +744,7 @@ def test_legionella_check_clamps_the_options_to_their_ranges() -> None:
 def test_fault_flag_check_names_the_flag_and_its_outdoor_bands() -> None:
     days: dict[int, HistoryDay] = {}
     for offset in range(1, 31):
-        record = HistoryDay(observed_hours=24.0)
+        record = HistoryDay(observed_hours=24.0, flag_hours={"fault_heat_source_pressure_switch": 24.0})
         if offset in (2, 9, 21):
             record.flag_starts["fault_heat_source_pressure_switch"] = 1
             record.flag_minutes["fault_heat_source_pressure_switch"] = 900.0
@@ -781,6 +781,7 @@ def test_fault_flag_check_names_the_flag_and_its_outdoor_bands() -> None:
     assert sensor.extra_state_attributes == {
         "window_days": 30,
         "observed_days": 30,
+        "flag_observed_days": {"fault_heat_source_pressure_switch": 30},
         "starts_limit": 3,
         "flags": {
             "fault_heat_source_pressure_switch": {

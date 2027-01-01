@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from homeassistant.util import dt as dt_util
@@ -88,7 +89,9 @@ def test_outdoor_band_names_three_bands_and_the_unknown_case() -> None:
 
 
 def _flag_day(starts: dict[str, int], minutes: dict[str, float], hours: float = 24.0) -> HistoryDay:
-    return HistoryDay(observed_hours=hours, flag_starts=starts, flag_minutes=minutes)
+    return HistoryDay(
+        observed_hours=hours, flag_starts=starts, flag_minutes=minutes, flag_hours={"booster_fault": hours}
+    )
 
 
 def test_fault_flag_frequency_names_the_flag_and_its_outdoor_bands() -> None:
@@ -125,6 +128,7 @@ def test_fault_flag_frequency_is_false_below_the_limit_and_silent_on_few_days() 
 
     for record in days.values():
         record.observed_hours = 12.0
+        record.flag_hours["booster_fault"] = 12.0
     assert fault_flag_frequency(days, today=TODAY).problem is False
     assert fault_flag_frequency({}, today=TODAY).problem is None
 
@@ -134,7 +138,8 @@ def test_fault_flag_frequency_is_false_below_the_limit_and_silent_on_few_days() 
 # ----------------------------------------------------------------------
 
 
-def test_process_snapshot_accumulates_minutes_starts_and_the_message() -> None:
+@pytest.mark.asyncio
+async def test_process_snapshot_accumulates_minutes_starts_and_the_message() -> None:
     history = PlantHistory(SimpleNamespace(), "entry", lambda key: None, expected_poll_interval=600)
     # The first sample reconciles the flags: no start is counted from it.
     history.process_snapshot({"dhw_temp_top": 47.0, "fault_heat_source_circuit": False, "internal_message": 0}, now=T0)
@@ -157,7 +162,8 @@ def test_process_snapshot_accumulates_minutes_starts_and_the_message() -> None:
     assert day.flag_hours == {"fault_heat_source_circuit": 0.5}
     assert day.flag_starts == {"fault_heat_source_circuit": 1}
     assert day.message_minutes == {"302": 20.0}
-    # The store received the serialized days.
+    # An unload flush persists all the latest samples, including those after the last scheduled save.
+    await history.async_save()
     assert history._store.data["days"][T0.date().isoformat()]["t"][47] == 30.0
 
 
@@ -366,3 +372,35 @@ def test_a_temperature_above_the_band_range_is_no_tank_sample() -> None:
     assert day.dhw_hours == pytest.approx(5 / 60)  # only the interval that starts at 55 °C
     assert day.dhw_bins[55] == pytest.approx(5.0)
     assert day.dhw_bins[100] == 0.0
+
+
+def test_fault_frequency_needs_observed_flags_not_only_snapshots() -> None:
+    days = {TODAY - timedelta(days=i): HistoryDay(observed_hours=24) for i in range(1, 31)}
+    result = fault_flag_frequency(days, today=TODAY)
+    assert result.problem is None
+    assert result.flag_observed_days == {}
+    for i, record in enumerate(days.values()):
+        if i < 10:
+            record.flag_hours["booster_fault"] = 12
+    result = fault_flag_frequency(days, today=TODAY)
+    assert result.problem is False
+    assert result.flag_observed_days == {"booster_fault": 10}
+    days[TODAY - timedelta(days=1)].flag_hours["web_high_pressure_error"] = 1
+    assert fault_flag_frequency(days, today=TODAY).problem is None
+    days[TODAY - timedelta(days=1)].flag_starts["booster_fault"] = 3
+    assert fault_flag_frequency(days, today=TODAY).problem is True
+
+
+def test_frequent_polling_does_not_indefinitely_defer_storage(monkeypatch) -> None:
+    time_now = 0.0
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: time_now))
+    history = PlantHistory(SimpleNamespace(), "entry", lambda _: None, expected_poll_interval=10)
+    history._store.async_delay_save = Mock()
+    for i in range(13):
+        time_now = float(10 * i)
+        history.process_snapshot({"dhw_temp_top": 60.0}, now=T0 + timedelta(seconds=10 * i))
+    assert history._store.async_delay_save.call_count == 2
+    for call in history._store.async_delay_save.call_args_list:
+        assert call.args[1] == module._STORAGE_SAVE_DELAY
+    assert module._STORAGE_SAVE_THROTTLE > module._STORAGE_SAVE_DELAY
+    assert history._store.async_delay_save.call_args.args[0]()["days"][T0.date().isoformat()]["t"][60] == 2.0

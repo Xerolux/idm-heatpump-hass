@@ -312,8 +312,10 @@ def energy_bridge(
     previous = _window(records, previous_start, recent_start)
     recent_electrical = sum(record.electrical_kwh for _day, record in recent)
     previous_electrical = sum(record.electrical_kwh for _day, record in previous)
-    recent_degree_days = degree_days(recent).degree_days
-    previous_degree_days = degree_days(previous).degree_days
+    recent_degree = degree_days(recent)
+    previous_degree = degree_days(previous)
+    recent_degree_days = recent_degree.degree_days
+    previous_degree_days = previous_degree.degree_days
     if (
         sum(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in recent) < min_days
         or sum(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in previous) < min_days
@@ -337,15 +339,19 @@ def energy_bridge(
     weather_kwh: float | None = None
     previous_heating_thermal = _sum(previous, "heating_thermal_kwh")
     previous_heating_electrical = _sum(previous, "heating_electrical_kwh")
-    heat_per_degree_day = degree_days(previous).heat_per_degree_day
     if (
         previous_degree_days
         and recent_degree_days is not None
-        and heat_per_degree_day is not None
+        and previous_degree.counted_days == _RECENT_WINDOW_DAYS
+        and recent_degree.counted_days == _RECENT_WINDOW_DAYS
+        and all(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in previous + recent)
         and previous_heating_thermal >= min_kwh
         and previous_heating_electrical > 0
     ):
-        expected = heat_per_degree_day * recent_degree_days / (previous_heating_thermal / previous_heating_electrical)
+        # Use the same entire previous-week heat and degree-day basis as the
+        # electricity baseline; mixing cold-day heat with all-week electricity
+        # invents opposing weather and efficiency effects even for identical weeks.
+        expected = previous_heating_electrical * recent_degree_days / previous_degree_days
         expected_kwh["heating_electrical_kwh"] = expected
         weather_kwh = expected - previous_heating_electrical
 
