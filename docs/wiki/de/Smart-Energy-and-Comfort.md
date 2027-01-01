@@ -164,7 +164,9 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
   Kühlung, Lücken). Die vier ergeben immer zusammen den Zustandswert. Ein
   Teil liest sich als `unknown`, wenn seine Grundlage fehlt — der
   Wetteranteil in einer Woche ohne Heizgradtage oder Heizwärme oder bei
-  lückenhafter Außen- oder Beobachtungsabdeckung in einer der Wochen —, und der
+  lückenhafter Außen- oder Beobachtungsabdeckung in einer der Wochen; auch
+  der Warmwasseranteil braucht sieben ausreichend beobachtete Tage in beiden
+  Wochen —, und der
   Strom, den er erklärt hätte, bleibt dann im Rest. Der Sensor braucht sechs
   vollständige Tage (je zwanzig beobachtete Stunden) in beiden Wochen und ist
   als Auswertung der Tagebücher des Energie-Buchs gekennzeichnet, nicht als
@@ -820,32 +822,35 @@ mit `top_issues` als Attributen. Beides sind Heuristiken für den schnellen
 Blick — sie ändern keine Wärmepumpen-Einstellung und ersetzen keine
 Techniker-Diagnose.
 
-Die vierzehn Prüfungen sind: Kommunikationsfehler, häufige Verdichterstarts,
+Die dreizehn Prüfungen sind: Kommunikationsfehler, häufige Verdichterstarts,
 niedriger momentaner COP, Warmwasser unter dem Zielwert, unplausible
 Temperaturen, langer Abtauzyklus, kürzer werdende Verdichterzyklen,
 wiederholte Alarmübergänge, vier Saisonalvergleiche über das Energie-Buch
 (Standby-Leistung, Heizstab an milden Tagen, Effizienz gegen die Vorsaison,
-Warmwasser-Effizienz gegen das Vorjahr) und die zwei über die Tages-Historie
-weiter unten. Ein Niedrig-COP-Flag kann beim Verdichterstart
+Warmwasser-Effizienz gegen das Vorjahr) und die Prüfung auf wiederkehrende
+Störmerkmale weiter unten. Die Beobachtung des oberen Speicherfühlers
+ist rein informativ. Ein Niedrig-COP-Flag kann beim Verdichterstart
 kurz erscheinen. Diese Prüfungen belegen für sich allein noch keinen Fehler.
 Der Bericht listet, welche Prüfungen aktiv sind; bei der Interpretation des
 Ergebnisses müssen auch nicht verfügbare Eingangsdaten berücksichtigt werden.
 
-**Zwei Prüfungen über eine Tages-Historie (unveröffentlicht).** Mit
+**Zwei Beobachtungen über eine Tages-Historie (unveröffentlicht).** Mit
 eingeschaltetem Monitor führt die Integration eine fünf Wochen lange lokale
 Historie darüber, wie viele Minuten der Speicher oben in jedem Ein-Kelvin-Band
 stand, und wie oft und wie lange jedes einzelne Störmerkmal aktiv war (die
 Sammelstörung behält ihre eigene Prüfung):
 
-- *Warmwasser-Hygienetemperatur nicht erreicht* (`health_legionella_hold`):
-  Der Speicher oben muss `legionella_temperature` (Standard 60 °C, 45–75)
-  insgesamt `legionella_hold_minutes` lang (Standard 10, 1–120) an mindestens
-  einem Tag der letzten sieben erreichen; für ein Urteil werden fünf
-  vollständige Tage gebraucht (je zwanzig Stunden Speicherwerte). Beobachtet
-  wird nur der Speicherfühler: Eine Anlage, die dauerhaft 60 °C hält, besteht
-  jeden Tag, und die Prüfung sagt nichts über den Rest der
-  Warmwasser-Installation, ein kälteres Konzept oder andere Hygienemaßnahmen.
-  Passe die zwei Optionen an deine Anlage an.
+- *Speicher oben: Temperaturschwelle nicht erreicht* (`health_legionella_hold`):
+  Zeigt, ob an einem der letzten sieben Tage die eingestellte
+  Temperaturschwelle (`legionella_temperature`, Standard 60 °C, 45–75)
+  insgesamt für die eingestellte Mindestdauer (`legionella_hold_minutes`,
+  Standard 10, 1–120 Minuten) erreicht wurde. Für die Auswertung sind fünf
+  Tage mit je zwanzig Stunden Speicherwerten nötig. Getrennte Zeitabschnitte
+  desselben Tages werden addiert; dies ist keine durchgehende Haltezeit.
+  Der Fühler kann Heizungswasser statt Trinkwasser messen (z. B. Hygienik
+  mit Frischwasserstation). Die lokale Beobachtung trifft keine Aussage
+  über Trinkwasserhygiene, empfiehlt keine Temperatureinstellung und fließt
+  nicht in Zustandsbewertung, Wintercheck oder KI-Gesundheitsberichte ein.
 - *Störmerkmal wiederholt sich* (`health_recurrent_fault_flags`): ein
   einzelnes Merkmal (Wärmequellenkreis oder Druckschalter,
   Ladepumpen-Verriegelung, Booster sowie die Web-Merkmale Hochdruck,
@@ -866,7 +871,7 @@ Integrationseintrags entfernt. **Wintercheck**
 (`health_winter_readiness`, unveröffentlicht) fasst die Prüfungen zusammen,
 vor der Heizsaison in Ordnung sein sollten — Kommunikation, plausible
 Sensoren, Warmwasser-Zielwert, Heizstab an milden Tagen, wiederholte Alarme,
-sich wiederholende Störmerkmale und die Hygienetemperatur — als `ok`,
+sich wiederholende Störmerkmale — als `ok`,
 `problem` oder `unknown`, mit jedem Urteil im Attribut `checks`.
 
 Die Warmwasser-Prüfung folgt dem Ladezyklus des Reglers selbst

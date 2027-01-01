@@ -1898,7 +1898,7 @@
         "name": "Onplausibele sensorwaarde"
       },
       "health_legionella_hold": {
-        "name": "Hot-water hygiene temperature not reached"
+        "name": "Tank top: temperature threshold not reached"
       },
       "health_long_defrost": {
         "name": "Ontdooicyclus abnormaal lang"

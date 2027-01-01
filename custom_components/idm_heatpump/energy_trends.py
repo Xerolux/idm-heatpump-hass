@@ -301,7 +301,8 @@ def energy_bridge(
 
     A window is complete with ``min_days`` days of at least twenty observed
     hours. The weather part needs degree days and real heating heat in the
-    previous week, the hot-water part real hot-water heat there; a part is
+    previous week, the hot-water part real hot-water heat there. Both causal
+    parts need complete observation coverage on all seven days of each week; a part is
     None without that basis, and the electricity it would have explained
     then stays in the remainder. Every figure is an analysis of the ledger's
     own day records, not a measurement of a single consumer.
@@ -335,6 +336,10 @@ def energy_bridge(
     def _sum(window: list[tuple[date, DayRecord]], field: str) -> float:
         return sum(getattr(record, field) for _day, record in window)
 
+    complete_weeks = all(
+        len(window) == _RECENT_WINDOW_DAYS and all(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in window)
+        for window in (recent, previous)
+    )
     expected_kwh: dict[str, float] = {}
     weather_kwh: float | None = None
     previous_heating_thermal = _sum(previous, "heating_thermal_kwh")
@@ -344,7 +349,7 @@ def energy_bridge(
         and recent_degree_days is not None
         and previous_degree.counted_days == _RECENT_WINDOW_DAYS
         and recent_degree.counted_days == _RECENT_WINDOW_DAYS
-        and all(record.hours >= _BRIDGE_MIN_DAY_HOURS for _day, record in previous + recent)
+        and complete_weeks
         and previous_heating_thermal >= min_kwh
         and previous_heating_electrical > 0
     ):
@@ -358,7 +363,7 @@ def energy_bridge(
     hot_water_kwh: float | None = None
     previous_hot_water_thermal = _sum(previous, "dhw_thermal_kwh")
     previous_hot_water_electrical = _sum(previous, "dhw_electrical_kwh")
-    if previous_hot_water_thermal >= min_kwh and previous_hot_water_electrical > 0:
+    if complete_weeks and previous_hot_water_thermal >= min_kwh and previous_hot_water_electrical > 0:
         expected = _sum(recent, "dhw_thermal_kwh") / (previous_hot_water_thermal / previous_hot_water_electrical)
         expected_kwh["dhw_electrical_kwh"] = expected
         hot_water_kwh = expected - previous_hot_water_electrical

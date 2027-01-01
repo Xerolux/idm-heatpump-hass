@@ -243,7 +243,7 @@ def test_health_entities_publish_problem_and_report_without_writes() -> None:
     coordinator.model_name = "Navigator 10"
     coordinator.firmware_version = "test"
     checks = module.health_binary_entities(coordinator)
-    assert len(checks) == len(module.HEALTH_CHECKS)
+    assert len(checks) == len(module.HEALTH_CHECKS) + 1
     assert checks[0].is_on is True
     assert checks[0].available is True
     report = module.health_report_entities(coordinator)[0]
@@ -688,7 +688,7 @@ def test_history_checks_stay_unknown_without_a_plant_history() -> None:
         assert checks[key].is_on is None
         assert checks[key].available is False
         assert checks[key].extra_state_attributes == {}
-    assert "health_legionella_hold" in module._HEALTH_CHECK_WEIGHTS
+    assert "health_legionella_hold" not in module._HEALTH_CHECK_WEIGHTS
     assert "health_recurrent_fault_flags" in module._HEALTH_CHECK_WEIGHTS
 
 
@@ -701,6 +701,9 @@ def test_legionella_check_flags_a_week_without_the_hygiene_temperature() -> None
     assert sensor.extra_state_attributes == {
         "threshold_c": 60.0,
         "hold_minutes": 10.0,
+        "measurement_scope": "tank_top_only",
+        "duration_basis": "daily_sum",
+        "drinking_water_hygiene_assessed": False,
         "window_days": 7,
         "complete_days": 7,
         "best_day": None,  # nothing reached 60 °C, so no day is the best one
@@ -817,25 +820,31 @@ def test_winter_readiness_sensor_summarises_its_checks() -> None:
     assert sensor.entity_description.device_class == "enum"
     assert sensor.entity_description.translation_key == "health_winter_readiness"
     assert sensor._attr_options == ["ok", "problem", "unknown"]
-    assert sensor.native_value == "problem"
+    assert sensor.native_value == "ok"
     attributes = sensor.extra_state_attributes
-    assert attributes["problem_checks"] == ["health_legionella_hold"]
+    assert attributes["problem_checks"] == []
+    assert "health_legionella_hold" not in attributes["checks"]
     assert attributes["checks"]["health_communication"] is False
     assert attributes["checks"]["health_heater_on_mild_days"] is None
     assert attributes["evaluated_checks"] >= 3
     assert attributes["write_actions"] is False
     assert set(attributes["checks"]) == set(module._WINTER_CHECKS)
 
-    # A passing hygiene week leaves only passing checks.
+    # The tank observation does not influence winter readiness.
     coordinator.plant_history._days[module._history_today() - timedelta(days=1)].dhw_bins[62] = 12.0
     assert sensor.native_value == "ok"
     assert sensor.extra_state_attributes["problem_checks"] == []
     unknown = sensor.extra_state_attributes["unknown_checks"]
     # The alarm history is not attached and seven history days are fewer than
-    # the fault-flag check needs; the hygiene check itself has its verdict.
+    # the fault-flag check needs; the tank observation is separate.
     assert {"health_recurrent_alarms", "health_recurrent_fault_flags"} <= set(unknown)
     assert "health_legionella_hold" not in unknown
     assert "health_communication" not in unknown
+
+    # A real communication failure still makes the readiness check fail.
+    coordinator.poll_statistics.consecutive_failures = 3
+    assert sensor.native_value == "problem"
+    assert sensor.extra_state_attributes["problem_checks"] == ["health_communication"]
 
     # Without a history and without a snapshot only the communication check has a verdict.
     bare = MagicMock()
@@ -845,3 +854,24 @@ def test_winter_readiness_sensor_summarises_its_checks() -> None:
     bare.poll_statistics.consecutive_failures = 0
     bare.last_update_success = True
     assert module.health_report_entities(bare)[1].native_value == "unknown"
+
+
+def test_tank_top_observation_is_not_a_plant_health_or_hygiene_verdict() -> None:
+    cold = {offset: _tank_day() for offset in range(1, 8)}
+    coordinator = _history_coordinator({"dhw_temp_top": 50.0, "dhw_setpoint": 48.0}, cold)
+    sensor = _history_checks(coordinator)["health_legionella_hold"]
+    assert sensor.is_on is True
+    assert sensor.entity_description.device_class is None
+    assert sensor.extra_state_attributes["drinking_water_hygiene_assessed"] is False
+    assert module.health_score(coordinator)[0] == 100
+    report, winter = module.health_report_entities(coordinator)
+    assert report.native_value == winter.native_value == "ok"
+    assert "health_legionella_hold" not in report.extra_state_attributes["active_checks"]
+    assert "health_legionella_hold" not in report.extra_state_attributes["finding_classes"]
+    # The histogram sums intervals at different times of day; this is not a continuous hold.
+    cold[3].dhw_bins[50] -= 10.0
+    cold[3].dhw_bins[60] = 6.0
+    cold[3].dhw_bins[61] = 4.0
+    assert sensor.is_on is False
+    assert sensor.extra_state_attributes["best_minutes"] == 10.0
+    assert sensor.extra_state_attributes["duration_basis"] == "daily_sum"

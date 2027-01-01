@@ -303,8 +303,8 @@ Takten**-Problembinärsensor einschaltet:
 | `cycling_starts_per_hour` | Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten | 3 (1–12) |
 | `cycling_critical_run_minutes` | Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten | 6 (1–30) |
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
-| `legionella_temperature` | Speichertemperatur, die die Hygiene-Prüfung des Health Monitors an einem Tag jeder Woche erwartet (unveröffentlicht) | 60 (45–75 °C) |
-| `legionella_hold_minutes` | Minuten pro Tag, die der Speicher diese Temperatur erreichen muss, damit die Prüfung besteht (unveröffentlicht) | 10 (1–120) |
+| `legionella_temperature` | Temperaturschwelle des oberen Speicherfühlers zur Beobachtung, keine Trinkwasserhygieneprüfung (unveröffentlicht) | 60 (45–75 °C) |
+| `legionella_hold_minutes` | Summierte Minuten pro Tag an oder über der Schwelle, keine durchgehende Haltezeit (unveröffentlicht) | 10 (1–120) |
 
 Die Taktgrenzen findest du unter **Berater & KI → Anlagenzustand & Taktung**. Die Kennzahlen sind unter
 [Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)
