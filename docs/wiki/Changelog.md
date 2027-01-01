@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.48.0-b3 — 2027-01-01
+
+Predictive Advisor 2.0 adds per-circuit guidance, source diagnostics and local comparisons over up to 365 days. Forecasts respect provider units. The outdoor comparison relearns its source once.
+
 ## v0.48.0-b2 — 2027-01-01
 
 Second advisory beta with #938: normalize weather temperatures to Celsius, require current paired observations over at least twelve distinct hours per day, and use completed local calendar windows (30 days for sensor comparison, 14 for cold-day comfort). Cold-day outdoor observations also require twelve hours. Earlier beta outdoor aggregates relearn; other local history is retained. API 2.29.1 and controller settings unchanged; stable remains 0.47.0.

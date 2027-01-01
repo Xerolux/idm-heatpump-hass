@@ -237,7 +237,7 @@ warrants it.
 
 - **Weather**: the existing *Weather entity* option (hourly forecast via
   `weather.get_forecasts`; its current-conditions temperature also feeds the
-  outdoor-sensor-offset observation). The unreleased follow-up to 0.48.0-b2
+  outdoor-sensor-offset observation). Version 0.48.0-b3
   converts forecasts from the selected entity's declared Celsius or Fahrenheit
   unit once before calculating both horizons. Missing, unsupported or changing
   units omit weather predictions; price and PV advice can still work.
@@ -338,7 +338,7 @@ snooze reasons and per-day ids. Both store their daily aggregates in the
 advisor's persistent analytics (35 days, restart-safe) and evaluate only
 completed local days. Earlier beta's unmatched outdoor aggregates cannot
 establish paired or hourly coverage and are learned again; the remaining
-advisor history is retained. The unreleased follow-up binds paired history to
+advisor history is retained. Version 0.48.0-b3 binds paired history to
 its weather entity; Beta 2 pairs without an entity reference relearn once.
 Switching providers clears just this comparison, never the cold-day or model history.
 

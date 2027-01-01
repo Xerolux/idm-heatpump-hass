@@ -18,9 +18,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.48.0-b3] - 2027-01-01
+
 ### ⚠️ Upgrade notes
 
 - **Outdoor comparison history.** Beta 2 paired history lacks an entity identifier and relearns once; selecting another weather entity restarts only that comparison. Cold-day, energy and model history are unaffected.
+
+### ✨ New
+
+- **Predictive Advisor 2.0.** Get next steps for each heating circuit, even while the compressor is idle. See the active target, comfort floor and observation progress. The extra hot water decision has its own status. The panel remains read-only.
+- **Comfort and efficiency trends.** Compare 1, 7, 30 or 365 completed days from local Home Assistant statistics. Review room and outdoor temperatures around a heating curve change. Per-circuit comfort hours start with this update. Missing days stay visible.
+- **Source diagnostics.** Check missing inputs, reporting age and suggested sensor matches before confirming assignments in the integration options. An unconfirmed zero cannot authorize a boost. The panel shows how many samples the household profile still needs.
 
 ### 🐛 Bugfixes
 

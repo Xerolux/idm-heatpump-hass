@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.48.0-b3 beta decision
+
+Predictive Advisor 2.0 adds per-circuit guidance, source diagnostics and local comparisons over up to 365 days. Forecasts respect provider units. The outdoor comparison relearns its source once. Nighttime checks leave daytime surplus validation open. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b3.md).
+
 ## 0.48.0-b2 beta decision
 
 Owner-approved second beta containing #938; weather temperatures are unit-normalized, compared only with current paired hourly readings, and evaluated over completed local calendar days. Cold-day observations require adequate outdoor coverage. Earlier beta outdoor aggregates relearn, other history is retained. No new controller reads/writes or API pin change. #938 passed 5,300 unit tests at 100 % line coverage, all three simulated Home Assistant runtimes and HACS/Hassfest. No physical-plant validation or extended field soak; this does not promote 0.48.0 to stable. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b2.md).
@@ -941,7 +945,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.48.0-b2` and `idm-heatpump-api` `2.29.1` form the current
+Source-tree integration `0.48.0-b3` and `idm-heatpump-api` `2.29.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

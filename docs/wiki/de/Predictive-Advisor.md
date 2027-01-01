@@ -254,8 +254,7 @@ gibt es nur bei entsprechender Abweichung.
 
 - **Wetter**: die bestehende Option *Wetter-Entität* (stündliche Prognose
   über `weather.get_forecasts`; ihre aktuelle Außentemperatur speist auch
-  die Beobachtung zur Außensensor-Abweichung). Die noch unveröffentlichte
-  Folgekorrektur nach 0.48.0-b2 rechnet Prognosen aus der angegebenen Einheit
+  die Beobachtung zur Außensensor-Abweichung). Version 0.48.0-b3 rechnet Prognosen aus der angegebenen Einheit
   Celsius oder Fahrenheit einmal für beide Zeithorizonte um. Fehlende,
   unbekannte oder während der Abfrage wechselnde Einheiten lassen die
   Wetterprognose aus; Preis- und PV-Beratung können weiter arbeiten.
@@ -359,8 +358,7 @@ Stummschalt-Grundcodes und Tages-IDs. Beide legen ihre Tagesaggregate in der
 persistenten Analytik des Beraters ab (35 Tage, überlebt Neustarts) und
 werten nur abgeschlossene Lokaltage aus. Ungepaarte Außenwertsummen einer
 frühen Beta können die Stundenabdeckung nicht belegen und werden neu gelernt;
-die übrige Berater-Historie bleibt erhalten. Die noch unveröffentlichte
-Folgekorrektur bindet die Wertepaar-Historie an die Wetter-Entität. Beta-2-Paare
+die übrige Berater-Historie bleibt erhalten. Version 0.48.0-b3 bindet die Wertepaar-Historie an die Wetter-Entität. Beta-2-Paare
 ohne Quellenangabe werden einmal neu gelernt. Ein Anbieterwechsel leert nur
 diesen Vergleich, nicht die Kalttag- oder Modellhistorie.
 
