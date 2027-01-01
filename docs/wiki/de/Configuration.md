@@ -1131,8 +1131,11 @@ Heizkurven, Raum- und Vorlaufsollwerte, Modi, Grenzen, Schalter. Nicht bewacht
 sind die Register, die die Integration aus Home-Assistant-Sensoren füllt
 (Raumtemperatur, Feuchte, Speichertemperatur, Leistung), die Ziele des aktiven
 Warmwasser-Boosts (auch vom Energiemanager genutzt) und die konfigurierten
-Heizkreise des exklusiven Komfort-Zeitplans. Ausstehende Bedienwerte sind
-keine Reglermesswerte. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
+Heizkreise des exklusiven Komfort-Zeitplans. Wird währenddessen ein neuer
+Snapshot gespeichert, bleiben bisher gespeicherte Referenzen dieser weiterhin
+vorhandenen Register unverändert; vorübergehende Zielwerte ersetzen sie nicht.
+Ohne frühere Referenz bleibt ein solcher Sollwert ungespeichert, bis er außerhalb
+der Automatik beobachtet werden kann. Ausstehende Bedienwerte sind keine Reglermesswerte. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
 derselbe Sollwert. *Diagnose herunterladen* listet jeden Sollwert mit Wert,
 Einheit und Bereich unter `setpoints`, neben der gespeicherten Referenz — der
 lokale Export der Anlageneinstellungen. Die lokale Referenz bleibt beim

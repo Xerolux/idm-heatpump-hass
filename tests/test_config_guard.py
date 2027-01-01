@@ -604,3 +604,106 @@ def test_invalidation_addresses_exclude_forwarded_measurements_even_during_boost
     )
     coordinator.dhw_boost_manager = SimpleNamespace(active=True)
     assert module.setpoint_invalidation_addresses(coordinator) == frozenset({3000})
+
+
+@pytest.mark.asyncio
+async def test_resave_during_boost_retains_the_original_dhw_reference() -> None:
+    coordinator = _coordinator(
+        {**DATA, "dhw_setpoint": 55.0, "hc_a_heating_curve": 0.9},
+        saved={"dhw_setpoint": 48.0, "hc_a_heating_curve": 0.8},
+    )
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    with _issue_registry(existing=True)[0]:
+        result = await save_setpoint_snapshot(coordinator)
+    assert coordinator.config_guard.values["dhw_setpoint"] == 48.0
+    assert result["retained"] == 1
+    assert result["saved"] == len(coordinator.config_guard.values)
+    assert coordinator.config_guard.values["hc_a_heating_curve"] == 0.9
+    assert module.config_drift(coordinator) == []
+    coordinator.dhw_boost_manager.active = False
+    coordinator.data["dhw_setpoint"] = 50.0
+    assert module.config_drift(coordinator) == [{"key": "dhw_setpoint", "saved": 48.0, "current": 50.0, "unit": None}]
+
+
+@pytest.mark.asyncio
+async def test_resave_retains_only_previously_saved_still_mapped_owned_settings() -> None:
+    coordinator = _coordinator(
+        {
+            "hc_b_room_setpoint_heat_normal": 24.0,
+            "hc_d_room_setpoint_heat_normal": 23.0,
+            "hc_a_heating_curve": 1.0,
+            "dhw_setpoint": 55.0,
+        },
+        saved={"hc_b_room_setpoint_heat_normal": 21.0, "hc_a_heating_curve": 0.8, "system_mode": 1},
+        registers=[
+            {"register": _register("hc_b_room_setpoint_heat_normal")},
+            {"register": _register("hc_d_room_setpoint_heat_normal")},
+            {"register": _register("hc_a_heating_curve")},
+            {"register": _register("dhw_setpoint")},
+        ],
+    )
+    coordinator.config_entry.options = {
+        "comfort_schedule": True,
+        "comfort_schedule_exclusive_control": True,
+        "heating_circuits": ["b", "d"],
+        "comfort_schedule_windows": "b,06:00,08:00,24\nd,17:00,19:00,23",
+    }
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    with _issue_registry(existing=False)[0]:
+        result = await save_setpoint_snapshot(coordinator)
+    assert result["retained"] == 1
+    assert coordinator.config_guard.values == {
+        "hc_b_room_setpoint_heat_normal": 21.0,
+        "hc_a_heating_curve": 1.0,
+    }
+    assert module.config_drift(coordinator) == []
+    coordinator.config_entry.options["comfort_schedule"] = False
+    coordinator.data["hc_b_room_setpoint_heat_normal"] = 22.0
+    assert module.config_drift(coordinator)[0]["saved"] == 21.0
+
+
+@pytest.mark.asyncio
+async def test_initial_snapshot_during_boost_does_not_invent_a_baseline() -> None:
+    coordinator = _coordinator({**DATA, "dhw_setpoint": 55.0})
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    with _issue_registry(existing=False)[0]:
+        result = await save_setpoint_snapshot(coordinator)
+    assert result["retained"] == 0
+    assert "dhw_setpoint" not in coordinator.config_guard.values
+
+
+@pytest.mark.asyncio
+async def test_repairs_resave_during_boost_preserves_previous_reference(mock_hass) -> None:
+    from custom_components.idm_heatpump.repairs import async_create_fix_flow
+
+    coordinator = _coordinator(
+        {**DATA, "dhw_setpoint": 55.0, "hc_a_heating_curve": 1.0},
+        saved={"dhw_setpoint": 48.0, "hc_a_heating_curve": 0.8},
+    )
+    coordinator.hass = mock_hass
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(coordinator=coordinator))
+    mock_hass.config_entries.async_get_entry.return_value = entry
+    with _issue_registry(existing=True)[0]:
+        flow = await async_create_fix_flow(mock_hass, "config_drift_entry", {"entry_id": "entry"})
+        assert (await flow.async_step_init({}))["type"] == "create_entry"
+    assert coordinator.config_guard.values["dhw_setpoint"] == 48.0
+    assert coordinator.config_guard.values["hc_a_heating_curve"] == 1.0
+    coordinator.dhw_boost_manager.active = False
+    coordinator.data["dhw_setpoint"] = 50.0
+    assert module.config_drift(coordinator)[0]["key"] == "dhw_setpoint"
+
+
+@pytest.mark.asyncio
+async def test_resave_with_only_temporarily_owned_values_preserves_reference() -> None:
+    from homeassistant.exceptions import ServiceValidationError
+
+    coordinator = _coordinator(
+        {"dhw_setpoint": 55.0},
+        saved={"dhw_setpoint": 48.0},
+        registers=[{"register": _register("dhw_setpoint")}],
+    )
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    with pytest.raises(ServiceValidationError):
+        await save_setpoint_snapshot(coordinator)
+    assert coordinator.config_guard.values == {"dhw_setpoint": 48.0}
