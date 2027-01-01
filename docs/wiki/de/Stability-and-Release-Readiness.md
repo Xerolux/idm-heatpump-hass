@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Beta-Entscheidung zu 0.48.0-b2
+
+Vom Maintainer freigegebene zweite Beta mit #938: Wettertemperaturen werden umgerechnet und nur mit aktuellen, gepaarten Stundenwerten verglichen; ausgewertet werden abgeschlossene lokale Kalendertage. Die Kalttag-Beobachtung benötigt ausreichende Außenwertabdeckung. Außenwertsummen der ersten Beta werden neu gelernt, die übrige Historie bleibt erhalten. Keine neuen Abfragen, Reglerschreibzugriffe oder API-Pin-Änderung. #938 bestand 5.300 Unit-Tests mit 100 % Zeilenabdeckung, alle drei simulierten Home-Assistant-Laufzeiten sowie HACS/Hassfest. Keine Prüfung an realer Anlage oder längere Feldbeobachtung; 0.48.0 bleibt Beta. [Release-Nachweise](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b2.md).
+
 ## Release-Entscheidung zu 0.47.0
 
 Vom Maintainer freigegebene gemeinsame Version #918, #919, #920 und #922. Gepaarte Raumtaupunkte, Soll-/Ist-Unterscheidung, anlagenweite Unsicherheit, erneute Cloud-Freigabe in lokalisierten Formularen und strukturierte historische Modbus-Diagnose. Flottenvergleich ist nur Konzept, kein neuer Telemetrieversand. Keine Reglerschreibzugriffe oder API-Pin-Änderung. Synthetische und simulierte HA-Regressionen; Bestätigung an realer Kühlanlage steht aus. [Release-Nachweise](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.47.0.md).
@@ -987,7 +991,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.48.0-b1` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
+Integration im Quellstand `0.48.0-b2` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit

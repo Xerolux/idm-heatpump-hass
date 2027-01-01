@@ -319,7 +319,7 @@ Reglerschreibzugriff. An einer realen Kühlanlage noch nicht bestätigt.
 
 ### Außensensor-Plausibilität und Kalttag-Heizgrenze
 
-Die nachfolgenden Korrekturen zu Abdeckung und Einheiten sind noch unveröffentlichte Änderungen nach `0.48.0-b1`.
+Die nachfolgenden Korrekturen zu Abdeckung und Einheiten sind ab `0.48.0-b2` enthalten.
 
 Zwei weitere rein beobachtende Auffälligkeiten laufen im selben
 Produzentenzyklus wie das Schwitzwasserrisiko und nutzen dieselben

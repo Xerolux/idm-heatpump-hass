@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.48.0-b2 — 2027-01-01
+
+Second advisory beta with #938: normalize weather temperatures to Celsius, require current paired observations over at least twelve distinct hours per day, and use completed local calendar windows (30 days for sensor comparison, 14 for cold-day comfort). Cold-day outdoor observations also require twelve hours. Earlier beta outdoor aggregates relearn; other local history is retained. API 2.29.1 and controller settings unchanged; stable remains 0.47.0.
+
 ## v0.48.0-b1 — 2027-01-01
 
 First beta of the advisory follow-up program, all read-only: the week-over-week electricity bridge, a configuration guard with setpoint export in diagnostics, a winter-readiness summary, tank-top and fault-flag observations over a local day history, an optional maintenance interval on the controller's own run-hour counter, and two advisor observations (outdoor sensor against the configured weather entity, room setpoint unmet on cold days). The history-based checks and the two advisor observations need days to weeks of data before they report.
