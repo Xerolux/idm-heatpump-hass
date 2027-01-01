@@ -1733,6 +1733,9 @@
       "electric_heater_power": {
         "name": "Electric heater power"
       },
+      "energy_bridge_week": {
+        "name": "Cambio del consumo eléctrico respecto a la semana anterior"
+      },
       "energy_carnot_factor_season": {
         "name": "Factor de Carnot BC de la temporada"
       },

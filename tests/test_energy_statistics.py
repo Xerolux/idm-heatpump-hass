@@ -182,7 +182,7 @@ def test_energy_entities_require_sources_and_publish_all_metrics() -> None:
     assert energy_statistics_entities(coordinator) == []
     coordinator.data = {"power_consumption_hp": 1, "thermal_power_flow_sensor": 3}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 37
+    assert len(entities) == 38
     assert entities[0].native_value == 0
     assert entities[0].available is True
     assert entities[6].native_value is None
@@ -389,7 +389,7 @@ def test_snapshot_integration_falls_back_to_current_power() -> None:
     coordinator.energy_statistics = stats
     coordinator.data = {"power_consumption_hp": 1.0, "current_power": 4.0}
     entities = energy_statistics_entities(coordinator)
-    assert len(entities) == 37
+    assert len(entities) == 38
 
 
 def test_external_electric_power_source_overrides_idm_register() -> None:
@@ -997,10 +997,10 @@ def _entity_map(stats: EnergyStatistics, *, heater_in_data: bool = True) -> dict
 
 def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
     stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
-    # A plant whose snapshot does not carry the heater counter gets 37
-    # sensors (34 plus the three ungated seasonal figures); the share pair is
+    # A plant whose snapshot does not carry the heater counter gets 38
+    # sensors (35 plus the three ungated seasonal figures); the share pair is
     # not offered at all.
-    assert len(energy_statistics_entities(_entity_coordinator(stats, heater_in_data=False))) == 37
+    assert len(energy_statistics_entities(_entity_coordinator(stats, heater_in_data=False))) == 38
     keys = set(_entity_map(stats, heater_in_data=False))
     assert "energy_heater_share_month" not in keys
     assert "energy_heater_share_season" not in keys
@@ -1009,10 +1009,60 @@ def test_period_entities_gate_the_heater_share_and_pin_their_count() -> None:
     # long before any integrated interval could carry a heater difference.
     # The time before the first difference is covered by `available`, not by
     # a missing entity.
-    assert len(_entity_map(stats)) == 39
+    assert len(_entity_map(stats)) == 40
     month = _entity_map(stats)["energy_heater_share_month"]
     assert month.native_value is None
     assert month.available is False
+
+
+def test_bridge_sensor_publishes_the_split_and_computes_once_per_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Before two weeks of day records the sensor is unavailable.
+    assert (
+        _entity_map(EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0))[
+            "energy_bridge_week"
+        ].available
+        is False
+    )
+
+    stats = EnergyStatistics(SimpleNamespace(), "entry", 30, min_period_energy_kwh=0.0)
+    today = stats.ledger.today()
+    for offset in range(1, 15):
+        colder = offset <= 7
+        stats.ledger._days[today - timedelta(days=offset)] = DayRecord(
+            hours=24.0,
+            electrical_kwh=4.0 if colder else 3.0,
+            outdoor_hours=24.0,
+            outdoor_temp_hours=0.0 if colder else 240.0,
+        )
+
+    bridge = _entity_map(stats)["energy_bridge_week"]
+    assert bridge.entity_description.native_unit_of_measurement == "kWh"
+    assert bridge.entity_description.state_class == "measurement"
+    assert bridge.native_value == 7.0
+    assert bridge.available is True
+    assert bridge.extra_state_attributes == {
+        "weather_kwh": None,
+        "hot_water_kwh": None,
+        "efficiency_kwh": 0.0,
+        "other_kwh": 7.0,
+        "recent_electrical_kwh": 28.0,
+        "previous_electrical_kwh": 21.0,
+        "degree_days_recent": 140.0,
+        "degree_days_previous": 70.0,
+        "analysis": True,
+    }
+
+    # The trend is memoized on the ledger until midnight like every other trend figure.
+    calls = []
+    original = module.energy_bridge
+
+    def _counting_bridge(*args: object, **kwargs: object) -> object:
+        calls.append(args)
+        return original(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(module, "energy_bridge", _counting_bridge)
+    assert stats.bridge_week is stats.bridge_week
+    assert calls == []
 
 
 def test_heater_share_sensor_is_unavailable_before_any_heater_reading() -> None:
@@ -1234,19 +1284,19 @@ def test_reference_heater_entities_gate_on_a_valid_config_and_pin_their_count(mo
     _pin_ledger_clock(monkeypatch, dt_util.now())
     today = stats.ledger.today()
     stats.ledger._days = {today: DayRecord(electrical_kwh=40.0, thermal_kwh=100.0, cost_eur=8.0, hours=24.0)}
-    # No configuration or an invalid fuel: both entities are not offered (36
+    # No configuration or an invalid fuel: both entities are not offered (37
     # sensors of the metered-plant set plus the three ungated seasonal figures).
-    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 39
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 40
     assert "energy_reference_heater_cost_season" not in _entity_map(stats)
     assert "energy_reference_heater_savings_season" not in _entity_map(stats)
 
     # An invalid fuel is still not offered.
     stats.reference_heater = ReferenceHeaterConfig(fuel="wood", price=0.1, efficiency_percent=90)
-    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 39
+    assert len(energy_statistics_entities(_entity_coordinator(stats))) == 40
 
     stats.reference_heater = ReferenceHeaterConfig(fuel="gas", price=0.08, efficiency_percent=80)
     entities = _entity_map(stats)
-    assert len(entities) == 41
+    assert len(entities) == 42
 
     cost = entities["energy_reference_heater_cost_season"]
     assert cost.native_value == pytest.approx(10.0)

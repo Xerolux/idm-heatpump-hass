@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, fields
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, Final
+from typing import Any, Final, TypeVar, cast
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import DEFAULT_SEASON_START_MONTH, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 _STORAGE_VERSION: Final = 1
 #: Days kept in the store; older days are pruned on every recorded interval.
@@ -367,7 +368,7 @@ class EnergyLedger:
         self._trend_day: date | None = None
         self._trends: dict[str, Any] = {}
 
-    def cached_trend(self, name: str, compute: Callable[[], Any]) -> Any:
+    def cached_trend(self, name: str, compute: Callable[[], _T]) -> _T:
         """Share a verdict and its evidence until midnight or a new ledger snapshot.
 
         Each load and recorded interval replaces the days mapping in _prune.
@@ -379,7 +380,7 @@ class EnergyLedger:
             self._trends.clear()
         if name not in self._trends:
             self._trends[name] = compute()
-        return self._trends[name]
+        return cast(_T, self._trends[name])
 
     async def async_load(self) -> None:
         """Load persisted days; a failing or foreign store leaves the ledger empty."""

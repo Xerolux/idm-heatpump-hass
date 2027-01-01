@@ -153,6 +153,21 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
   derselben Bedingung nicht verfügbar.
   Tarif-Sensoren mit der Einheit **MWh** (EUR/MWh oder €/MWh) werden neben
   €/kWh, EUR/kWh und ct/kWh akzeptiert.
+- **Stromverbrauchsänderung zur Vorwoche (unveröffentlicht).**
+  `energy_bridge_week` stellt den Strom der letzten sieben vollen Tage den
+  sieben davor gegenüber und zerlegt die Differenz in vier Teile:
+  `weather_kwh` (die Heizgradtage der jüngsten Woche zur Wärme pro Gradtag
+  und zur Heiz-Arbeitszahl der Vorwoche), `hot_water_kwh` (die
+  Warmwasserwärme der jüngsten Woche zur Warmwasser-Arbeitszahl der
+  Vorwoche), `efficiency_kwh` (was die Anlage über oder unter diesen beiden
+  Erwartungen verbraucht hat) und `other_kwh` (der Rest: Standby, Abtauung,
+  Kühlung, Lücken). Die vier ergeben immer zusammen den Zustandswert. Ein
+  Teil liest sich als `unknown`, wenn seine Grundlage fehlt — der
+  Wetteranteil in einer Woche ohne Heizgradtage oder Heizwärme —, und der
+  Strom, den er erklärt hätte, bleibt dann im Rest. Der Sensor braucht sechs
+  vollständige Tage (je zwanzig beobachtete Stunden) in beiden Wochen und ist
+  als Auswertung der Tagebücher des Energie-Buchs gekennzeichnet, nicht als
+  Messwert eines einzelnen Verbrauchers.
 
 Alles auf dieser Seite bleibt lokal: Das Buch liegt in Home Assistants
 eigenem Speicher, und kein Wert wird in die Wärmepumpe geschrieben.
@@ -180,7 +195,7 @@ die Saison der abgeschlossenen davor gegenüber:
   Heizwärme genau dieser gezählten Tage mit echtem Bedarf (je mindestens
   1 kWh) durch ihre Heizgradtagsumme — der spezifische Wärmebedarf des
   Gebäudes, über Saisons und Sanierungen vergleichbar.
-- **Gradtage um die eigene Heizgrenze (unveröffentlicht).** Die
+- **Gradtage um die eigene Heizgrenze (seit 0.47.0).** Die
   Standardwerte oben bleiben unverändert. Sobald der Predictive Advisor die
   Heizgrenze des Gebäudes gelernt hat (siehe *Heizgrenze* auf der Seite
   [Predictive Advisor](Predictive-Advisor)), tragen beide Gradtag-Sensoren

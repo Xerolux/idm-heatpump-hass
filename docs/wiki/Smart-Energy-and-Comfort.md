@@ -139,6 +139,20 @@ locally). From it, further read-only figures are derived:
   of the period's electricity was unpriced, and the season cost sensor stays
   unavailable on the same condition. Tariff sensors priced per **MWh**
   (EUR/MWh or €/MWh) are accepted alongside €/kWh, EUR/kWh and ct/kWh.
+- **Electricity change vs. previous week (unreleased).** `energy_bridge_week`
+  puts the electricity of the last seven complete days against the seven
+  before and splits the difference into four parts: `weather_kwh` (the recent
+  week's heating degree days at the previous week's heat per degree day and
+  heating COP), `hot_water_kwh` (the recent week's hot-water heat at the
+  previous week's hot-water COP), `efficiency_kwh` (what the plant used
+  beyond or below those two expectations) and `other_kwh` (the remainder:
+  standby, defrost, cooling, gaps). The four always add up to the state. A
+  part reads `unknown` without its basis — the weather part in a week without
+  heating degree days or heating heat — and the electricity it would have
+  explained then stays in the remainder. The sensor needs six complete days
+  (twenty observed hours each) in both weeks and is labelled as an analysis
+  of the ledger's own day records, not as a meter reading of a single
+  consumer.
 
 Everything on this page stays local: the ledger is stored in Home Assistant's
 own storage, and no value is written to the heat pump.
@@ -165,7 +179,7 @@ season against the completed one before it:
   heat of exactly those counted days with real demand (at least 1 kWh each) by
   their degree-day sum — the building's specific heat demand, comparable
   across seasons and renovations.
-- **Degree days around your own heating limit (unreleased).** The standard
+- **Degree days around your own heating limit (since 0.47.0).** The standard
   figures above stay as they are. Once the Predictive Advisor has learned the
   building's heating limit (see *Heating limit* on the
   [Predictive Advisor](Predictive-Advisor) page), both degree-day sensors add

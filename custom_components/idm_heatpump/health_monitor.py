@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import median
-from typing import Any, Final, TypeVar, cast
+from typing import Any, Final, TypeVar
 
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
@@ -247,7 +247,7 @@ _Trend = TypeVar("_Trend")
 def _trend(ledger: Any, name: str, compute: Callable[[], _Trend]) -> _Trend:
     """Reuse the same numerical result for checks and entity attributes."""
     if isinstance(ledger, EnergyLedger):
-        return cast(_Trend, ledger.cached_trend(name, compute))
+        return ledger.cached_trend(name, compute)
     return compute()
 
 
