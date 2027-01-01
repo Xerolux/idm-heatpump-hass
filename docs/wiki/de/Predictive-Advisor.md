@@ -331,7 +331,7 @@ Wetter-Entität konfiguriert, vergleicht jeder Abruf die eigene Außentemperatur
 des Reglers mit der aktuellen Temperatur der Entität. Pro abgeschlossenem
 Lokaltag bildet der Advisor je Quelle den Mittelwert über die Messwerte des
 Tages und deren Differenz (Regler − Wetter); die Auffälligkeit nutzt den
-**Median** der Tagesdifferenzen über die letzten 30 gültigen Tage, sodass
+**Median** der Tagesdifferenzen über die letzten 30 Tage, sodass
 ein einzelner warmer Nachmittag keine Abweichung erfindet. Ein Tag zählt,
 wenn beide Quellen mindestens 12 Messwerte geliefert haben; nötig sind
 mindestens **14 gültige Tage** und ein Median von **3,0 K** oder mehr —

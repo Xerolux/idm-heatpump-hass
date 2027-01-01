@@ -266,7 +266,7 @@ def outdoor_sensor_offset(days: Sequence[tuple[float, float, int, int]]) -> dict
     and both sample counts. Days where either source logged fewer than
     ``_OFFSET_MIN_DAY_SAMPLES`` samples cannot represent the day and drop
     out. The offset is the median of the daily deltas (plant − weather) over
-    the last 30 qualified days; the finding needs at least 14 of them and a
+    the last 30 days; the finding needs at least 14 qualified days and a
     median of at least 3.0 K in magnitude. Positive means the plant sensor
     reads warmer than the weather source.
     """
@@ -1218,9 +1218,9 @@ class AdvisorEngine:
                 )
             )
         # Withdraw the anomaly recommendations that no longer hold. Findings
-        # whose reasons belong to dedicated producers (condensation risk,
-        # outdoor sensor offset, capacity limit) manage their own lifecycle
-        # in those producers and are not touched here.
+        # whose reasons belong to dedicated producers (outdoor sensor offset,
+        # capacity limit) manage their own lifecycle in those producers and
+        # are not touched here; the condensation ids are covered by ``found``.
         for rec in list(self._advisor.active_recommendations):
             if (
                 rec.category is RecommendationCategory.ANOMALY

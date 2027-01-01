@@ -314,7 +314,7 @@ weather entity configured, every poll compares the controller's own outdoor
 temperature with the entity's current-conditions temperature. Per completed
 local day the advisor forms each source's mean over that day's samples and
 their difference (plant − weather); the finding uses the **median** of the
-daily differences over the last 30 qualified days, so one warm afternoon
+daily differences over the last 30 days, so one warm afternoon
 cannot fabricate an offset. A day qualifies when both sources logged at
 least 12 samples; at least **14 qualified days** and a median of
 **3.0 K** or more are required, positive meaning the plant sensor reads

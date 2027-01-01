@@ -2031,7 +2031,7 @@ def test_outdoor_sensor_offset_rule_and_windows() -> None:
     assert outdoor_sensor_offset(_offset_days(13, 5.0)) is None
     assert outdoor_sensor_offset(_offset_days(13, 5.0) + [(15.0, 10.0, 1, 24)]) is None
     assert outdoor_sensor_offset(_offset_days(13, 5.0) + [(15.0, 10.0, 24, 2)]) is None
-    # Only the last 30 qualified days form the window.
+    # Only the last 30 days form the window.
     assert outdoor_sensor_offset(_offset_days(35, 5.0)) == {"offset_k": 5.0, "days": 30}
 
 
