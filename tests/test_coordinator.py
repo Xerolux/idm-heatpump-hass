@@ -4040,6 +4040,37 @@ class TestAnalysisAndStatisticsHooks:
         assert evaluate.call_args.args[1]["temp"] == 20.0
         assert coord.config_drift == [{"key": "temp", "current": 20.0}]
 
+    async def test_guard_waits_for_confirmed_readback_and_restored_boost(self, mock_hass, mock_config_entry):
+        from custom_components.idm_heatpump.config_guard import ConfigGuard
+
+        reg = RegisterDef(address=1000, datatype=DataType.FLOAT, name="temp", writable=True)
+        client = MagicMock()
+        client.read_batch = AsyncMock(return_value={"temp": 20.0})
+        client.write_register = AsyncMock()
+        coord, _ = _make_coordinator(
+            mock_hass, mock_config_entry, client=client, registers=[reg], number_descriptions=[{"register": reg}]
+        )
+        guard = ConfigGuard(mock_hass, mock_config_entry.entry_id)
+        guard.values = {"temp": 20.0}
+        guard.saved_at = "2026-12-31T10:00:00+00:00"
+        coord.attach_config_guard(guard)
+        assert coord.config_drift is None
+        with patch("custom_components.idm_heatpump.config_guard.ir"):
+            coord.data = await coord._async_update_data()
+            assert coord.config_guard_data == {"temp": 20.0}
+            assert coord.config_drift is None  # restored boost ownership not loaded yet
+            coord.attach_dhw_boost_manager(SimpleNamespace(active=False))
+            coord._evaluate_config_drift(coord.config_guard_data)
+            assert coord.config_drift == []
+            await coord.async_write_register(reg, 22.0, confirm=False)
+            assert coord.data["temp"] == 22.0
+            assert coord.config_guard_data is None
+            assert coord.config_drift is None
+            client.read_batch.return_value = {"temp": 22.0}
+            coord.data = await coord._async_update_data()
+            assert coord.config_guard_data == {"temp": 22.0}
+            assert coord.config_drift[0]["current"] == 22.0
+
     async def test_config_guard_failure_does_not_break_the_poll(self, mock_hass, mock_config_entry, caplog):
         from custom_components.idm_heatpump.config_guard import ConfigGuard
 

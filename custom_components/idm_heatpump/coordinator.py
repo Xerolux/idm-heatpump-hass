@@ -39,7 +39,7 @@ from idm_heatpump import (
 )
 
 from .adapter_glt import is_external_power_measurement
-from .config_guard import ConfigGuard, evaluate_config_drift
+from .config_guard import ConfigGuard, evaluate_config_drift, setpoint_invalidation_addresses
 from .const import (
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
@@ -364,6 +364,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._plant_history: PlantHistory | None = None
 
         self._config_guard: ConfigGuard | None = None
+        self._config_guard_data: dict[str, Any] | None = None
+        self._config_guard_addresses: frozenset[int] = frozenset()
         self._config_drift: list[dict[str, Any]] | None = None
         self._plant_events: PlantEventTracker | None = None
         self._plant_event_error: str | None = None
@@ -671,11 +673,18 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def attach_config_guard(self, guard: ConfigGuard) -> None:
         """Attach the saved setpoint reference before first refresh."""
         self._config_guard = guard
-        self._config_drift = [] if guard.configured else None
+        self._config_guard_data = None
+        self._config_guard_addresses = frozenset()
+        self._config_drift = None
 
     @property
     def config_guard(self) -> ConfigGuard | None:
         return self._config_guard
+
+    @property
+    def config_guard_data(self) -> Mapping[str, Any] | None:
+        """Latest confirmed plant snapshot, never an optimistic write overlay."""
+        return self._config_guard_data
 
     @property
     def config_drift(self) -> list[dict[str, Any]] | None:
@@ -691,8 +700,18 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._config_guard is None:
             return
         try:
+            self._config_guard_data = dict(data)
+            self._config_guard_addresses = setpoint_invalidation_addresses(self)
+            # A persisted boost may own targets from before a reload. Wait for
+            # its manager to load before judging the first Modbus snapshot.
+            if self._config_guard.configured and self.update_interval is not None and self._dhw_boost_manager is None:
+                self._config_drift = None
+                return
             self._config_drift = evaluate_config_drift(self, data)
         except Exception:
+            self._config_guard_data = None
+            self._config_guard_addresses = frozenset()
+            self._config_drift = None
             _LOGGER.warning("Could not compare the IDM setpoints; normal polling continues", exc_info=True)
 
     @property
@@ -2036,7 +2055,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # is published here.
                 self._publish_plant_events(merged)
                 self.data = merged
-                self._evaluate_config_drift(merged)
+                # This merge can carry optimistic control values from self.data.
+                # Only a fresh Modbus poll is evidence for its setpoint guard.
         else:
             # Web-only operation: the web snapshot is the sole data source, so
             # the register bridge replaces (not merges into) the snapshot -
@@ -2632,6 +2652,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._clear_confirmed_write_issue(reg)
         self._write_timestamps[reg.address] = time.monotonic()
         self.last_written[reg.address] = AcceptedWrite(value, (self.data or {}).get(reg.name))
+        if self._config_guard_data is not None and reg.address in self._config_guard_addresses:
+            # A delivered command is not yet a controller reading. Do not
+            # replace the reference or report a match until the next poll.
+            self._config_guard_data = None
+            self._config_drift = None
         # Optimistic update so entities reflect the new value immediately.
         # Replace the snapshot dict (do not mutate in place) so concurrent web
         # merges that re-read self.data cannot race mid-mutation.

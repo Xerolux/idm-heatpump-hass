@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "29972e2e0504aae3c7971d50feb0f736cd5686065c8bd3f401b5a4ba4a96e1d2"
+      "reviewed_source_sha256": "56c18e65e09fa3dd998dd38e934f397624df398b97c64b0dc2b5cd10ea3d63ce"
     },
     {
       "feature": "Model and register semantics",
@@ -72,7 +72,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "57c9d575d7b08146e012b6db7f080518fe65bfc3f3bebf11083cab7722fe41ed"
+      "reviewed_source_sha256": "65df0da0096a352bc29ff9d985effa0ce313b85585b3ceab45d1b578fb5e88ec"
     },
     {
       "feature": "Core entities and device placement",
@@ -223,7 +223,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "acaf58dc58aec1bcc1632a7480e01c91deda3eaa810649bca590ac4ca2789966"
+      "reviewed_source_sha256": "b5405e96c5676eb4d08ac30453ff5606265453065c31e3d6f4b842924b9af6fe"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -264,7 +264,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "5630af65efe00f7a3bb72c41210794b09d396a644bbb760fc967abbb5cea7493"
+      "reviewed_source_sha256": "43b97bcb1c22a40a40af687e62b461356fbccd5639c67e527aa380b7a795ed6e"
     },
     {
       "feature": "Controller time programs",

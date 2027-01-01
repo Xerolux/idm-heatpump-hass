@@ -113,17 +113,19 @@ def test_setpoint_items_skip_undefined_unused_and_non_finite_values() -> None:
     items = setpoint_items(coordinator)
 
     assert set(items) == {"dhw_circulation_pump"}
+    for invalid in ("invalid", float("inf")):
+        coordinator.data["hc_a_mode"] = invalid
+        assert "hc_a_mode" not in setpoint_items(coordinator)
 
 
-def test_a_poll_that_is_not_published_yet_is_read_through_a_view() -> None:
-    coordinator = _coordinator(DATA)
-    view = module._with_data(coordinator, {"hc_a_heating_curve": 1.0})
-    assert view is not coordinator
-    # The view answers with the new snapshot and with everything else from the coordinator.
-    assert view.data == {"hc_a_heating_curve": 1.0}
-    assert view.number_descriptions is coordinator.number_descriptions
-    assert module._with_data(coordinator, None) is coordinator
-    assert module._with_data(coordinator, DATA) is coordinator
+def test_readings_do_not_depend_on_optimistic_coordinator_data() -> None:
+    coordinator = _coordinator({**DATA, "hc_a_heating_curve": 1.2})
+    coordinator.config_guard_data = DATA.copy()
+    assert setpoint_items(coordinator)["hc_a_heating_curve"].value == 0.8
+    assert setpoint_items(coordinator, {**DATA, "hc_a_heating_curve": 1.0})["hc_a_heating_curve"].value == 1.0
+    assert coordinator.data["hc_a_heating_curve"] == 1.2
+    coordinator.config_guard_data = None
+    assert setpoint_items(coordinator) == {}
 
 
 def test_automation_owned_keys_follow_the_switched_on_automations() -> None:
@@ -131,20 +133,30 @@ def test_automation_owned_keys_follow_the_switched_on_automations() -> None:
     assert module.automation_owned_keys(bare) == frozenset()
     assert module.automation_owned_keys(SimpleNamespace(config_entry=SimpleNamespace(options="nope"))) == frozenset()
 
-    boost = SimpleNamespace(dhw_boost=SimpleNamespace(active=True))
-    assert module.automation_owned_keys(boost) == frozenset({"dhw_setpoint", "system_mode"})
-    idle = SimpleNamespace(dhw_boost=SimpleNamespace(active=False))
+    boost = SimpleNamespace(dhw_boost_manager=SimpleNamespace(active=True))
+    assert module.automation_owned_keys(boost) == frozenset({"dhw_setpoint", "system_mode", "demand_onetime_dhw"})
+    idle = SimpleNamespace(dhw_boost_manager=SimpleNamespace(active=False))
     assert module.automation_owned_keys(idle) == frozenset()
 
-    options = {"comfort_schedule": True, "comfort_schedule_circuit": "A", "energy_manager": True}
+    options = {
+        "comfort_schedule": True,
+        "comfort_schedule_exclusive_control": True,
+        "comfort_schedule_circuit": "A",
+        "energy_manager": True,
+    }
     assert module.automation_owned_keys(SimpleNamespace(config_entry=SimpleNamespace(options=options))) == frozenset(
-        {
-            "hc_a_room_setpoint_heat_normal",
-            "cascade_max_power_heating",
-            "cascade_max_power_cooling",
-            "cascade_max_power_dhw",
-        }
+        {"hc_a_room_setpoint_heat_normal"}
     )
+    for change in (
+        {"comfort_schedule_exclusive_control": False},
+        {"write_protection": True},
+        {"feature_profile": "vanilla"},
+        {"comfort_schedule": False},
+    ):
+        assert (
+            module.automation_owned_keys(SimpleNamespace(config_entry=SimpleNamespace(options=options | change)))
+            == frozenset()
+        )
     assert (
         module.automation_owned_keys(SimpleNamespace(config_entry=SimpleNamespace(options={"comfort_schedule": True})))
         == frozenset()
@@ -407,6 +419,7 @@ async def test_config_drift_fix_flow_accepts_the_current_values(mock_hass) -> No
     coordinator = _coordinator({**DATA, "hc_a_heating_curve": 1.4}, saved={"hc_a_heating_curve": 0.8})
     entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(coordinator=coordinator))
     mock_hass.config_entries.async_get_entry.return_value = entry
+    coordinator.hass = mock_hass
     ir.async_delete_issue.reset_mock()
 
     flow = await async_create_fix_flow(mock_hass, "config_drift_entry", {"entry_id": "entry"})
@@ -418,7 +431,7 @@ async def test_config_drift_fix_flow_accepts_the_current_values(mock_hass) -> No
         result = await flow.async_step_init({})
     assert result["type"] == "create_entry"
     assert coordinator.config_guard.values["hc_a_heating_curve"] == 1.4
-    ir.async_delete_issue.assert_any_call(mock_hass, module.DOMAIN, "config_drift_entry")
+    ir.async_delete_issue.assert_called_once_with(mock_hass, module.DOMAIN, "config_drift_entry")
     assert coordinator.config_guard.saved_at is not None
 
 
@@ -431,3 +444,163 @@ async def test_config_drift_fix_flow_aborts_without_an_entry(mock_hass) -> None:
     assert (await flow.async_step_init({}))["type"] == "abort"
     flow = await async_create_fix_flow(mock_hass, "config_drift_entry", {})
     assert (await flow.async_step_init({}))["type"] == "abort"
+
+
+def test_missing_saved_registers_do_not_clear_existing_drift() -> None:
+    coordinator = _coordinator({}, saved={"hc_a_heating_curve": 0.8})
+    with _issue_registry(existing=True)[0]:
+        assert evaluate_config_drift(coordinator) is None
+    ir.async_delete_issue.assert_not_called()
+
+
+def test_pending_control_value_is_not_confirmed_setpoint_evidence() -> None:
+    from datetime import UTC, datetime
+
+    from custom_components.idm_heatpump.manual_writes import ManualWrites, PendingWrite
+
+    coordinator = _coordinator(DATA, saved={"hc_a_heating_curve": 0.8})
+    register = coordinator.number_descriptions[0]["register"]
+    coordinator.manual_writes = ManualWrites(coordinator)
+    coordinator.manual_writes.pending[register.address] = PendingWrite(register, 1.2, 0.8, datetime.now(UTC))
+
+    assert setpoint_items(coordinator)["hc_a_heating_curve"].value == 0.8
+    assert module.config_drift(coordinator) == []
+
+
+def test_multi_window_schedule_ownership_matches_runtime() -> None:
+    options = {
+        "comfort_schedule": True,
+        "comfort_schedule_exclusive_control": True,
+        "comfort_schedule_circuit": "a",
+        "heating_circuits": ["a", "b", "d"],
+        "comfort_schedule_windows": "b,06:00,08:00,22\nd,17:00,19:00,21",
+    }
+    coordinator = _coordinator(DATA)
+    coordinator.config_entry.options = options
+    coordinator.number_descriptions.extend(
+        {"register": _register(f"hc_{circuit}_room_setpoint_heat_normal")} for circuit in ("a", "b", "d")
+    )
+    assert module.automation_owned_keys(coordinator) == frozenset(
+        {"hc_b_room_setpoint_heat_normal", "hc_d_room_setpoint_heat_normal"}
+    )
+
+
+@pytest.mark.asyncio
+async def test_empty_snapshot_cannot_erase_reference() -> None:
+    from homeassistant.exceptions import ServiceValidationError
+
+    coordinator = _coordinator({}, saved={"hc_a_heating_curve": 0.8})
+    with pytest.raises(ServiceValidationError):
+        await save_setpoint_snapshot(coordinator)
+    assert coordinator.config_guard.values == {"hc_a_heating_curve": 0.8}
+
+
+def test_partial_saved_readings_are_unknown_but_known_drift_is_still_reported() -> None:
+    coordinator = _coordinator(
+        {"hc_a_heating_curve": 0.8},
+        saved={"hc_a_heating_curve": 0.8, "dhw_setpoint": 48.0},
+    )
+    with _issue_registry(existing=True)[0]:
+        assert evaluate_config_drift(coordinator) is None
+    ir.async_delete_issue.assert_not_called()
+    coordinator.data["hc_a_heating_curve"] = 1.0
+    assert module.config_drift(coordinator)[0]["current"] == 1.0
+    coordinator.data.update({"dhw_setpoint": 48.0, "hc_a_heating_curve": 0.8})
+    assert module.config_drift(coordinator) == []
+
+
+@pytest.mark.asyncio
+async def test_partial_or_stale_snapshot_preserves_existing_reference() -> None:
+    from homeassistant.exceptions import ServiceValidationError
+
+    coordinator = _coordinator(
+        {"hc_a_heating_curve": 0.8},
+        saved={"hc_a_heating_curve": 0.8, "dhw_setpoint": 48.0},
+    )
+    reference = coordinator.config_guard.values.copy()
+    with pytest.raises(ServiceValidationError):
+        await save_setpoint_snapshot(coordinator)
+    coordinator.data = DATA.copy()
+    coordinator.last_update_success = False
+    with pytest.raises(ServiceValidationError):
+        await save_setpoint_snapshot(coordinator)
+    coordinator.last_update_success = True
+    coordinator.poll_statistics = SimpleNamespace(consecutive_failures=1)
+    with pytest.raises(ServiceValidationError):
+        await save_setpoint_snapshot(coordinator)
+    assert coordinator.config_guard.values == reference
+
+
+@pytest.mark.asyncio
+async def test_storage_failure_leaves_previous_reference_in_memory() -> None:
+    coordinator = _coordinator(DATA, saved={"hc_a_heating_curve": 0.7})
+    guard = coordinator.config_guard
+    from unittest.mock import AsyncMock
+
+    guard._store.async_save = AsyncMock(side_effect=OSError("disk"))
+    with pytest.raises(OSError):
+        await guard.async_save(setpoint_items(coordinator))
+    assert guard.values == {"hc_a_heating_curve": 0.7}
+    assert guard.saved_at == "2026-12-31T10:00:00+00:00"
+
+
+def test_invalid_schedule_rows_use_same_legacy_fallback() -> None:
+    options = {
+        "comfort_schedule": True,
+        "comfort_schedule_exclusive_control": True,
+        "comfort_schedule_windows": "invalid",
+    }
+    coordinator = _coordinator(DATA)
+    coordinator.config_entry.options = options
+    assert module.automation_owned_keys(coordinator) == frozenset({"hc_a_room_setpoint_heat_normal"})
+
+
+def test_stale_data_never_displays_ok_even_with_cached_result() -> None:
+    coordinator = _coordinator(DATA, saved={"hc_a_heating_curve": 0.8})
+    coordinator.config_drift = []
+    sensor = IdmConfigDriftSensor(coordinator)
+    assert sensor.native_value == "ok"
+    coordinator.poll_statistics = SimpleNamespace(consecutive_failures=1)
+    assert sensor.native_value is None
+    coordinator.update_interval = None
+    coordinator.web_alive = False
+    assert sensor.native_value is None
+    coordinator.web_alive = True
+    assert sensor.native_value == "ok"
+
+
+@pytest.mark.asyncio
+async def test_fix_flow_retains_reference_and_issue_without_current_readings(mock_hass) -> None:
+    from custom_components.idm_heatpump.repairs import async_create_fix_flow
+
+    coordinator = _coordinator({}, saved={"hc_a_heating_curve": 0.8})
+    entry = SimpleNamespace(entry_id="entry", runtime_data=SimpleNamespace(coordinator=coordinator))
+    mock_hass.config_entries.async_get_entry.return_value = entry
+    flow = await async_create_fix_flow(mock_hass, "config_drift_entry", {"entry_id": "entry"})
+    result = await flow.async_step_init({})
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": "setpoint_snapshot_incomplete"}
+    assert coordinator.config_guard.values == {"hc_a_heating_curve": 0.8}
+    ir.async_delete_issue.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_empty_storage_save_is_refused() -> None:
+    from homeassistant.exceptions import ServiceValidationError
+
+    coordinator = _coordinator(DATA, saved={"hc_a_heating_curve": 0.8})
+    with pytest.raises(ServiceValidationError):
+        await coordinator.config_guard.async_save({})
+    assert coordinator.config_guard.values == {"hc_a_heating_curve": 0.8}
+
+
+def test_invalidation_addresses_exclude_forwarded_measurements_even_during_boost() -> None:
+    coordinator = _coordinator(
+        DATA,
+        registers=[
+            {"register": RegisterDef(3000, DataType.FLOAT, "dhw_setpoint", writable=True)},
+            {"register": RegisterDef(3002, DataType.FLOAT, "hc_a_ext_room_temp", writable=True)},
+        ],
+    )
+    coordinator.dhw_boost_manager = SimpleNamespace(active=True)
+    assert module.setpoint_invalidation_addresses(coordinator) == frozenset({3000})

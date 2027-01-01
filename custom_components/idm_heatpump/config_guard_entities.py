@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
 
-from .config_guard import setpoint_items
+from .config_guard import setpoint_items, snapshot_current
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 
 
@@ -30,7 +30,7 @@ class IdmConfigDriftSensor(IdmCoordinatorEntityBase, SensorEntity):
     @property
     def native_value(self) -> str | None:
         drift = getattr(self.coordinator, "config_drift", None)
-        if drift is None:
+        if drift is None or not snapshot_current(self.coordinator):
             return None
         return "drift" if drift else "ok"
 
