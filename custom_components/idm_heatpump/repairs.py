@@ -22,6 +22,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from .config_guard import save_setpoint_snapshot
 from .const import (
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
@@ -34,6 +35,7 @@ from .const import (
     CONF_WEB_PIN,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    ISSUE_CONFIG_DRIFT,
     SCAN_INTERVAL_MAX,
     SCAN_INTERVAL_MIN,
     SCAN_INTERVAL_SUGGESTION_STEP,
@@ -72,6 +74,8 @@ async def async_create_fix_flow(
         return IdmFirmwareObservedRepairFlow(hass, issue_id, data or {})
     if issue_id.startswith(_ISSUE_SOLAR_MODULE_UNUSED):
         return IdmSolarUnusedRepairFlow(hass, data or {})
+    if issue_id.startswith(ISSUE_CONFIG_DRIFT):
+        return IdmConfigDriftRepairFlow(hass, data or {})
     if issue_id.startswith(_ISSUE_SCAN_INTERVAL_TOO_LOW):
         return IdmScanIntervalRepairFlow(hass, data or {})
     if issue_id == WHATS_NEW_ISSUE_ID:
@@ -537,4 +541,33 @@ class IdmSolarUnusedRepairFlow(repairs.RepairsFlow):
             DOMAIN,
             f"{_ISSUE_SOLAR_MODULE_UNUSED}_{entry.entry_id}",
         )
+        return self.async_create_entry(title="", data={})
+
+
+class IdmConfigDriftRepairFlow(repairs.RepairsFlow):
+    """Accept the plant's current setpoints as the new reference.
+
+    The issue follows the ``config_drift`` sensor: a saved setpoint snapshot
+    no longer matches the plant. The one action stores the current values as
+    the new reference; nothing is written to the plant.
+    """
+
+    def __init__(self, hass: HomeAssistant, data: dict[str, Any]) -> None:
+        self.hass = hass
+        self._issue_data = data
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Confirm that the current values become the reference."""
+        entry_id = self._issue_data.get("entry_id")
+        entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
+        coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+        guard = getattr(coordinator, "config_guard", None)
+        if user_input is None:
+            return self.async_show_form(step_id="init", data_schema=vol.Schema({}))
+        if guard is None:
+            return self.async_abort(reason="entry_not_found")
+        # The save already cleared the issue through the coordinator; this
+        # covers an entry whose coordinator was replaced meanwhile.
+        await save_setpoint_snapshot(coordinator)
+        ir.async_delete_issue(self.hass, DOMAIN, f"{ISSUE_CONFIG_DRIFT}_{entry_id}")
         return self.async_create_entry(title="", data={})

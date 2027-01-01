@@ -15,6 +15,7 @@ from homeassistant.loader import async_get_integration
 
 from .ai_advisor import CONF_AI_URL
 from .ai_cloud import CLOUD_KEYS, preview_cloud_payload
+from .config_guard import setpoint_items
 from .const import (
     CONF_HOST,
     CONF_PORT,
@@ -465,6 +466,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
                 "predictive_advisor": _predictive_advisor_diagnostics(entry),
                 "outbound_payload_previews": _outbound_payload_previews(entry),
                 "energy_statistics": _energy_statistics_diagnostics(coordinator),
+                # Every writable setpoint with value and range: the local
+                # export of the plant's settings, read-only.
+                "setpoints": [item.to_dict() for item in setpoint_items(coordinator).values()],
+                "setpoint_snapshot": _setpoint_snapshot_diagnostics(coordinator),
                 "knx_bridge": _knx_bridge_diagnostics(entry),
             },
             TO_REDACT,
@@ -519,6 +524,18 @@ def _predictive_advisor_diagnostics(entry: ConfigEntry) -> dict[str, Any] | None
     if engine is not None:
         section["efficiency"] = engine.efficiency
     return section
+
+
+def _setpoint_snapshot_diagnostics(coordinator: Any) -> dict[str, Any] | None:
+    """The saved setpoint reference of the configuration guard, None without one."""
+    guard = getattr(coordinator, "config_guard", None)
+    if guard is None or not guard.configured:
+        return None
+    return {
+        "saved_at": guard.saved_at,
+        "values": dict(guard.values),
+        "drift": getattr(coordinator, "config_drift", None),
+    }
 
 
 def _energy_statistics_diagnostics(coordinator: Any) -> dict[str, Any] | None:

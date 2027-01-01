@@ -1025,3 +1025,22 @@ The open panel checks cached readings every minute and records a snapshot every 
 Live observation retains up to 4,096 events for up to 14 days. SG Ready tracks controller colour transitions after the first valid reading. Baselines, gaps and repeats do not count. Short signals between polls can be missed. Status alone cannot prove an external command or its effect. The bridge API records confirmed register 4108 changes in watts. Renewals do not count again. Release and externally observed changes are separate events. The API cannot prove the identity of the upstream sender. See the app journal for simulations and rejected requests.
 
 With the advisor active, select 1, 3 or 7 calendar days starting tomorrow. Estimates use hourly outdoor temperatures or the average of daily highs and lows. Heat demand combines positive temperature differences relative to indoor temperature (21 °C fallback), learned heat loss and day length. Heating electricity divides demand by the observed heating COP and excludes hot water and auxiliary heaters. PV requires complete daily coverage. Missing data is never extrapolated. The view is experimental and read-only.
+
+## Configuration guard (unreleased)
+
+Call the service `idm_heatpump.save_setpoint_snapshot` once, when the plant is
+set up the way you want it. From then on the enum sensor *Setpoint deviation
+from snapshot* (`config_drift`) reads `ok` while every guarded setpoint still
+matches that snapshot, and `drift` as soon as one differs — an installer, the
+controller menu, a firmware update or another integration changed it. A
+repair issue names the changed registers; its fix flow accepts the current
+values as the new reference. Restoring a value is always your decision.
+
+Guarded are the writable settings the plant exposes: heating curves, room and
+flow setpoints, modes, limits, switches. Not guarded are the registers the
+integration fills from Home Assistant sensors (room temperature, humidity,
+storage temperature, power) and, only while they are switched on, the targets
+of the DHW boost, the comfort scheduler and the energy manager. Two float
+values closer than 0.05 are the same setpoint. *Download diagnostics* lists
+every setpoint with value, unit and range under `setpoints`, next to the saved
+reference — the local export of the plant's settings.
