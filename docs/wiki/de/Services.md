@@ -388,7 +388,7 @@ zurückzugeben.
 
 ## reset_maintenance
 
-Startet das **Wartungsintervall** (unveröffentlicht) ab dem aktuellen
+Startet das **Wartungsintervall** (ab 0.48.0-b1) ab dem aktuellen
 Betriebsstundenstand des Reglers neu. Stelle `maintenance_interval_hours`
 unter *Berater & KI → Anlagenzustand & Taktung* ein (0 hält den Hinweis aus);
 der Sensor *Reststunden bis zur Wartung* (`maintenance_hours_remaining`) zählt
@@ -472,7 +472,7 @@ mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
 ## save_setpoint_snapshot
 
 Speichert aktuell bestätigte schreibbare Sollwerte als Referenz für den
-**Konfigurations-Wächter** (unveröffentlicht): Heizkurven, Raum- und
+**Konfigurations-Wächter** (ab 0.48.0-b1): Heizkurven, Raum- und
 Vorlaufsollwerte, Modi, Grenzen und Schalter. Von da an liest der
 Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok` oder
 `drift`, und ein Repairs-Hinweis nennt die Register, die vom Snapshot

@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.48.0-b1 — 2027-01-01
+
+Erste Beta des Berater-Folgeprogramms, alles schreibgeschützt: Stromverbrauchsbrücke zur Vorwoche, Konfigurations-Wächter mit Sollwertexport in den Diagnosen, Winterbereitschaft, Beobachtungen zu Speichertemperatur und Störflags über eine lokale Tages-Historie, optionales Wartungsintervall über den eigenen Betriebsstundenzähler des Reglers und zwei Anlagenberater-Beobachtungen (Außensensor gegen die konfigurierte Wetterentität, Raum-Sollwert an Kaltptagen nicht erreicht). Die historienbasierten Prüfungen und die beiden Berater-Beobachtungen brauchen Tage bis Wochen Daten, bevor sie etwas melden.
+
 ## v0.47.0 — 2026-12-31
 
 Advisor-Geräte-Trigger und anlagenspezifische Gradtage; Taupunkt aus gepaarten Raumwerten, Kühlwasser-Istwert und Sollwert getrennt. Numerische Prognosen verlangen erneute Cloud-Freigabe. Modbus-Diagnose trennt historische Registerfehler, Anfrageergebnis und Socket-Zustand (#920). Flottenvergleich (#922) nur Konzept; API 2.29.1 unverändert.

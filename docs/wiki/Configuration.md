@@ -282,9 +282,9 @@ sensor turns on:
 | `cycling_starts_per_hour` | More compressor starts within any rolling hour than this mark conspicuous cycling | 3 (1–12) |
 | `cycling_critical_run_minutes` | A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling | 6 (1–30) |
 | `cycling_starts_per_day` | More compressor starts within 24 hours than this mark conspicuous cycling; 0 switches this limit off | 0 (off; 0–100 in steps of 5) |
-| `legionella_temperature` | Tank-top probe threshold for a local observation, not a drinking-water hygiene test (unreleased) | 60 (45–75 °C) |
-| `legionella_hold_minutes` | Summed minutes per day at or above the tank-top threshold, not a continuous hold (unreleased) | 10 (1–120) |
-| `maintenance_interval_hours` | Operating hours after a confirmed reference; start tracking with `reset_maintenance`; 0 keeps it off (unreleased) | 0 (off; 0–50,000 in steps of 100) |
+| `legionella_temperature` | Tank-top probe threshold for a local observation, not a drinking-water hygiene test (from 0.48.0-b1) | 60 (45–75 °C) |
+| `legionella_hold_minutes` | Summed minutes per day at or above the tank-top threshold, not a continuous hold (from 0.48.0-b1) | 10 (1–120) |
+| `maintenance_interval_hours` | Operating hours after a confirmed reference; start tracking with `reset_maintenance`; 0 keeps it off (from 0.48.0-b1) | 0 (off; 0–50,000 in steps of 100) |
 
 Set cycling limits under **Advice & AI → Health & cycling**. See
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#cycling-figures-and-conspicuous-cycling).
@@ -1027,7 +1027,7 @@ Live observation retains up to 4,096 events for up to 14 days. SG Ready tracks c
 
 With the advisor active, select 1, 3 or 7 calendar days starting tomorrow. Estimates use hourly outdoor temperatures or the average of daily highs and lows. Heat demand combines positive temperature differences relative to indoor temperature (21 °C fallback), learned heat loss and day length. Heating electricity divides demand by the observed heating COP and excludes hot water and auxiliary heaters. PV requires complete daily coverage. Missing data is never extrapolated. The view is experimental and read-only.
 
-## Configuration guard (unreleased)
+## Configuration guard (from 0.48.0-b1)
 
 Call the service `idm_heatpump.save_setpoint_snapshot` once, when the plant is
 set up the way you want it. From then on the enum sensor *Setpoint deviation
