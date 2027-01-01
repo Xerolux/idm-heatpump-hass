@@ -82,6 +82,7 @@ from .internal_messages import (
     format_internal_message,
     internal_message_text,
 )
+from .maintenance_entities import IdmMaintenanceSensor, maintenance_sensor_entities
 from .operation_entities import (
     IdmOperationSensor,
     operation_sensor_entities,
@@ -638,6 +639,7 @@ async def async_setup_entry(
         | IdmHealthReportSensor
         | IdmWinterReadinessSensor
         | IdmHealthScoreSensor
+        | IdmMaintenanceSensor
         | IdmEnergyStatisticsSensor
         | ComfortAdvisorySensor
         | IdmAiReportSensor
@@ -723,6 +725,7 @@ async def async_setup_entry(
     entities += connection_sensor_entities(coordinator)
     entities += firmware_sensor_entities(hass, entry, coordinator)
     entities += telemetry_status_sensor_entities(hass, entry, coordinator)
+    entities += maintenance_sensor_entities(coordinator)
     if entry.options.get(CONF_COMMUNICATION_DIAGNOSTICS, False):
         entities += _communication_diagnostic_entities(coordinator)
     if entry.options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART and entry.options.get(

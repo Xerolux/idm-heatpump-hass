@@ -228,6 +228,7 @@ from .internal_messages import warm_error_code_database
 from .knx_bridge import KnxBridge, KnxBridgeConfig
 from .knx_catalog import OBJECT_GROUPS, InvalidGroupAddressError
 from .library_adapter import get_idm_client
+from .maintenance import MaintenanceTracker
 from .modbus_shared_transport import HaModbusTransport, create_shared_modbus_transport
 from .modbus_transport import ModbusConnectionTransport, ModbusTcpEndpoint
 from .model_resolution import (
@@ -583,6 +584,13 @@ async def _async_attach_plant_history(
     coordinator.attach_plant_history(plant_history)
 
 
+async def _async_attach_maintenance(hass: HomeAssistant, entry: IdmConfigEntry, coordinator: IdmCoordinator) -> None:
+    """Load the stored service baseline; the reminder itself needs a non-zero interval option."""
+    tracker = MaintenanceTracker(hass, entry.entry_id)
+    await tracker.async_load()
+    coordinator.attach_maintenance(tracker)
+
+
 async def _async_setup_web_only_entry(
     hass: HomeAssistant,
     entry: IdmConfigEntry,
@@ -717,6 +725,7 @@ async def _async_setup_web_only_entry(
     coordinator.setup_registers(web_circuits, zone_count, web_zone_rooms, model_info=detected_model_info)
     coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
     await _async_attach_plant_history(hass, entry, coordinator, float(web_scan_interval))
+    await _async_attach_maintenance(hass, entry, coordinator)
     coordinator.data = {}
 
     optional_platforms = await _async_optional_platforms(hass)
@@ -1219,6 +1228,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         )
         coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
         await _async_attach_plant_history(hass, entry, coordinator, float(scan_interval))
+        await _async_attach_maintenance(hass, entry, coordinator)
 
         operation_analysis = None
         energy_statistics = None

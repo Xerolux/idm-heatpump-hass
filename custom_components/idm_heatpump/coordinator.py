@@ -80,6 +80,7 @@ if TYPE_CHECKING:
     from .energy_statistics import EnergyStatistics
 
 from .controller_stats_reference import LIFETIME_ENERGY_COUNTER_REGISTERS
+from .maintenance import MaintenanceTracker, interval_hours_from_options
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
 from .plant_history import PlantHistory
@@ -361,6 +362,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._hierarchy_device_ids: dict[tuple[str, str], str] = {}
         self._operation_analysis: OperationAnalysis | None = None
         self._plant_history: PlantHistory | None = None
+        self._maintenance: MaintenanceTracker | None = None
         self._plant_events: PlantEventTracker | None = None
         self._plant_event_error: str | None = None
         self._energy_statistics: EnergyStatistics | None = None
@@ -650,6 +652,27 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # The accumulator lives for this coordinator's lifetime, independently
         # of whether its raw power entities remain enabled in the registry.
         self.register_required_registers("energy_statistics", statistics.required_registers)
+
+    def attach_maintenance(self, tracker: MaintenanceTracker) -> None:
+        """Attach the maintenance interval before first refresh."""
+        self._maintenance = tracker
+
+    @property
+    def maintenance(self) -> MaintenanceTracker | None:
+        return self._maintenance
+
+    def _evaluate_maintenance(self, data: Mapping[str, Any]) -> None:
+        """Evaluate the service interval after every snapshot; read-only and never fatal."""
+        if self._maintenance is None:
+            return
+        try:
+            self._maintenance.observe(
+                data,
+                interval_hours_from_options(self.config_entry.options if self.config_entry is not None else None),
+                self._unused_registers,
+            )
+        except Exception:
+            _LOGGER.warning("Could not evaluate the IDM maintenance interval; normal polling continues", exc_info=True)
 
     def _process_plant_history(self, data: Mapping[str, Any]) -> None:
         """Fold one complete snapshot into the daily tank-temperature and fault-flag history.
@@ -1599,6 +1622,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
 
         self._process_plant_history(data)
+        self._evaluate_maintenance(data)
 
         if self._energy_statistics is not None:
             try:
@@ -2015,6 +2039,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             }
             self._publish_plant_events(new_data)
             self._process_plant_history(new_data)
+            self._evaluate_maintenance(new_data)
             self.data = new_data
         self.async_update_listeners()
 

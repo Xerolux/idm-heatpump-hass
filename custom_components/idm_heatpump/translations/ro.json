@@ -2039,6 +2039,9 @@
       "isc_recooling_temp": {
         "name": "ISC recooling temperature"
       },
+      "maintenance_hours_remaining": {
+        "name": "Maintenance hours remaining"
+      },
       "modbus_active_registers": {
         "name": "Registre Modbus active"
       },

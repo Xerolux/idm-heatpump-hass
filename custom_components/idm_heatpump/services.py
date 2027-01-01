@@ -266,6 +266,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        "reset_maintenance",
+        partial(_handle_reset_maintenance, hass),
+        schema=_GENERATE_PLANT_REPORT_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         "generate_plant_report",
         partial(_handle_generate_plant_report, hass),
         schema=_GENERATE_PLANT_REPORT_SCHEMA,
@@ -1019,6 +1026,16 @@ async def _handle_generate_dashboard(hass: HomeAssistant, call: ServiceCall) -> 
         )
         + yaml.dump(dashboard, sort_keys=False, allow_unicode=True),
     }
+
+
+async def _handle_reset_maintenance(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Start the maintenance interval again from the current counter reading (local only)."""
+    from .maintenance import reset_maintenance
+
+    entry = hass.config_entries.async_get_entry(call.data["entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.state != ConfigEntryState.LOADED:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
+    return await reset_maintenance(entry.runtime_data.coordinator)
 
 
 async def _handle_generate_plant_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
