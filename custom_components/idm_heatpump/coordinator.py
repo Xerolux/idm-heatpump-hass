@@ -81,7 +81,7 @@ if TYPE_CHECKING:
     from .energy_statistics import EnergyStatistics
 
 from .controller_stats_reference import LIFETIME_ENERGY_COUNTER_REGISTERS
-from .maintenance import MaintenanceTracker, interval_hours_from_options
+from .maintenance import MaintenanceTracker, interval_hours_from_options, maintenance_counter_snapshot
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
 from .plant_history import PlantHistory
@@ -667,15 +667,14 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def maintenance(self) -> MaintenanceTracker | None:
         return self._maintenance
 
-    def _evaluate_maintenance(self, data: Mapping[str, Any]) -> None:
+    def _evaluate_maintenance(self, data: Mapping[str, Any] | None = None) -> None:
         """Evaluate the service interval after every snapshot; read-only and never fatal."""
         if self._maintenance is None:
             return
         try:
             self._maintenance.observe(
-                data,
+                maintenance_counter_snapshot(self, data),
                 interval_hours_from_options(self.config_entry.options if self.config_entry is not None else None),
-                self._unused_registers,
             )
         except Exception:
             _LOGGER.warning("Could not evaluate the IDM maintenance interval; normal polling continues", exc_info=True)
@@ -1544,6 +1543,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_poll_duration = time.monotonic() - poll_started
             self._consecutive_poll_failures += 1
             self._total_poll_failures += 1
+            self._evaluate_maintenance()
             issue_id = _repair_issue_for_error(err)
             if issue_id in _QUIET_OUTAGE_ISSUES:
                 self._note_connection_failure()
@@ -1615,6 +1615,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_poll_duration = time.monotonic() - poll_started
             self._consecutive_poll_failures += 1
             self._total_poll_failures += 1
+            self._evaluate_maintenance()
             issue_id = "no_data_received"
             ir.async_create_issue(
                 self.hass,
@@ -1898,6 +1899,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             self._last_web_error = error
             self._web_alive = False
+            self._evaluate_maintenance()
             for issue_id in _WEB_REPAIR_ISSUES:
                 if issue_id != _WEB_AUTH_FAILED_ISSUE:
                     ir.async_delete_issue(self.hass, DOMAIN, self._scoped_issue_id(issue_id))
@@ -1925,6 +1927,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 _LOGGER.debug("Technical Navigator web error", exc_info=True)
             self._last_web_error = error
             self._web_alive = False
+            self._evaluate_maintenance()
             for stale_issue_id in _WEB_REPAIR_ISSUES:
                 if stale_issue_id != issue_id:
                     ir.async_delete_issue(self.hass, DOMAIN, self._scoped_issue_id(stale_issue_id))
@@ -1943,6 +1946,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if web_supplement is None:
             self._last_web_error = "No web supplement data returned"
             self._web_alive = False
+            self._evaluate_maintenance()
             return
 
         self._last_web_error = None
@@ -2092,9 +2096,11 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             }
             self._publish_plant_events(new_data)
             self._process_plant_history(new_data)
-            self._evaluate_maintenance(new_data)
             self.data = new_data
             self._evaluate_config_drift(new_data)
+        # Web refreshes are independent even in mixed mode. The helper uses
+        # only confirmed, source-specific counter observations.
+        self._evaluate_maintenance()
         self.async_update_listeners()
 
     def _persist_web_detection(self, supplement: IdmWebSupplement, model_conflicts: bool) -> None:

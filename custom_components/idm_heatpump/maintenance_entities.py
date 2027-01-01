@@ -8,7 +8,7 @@ from homeassistant.components.sensor import SensorEntity, SensorEntityDescriptio
 from homeassistant.const import EntityCategory
 
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
-from .maintenance import interval_hours_from_options
+from .maintenance import counter_reading, interval_hours_from_options, maintenance_counter_snapshot
 
 
 def _interval(coordinator: Any) -> float:
@@ -42,11 +42,17 @@ class IdmMaintenanceSensor(IdmCoordinatorEntityBase, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        return getattr(self._status, "hours_remaining", None)
+        status = self._status
+        if status is None or status.hours_remaining is None:
+            return None
+        # The Web counter remains independent of Modbus liveness, but neither
+        # counter may keep reporting a countdown from stale observations.
+        _, current = counter_reading(maintenance_counter_snapshot(self.coordinator), source=status.counter_key)
+        return status.hours_remaining if current is not None else None
 
     @property
     def available(self) -> bool:
-        return super().available and self.native_value is not None
+        return self.native_value is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -57,7 +63,8 @@ class IdmMaintenanceSensor(IdmCoordinatorEntityBase, SensorEntity):
             "baseline_hours": getattr(status, "baseline_hours", None),
             "interval_hours": getattr(status, "interval_hours", None),
             "hours_since_baseline": getattr(status, "hours_since_baseline", None),
-            "due": bool(getattr(status, "due", False)),
+            "due": getattr(status, "due", None),
+            "baseline_state": getattr(status, "baseline_state", None),
             "last_reset": getattr(status, "last_reset", None),
             "write_actions": False,
         }

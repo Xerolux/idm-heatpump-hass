@@ -571,7 +571,12 @@ class IdmMaintenanceRepairFlow(repairs.RepairsFlow):
         coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
         if coordinator is None:
             return self.async_abort(reason="entry_not_found")
-        await reset_maintenance(coordinator)
+        try:
+            await reset_maintenance(coordinator)
+        except ServiceValidationError:
+            return self.async_show_form(
+                step_id="init", data_schema=vol.Schema({}), errors={"base": "maintenance_reading_unavailable"}
+            )
         return self.async_create_entry(title="", data={})
 
 
