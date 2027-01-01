@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -28,6 +29,8 @@ _LOGGER = logging.getLogger(__name__)
 
 _STORAGE_VERSION: Final = 1
 _STORAGE_SAVE_DELAY: Final = 30.0
+#: Longer than the deferred write so ten-second polling cannot postpone it forever.
+_STORAGE_SAVE_THROTTLE: Final = 60.0
 #: Five weeks: the fault-frequency check compares thirty days.
 _RETENTION_DAYS: Final = 35
 #: Intervals between two polls longer than this accumulate nothing.
@@ -52,6 +55,12 @@ FAULT_FLAG_KEYS: Final[tuple[str, ...]] = (
     "web_hotwater_station_flow_switch",
     "web_dewpoint_humidity_alarm",
 )
+
+
+async def async_remove_plant_history(hass: HomeAssistant, entry_id: str) -> None:
+    """Remove only this entry’s local plant history when its config entry is removed."""
+    store: Store[dict[str, Any]] = Store(hass, _STORAGE_VERSION, f"{DOMAIN}.plant_history.{entry_id}")
+    await store.async_remove()
 
 
 def _utcnow() -> datetime:
@@ -231,11 +240,13 @@ class FaultFlagFrequency:
     window_days: int
     observed_days: int
     #: True when any flag started ``starts_limit`` times or more; False when
-    #: none did; None with too few observed days.
+    #: none did with adequate coverage; None when flag coverage is insufficient.
     problem: bool | None
     starts_limit: int
     #: Register key -> starts, minutes and starts per outdoor band.
     flags: dict[str, dict[str, Any]]
+    #: Number of days with at least twelve hours of defined samples per flag.
+    flag_observed_days: dict[str, int]
 
 
 def fault_flag_frequency(
@@ -249,7 +260,9 @@ def fault_flag_frequency(
 ) -> FaultFlagFrequency:
     """Summarise the fault flags of the last ``window_days`` complete days.
 
-    A day is observed with twelve hours of snapshots. Only flags with any
+    A day is observed with twelve hours of snapshots. A negative verdict
+    additionally requires at least that much actual coverage on ten days per
+    observed flag (unsupported flags are not assumed to be present). Only flags with any
     activity in the window are reported; the aggregate alarm is not among
     them. The outdoor band of each start comes from ``outdoor_means`` (the
     energy ledger's day records) where that day has one.
@@ -257,6 +270,7 @@ def fault_flag_frequency(
     means = outdoor_means or {}
     flags: dict[str, dict[str, Any]] = {}
     observed_days = 0
+    flag_observed_days: dict[str, int] = {}
     for offset in range(window_days, 0, -1):
         day = today - timedelta(days=offset)
         record = days.get(day)
@@ -264,6 +278,8 @@ def fault_flag_frequency(
             continue
         if record.observed_hours >= 12.0:
             observed_days += 1
+        for key, hours in record.flag_hours.items():
+            flag_observed_days[key] = flag_observed_days.get(key, 0) + int(hours >= 12.0)
         band = outdoor_band(means.get(day))
         for key, starts in record.flag_starts.items():
             entry = flags.setdefault(key, {"starts": 0, "minutes": 0.0, "bands": {}})
@@ -275,13 +291,17 @@ def fault_flag_frequency(
             flags[key]["minutes"] = round(flags[key]["minutes"] + minutes, 1)
     problem: bool | None = None
     if observed_days >= min_days:
-        problem = any(entry["starts"] >= starts_limit for entry in flags.values())
+        if any(entry["starts"] >= starts_limit for entry in flags.values()):
+            problem = True
+        elif flag_observed_days and all(days >= min_days for days in flag_observed_days.values()):
+            problem = False
     return FaultFlagFrequency(
         window_days=window_days,
         observed_days=observed_days,
         problem=problem,
         starts_limit=starts_limit,
         flags=flags,
+        flag_observed_days=flag_observed_days,
     )
 
 
@@ -302,6 +322,7 @@ class PlantHistory:
         self._days: dict[date, HistoryDay] = {}
         self._last_sample: tuple[datetime, _Sample] | None = None
         self._previous_flags: dict[str, bool] = {}
+        self._last_save_schedule: float | None = None
 
     @property
     def days(self) -> Mapping[date, HistoryDay]:
@@ -334,8 +355,15 @@ class PlantHistory:
             if record is not None:
                 self._days[day] = record
 
+    async def async_save(self) -> None:
+        """Flush the latest accumulated day records before entry reload/unload."""
+        await self._store.async_save(self._serialize())
+
     def _schedule_save(self) -> None:
-        self._store.async_delay_save(self._serialize, _STORAGE_SAVE_DELAY)
+        scheduled = time.monotonic()
+        if self._last_save_schedule is None or scheduled - self._last_save_schedule >= _STORAGE_SAVE_THROTTLE:
+            self._last_save_schedule = scheduled
+            self._store.async_delay_save(self._serialize, _STORAGE_SAVE_DELAY)
 
     def _prune(self, now: date) -> None:
         for day in [day for day in self._days if day < now - timedelta(days=_RETENTION_DAYS)]:

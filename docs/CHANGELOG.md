@@ -30,6 +30,10 @@ All notable changes to this project will be documented in this file.
 - **Recurring fault flags, by outdoor band.** Each single fault flag's starts and active minutes are counted over thirty days and sorted into the outdoor bands below 0 °C, 0–10 °C and from 10 °C, so a flag that only appears in frost is told apart from a constant one. The collective alarm keeps its own check.
 - **Winter readiness.** `health_winter_readiness` summarises the checks that should pass before the heating season — communication, plausible sensors, DHW target, backup heater on mild days, repeated alarms, recurring fault flags and the hygiene temperature — as `ok`, `problem` or `unknown`.
 
+### 🐛 Bugfixes
+
+- **Energy and health history evidence.** The weekly weather estimate uses one consistent baseline and stays unknown with incomplete coverage. Fault checks require actual flag observations before returning a clear result. Plant history is saved during frequent polling and reloads, and removed with its integration entry.
+
 ## [0.47.0] - 2026-12-31
 
 ### ⚠️ Upgrade notes

@@ -1971,6 +1971,17 @@ class TestAsyncWriteRegister:
 
         pool.close.assert_awaited_once()
 
+    @pytest.mark.parametrize("fail", [False, True])
+    async def test_shutdown_flushes_plant_history(self, mock_hass, mock_config_entry, caplog, fail):
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry)
+        history = MagicMock()
+        history.async_save = AsyncMock(side_effect=OSError("disk") if fail else None)
+        coord.attach_plant_history(history)
+        await coord.async_shutdown()
+        history.async_save.assert_awaited_once()
+        if fail:
+            assert "Failed to persist IDM plant history" in caplog.text
+
 
 class TestAsyncRefreshWebSupplement:
     async def test_controller_midnight_guard_covers_setup_and_refresh(self, mock_hass, mock_config_entry):

@@ -142,13 +142,14 @@ locally). From it, further read-only figures are derived:
 - **Electricity change vs. previous week (unreleased).** `energy_bridge_week`
   puts the electricity of the last seven complete days against the seven
   before and splits the difference into four parts: `weather_kwh` (the recent
-  week's heating degree days at the previous week's heat per degree day and
-  heating COP), `hot_water_kwh` (the recent week's hot-water heat at the
+  week's heating degree days at the previous week's average heating
+  electricity per degree day), `hot_water_kwh` (the recent week's hot-water heat at the
   previous week's hot-water COP), `efficiency_kwh` (what the plant used
   beyond or below those two expectations) and `other_kwh` (the remainder:
   standby, defrost, cooling, gaps). The four always add up to the state. A
   part reads `unknown` without its basis — the weather part in a week without
-  heating degree days or heating heat — and the electricity it would have
+  heating degree days or heating heat, or incomplete outdoor or observation
+  coverage in either week — and the electricity it would have
   explained then stays in the remainder. The sensor needs six complete days
   (twenty observed hours each) in both weeks and is labelled as an analysis
   of the ledger's own day records, not as a meter reading of a single
@@ -777,13 +778,18 @@ single fault flag was active (the collective alarm keeps its own check):
   single flag (heat-source circuit or pressure switch, charging-pump
   interlock, booster, the web high-pressure, flow-switch, electric-heater and
   dew-point flags) that started three times or more within thirty days; ten
-  days with twelve hours of snapshots are needed. The attributes name each
-  flag with its starts and active minutes and the starts per outdoor band
+  days with twelve hours of snapshots are needed. A negative verdict also
+  needs ten days with at least twelve hours of defined samples per observed
+  flag; no flags or incomplete flag coverage mean `unknown`, not a clean
+  bill of health. The attributes include `flag_observed_days`, starts,
+  active minutes and the starts per outdoor band
   (below 0 °C, 0–10 °C, from 10 °C), so a flag that only appears in frost is
   told apart from an constant one.
 
 Both start collecting when the monitor is switched on; the first verdicts
-follow after five days and ten days respectively. **Winter readiness**
+follow after five days and ten days respectively if the required observations
+exist. Local history is saved periodically even at short poll intervals,
+flushed on reload, and removed when this integration entry is deleted. **Winter readiness**
 (`health_winter_readiness`, unreleased) summarises the checks that should
 pass before the heating season — communication, implausible sensors, DHW
 target, backup heater on mild days, repeated alarms, recurring fault flags

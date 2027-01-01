@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "ffcee77787befcc26b5137856dfd39776017b9c588af7f3a81b8ef0f605992f5"
+      "reviewed_source_sha256": "afee4abd8aee16b3bce421bb6b22d2ddcc693cf99d6d89bbf168da6115731c64"
     },
     {
       "feature": "Model and register semantics",
@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "9bfc92975351de21b566eb13805c465f60a417d055d40941e21094c060c00037"
+      "reviewed_source_sha256": "d0a8d80f83ffefd11153a0a1f63c7916b51a6ffa62726ad7c8254a14756b8dbc"
     },
     {
       "feature": "Core entities and device placement",
@@ -133,7 +133,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "4510fd59933d75f1bb126c4022121ecef9f98bc994c2e06ae4f71e78fafabe40"
+      "reviewed_source_sha256": "25b012e756049bbd16eeb30baa42d9ab6f56d4aca5d3637be61a019b6d2cf631"
     },
     {
       "feature": "External climate and power forwarding",
@@ -221,7 +221,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "73b7e5dfb6f516143365afb65e28c7237a4f0895cb0f7a8e9f131005365c52e9"
+      "reviewed_source_sha256": "197114b4d83698d27f5ba8503bd1fc24a44bf4b77f6d548fe69eb3615d6876e9"
     },
     {
       "feature": "KNX bridge and catalog",

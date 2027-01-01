@@ -156,14 +156,15 @@ gespeichert). Daraus werden weitere nur lesende Kennzahlen abgeleitet:
 - **Stromverbrauchsänderung zur Vorwoche (unveröffentlicht).**
   `energy_bridge_week` stellt den Strom der letzten sieben vollen Tage den
   sieben davor gegenüber und zerlegt die Differenz in vier Teile:
-  `weather_kwh` (die Heizgradtage der jüngsten Woche zur Wärme pro Gradtag
-  und zur Heiz-Arbeitszahl der Vorwoche), `hot_water_kwh` (die
+  `weather_kwh` (die Heizgradtage der jüngsten Woche zum mittleren
+  Heizstrom je Gradtag der Vorwoche), `hot_water_kwh` (die
   Warmwasserwärme der jüngsten Woche zur Warmwasser-Arbeitszahl der
   Vorwoche), `efficiency_kwh` (was die Anlage über oder unter diesen beiden
   Erwartungen verbraucht hat) und `other_kwh` (der Rest: Standby, Abtauung,
   Kühlung, Lücken). Die vier ergeben immer zusammen den Zustandswert. Ein
   Teil liest sich als `unknown`, wenn seine Grundlage fehlt — der
-  Wetteranteil in einer Woche ohne Heizgradtage oder Heizwärme —, und der
+  Wetteranteil in einer Woche ohne Heizgradtage oder Heizwärme oder bei
+  lückenhafter Außen- oder Beobachtungsabdeckung in einer der Wochen —, und der
   Strom, den er erklärt hätte, bleibt dann im Rest. Der Sensor braucht sechs
   vollständige Tage (je zwanzig beobachtete Stunden) in beiden Wochen und ist
   als Auswertung der Tagebücher des Energie-Buchs gekennzeichnet, nicht als
@@ -850,13 +851,18 @@ Sammelstörung behält ihre eigene Prüfung):
   Ladepumpen-Verriegelung, Booster sowie die Web-Merkmale Hochdruck,
   Durchflussschalter, E-Heizstab und Taupunkt), das innerhalb von dreißig
   Tagen dreimal oder öfter anlief; dafür sind zehn Tage mit zwölf Stunden
-  Abfragen nötig. Die Attribute nennen jedes Merkmal mit seinen Starts und
-  aktiven Minuten sowie die Starts je Außenbereich (unter 0 °C, 0–10 °C, ab
+  Abfragen nötig. Für eine Entwarnung sind zusätzlich zehn Tage mit je
+  zwölf Stunden gültiger Messwerte pro beobachtetem Merkmal erforderlich.
+  Fehlende oder lückenhafte Merkmalswerte bleiben `unknown`. Die Attribute
+  enthalten `flag_observed_days`, Starts und aktive Minuten sowie die Starts je Außenbereich (unter 0 °C, 0–10 °C, ab
   10 °C), damit ein Merkmal, das nur bei Frost erscheint, von einem
   dauerhaften unterschieden wird.
 
 Beide beginnen zu sammeln, sobald der Monitor eingeschaltet ist; die ersten
-Urteile folgen nach fünf bzw. zehn Tagen. **Wintercheck**
+Urteile folgen nach fünf bzw. zehn Tagen, sofern die nötigen Messwerte
+vorliegen. Die lokale Historie wird auch bei kurzen Abfrageintervallen
+regelmäßig gespeichert, beim Neuladen gesichert und beim Löschen des
+Integrationseintrags entfernt. **Wintercheck**
 (`health_winter_readiness`, unveröffentlicht) fasst die Prüfungen zusammen,
 vor der Heizsaison in Ordnung sein sollten — Kommunikation, plausible
 Sensoren, Warmwasser-Zielwert, Heizstab an milden Tagen, wiederholte Alarme,

@@ -336,6 +336,7 @@ def _fault_flag_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[st
     return {
         "window_days": result.window_days,
         "observed_days": result.observed_days,
+        "flag_observed_days": result.flag_observed_days,
         "starts_limit": result.starts_limit,
         "flags": result.flags,
     }
