@@ -243,7 +243,7 @@ def _recurrent_alarms(_coordinator: IdmCoordinator, analysis: Any) -> bool | Non
 # Checks over the daily plant history (tank temperature and fault flags)
 # ----------------------------------------------------------------------
 
-#: The Legionella check tolerates these option ranges.
+#: The tank-top observation tolerates these option ranges.
 _LEGIONELLA_TEMPERATURE_RANGE: Final = (45.0, 75.0)
 _LEGIONELLA_HOLD_RANGE: Final = (1.0, 120.0)
 _FAULT_FLAG_WINDOW_DAYS: Final = 30
@@ -261,7 +261,7 @@ def _history_today() -> date:
 
 
 def _legionella_settings(coordinator: IdmCoordinator) -> tuple[float, float]:
-    """The clamped Legionella threshold and hold time from the entry options."""
+    """The clamped tank-top threshold and summed duration from the entry options."""
     options = getattr(getattr(coordinator, "config_entry", None), "options", {}) or {}
     low, high = _LEGIONELLA_TEMPERATURE_RANGE
     temperature = max(low, min(high, float(options.get(CONF_LEGIONELLA_TEMPERATURE, DEFAULT_LEGIONELLA_TEMPERATURE))))
@@ -271,11 +271,10 @@ def _legionella_settings(coordinator: IdmCoordinator) -> tuple[float, float]:
 
 
 def _legionella_hold(coordinator: IdmCoordinator, _analysis: Any) -> bool | None:
-    """Whether the tank top missed a hygiene temperature for a whole week.
+    """Whether the tank top missed a configured threshold over the week.
 
-    A week without any day that held the configured temperature for the
-    configured time is the finding. It observes the tank top only and says
-    nothing about the rest of the hot-water installation.
+    The duration is a daily sum, not a continuous hold. This observes the
+    tank-top probe only; it cannot assess drinking-water hygiene.
     """
     history = _plant_history(coordinator)
     if history is None:
@@ -294,6 +293,9 @@ def _legionella_evidence(coordinator: IdmCoordinator, _analysis: Any) -> dict[st
     return {
         "threshold_c": result.threshold_c,
         "hold_minutes": result.hold_minutes,
+        "measurement_scope": "tank_top_only",
+        "duration_basis": "daily_sum",
+        "drinking_water_hygiene_assessed": False,
         "window_days": result.window_days,
         "complete_days": result.complete_days,
         "best_day": result.best_day,
@@ -536,19 +538,22 @@ HEALTH_CHECKS: tuple[HealthCheck, ...] = (
         evidence=_dhw_evidence,
     ),
     HealthCheck(
-        "health_legionella_hold",
-        "Hot-water hygiene temperature not reached",
-        _legionella_hold,
-        "mdi:water-thermometer",
-        evidence=_legionella_evidence,
-    ),
-    HealthCheck(
         "health_recurrent_fault_flags",
         "Fault flag recurring",
         _recurrent_fault_flags,
         "mdi:alert-decagram-outline",
         evidence=_fault_flag_evidence,
     ),
+)
+
+#: An observation of a single probe is not a plant fault or a hygiene verdict.
+#: Keep it visible locally, separate from the health score, readiness and AI reports.
+_TANK_TOP_OBSERVATION: Final = HealthCheck(
+    "health_legionella_hold",
+    "Tank top: temperature threshold not reached",
+    _legionella_hold,
+    "mdi:water-thermometer",
+    evidence=_legionella_evidence,
 )
 
 #: The checks the winter-readiness sensor summarises: everything that should
@@ -561,7 +566,6 @@ _WINTER_CHECKS: Final[tuple[str, ...]] = (
     "health_heater_on_mild_days",
     "health_recurrent_alarms",
     "health_recurrent_fault_flags",
-    "health_legionella_hold",
 )
 #: Verdicts the readiness sensor needs before it says *ok*.
 _WINTER_MIN_EVALUATED: Final = 3
@@ -585,7 +589,6 @@ _HEALTH_CHECK_WEIGHTS: Final[dict[str, int]] = {
     "health_standby_power_rise": 10,
     "health_heater_on_mild_days": 10,
     "health_dhw_efficiency_drop": 10,
-    "health_legionella_hold": 10,
     "health_recurrent_fault_flags": 15,
 }
 
@@ -618,8 +621,8 @@ def health_score(
 
 
 def health_binary_entities(coordinator: IdmCoordinator, analysis: Any = None) -> list[IdmHealthBinarySensor]:
-    """Create optional problem entities; they never write to the heat pump."""
-    return [IdmHealthBinarySensor(coordinator, check, analysis) for check in HEALTH_CHECKS]
+    """Create optional diagnostic entities; they never write to the heat pump."""
+    return [IdmHealthBinarySensor(coordinator, check, analysis) for check in (*HEALTH_CHECKS, _TANK_TOP_OBSERVATION)]
 
 
 class IdmHealthBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
@@ -635,7 +638,7 @@ class IdmHealthBinarySensor(IdmCoordinatorEntityBase, BinarySensorEntity):
             key=check.key,
             translation_key=check.key,
             icon=check.icon,
-            device_class=BinarySensorDeviceClass.PROBLEM,
+            device_class=None if check is _TANK_TOP_OBSERVATION else BinarySensorDeviceClass.PROBLEM,
             entity_category=EntityCategory.DIAGNOSTIC,
         )
 

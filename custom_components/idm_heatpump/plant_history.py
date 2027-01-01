@@ -1,6 +1,6 @@
 """Daily history of the tank temperature and of fault flags behind two health checks.
 
-The health monitor judged the hot-water hygiene and the frequency of single
+The health monitor judged the tank-top temperature and the frequency of single
 fault flags only from the current snapshot. This module keeps, per local day,
 how many minutes the tank top spent in each one-kelvin band and how often and
 how long each fault flag was active, for a rolling five weeks. It observes
@@ -201,7 +201,7 @@ def legionella_hold(
     A day is complete with twenty hours of tank observations. The verdict
     needs ``min_days`` complete days and is then whether any of them held the
     threshold for ``hold_minutes`` in total. It observes the tank top only:
-    a plant that keeps 60 °C permanently reaches it on every day.
+    separate intervals add up. It is not a continuous hold or hygiene assessment.
     """
     first_bin = min(_BIN_COUNT, max(0, math.ceil(temperature_c / _BIN_WIDTH_K)))
     minutes_by_day: dict[str, float] = {}
