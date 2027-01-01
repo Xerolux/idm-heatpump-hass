@@ -302,21 +302,27 @@ write. No physical cooling plant has yet validated this estimate.
 
 ### Outdoor sensor plausibility and cold-day capacity limit
 
+The coverage and unit corrections below are unreleased follow-ups to `0.48.0-b1`.
+
 Two further observational anomaly findings run in the same producer loop as
 the condensation risk and fire through the same
 `idm_advisor_recommendation` / `idm_advisor_anomaly` events, with stable
 snooze reasons and per-day ids. Both store their daily aggregates in the
 advisor's persistent analytics (35 days, restart-safe) and evaluate only
-completed local days.
+completed local days. Earlier beta's unmatched outdoor aggregates cannot
+establish paired or hourly coverage and are learned again; the remaining
+advisor history is retained.
 
 **Outdoor sensor offset** (`outdoor_sensor_offset_vs_weather`). With a
 weather entity configured, every poll compares the controller's own outdoor
-temperature with the entity's current-conditions temperature. Per completed
-local day the advisor forms each source's mean over that day's samples and
-their difference (plant − weather); the finding uses the **median** of the
-daily differences over the last 30 days, so one warm afternoon
-cannot fabricate an offset. A day qualifies when both sources logged at
-least 12 samples; at least **14 qualified days** and a median of
+temperature with the entity's current-conditions temperature. Celsius and
+Fahrenheit are normalized to Celsius. Missing units, unavailable conditions,
+implausible values and weather state reports older than two hours are skipped.
+Only matching readings from one snapshot count, at most one pair per UTC
+hour. Per completed local day, the advisor compares the paired means
+(plant − weather); the finding uses the **median** of the daily differences
+over the last 30 completed calendar days. A day qualifies with at least
+12 distinct paired hours; at least **14 qualified days** and a median of
 **3.0 K** or more are required, positive meaning the plant sensor reads
 warmer. Confidence is capped at 0.5: the weather entity is not a reference
 sensor, and its own location and reporting bias are unknown — the evidence
@@ -327,10 +333,12 @@ the finding is never produced.
 and only while that circuit heats toward its setpoint (off, standby and
 cooling circuits contribute nothing), the advisor counts how often the room
 sits at least 1 K below that setpoint. A **cold day** is a completed local
-day whose mean outdoor temperature is at most 0.0 °C; a cold day is
+day whose mean outdoor temperature is at most 0.0 °C. At least 12 distinct
+hours of plausible outdoor observations are needed; otherwise the day's mean
+is unknown. A cold day is
 **undersupplied** when at least 60 % of its samples — at least 24 samples
 are needed for the day to qualify — sat below the setpoint. The finding
-needs at least **3 cold days** in the last **14 days** and at least
+needs at least **3 cold days** in the last **14 completed local calendar days** and at least
 min(2, half the cold days) undersupplied ones — half rounds up, so two —
 for the same circuit. The evidence names the cold days, the undersupplied
 days, the mean shortfall and the coldest day's mean. Confidence is capped

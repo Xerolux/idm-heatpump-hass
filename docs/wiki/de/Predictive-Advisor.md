@@ -319,21 +319,27 @@ Reglerschreibzugriff. An einer realen Kühlanlage noch nicht bestätigt.
 
 ### Außensensor-Plausibilität und Kalttag-Heizgrenze
 
+Die nachfolgenden Korrekturen zu Abdeckung und Einheiten sind noch unveröffentlichte Änderungen nach `0.48.0-b1`.
+
 Zwei weitere rein beobachtende Auffälligkeiten laufen im selben
 Produzentenzyklus wie das Schwitzwasserrisiko und nutzen dieselben
 `idm_advisor_recommendation`-/`idm_advisor_anomaly`-Ereignisse mit stabilen
 Stummschalt-Grundcodes und Tages-IDs. Beide legen ihre Tagesaggregate in der
 persistenten Analytik des Beraters ab (35 Tage, überlebt Neustarts) und
-werten nur abgeschlossene Lokaltage aus.
+werten nur abgeschlossene Lokaltage aus. Ungepaarte Außenwertsummen einer
+frühen Beta können die Stundenabdeckung nicht belegen und werden neu gelernt;
+die übrige Berater-Historie bleibt erhalten.
 
 **Außensensor-Abweichung** (`outdoor_sensor_offset_vs_weather`). Ist eine
 Wetter-Entität konfiguriert, vergleicht jeder Abruf die eigene Außentemperatur
-des Reglers mit der aktuellen Temperatur der Entität. Pro abgeschlossenem
-Lokaltag bildet der Advisor je Quelle den Mittelwert über die Messwerte des
-Tages und deren Differenz (Regler − Wetter); die Auffälligkeit nutzt den
-**Median** der Tagesdifferenzen über die letzten 30 Tage, sodass
-ein einzelner warmer Nachmittag keine Abweichung erfindet. Ein Tag zählt,
-wenn beide Quellen mindestens 12 Messwerte geliefert haben; nötig sind
+des Reglers mit der aktuellen Temperatur der Entität. Celsius und Fahrenheit
+werden in Celsius umgerechnet. Fehlende Einheiten, nicht verfügbare oder
+unplausible Werte sowie Wetterzustände mit einer Meldung älter als zwei Stunden
+werden übersprungen. Nur gepaarte Werte aus demselben Datenstand zählen,
+höchstens ein Paar pro UTC-Stunde. Je abgeschlossenem Lokaltag vergleicht der
+Advisor die gepaarten Mittelwerte (Regler − Wetter); die Auffälligkeit nutzt
+den **Median** der Tagesdifferenzen der letzten 30 abgeschlossenen Kalendertage.
+Ein Tag zählt ab 12 unterschiedlichen Stunden mit Wertepaaren; nötig sind
 mindestens **14 gültige Tage** und ein Median von **3,0 K** oder mehr —
 positiv bedeutet, dass der Regler-Fühler wärmer liest. Die Konfidenz ist auf
 0,5 begrenzt: Die Wetter-Entität ist kein Referenzfühler, und ihre eigene
@@ -345,10 +351,11 @@ erscheint die Auffälligkeit nie.
 und nur solange dieser auf seinen Sollwert heizt (Aus, Standby und Kühlung
 tragen nichts bei), zählt der Advisor, wie oft der Raum mindestens 1 K
 unter diesem Sollwert liegt. Ein **Kalttag** ist ein abgeschlossener
-Lokaltag mit einer mittleren Außentemperatur von höchstens 0,0 °C; ein
-Kalttag gilt als **unversorgt**, wenn mindestens 60 % seiner Messwerte —
+Lokaltag mit einer mittleren Außentemperatur von höchstens 0,0 °C. Mindestens
+12 unterschiedliche Stunden mit plausiblen Außenwerten sind nötig, sonst
+bleibt der Tagesmittelwert unbekannt. Ein Kalttag gilt als **unversorgt**, wenn mindestens 60 % seiner Messwerte —
 der Tag zählt erst ab 24 Messwerten — unter dem Sollwert lagen. Nötig sind
-mindestens **3 Kalttage** in den letzten **14 Tagen** und mindestens
+mindestens **3 Kalttage** in den letzten **14 abgeschlossenen lokalen Kalendertagen** und mindestens
 min(2, die Hälfte der Kalttage) unversorgte — die Hälfte rundet auf, also
 zwei — für denselben Heizkreis. Der Beleg nennt die Kalttage, die
 unversorgten Tage, die mittlere Unterversorgung und den Mittelwert des

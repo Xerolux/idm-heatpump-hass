@@ -16,6 +16,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **Weather history relearns.** Earlier beta outdoor sums lack paired hourly coverage; only these two outdoor aggregates restart. Other local advisor history and controller settings stay unchanged.
+
+### 🐛 Bugfixes
+
+- **Weather advisor units and coverage.** Normalize current weather temperatures to Celsius. Skip stale, unavailable and unmatched readings. Count at most one pair per hour, requiring twelve paired hours per compared day and a true 30-calendar-day window.
+- **Cold-day observation.** Require twelve hourly outdoor readings before treating a day as cold, and use the last 14 completed local days. Earlier beta's unmatched outdoor aggregates relearn; other local advisor history and all read-only limits remain unchanged.
+
 ## [0.48.0-b1] - 2027-01-01
 
 ### ⚠️ Upgrade notes

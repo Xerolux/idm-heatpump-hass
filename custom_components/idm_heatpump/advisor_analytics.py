@@ -70,6 +70,10 @@ _REGRESSION_HALF_LIFE: Final = timedelta(days=30)
 # little headroom (both windows plus half a month) and are pruned to this
 # bound on every day rollover.
 _DAILY_STORE_DAYS: Final = 35
+OUTDOOR_OFFSET_WINDOW_DAYS: Final = 30
+CAPACITY_WINDOW_DAYS: Final = 14
+OUTDOOR_MIN_DAY_HOURS: Final = 12
+OUTDOOR_TEMP_RANGE: Final = (-50.0, 60.0)
 
 
 def _utcnow() -> datetime:
@@ -300,12 +304,12 @@ class AdvisorAnalytics:
         self._capacity_kwh_per_k: float | None = None
         self._last_day: str | None = None
         self._last_save_schedule: float | None = None
-        # Sensor-offset finding: day -> [plant_sum, plant_count,
-        # weather_sum, weather_count] of outdoor readings.
+        # Sensor-offset finding: day -> [plant_sum, count, weather_sum,
+        # last UTC hour]. Only the first usable pair per hour contributes.
         self._outdoor_pairs: dict[str, list[float]] = {}
         # Capacity-limit finding: circuit -> day -> [samples,
         # undersupplied, shortfall_sum] while the circuit heated to its
-        # setpoint, plus the day's outdoor mean for the cold-day rule.
+        # setpoint, plus [outdoor_sum, count, last UTC hour] per day.
         self._supply_days: dict[str, dict[str, list[float]]] = {}
         self._supply_day_outdoor: dict[str, list[float]] = {}
 
@@ -385,37 +389,35 @@ class AdvisorAnalytics:
     # ------------------------------------------------------------------
 
     def observe_outdoor_pair(self, plant_c: float | None, weather_c: float | None, now: datetime | None = None) -> None:
-        """Aggregate one poll's plant and weather outdoor readings into their day.
-
-        Both halves are optional: a source that answered ``None`` contributes
-        no sample of its own, so a weather feed unavailable for part of the
-        day does not distort the plant mean and vice versa.
-        """
+        """Keep matched, plausible readings, at most one pair per UTC hour."""
+        low, high = OUTDOOR_TEMP_RANGE
+        if plant_c is None or weather_c is None or not (low <= plant_c <= high and low <= weather_c <= high):
+            return
         current = now or _utcnow()
-        touched = False
-        for index, value in ((0, plant_c), (2, weather_c)):
-            if value is None or not math.isfinite(value):
-                continue
-            row = self._outdoor_pairs.setdefault(_day_key(current), [0.0, 0.0, 0.0, 0.0])
-            row[index] += value
-            row[index + 1] += 1.0
-            touched = True
-        if touched:
-            self._schedule_save()
+        hour = float(int(current.timestamp() // 3600))
+        day = _day_key(current)
+        row = self._outdoor_pairs.get(day)
+        if row is not None and hour <= row[3]:
+            return
+        if row is None:
+            row = self._outdoor_pairs.setdefault(day, [0.0, 0.0, 0.0, hour])
+        row[0] += plant_c
+        row[1] += 1.0
+        row[2] += weather_c
+        row[3] = hour
+        self._schedule_save()
 
     def outdoor_pair_days(self, now: datetime | None = None) -> list[tuple[float, float, int, int]]:
-        """Per prior local day: plant mean, weather mean and both sample counts.
-
-        Only completed days count — today's partial means would move the
-        finding four times per producer run. Ascending by day so the caller
-        can apply its own window.
-        """
+        """Paired means and hour counts for the last 30 completed local days."""
         current = now or _utcnow()
         today_key = _day_key(current)
+        # Use local calendar subtraction rather than elapsed UTC days, also
+        # around daylight-saving transitions.
+        cutoff = (dt_util.as_local(current).date() - timedelta(days=OUTDOOR_OFFSET_WINDOW_DAYS)).isoformat()
         return [
-            (row[0] / row[1], row[2] / row[3], int(row[1]), int(row[3]))
+            (row[0] / row[1], row[2] / row[1], int(row[1]), int(row[1]))
             for day, row in sorted(self._outdoor_pairs.items())
-            if day < today_key and row[1] > 0 and row[3] > 0
+            if cutoff <= day < today_key and row[1] > 0
         ]
 
     def observe_supply_sample(self, circuit: str, shortfall_k: float | None, now: datetime | None = None) -> None:
@@ -438,34 +440,39 @@ class AdvisorAnalytics:
         self._schedule_save()
 
     def observe_supply_outdoor(self, outdoor_c: float | None, now: datetime | None = None) -> None:
-        """Record one outdoor reading into the day mean behind the cold-day rule."""
-        if outdoor_c is None or not math.isfinite(outdoor_c):
+        """Record one plausible outdoor value per UTC hour for the cold-day mean."""
+        low, high = OUTDOOR_TEMP_RANGE
+        if outdoor_c is None or not low <= outdoor_c <= high:
             return
         current = now or _utcnow()
-        row = self._supply_day_outdoor.setdefault(_day_key(current), [0.0, 0.0])
+        day = _day_key(current)
+        hour = float(int(current.timestamp() // 3600))
+        row = self._supply_day_outdoor.get(day)
+        if row is not None and hour <= row[2]:
+            return
+        if row is None:
+            row = self._supply_day_outdoor.setdefault(day, [0.0, 0.0, hour])
         row[0] += outdoor_c
         row[1] += 1.0
+        row[2] = hour
         self._schedule_save()
 
     def supply_day_records(
         self, circuit: str, now: datetime | None = None
     ) -> list[tuple[float | None, int, int, float]]:
-        """Per prior local day for one circuit: outdoor mean, samples, undersupplied, shortfall sum.
-
-        Only completed days with at least one sample, ascending by day so the
-        caller can apply its own window.
-        """
+        """Completed local days in the last 14 days; retain unknown outdoor means."""
         current = now or _utcnow()
         today_key = _day_key(current)
+        cutoff = (dt_util.as_local(current).date() - timedelta(days=CAPACITY_WINDOW_DAYS)).isoformat()
         return [
             (self._supply_day_outdoor_mean(day), int(row[0]), int(row[1]), row[2])
             for day, row in sorted(self._supply_days.get(circuit, {}).items())
-            if day < today_key and row[0] > 0
+            if cutoff <= day < today_key and row[0] > 0
         ]
 
     def _supply_day_outdoor_mean(self, day: str) -> float | None:
-        total, count = self._supply_day_outdoor.get(day, (0.0, 0.0))
-        return total / count if count > 0 else None
+        total, count, _last_hour = self._supply_day_outdoor.get(day, (0.0, 0.0, 0.0))
+        return total / count if count >= OUTDOOR_MIN_DAY_HOURS else None
 
     def metric_baseline(
         self,
@@ -840,9 +847,10 @@ class AdvisorAnalytics:
             "cooldown_count": self._cooldown_count,
             "cooldown_rate_1_per_h": self._cooldown_rate_1_per_h,
             "capacity_kwh_per_k": self._capacity_kwh_per_k,
-            "outdoor_pairs": self._outdoor_pairs,
+            # Old beta's independent source totals cannot be converted to pairs.
+            "outdoor_paired_hours": self._outdoor_pairs,
             "supply_days": self._supply_days,
-            "supply_day_outdoor": self._supply_day_outdoor,
+            "supply_outdoor_hours": self._supply_day_outdoor,
             "last_day": self._last_day,
         }
 
@@ -899,7 +907,7 @@ class AdvisorAnalytics:
                 for day, values in day_outdoor.items()
                 if (valid_vals := _valid_num_list(values, 2)) is not None
             }
-        outdoor_pairs = stored.get("outdoor_pairs")
+        outdoor_pairs = stored.get("outdoor_paired_hours")
         if isinstance(outdoor_pairs, dict):
             self._outdoor_pairs = {
                 str(day): valid_vals
@@ -917,12 +925,12 @@ class AdvisorAnalytics:
                 for circuit, days in supply_days.items()
                 if isinstance(days, dict)
             }
-        supply_day_outdoor = stored.get("supply_day_outdoor")
+        supply_day_outdoor = stored.get("supply_outdoor_hours")
         if isinstance(supply_day_outdoor, dict):
             self._supply_day_outdoor = {
                 str(day): valid_vals
                 for day, values in supply_day_outdoor.items()
-                if (valid_vals := _valid_num_list(values, 2)) is not None
+                if (valid_vals := _valid_num_list(values, 3)) is not None
             }
         cop_map = stored.get("cop_map")
         if isinstance(cop_map, dict):

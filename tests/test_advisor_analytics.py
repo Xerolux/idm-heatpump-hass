@@ -141,18 +141,18 @@ def test_metric_baseline_stays_silent_without_matching_weather() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_outdoor_pair_store_averages_each_source_over_its_own_samples() -> None:
+def test_outdoor_pair_store_uses_only_valid_simultaneous_distinct_hours() -> None:
     analytics = _analytics()
-    analytics.observe_outdoor_pair(None, None, T0)  # nothing to store, no crash
+    analytics.observe_outdoor_pair(None, None, T0)
     analytics.observe_outdoor_pair(5.0, 3.0, _day(1))
-    analytics.observe_outdoor_pair(6.0, 2.0, _day(1))
-    analytics.observe_outdoor_pair(5.0, None, _day(1))  # weather silent this poll
+    analytics.observe_outdoor_pair(50.0, 2.0, _day(1) + timedelta(seconds=1))  # same hour
+    analytics.observe_outdoor_pair(6.0, 2.0, _day(1) + timedelta(hours=1))
+    analytics.observe_outdoor_pair(5.0, None, _day(1) + timedelta(hours=2))
     analytics.observe_outdoor_pair(None, 4.0, _day(2))
     analytics.observe_outdoor_pair(float("nan"), float("inf"), _day(2))
-
-    # Yesterday counts as a completed day; today (no data yet) and the
-    # weather-only day (no plant samples) drop out of the accessor.
-    assert analytics.outdoor_pair_days(T0) == [(16.0 / 3.0, 2.5, 3, 2)]
+    analytics.observe_outdoor_pair(5.0, -327.0, _day(2))
+    analytics.observe_outdoor_pair(-327.0, 5.0, _day(2))
+    assert analytics.outdoor_pair_days(T0) == [(5.5, 2.5, 2, 2)]
 
 
 def test_supply_store_counts_undersupplied_samples_and_shortfall() -> None:
@@ -160,21 +160,22 @@ def test_supply_store_counts_undersupplied_samples_and_shortfall() -> None:
     analytics.observe_supply_sample("a", None, T0)
     analytics.observe_supply_sample("a", float("nan"), T0)
     assert analytics.supply_day_records("a", T0 + timedelta(days=1)) == []
-    analytics.observe_supply_sample("a", 2.0, _day(1))  # undersupplied
-    analytics.observe_supply_sample("a", 0.4, _day(1))  # within tolerance
-    analytics.observe_supply_sample("a", -3.0, _day(1))  # above setpoint
-    analytics.observe_supply_sample("b", 9.0, _day(1))  # another circuit
+    analytics.observe_supply_sample("a", 2.0, _day(1))
+    analytics.observe_supply_sample("a", 0.4, _day(1))
+    analytics.observe_supply_sample("a", -3.0, _day(1))
+    analytics.observe_supply_sample("b", 9.0, _day(1))
     analytics.observe_supply_outdoor(-5.0, _day(1))
-    analytics.observe_supply_outdoor(-7.0, _day(1))
+    analytics.observe_supply_outdoor(-50.0, _day(1) + timedelta(seconds=1))
     analytics.observe_supply_outdoor(None, _day(1))
     analytics.observe_supply_outdoor(float("nan"), _day(1))
-
-    records = analytics.supply_day_records("a", T0)
-    assert records == [(-6.0, 3, 1, 2.0)]
-    # Today is a partial day and stays out.
+    analytics.observe_supply_outdoor(-327.0, _day(1))
+    assert analytics.supply_day_records("a", T0) == [(None, 3, 1, 2.0)]
+    for hour in range(1, 12):
+        analytics.observe_supply_outdoor(-7.0, _day(1) + timedelta(hours=hour))
+    mean = (-5.0 - 7.0 * 11) / 12
+    assert analytics.supply_day_records("a", T0) == [(mean, 3, 1, 2.0)]
     analytics.observe_supply_sample("a", 2.0, T0)
-    assert analytics.supply_day_records("a", T0) == [(-6.0, 3, 1, 2.0)]
-    # Unknown circuits report an empty history.
+    assert analytics.supply_day_records("a", T0) == [(mean, 3, 1, 2.0)]
     assert analytics.supply_day_records("z", T0) == []
 
 
@@ -184,27 +185,43 @@ def test_finding_daily_stores_are_bounded() -> None:
         analytics.observe_outdoor_pair(5.0, 3.0, _day(offset))
         analytics.observe_supply_outdoor(-1.0, _day(offset))
         analytics.observe_supply_sample("a", 1.5, _day(offset))
-    # Any observation on a new day runs the rollover, which bounds the stores.
     analytics.observe_metric("rollover_trigger", 1.0, T0)
-
     assert len(analytics._outdoor_pairs) == 34
     assert len(analytics._supply_days["a"]) == 34
     assert len(analytics._supply_day_outdoor) == 34
-    assert len(analytics.outdoor_pair_days(T0)) == 34
+    assert len(analytics.outdoor_pair_days(T0)) == 29
+    assert len(analytics.supply_day_records("a", T0)) == 13
+
+
+def test_completed_local_calendar_bounds_include_cutoff_and_exclude_today(monkeypatch) -> None:
+    from zoneinfo import ZoneInfo
+
+    local = ZoneInfo("Europe/Berlin")
+    monkeypatch.setattr(advisor_analytics.dt_util, "as_local", lambda at: at.astimezone(local))
+    analytics = _analytics()
+    now = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)  # Jan 1 locally
+    for offset in (0, 1, 14, 15, 30, 31):
+        at = now - timedelta(days=offset)
+        analytics.observe_outdoor_pair(float(offset), 0.0, at)
+        analytics.observe_supply_sample("a", float(offset), at)
+    assert [row[0] for row in analytics.outdoor_pair_days(now)] == [30.0, 15.0, 14.0, 1.0]
+    assert [row[3] for row in analytics.supply_day_records("a", now)] == [14.0, 1.0]
 
 
 async def test_finding_stores_survive_the_round_trip() -> None:
     first = _analytics()
     first.observe_outdoor_pair(5.0, 3.0, _day(1))
-    first.observe_outdoor_pair(6.0, 2.0, _day(1))
+    second_hour = _day(1) + timedelta(hours=1)
+    first.observe_outdoor_pair(6.0, 2.0, second_hour)
     first.observe_supply_sample("a", 2.0, _day(1))
     first.observe_supply_sample("a", 0.4, _day(1))
-    first.observe_supply_outdoor(-5.0, _day(1))
-
+    for hour in range(12):
+        first.observe_supply_outdoor(-5.0, _day(1) + timedelta(hours=hour))
     second = _analytics()
     second._store.data = first._serialize()
     await second.async_load()
-
+    second.observe_outdoor_pair(55.0, 2.0, second_hour + timedelta(minutes=1))
+    second.observe_supply_outdoor(-50.0, _day(1) + timedelta(hours=11, minutes=1))
     assert second.outdoor_pair_days(T0) == [(5.5, 2.5, 2, 2)]
     assert second.supply_day_records("a", T0) == [(-5.0, 2, 1, 2.0)]
 
@@ -212,15 +229,27 @@ async def test_finding_stores_survive_the_round_trip() -> None:
 async def test_async_load_validates_the_finding_stores() -> None:
     analytics = _analytics()
     analytics._store.data = {
-        "outdoor_pairs": {"2026-01-01": [1.0, 1.0, 2.0, 1.0], "bad": [1.0, 1.0]},
+        "outdoor_paired_hours": {"2026-01-01": [1.0, 1.0, 2.0, 490896.0], "bad": [1.0, 1.0]},
         "supply_days": {"a": {"2026-01-01": [4.0, 2.0, 3.0], "bad": [1.0]}, "b": "nope"},
-        "supply_day_outdoor": {"2026-01-01": [-5.0, 4.0], "bad": "x"},
+        "supply_outdoor_hours": {"2026-01-01": [-5.0, 4.0, 490896.0], "bad": "x"},
     }
     await analytics.async_load()
-
-    assert analytics._outdoor_pairs == {"2026-01-01": [1.0, 1.0, 2.0, 1.0]}
+    assert analytics._outdoor_pairs == {"2026-01-01": [1.0, 1.0, 2.0, 490896.0]}
     assert analytics._supply_days == {"a": {"2026-01-01": [4.0, 2.0, 3.0]}}
-    assert analytics._supply_day_outdoor == {"2026-01-01": [-5.0, 4.0]}
+    assert analytics._supply_day_outdoor == {"2026-01-01": [-5.0, 4.0, 490896.0]}
+
+
+async def test_legacy_unpaired_and_unbounded_outdoor_counts_are_not_reused() -> None:
+    analytics = _analytics()
+    analytics._store.data = {
+        "outdoor_pairs": {"2026-01-01": [0.0, 24.0, 240.0, 24.0]},
+        "supply_day_outdoor": {"2026-01-01": [-10.0, 1.0]},
+        "supply_days": {"a": {"2026-01-01": [24.0, 24.0, 48.0]}},
+    }
+    await analytics.async_load()
+    assert analytics._outdoor_pairs == {}
+    assert analytics._supply_day_outdoor == {}
+    assert analytics._supply_days["a"]["2026-01-01"] == [24.0, 24.0, 48.0]
 
 
 def test_seasonal_baseline_matches_same_month_prior_year() -> None:

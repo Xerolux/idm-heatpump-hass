@@ -2039,8 +2039,8 @@ def test_outdoor_offset_producer_raises_and_retracts_the_finding() -> None:
     engine, advisor, analytics, _coordinator = _engine({"outdoor_temp": 25.0}, weather_entity="weather.home")
     engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": "20.0"})
     for offset in range(1, 15):
-        for _ in range(12):
-            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset))
+        for hour in range(12):
+            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset).replace(hour=hour))
 
     engine._produce_outdoor_offset(T0)
 
@@ -2070,49 +2070,83 @@ def test_outdoor_offset_producer_stays_silent_without_usable_pairs() -> None:
     # An unavailable weather entity records no weather samples: no day
     # qualifies, whatever the plant sensor reported.
     for offset in range(1, 15):
-        for _ in range(12):
-            analytics.observe_outdoor_pair(25.0, None, _day(offset))
+        for hour in range(12):
+            analytics.observe_outdoor_pair(25.0, None, _day(offset).replace(hour=hour))
     engine._produce_outdoor_offset(T0)
     assert engine.anomaly_active is False
 
     # Without a configured weather entity the finding is never produced.
     engine2, advisor2, analytics2, _coordinator2 = _engine({"outdoor_temp": 25.0})
     for offset in range(1, 15):
-        for _ in range(12):
-            analytics2.observe_outdoor_pair(25.0, 20.0, _day(offset))
+        for hour in range(12):
+            analytics2.observe_outdoor_pair(25.0, 20.0, _day(offset).replace(hour=hour))
     engine2._produce_outdoor_offset(T0)
     assert advisor2.active_recommendations == ()
 
 
+def _weather_state(temperature, unit="°C", *, reported=T0, condition="cloudy"):
+    return SimpleNamespace(
+        state=condition, last_reported=reported, attributes={"temperature": temperature, "temperature_unit": unit}
+    )
+
+
 def test_weather_temperature_reads_only_plausible_current_conditions() -> None:
     engine, _advisor, _analytics, _coordinator = _engine({}, weather_entity="weather.home")
+    engine._hass.states.get = lambda entity_id: _weather_state(4.5)
+    assert engine._weather_temperature(T0) == 4.5
+    engine._hass.states.get = lambda entity_id: _weather_state(41.0, "°F")
+    assert engine._weather_temperature(T0) == 5.0
+    engine._hass.states.get = lambda entity_id: _weather_state(104.0, "°F")
+    assert engine._weather_temperature(T0) == 40.0  # range applies after conversion
+    for state in (
+        _weather_state(500.0),
+        _weather_state("-6.0"),
+        _weather_state(5.0, None),
+        _weather_state(5.0, "K"),
+        _weather_state(5.0, condition="unavailable"),
+        _weather_state(5.0, condition="unknown"),
+        _weather_state(5.0, reported=None),
+        _weather_state(5.0, reported=T0.replace(tzinfo=None)),
+        _weather_state(5.0, reported=T0 - timedelta(hours=3)),
+        _weather_state(5.0, reported=T0 + timedelta(minutes=1)),
+        SimpleNamespace(state="cloudy", last_reported=T0, attributes=None),
+        None,
+        "not-a-state",
+    ):
+        engine._hass.states.get = lambda entity_id, state=state: state
+        assert engine._weather_temperature(T0) is None
 
-    engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": 4.5})
-    assert engine._weather_temperature() == 4.5
-    # Out of the documented outdoor band, unnumbered or missing: no sample.
-    engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": 500.0})
-    assert engine._weather_temperature() is None
-    engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": "-6.0"})
-    assert engine._weather_temperature() is None
-    engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={})
-    assert engine._weather_temperature() is None
-    engine._hass.states.get = lambda entity_id: None
-    assert engine._weather_temperature() is None
-    engine._hass.states.get = lambda entity_id: "not-a-state"
-    assert engine._weather_temperature() is None
-
-    # Without a configured entity nothing is looked up.
     engine2, _advisor2, _analytics2, _coordinator2 = _engine({})
-    engine2._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": 4.5})
-    assert engine2._weather_temperature() is None
+    engine2._hass.states.get = lambda entity_id: _weather_state(4.5)
+    assert engine2._weather_temperature(T0) is None
+
+
+def test_equivalent_fahrenheit_weather_and_nonoverlapping_sources_never_flag_offset() -> None:
+    engine, _advisor, analytics, _coordinator = _engine({"outdoor_temp": 5.0}, weather_entity="weather.home")
+    for offset in range(1, 15):
+        for hour in range(12):
+            at = _day(offset).replace(hour=hour)
+            engine._hass.states.get = lambda entity_id, at=at: _weather_state(41.0, "°F", reported=at)
+            analytics.observe_outdoor_pair(5.0, engine._weather_temperature(at), at)
+    assert len(analytics.outdoor_pair_days(T0)) == 14
+    engine._produce_outdoor_offset(T0)
+    assert not engine.anomaly_active
+    analytics._outdoor_pairs.clear()
+    for offset in range(1, 15):
+        for hour in range(12):
+            analytics.observe_outdoor_pair(0.0, None, _day(offset).replace(hour=hour))
+            analytics.observe_outdoor_pair(None, 10.0, _day(offset).replace(hour=hour + 12))
+    engine._produce_outdoor_offset(T0)
+    assert not engine.anomaly_active
+    assert analytics.outdoor_pair_days(T0) == []
 
 
 def test_outdoor_offset_producer_honors_snoozed_reason() -> None:
     engine, advisor, analytics, _coordinator = _engine({"outdoor_temp": 25.0}, weather_entity="weather.home")
     engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": "20.0"})
     for offset in range(1, 15):
-        for _ in range(12):
-            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset))
+        for hour in range(12):
+            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset).replace(hour=hour))
     engine._produce_outdoor_offset(T0)
     assert engine.anomaly_active
     assert advisor.snooze("outdoor_sensor_offset_vs_weather", 7, now=T0) is True
@@ -2129,9 +2163,10 @@ def test_baseline_anomaly_producer_leaves_the_new_findings_active() -> None:
     _seed_days(analytics, "heat_sink_flow_rate:heating", 1.5)
     _seed_today(analytics, "heat_sink_flow_rate:heating", 1.0)
     for offset in range(1, 15):
-        analytics.observe_supply_outdoor(-5.0, _day(offset))
-        for _ in range(12):
-            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset))
+        for hour in range(12):
+            analytics.observe_supply_outdoor(-5.0, _day(offset).replace(hour=hour))
+        for hour in range(12):
+            analytics.observe_outdoor_pair(25.0, 20.0, _day(offset).replace(hour=hour))
         for _ in range(24):
             analytics.observe_supply_sample("a", 2.0, _day(offset))
     engine.observe(now=T0)  # first observe runs all producers
@@ -2183,7 +2218,8 @@ def test_capacity_limit_producer_flags_and_retracts_per_circuit() -> None:
         circuits=("a", "b"),
     )
     for offset in (3, 2, 1):
-        analytics.observe_supply_outdoor(-5.0, _day(offset))
+        for hour in range(12):
+            analytics.observe_supply_outdoor(-5.0, _day(offset).replace(hour=hour))
         for _ in range(24):
             analytics.observe_supply_sample("a", 2.0, _day(offset))
             analytics.observe_supply_sample("b", 0.2, _day(offset))
@@ -2215,7 +2251,8 @@ def test_capacity_limit_producer_honors_snoozed_reason() -> None:
         {"outdoor_temp": -5.0, "hc_a_room_temp": 19.0, "hc_a_room_setpoint_heat_normal": 21.0}
     )
     for offset in (3, 2, 1):
-        analytics.observe_supply_outdoor(-5.0, _day(offset))
+        for hour in range(12):
+            analytics.observe_supply_outdoor(-5.0, _day(offset).replace(hour=hour))
         for _ in range(24):
             analytics.observe_supply_sample("a", 2.0, _day(offset))
     engine._produce_capacity_limits(T0)
@@ -2233,7 +2270,7 @@ def test_observe_feeds_the_offset_and_supply_stores() -> None:
         "hc_a_room_setpoint_heat_normal": 21.0,
     }
     engine, _advisor, analytics, _coordinator = _engine(data, weather_entity="weather.home")
-    engine._hass.states.get = lambda entity_id: SimpleNamespace(attributes={"temperature": -6.0})
+    engine._hass.states.get = lambda entity_id: _weather_state(-6.0)
 
     engine.observe(now=T0)
 
@@ -2241,9 +2278,9 @@ def test_observe_feeds_the_offset_and_supply_stores() -> None:
     # hold its aggregates: one plant sample, one weather sample, and a 1.5 K
     # undersupplied heating sample for circuit a.
     assert analytics.outdoor_pair_days(T0) == []
-    assert list(analytics._outdoor_pairs.values()) == [[-3.0, 1.0, -6.0, 1.0]]
+    assert list(analytics._outdoor_pairs.values()) == [[-3.0, 1.0, -6.0, T0.timestamp() // 3600]]
     assert list(analytics._supply_days["a"].values()) == [[1.0, 1.0, 1.5]]
-    assert list(analytics._supply_day_outdoor.values()) == [[-3.0, 1.0]]
+    assert list(analytics._supply_day_outdoor.values()) == [[-3.0, 1.0, T0.timestamp() // 3600]]
 
     # A circuit that does not heat to its setpoint contributes no sample.
     engine._coordinator.data["hc_a_mode"] = 0  # off

@@ -18,10 +18,19 @@ from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import Any, Final
 
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .advisor_analytics import AdvisorAnalytics, DailyBaseline
+from .advisor_analytics import (
+    CAPACITY_WINDOW_DAYS,
+    OUTDOOR_MIN_DAY_HOURS,
+    OUTDOOR_OFFSET_WINDOW_DAYS,
+    OUTDOOR_TEMP_RANGE,
+    AdvisorAnalytics,
+    DailyBaseline,
+)
 from .advisor_inputs import circuit_cools, circuit_heats, heating_target_key, room_temperature_celsius
 from .const import THERMAL_POWER_REGISTERS, HeatPumpStatus, select_thermal_power
 from .predictive_advisor import (
@@ -71,15 +80,11 @@ _FLOW_EXCESS_K: Final = 3.0
 # weather source is not a reference sensor — its own siting bias is unknown —
 # hence the capped confidence.
 _OUTDOOR_OFFSET_REASON: Final = "outdoor_sensor_offset_vs_weather"
-_OUTDOOR_OFFSET_WINDOW_DAYS: Final = 30
 _OUTDOOR_OFFSET_MIN_DAYS: Final = 14
 _OUTDOOR_OFFSET_THRESHOLD_K: Final = 3.0
 _OUTDOOR_OFFSET_MAX_CONFIDENCE: Final = 0.5
-#: A day qualifies for the offset when both sources logged at least this
-#: many samples; fewer cannot represent the day.
-_OFFSET_MIN_DAY_SAMPLES: Final = 12
-#: Same documented plausibility band as the ``outdoor_temp`` register.
-_WEATHER_TEMP_RANGE: Final = (-50.0, 60.0)
+#: Older weather state reports do not establish current conditions.
+_WEATHER_MAX_AGE: Final = timedelta(hours=2)
 
 # Plant capacity limit: on cold days a circuit that mostly sits below its
 # room setpoint may have hit the plant's limit. These controllers expose no
@@ -89,7 +94,6 @@ _CAPACITY_REASON: Final = "room_setpoint_unmet_on_cold_days"
 _CAPACITY_COLD_DAY_MAX_C: Final = 0.0
 _CAPACITY_SHORTFALL_K: Final = 1.0
 _CAPACITY_UNDERSUPPLY_SHARE: Final = 0.6
-_CAPACITY_WINDOW_DAYS: Final = 14
 _CAPACITY_MIN_COLD_DAYS: Final = 3
 _CAPACITY_MAX_CONFIDENCE: Final = 0.7
 #: A day needs this many qualifying heating samples before its undersupply
@@ -263,8 +267,8 @@ def outdoor_sensor_offset(days: Sequence[tuple[float, float, int, int]]) -> dict
     """Median daily plant-vs-weather outdoor offset, or None below the rule.
 
     ``days`` holds one prior local day per tuple: plant mean, weather mean
-    and both sample counts. Days where either source logged fewer than
-    ``_OFFSET_MIN_DAY_SAMPLES`` samples cannot represent the day and drop
+    and matching hourly counts. Days with fewer than
+    ``OUTDOOR_MIN_DAY_HOURS`` paired hours cannot represent the day and drop
     out. The offset is the median of the daily deltas (plant − weather) over
     the last 30 days; the finding needs at least 14 qualified days and a
     median of at least 3.0 K in magnitude. Positive means the plant sensor
@@ -272,8 +276,8 @@ def outdoor_sensor_offset(days: Sequence[tuple[float, float, int, int]]) -> dict
     """
     window = [
         (plant_mean, weather_mean)
-        for plant_mean, weather_mean, plant_samples, weather_samples in days[-_OUTDOOR_OFFSET_WINDOW_DAYS:]
-        if plant_samples >= _OFFSET_MIN_DAY_SAMPLES and weather_samples >= _OFFSET_MIN_DAY_SAMPLES
+        for plant_mean, weather_mean, plant_samples, weather_samples in days[-OUTDOOR_OFFSET_WINDOW_DAYS:]
+        if plant_samples >= OUTDOOR_MIN_DAY_HOURS and weather_samples >= OUTDOOR_MIN_DAY_HOURS
     ]
     if len(window) < _OUTDOOR_OFFSET_MIN_DAYS:
         return None
@@ -301,7 +305,7 @@ def capacity_limit_finding(
     undersupplied days for every supported cold-day count; it stays in the
     code so the documented rule and the implementation cannot drift apart.
     """
-    window = day_records[-_CAPACITY_WINDOW_DAYS:]
+    window = day_records[-CAPACITY_WINDOW_DAYS:]
     cold_days = 0
     cold_means: list[float] = []
     undersupplied_days = 0
@@ -662,8 +666,8 @@ class AdvisorEngine:
         current = now if now is not None else _utcnow()
         outdoor = _number(data.get("outdoor_temp"))
         # Outdoor sensor plausibility and the cold-day record: both stores
-        # take every connected poll so their daily means cover the day.
-        self._analytics.observe_outdoor_pair(outdoor, self._weather_temperature(), current)
+        # consider connected polls and aggregate distinct hourly observations.
+        self._analytics.observe_outdoor_pair(outdoor, self._weather_temperature(current), current)
         self._analytics.observe_supply_outdoor(outdoor, current)
         power = _number(data.get("power_consumption_hp"))
         thermal = select_thermal_power(_number(data.get(key)) for key in THERMAL_POWER_REGISTERS)
@@ -716,25 +720,30 @@ class AdvisorEngine:
         self._last_sample_at = current
         self._maybe_run_sync_producers(current)
 
-    def _weather_temperature(self) -> float | None:
-        """Current outdoor conditions from the configured weather entity, or None.
-
-        The finding compares the controller sensor against this entity's
-        ``temperature`` attribute; a missing, implausible or unnumbered
-        reading contributes no sample that day instead of a fake value.
-        """
+    def _weather_temperature(self, current: datetime) -> float | None:
+        """Fresh current conditions expressed in Celsius, not the HA display unit."""
         if not self._weather_entity:
             return None
         state = self._hass.states.get(self._weather_entity)
-        if state is None:
+        if state is None or getattr(state, "state", None) in (None, "unknown", "unavailable"):
+            return None
+        reported = getattr(state, "last_reported", None)
+        if (
+            not isinstance(reported, datetime)
+            or reported.tzinfo is None
+            or not timedelta(0) <= current - reported <= _WEATHER_MAX_AGE
+        ):
             return None
         attributes = getattr(state, "attributes", None)
-        value = attributes.get("temperature") if isinstance(attributes, Mapping) else None
-        numeric = _number(value)
-        low, high = _WEATHER_TEMP_RANGE
-        if numeric is None or not low <= numeric <= high:
+        if not isinstance(attributes, Mapping):
             return None
-        return numeric
+        numeric = _number(attributes.get("temperature"))
+        unit = attributes.get("temperature_unit")
+        if numeric is None or unit not in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT):
+            return None
+        numeric = float(TemperatureConverter.convert(numeric, unit, UnitOfTemperature.CELSIUS))
+        low, high = OUTDOOR_TEMP_RANGE
+        return numeric if low <= numeric <= high else None
 
     def _room_temp_for(self, circuit: str, data: Mapping[str, Any]) -> float | None:
         """Room temperature for one circuit: a mapped HA source wins read-only.
@@ -1062,7 +1071,7 @@ class AdvisorEngine:
                     title=(f"HC {label} fell below its room setpoint on {undersupplied_days} of {cold_days} cold days"),
                     description=(
                         f"On {undersupplied_days} of {cold_days} cold days (daily mean outdoor ≤ "
-                        f"0.0 °C, last {_CAPACITY_WINDOW_DAYS} days) HC {label} sat at least "
+                        f"0.0 °C, last {CAPACITY_WINDOW_DAYS} days) HC {label} sat at least "
                         f"{_CAPACITY_SHORTFALL_K:.0f} K below its heating setpoint for at least "
                         f"{_CAPACITY_UNDERSUPPLY_SHARE:.0%} of the samples; mean shortfall "
                         f"{shortfall:.1f} K, coldest day mean {coldest:.1f} °C. These controllers expose "
