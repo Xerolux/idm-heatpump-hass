@@ -30,6 +30,7 @@ from .ai_advisor import AiAdvisor
 from .ai_advisor_entities import AI_METRICS, IdmAiMetricSensor, IdmAiReportSensor
 from .calculated_sensors import IdmCalculatedSensor, calculated_sensor_entities, differential_temperature_entities
 from .comfort_advisory import ComfortAdvisorySensor, heating_curve_advisory, weather_preheat_advisory
+from .config_guard_entities import IdmConfigDriftSensor, config_drift_sensor_entities
 from .connection_entities import ConnectionSensorEntity, connection_sensor_entities
 from .const import (
     CONF_ADVISOR_DESIGN_OUTDOOR_TEMP,
@@ -640,6 +641,7 @@ async def async_setup_entry(
         | IdmWinterReadinessSensor
         | IdmHealthScoreSensor
         | IdmMaintenanceSensor
+        | IdmConfigDriftSensor
         | IdmEnergyStatisticsSensor
         | ComfortAdvisorySensor
         | IdmAiReportSensor
@@ -726,6 +728,7 @@ async def async_setup_entry(
     entities += firmware_sensor_entities(hass, entry, coordinator)
     entities += telemetry_status_sensor_entities(hass, entry, coordinator)
     entities += maintenance_sensor_entities(coordinator)
+    entities += config_drift_sensor_entities(coordinator)
     if entry.options.get(CONF_COMMUNICATION_DIAGNOSTICS, False):
         entities += _communication_diagnostic_entities(coordinator)
     if entry.options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART and entry.options.get(

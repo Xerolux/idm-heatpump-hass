@@ -39,6 +39,7 @@ from idm_heatpump import (
 )
 
 from .adapter_glt import is_external_power_measurement
+from .config_guard import ConfigGuard, evaluate_config_drift
 from .const import (
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
@@ -363,6 +364,9 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._operation_analysis: OperationAnalysis | None = None
         self._plant_history: PlantHistory | None = None
         self._maintenance: MaintenanceTracker | None = None
+
+        self._config_guard: ConfigGuard | None = None
+        self._config_drift: list[dict[str, Any]] | None = None
         self._plant_events: PlantEventTracker | None = None
         self._plant_event_error: str | None = None
         self._energy_statistics: EnergyStatistics | None = None
@@ -686,6 +690,33 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._plant_history.process_snapshot(data, self._unused_registers)
         except Exception:
             _LOGGER.warning("Could not update IDM plant history; normal polling continues", exc_info=True)
+
+    def attach_config_guard(self, guard: ConfigGuard) -> None:
+        """Attach the saved setpoint reference before first refresh."""
+        self._config_guard = guard
+        self._config_drift = [] if guard.configured else None
+
+    @property
+    def config_guard(self) -> ConfigGuard | None:
+        return self._config_guard
+
+    @property
+    def config_drift(self) -> list[dict[str, Any]] | None:
+        """The current deviations from the saved setpoints, None without a reference."""
+        return self._config_drift
+
+    def _evaluate_config_drift(self, data: Mapping[str, Any]) -> None:
+        """Compare the live setpoints with the saved reference after every snapshot.
+
+        A failure warns like the other snapshot consumers and never stops
+        the poll; the guard is diagnostic and writes nothing.
+        """
+        if self._config_guard is None:
+            return
+        try:
+            self._config_drift = evaluate_config_drift(self, data)
+        except Exception:
+            _LOGGER.warning("Could not compare the IDM setpoints; normal polling continues", exc_info=True)
 
     @property
     def energy_statistics(self) -> EnergyStatistics | None:
@@ -1640,6 +1671,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self._last_poll_duration = time.monotonic() - poll_started
         self._last_poll_success = datetime.now(UTC)
+        self._evaluate_config_drift(data)
         self._log_connection_state_change()
         self._finish_connection_outage()
         self._consecutive_poll_failures = 0
@@ -2028,6 +2060,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # is published here.
                 self._publish_plant_events(merged)
                 self.data = merged
+                self._evaluate_config_drift(merged)
         else:
             # Web-only operation: the web snapshot is the sole data source, so
             # the register bridge replaces (not merges into) the snapshot -
@@ -2041,6 +2074,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._process_plant_history(new_data)
             self._evaluate_maintenance(new_data)
             self.data = new_data
+            self._evaluate_config_drift(new_data)
         self.async_update_listeners()
 
     def _persist_web_detection(self, supplement: IdmWebSupplement, model_conflicts: bool) -> None:

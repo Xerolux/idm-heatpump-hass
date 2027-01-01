@@ -386,6 +386,35 @@ werden automatisch weggelassen; hat der Eintrag noch keine Entities (erste
 Abfrage steht aus), meldet der Service das, statt ein leeres Dashboard
 zurückzugeben.
 
+## reset_maintenance
+
+Startet das **Wartungsintervall** (unveröffentlicht) ab dem aktuellen
+Betriebsstundenstand des Reglers neu. Stelle `maintenance_interval_hours`
+unter *Berater & KI → Anlagenzustand & Taktung* ein (0 hält den Hinweis aus);
+der Sensor *Reststunden bis zur Wartung* (`maintenance_hours_remaining`) zählt
+dann vom Intervall herunter, und bei null erscheint ein Repairs-Hinweis.
+Gezählt wird die Laufzeit der Verdichterstufe 1 des Navigators
+(Web-Ergänzung) oder ohne sie die Betriebsstunden der Wärmequellenpumpe
+(Modbus): die eigene Zahl des Reglers, nie eine dieser Integration. Nach der
+Wartung rufe diesen Dienst auf oder nutze den Behebungsflow; der Ausgangswert
+bleibt in Home Assistant.
+
+**Dienst:** `idm_heatpump.reset_maintenance`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der IDM-Integrationseintrag, dessen Intervall neu startet. |
+
+```yaml
+action: idm_heatpump.reset_maintenance
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: reset
+```
+
+Die Antwort enthält `counter`, `baseline_hours`, `interval_hours` und
+`last_reset`; `write_actions` ist stets `False`.
+
 ## export_heatpump_monitor
 
 **Aktion:** `idm_heatpump.export_heatpump_monitor`
@@ -435,34 +464,40 @@ Bereich, geschätzte Kosten und CO₂), `operation` (Verdichter-/Abtau-/Alarmsta
 mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
 `observation_scope` ist `since_trackers_enabled`; `write_actions` ist stets `False`.
 
-## reset_maintenance
+## save_setpoint_snapshot
 
-Startet das **Wartungsintervall** (unveröffentlicht) ab dem aktuellen
-Betriebsstundenstand des Reglers neu. Stelle `maintenance_interval_hours`
-unter *Berater & KI → Anlagenzustand & Taktung* ein (0 hält den Hinweis aus);
-der Sensor *Reststunden bis zur Wartung* (`maintenance_hours_remaining`) zählt
-dann vom Intervall herunter, und bei null erscheint ein Repairs-Hinweis.
-Gezählt wird die Laufzeit der Verdichterstufe 1 des Navigators
-(Web-Ergänzung) oder ohne sie die Betriebsstunden der Wärmequellenpumpe
-(Modbus): die eigene Zahl des Reglers, nie eine dieser Integration. Nach der
-Wartung rufe diesen Dienst auf oder nutze den Behebungsflow; der Ausgangswert
-bleibt in Home Assistant.
+Speichert den aktuellen Wert jedes schreibbaren Sollwerts als Referenz für den
+**Konfigurations-Wächter** (unveröffentlicht): Heizkurven, Raum- und
+Vorlaufsollwerte, Modi, Grenzen und Schalter. Von da an liest der
+Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok` oder
+`drift`, und ein Repairs-Hinweis nennt die Register, die vom Snapshot
+abweichen — Installateur, Reglermenü, Firmware-Update oder eine andere
+Integration haben sie geändert. Der Behebungsflow *Aktuelle Einstellungen als
+Referenz übernehmen* speichert die aktuellen Werte erneut; sie selbst
+zurückzustellen bleibt deine Entscheidung. In die Wärmepumpe wird nichts
+geschrieben, der Snapshot bleibt in Home Assistant.
 
-**Dienst:** `idm_heatpump.reset_maintenance`
+Nicht bewacht: Register, die die Integration selbst füllt (weitergegebene
+Raum-, Feuchte-, Speicher- und Leistungswerte) und — nur solange sie
+eingeschaltet sind — die Ziele der Warmwasser-Boosts, des
+Komfort-Zeitplans und des Energiemanagers. *Diagnose herunterladen* listet
+jeden Sollwert mit Wert, Einheit und Bereich unter `setpoints`, zusammen mit
+der gespeicherten Referenz.
+
+**Dienst:** `idm_heatpump.save_setpoint_snapshot`
 
 | Feld | Erforderlich | Beschreibung |
 |---|---|---|
-| `entry_id` | ja | Der IDM-Integrationseintrag, dessen Intervall neu startet. |
+| `entry_id` | ja | Der IDM-Integrationseintrag, dessen Sollwerte die Referenz werden. |
 
 ```yaml
-action: idm_heatpump.reset_maintenance
+action: idm_heatpump.save_setpoint_snapshot
 data:
   entry_id: YOUR_ENTRY_ID
-response_variable: reset
+response_variable: snapshot
 ```
 
-Die Antwort enthält `counter`, `baseline_hours`, `interval_hours` und
-`last_reset`; `write_actions` ist stets `False`.
+Die Antwort enthält `saved` (Anzahl der Sollwerte) und `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

@@ -36,6 +36,7 @@ from .advisor_evidence import AnalysisHistory, async_ensure_analysis
 from .ai_advisor import AiAdvisor
 from .cloud_scheduler import CloudTickScheduler, entry_cloud_scheduler
 from .comfort_scheduler import ComfortScheduler, parse_schedule_rows
+from .config_guard import ConfigGuard
 from .const import (
     CONF_ADVISOR_PV_FORECAST_ENTITY,
     CONF_ADVISOR_ROOM_TEMP_ENTITIES,
@@ -591,6 +592,17 @@ async def _async_attach_maintenance(hass: HomeAssistant, entry: IdmConfigEntry, 
     coordinator.attach_maintenance(tracker)
 
 
+async def _async_attach_config_guard(hass: HomeAssistant, entry: IdmConfigEntry, coordinator: IdmCoordinator) -> None:
+    """Load the saved setpoint reference of the entry, when one was saved.
+
+    The guard compares the live setpoints against that reference after
+    every snapshot; it writes nothing and needs no option.
+    """
+    guard = ConfigGuard(hass, entry.entry_id)
+    await guard.async_load()
+    coordinator.attach_config_guard(guard)
+
+
 async def _async_setup_web_only_entry(
     hass: HomeAssistant,
     entry: IdmConfigEntry,
@@ -727,6 +739,7 @@ async def _async_setup_web_only_entry(
     await _async_attach_plant_history(hass, entry, coordinator, float(web_scan_interval))
     await _async_attach_maintenance(hass, entry, coordinator)
     coordinator.data = {}
+    await _async_attach_config_guard(hass, entry, coordinator)
 
     optional_platforms = await _async_optional_platforms(hass)
     # The web-only entry reaches the same local Navigator interface, so the
@@ -1229,6 +1242,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
         await _async_attach_plant_history(hass, entry, coordinator, float(scan_interval))
         await _async_attach_maintenance(hass, entry, coordinator)
+
+        await _async_attach_config_guard(hass, entry, coordinator)
 
         operation_analysis = None
         energy_statistics = None

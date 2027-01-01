@@ -94,6 +94,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── internal_messages.py          # Human-readable labels for internal message codes
 │   ├── log_filter.py                 # Filters the library's retry-exhaustion warnings while a connection is down
 │   ├── error_messages.py             # Classifies communication/write errors into repair issues and translation keys
+│   ├── config_guard.py              # Saved setpoint reference; deviations feed a repair issue and the config_drift sensor
+│   ├── config_guard_entities.py     # The config_drift sensor
 │   ├── plant_models.py               # Heat-pump model catalogue (series → model) offered in the config flow
 │   ├── polling_plan.py               # Entity-aware polling: narrows the poll to what enabled entities and declared consumers need
 │   ├── calculated_sensors.py         # Derived sensors computed from one snapshot (COP, deltas, flow deviation)
@@ -215,6 +217,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_entity_profiles.py
 │   ├── test_entity_translations.py
 │   ├── test_error_messages.py
+│   ├── test_config_guard.py         # Saved setpoints, deviations, issue, service, fix flow and export
 │   ├── test_humidity_forwarding.py
 │   ├── test_guided_config_flow.py
 │   ├── test_init.py

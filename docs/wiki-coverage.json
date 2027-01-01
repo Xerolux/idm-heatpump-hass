@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "afee4abd8aee16b3bce421bb6b22d2ddcc693cf99d6d89bbf168da6115731c64"
+      "reviewed_source_sha256": "ad163ff52100e0767821d0adc5dd25b0548b29ab86cdf17b90b187887752c899"
     },
     {
       "feature": "Model and register semantics",
@@ -52,6 +52,8 @@
     {
       "feature": "Polling, transport and recovery",
       "sources": [
+        "custom_components/idm_heatpump/config_guard_entities.py",
+        "custom_components/idm_heatpump/config_guard.py",
         "custom_components/idm_heatpump/coordinator.py",
         "custom_components/idm_heatpump/manual_writes.py",
         "custom_components/idm_heatpump/modbus_client.py",
@@ -70,7 +72,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "d0a8d80f83ffefd11153a0a1f63c7916b51a6ffa62726ad7c8254a14756b8dbc"
+      "reviewed_source_sha256": "a759648a118a71c53e3225d5121250588d8992d720617b4a262dd221a9392630"
     },
     {
       "feature": "Core entities and device placement",
@@ -91,7 +93,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "829cc46fc2a0b3fcc36e92b6a7fb37249684c0ec609911ce6ef93135668cece0"
+      "reviewed_source_sha256": "ab694132301b41f6a7ec267b00edcb997f8a312ca0fd8bf5f37d46f44952fc08"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -223,7 +225,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "197114b4d83698d27f5ba8503bd1fc24a44bf4b77f6d548fe69eb3615d6876e9"
+      "reviewed_source_sha256": "5ba4dfae9b73ddb04b7b770be2375c02e947e11fc44ed36a3fa23bf95046e6f1"
     },
     {
       "feature": "KNX bridge and catalog",
@@ -264,7 +266,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "6b8ad0cae971f2b14b538d1066507c54e7f208e936834a9fc39f58ec34db1c21"
+      "reviewed_source_sha256": "1fe3f2e820a2e9640190abaf1e5397ef560daa9cc2ebabdef229e67897fcfe0a"
     },
     {
       "feature": "Controller time programs",

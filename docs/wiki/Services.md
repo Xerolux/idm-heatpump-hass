@@ -379,6 +379,34 @@ Cards and views that reference entities your plant does not have are omitted
 automatically; if the entry has no entities yet (first poll pending), the
 service says so instead of returning an empty dashboard.
 
+## reset_maintenance
+
+Starts the **maintenance interval** (unreleased) again from the controller's
+current run-hour reading. Set `maintenance_interval_hours` under
+*Advice & AI → Health & cycling* (0 keeps the reminder off); the sensor
+*Maintenance hours remaining* (`maintenance_hours_remaining`) then counts down
+from the interval, and a repair issue appears at zero. The counter is the
+Navigator's stage-1 compressor runtime (web supplement) or, without it, the
+heat-source pump's operating hours (Modbus): the controller's own figure,
+never one of this integration. After the service is done, call this service
+or use the issue's fix flow; the baseline stays in Home Assistant.
+
+**Service:** `idm_heatpump.reset_maintenance`
+
+| Field | Required | Description |
+|---|---|---|
+| `entry_id` | yes | The IDM integration entry whose interval starts again. |
+
+```yaml
+action: idm_heatpump.reset_maintenance
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: reset
+```
+
+The response carries `counter`, `baseline_hours`, `interval_hours` and
+`last_reset`; `write_actions` is always `False`.
+
 ## export_heatpump_monitor
 
 **Action:** `idm_heatpump.export_heatpump_monitor`
@@ -427,33 +455,38 @@ estimated cost and CO₂), `operation` (compressor/defrost/alarm starts, average
 cycle, operating shares) and a `report_markdown` rendering. `observation_scope`
 is `since_trackers_enabled`; `write_actions` is always `False`.
 
-## reset_maintenance
+## save_setpoint_snapshot
 
-Starts the **maintenance interval** (unreleased) again from the controller's
-current run-hour reading. Set `maintenance_interval_hours` under
-*Advice & AI → Health & cycling* (0 keeps the reminder off); the sensor
-*Maintenance hours remaining* (`maintenance_hours_remaining`) then counts down
-from the interval, and a repair issue appears at zero. The counter is the
-Navigator's stage-1 compressor runtime (web supplement) or, without it, the
-heat-source pump's operating hours (Modbus): the controller's own figure,
-never one of this integration. After the service is done, call this service
-or use the issue's fix flow; the baseline stays in Home Assistant.
+Stores the current value of every writable setpoint as the reference of the
+**configuration guard** (unreleased): heating curves, room and flow
+setpoints, modes, limits and switches. From then on the enum sensor
+*Setpoint deviation from snapshot* (`config_drift`) reads `ok` or `drift`, and
+a repair issue names the registers that differ from the snapshot — an
+installer, the controller menu, a firmware update or another integration
+changed them. The fix flow *Accept current settings as reference* stores the
+current values again; restoring them yourself is your decision. Nothing is
+written to the heat pump, and the snapshot stays in Home Assistant.
 
-**Service:** `idm_heatpump.reset_maintenance`
+Not guarded: registers the integration fills itself (forwarded room,
+humidity, storage and power values) and, only while switched on, the targets
+of the DHW boost, the comfort scheduler and the energy manager. *Download
+diagnostics* lists every setpoint with value, unit and range under
+`setpoints`, together with the saved reference.
+
+**Service:** `idm_heatpump.save_setpoint_snapshot`
 
 | Field | Required | Description |
 |---|---|---|
-| `entry_id` | yes | The IDM integration entry whose interval starts again. |
+| `entry_id` | yes | The IDM integration entry whose setpoints become the reference. |
 
 ```yaml
-action: idm_heatpump.reset_maintenance
+action: idm_heatpump.save_setpoint_snapshot
 data:
   entry_id: YOUR_ENTRY_ID
-response_variable: reset
+response_variable: snapshot
 ```
 
-The response carries `counter`, `baseline_hours`, `interval_hours` and
-`last_reset`; `write_actions` is always `False`.
+The response carries `saved` (number of setpoints) and `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

@@ -2693,6 +2693,9 @@
       "compressor_stages_heating": {
         "name": "Compressor stages heating"
       },
+      "config_drift": {
+        "name": "Setpoint deviation from snapshot"
+      },
       "connection_mode": {
         "name": "Režim připojení"
       },

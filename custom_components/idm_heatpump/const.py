@@ -260,6 +260,8 @@ ISSUE_SOLAR_MODULE_UNUSED: str = "solar_module_unused"
 ISSUE_MAINTENANCE_DUE: str = "maintenance_due"
 #: Service interval in operating hours; 0 keeps the reminder off.
 CONF_MAINTENANCE_INTERVAL_HOURS: str = "maintenance_interval_hours"
+#: A saved setpoint snapshot no longer matches the plant.
+ISSUE_CONFIG_DRIFT: str = "config_drift"
 DEFAULT_UNUSED_MODULE_SUGGESTION_SECONDS: float = 86400.0
 DEFAULT_WEB_ENABLED: bool = True
 DEFAULT_WEB_SCAN_INTERVAL: int = int(RECOMMENDED_WEB_SCAN_INTERVAL)
