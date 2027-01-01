@@ -454,17 +454,18 @@ def _bucket_hourly_kwh(series: list[tuple[datetime, float]]) -> list[tuple[datet
     return sorted(hours.items())
 
 
-def parse_hourly_temperatures(
-    forecast: Any,
-    now: datetime,
-    horizon: timedelta = _FORECAST_HORIZON,
-) -> list[tuple[datetime, float]]:
-    """Extract hourly temperatures from a ``weather.get_forecasts`` payload.
+def _weather_unit(state: Any) -> str | None:
+    """The selected weather entity's disclosed unit, not HA's global default."""
+    if state is None or getattr(state, "state", None) in (None, "unknown", "unavailable"):
+        return None
+    attrs = getattr(state, "attributes", None)
+    unit = attrs.get("temperature_unit") if isinstance(attrs, Mapping) else None
+    return str(unit) if unit in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT) else None
 
-    Sub-hourly forecasts are folded onto calendar hours by their mean so the
-    window logic can keep working in whole hours.
-    """
-    if not isinstance(forecast, list):
+
+def _forecast_temperature_samples(forecast: Any, now: datetime, unit: str) -> list[tuple[datetime, float]]:
+    """Normalize each service forecast temperature once to Celsius."""
+    if not isinstance(forecast, list) or unit not in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT):
         return []
     temperatures: list[tuple[datetime, float]] = []
     for entry in forecast:
@@ -472,9 +473,28 @@ def parse_hourly_temperatures(
             continue
         at = _parse_hour(entry.get("datetime"), now)
         value = _number(entry.get("temperature"))
-        if at is not None and value is not None and now - timedelta(hours=1) <= at <= now + horizon:
-            temperatures.append((at, value))
-    return _bucket_hourly_mean(temperatures)
+        if at is not None and value is not None:
+            temperatures.append((at, float(TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS))))
+    return temperatures
+
+
+def _weather_horizon(
+    temperatures: Sequence[tuple[datetime, float]], now: datetime, horizon: timedelta
+) -> list[tuple[datetime, float]]:
+    return _bucket_hourly_mean(
+        [(at, value) for at, value in temperatures if now - timedelta(hours=1) <= at <= now + horizon]
+    )
+
+
+def parse_hourly_temperatures(
+    forecast: Any,
+    now: datetime,
+    horizon: timedelta = _FORECAST_HORIZON,
+    *,
+    unit: str = UnitOfTemperature.CELSIUS,
+) -> list[tuple[datetime, float]]:
+    """Extract hourly Celsius temperatures; fold sub-hourly values by their mean."""
+    return _weather_horizon(_forecast_temperature_samples(forecast, now, unit), now, horizon)
 
 
 def parse_pv_hourly_kwh(
@@ -624,6 +644,7 @@ class AdvisorEngine:
             if str(entity_id).strip()
         }
         self._weather_entity = weather_entity
+        self._analytics.bind_outdoor_weather_source(weather_entity)
         self._pv_forecast_entity = pv_forecast_entity
         self._price_entity = price_entity
 
@@ -725,7 +746,8 @@ class AdvisorEngine:
         if not self._weather_entity:
             return None
         state = self._hass.states.get(self._weather_entity)
-        if state is None or getattr(state, "state", None) in (None, "unknown", "unavailable"):
+        unit = _weather_unit(state)
+        if unit is None or state is None:
             return None
         reported = getattr(state, "last_reported", None)
         if (
@@ -734,12 +756,8 @@ class AdvisorEngine:
             or not timedelta(0) <= current - reported <= _WEATHER_MAX_AGE
         ):
             return None
-        attributes = getattr(state, "attributes", None)
-        if not isinstance(attributes, Mapping):
-            return None
-        numeric = _number(attributes.get("temperature"))
-        unit = attributes.get("temperature_unit")
-        if numeric is None or unit not in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT):
+        numeric = _number(state.attributes.get("temperature"))
+        if numeric is None:
             return None
         numeric = float(TemperatureConverter.convert(numeric, unit, UnitOfTemperature.CELSIUS))
         low, high = OUTDOOR_TEMP_RANGE
@@ -1347,6 +1365,9 @@ class AdvisorEngine:
     async def _fetch_weather_forecast(self, current: datetime) -> list[tuple[datetime, float]]:
         if not self._weather_entity:
             return []
+        unit = _weather_unit(self._hass.states.get(self._weather_entity))
+        if unit is None:
+            return []
         try:
             async with asyncio.timeout(30):
                 result = await self._hass.services.async_call(
@@ -1359,10 +1380,15 @@ class AdvisorEngine:
         except Exception:
             _LOGGER.debug("IDM advisor weather forecast unavailable", exc_info=True)
             return []
+        # A display-unit change while the service was awaited makes the
+        # response ambiguous; the next normal refresh can relearn the unit.
+        if _weather_unit(self._hass.states.get(self._weather_entity)) != unit:
+            return []
         item = result.get(self._weather_entity) if isinstance(result, Mapping) else None
         forecast = item.get("forecast") if isinstance(item, Mapping) else None
-        self.outlook_weather = parse_hourly_temperatures(forecast, current, timedelta(days=8))
-        return parse_hourly_temperatures(forecast, current)
+        normalized = _forecast_temperature_samples(forecast, current, unit)
+        self.outlook_weather = _weather_horizon(normalized, current, timedelta(days=8))
+        return _weather_horizon(normalized, current, _FORECAST_HORIZON)
 
     async def _fetch_pv_forecast(self, current: datetime) -> list[tuple[datetime, float]]:
         if not self._pv_forecast_entity:

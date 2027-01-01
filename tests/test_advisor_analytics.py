@@ -252,6 +252,38 @@ async def test_legacy_unpaired_and_unbounded_outdoor_counts_are_not_reused() -> 
     assert analytics._supply_days["a"]["2026-01-01"] == [24.0, 24.0, 48.0]
 
 
+async def test_outdoor_history_is_bound_to_weather_source_only() -> None:
+    first = _analytics()
+    first.bind_outdoor_weather_source("weather.station_a")
+    first.observe_outdoor_pair(9.0, 5.0, _day(1))
+    first.observe_supply_sample("a", 2.0, _day(1))
+    first.observe_supply_outdoor(-5.0, _day(1))
+    first.observe_metric("flow", 13.0, _day(1))
+    second = _analytics()
+    second._store.data = first._serialize()
+    await second.async_load()
+    second.bind_outdoor_weather_source("weather.station_a")
+    assert second.outdoor_pair_days(T0) == [(9.0, 5.0, 1, 1)]
+    second.bind_outdoor_weather_source("weather.station_b")
+    assert second.outdoor_pair_days(T0) == []
+    assert second._supply_days == first._supply_days
+    assert second._supply_day_outdoor == first._supply_day_outdoor
+    assert second._daily == first._daily
+    second.observe_outdoor_pair(5.0, 5.0, _day(1))
+    second.bind_outdoor_weather_source(None)
+    assert second.outdoor_pair_days(T0) == []
+
+
+async def test_outdoor_beta_pairs_without_source_are_not_attributed_to_new_provider() -> None:
+    analytics = _analytics()
+    analytics._store.data = {"outdoor_paired_hours": {"2026-01-01": [9.0, 1.0, 5.0, 490896.0]}}
+    await analytics.async_load()
+    assert analytics._outdoor_pairs
+    analytics.bind_outdoor_weather_source("weather.current")
+    assert not analytics._outdoor_pairs
+    assert analytics._serialize()["outdoor_pairs_source"] == "weather.current"
+
+
 def test_seasonal_baseline_matches_same_month_prior_year() -> None:
     analytics = _analytics()
     now = datetime(2026, 10, 27, tzinfo=UTC)
