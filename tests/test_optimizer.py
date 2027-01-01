@@ -18,6 +18,65 @@ from custom_components.idm_heatpump import optimizer as o
 from custom_components.idm_heatpump.config_flow import IdmHeatpumpOptionsFlow
 
 
+def test_advisor_source_reasons_do_not_validate_stale_zeros():
+    now = datetime.now(UTC)
+    states = {
+        "pv": NS(state="0.0", last_reported=now - timedelta(hours=2)),
+        "battery": NS(state="3", last_reported=now - timedelta(hours=1)),
+        "export": NS(state="-1", last_reported=now),
+        "weather": NS(state="sunny"),
+        "solar": NS(state="1", attributes={}),
+        "dhw": NS(state="heat", last_reported=now),
+        "wind": None,
+    }
+    report = o.source_report(NS(states=states), {k: k for k in states}, {"dhw_gap": 2}, now)
+    assert {k: report[k]["status"] for k in states} == {
+        "pv": "zero",
+        "battery": "old",
+        "export": "invalid",
+        "weather": "configured",
+        "solar": "forecast",
+        "dhw": "ok",
+        "wind": "offline",
+    }
+    assert report["house"]["status"] == "unset"
+
+
+def test_advisor_panel_circuit_evidence(monkeypatch):
+    from homeassistant.helpers import entity_registry as er
+
+    registry = NS(async_get_entity_id=lambda domain, platform, uid: "sensor." + uid)
+    monkeypatch.setattr(er, "async_get", lambda h: registry, raising=False)
+    engine = NS(
+        circuits=("a", "d", "e"),
+        _room_temp_for=lambda k, data: {"a": 19.5, "d": 22, "e": None}[k],
+        _room_temp_entities={"d": "sensor.custom"},
+        comfort_reading=lambda: (19.5, 21),
+        analytics=NS(_curve_epochs={"a": (0.3, 1234), "x": (0.1, 99)}),
+        outlook_pv=[],
+        plan={},
+        dhw_window=None,
+    )
+    _, _, opt = make_optimizer(
+        data={
+            "hc_a_room_setpoint_heat_normal": 21,
+            "hc_a_heating_curve": 0.3,
+            "hc_d_active_mode": 2,
+            "hc_d_room_setpoint_heat_normal": 21,
+            "hc_e_room_setpoint_heat_normal": 20,
+        },
+        advisor_engine=engine,
+        predictive_advisor=NS(stage="established"),
+    )
+    panel = opt.panel()
+    assert panel["epochs"] == {"a": 1234}
+    assert panel["history"]["d"] == "sensor.custom"
+    assert panel["history"]["a"] == "sensor.test_hc_a_room_temp"
+    rooms = panel["live"]["circuits"]
+    assert rooms["a"] == {"cold": True, "room": 19.5, "target": 21, "floor": 20.5, "curve": 0.3}
+    assert "cold" not in rooms["d"] and "cold" not in rooms["e"]
+
+
 @pytest.mark.asyncio
 async def test_options():
     f = IdmHeatpumpOptionsFlow()

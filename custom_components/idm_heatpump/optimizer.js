@@ -1,5 +1,121 @@
 // Admin-only data is loaded through the authenticated Home Assistant client.
+// Daily means cannot recover minutes below a changing target. Use actual pairs for duration.
+function comfortHours(rows, id, start, end) {
+  let hours = 0,
+    cold = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1],
+      b = rows[i];
+    const span = Math.min(end, b.observed) - Math.max(start, a.observed);
+    if (span <= 0 || b.observed - a.observed > 1200 || a.imported || b.imported)
+      continue;
+    const x = a.circuits?.[id],
+      y = b.circuits?.[id];
+    if (typeof x?.cold !== "boolean" || typeof y?.cold !== "boolean") continue;
+    hours += span / 3600;
+    if (x.cold) cold += span / 3600;
+  }
+  return { hours, cold };
+}
+
+function summarizeDays(series, start, end) {
+  const valid = (key, field, low, high) =>
+    (series[key] || []).filter(
+      (d) =>
+        d.start >= start &&
+        d.end <= end &&
+        Number.isFinite(d[field]) &&
+        d[field] >= low &&
+        d[field] <= high,
+    );
+  const average = (days) =>
+    days.length ? days.reduce((n, d) => n + d.mean, 0) / days.length : null;
+  const power = valid("power", "change", 0, Infinity);
+  const heat = new Map(
+    valid("heat", "change", 0, Infinity).map((d) => [d.start, d.change]),
+  );
+  const paired = power.filter((d) => heat.has(d.start));
+  const sum = (days) => days.reduce((n, d) => n + d.change, 0);
+  const denominator = sum(paired);
+  const rooms = {};
+  for (const id of Object.keys(series).filter((k) => /^[a-z]$/.test(k))) {
+    const days = valid(id, "mean", 5, 35);
+    rooms[id] = { mean: average(days), count: days.length };
+  }
+  return {
+    rooms,
+    days: power.length,
+    paired: paired.length,
+    power: power.length ? sum(power) : null,
+    cop:
+      denominator > 0
+        ? paired.reduce((n, d) => n + heat.get(d.start), 0) / denominator
+        : null,
+    outdoor: average(valid("outdoor", "mean", -80, 60)),
+  };
+}
+
+function sourceCandidates(states, key) {
+  const hints = {
+    ev: /wallbox|openwb|evse|chargepoint|ladeleistung/,
+    house: /hausverbrauch|house_consumption|home_consumption|hauslast/,
+    sun: /irradiance|globalstrahlung|einstrahlung/,
+    wind: /wind_speed|windgeschwindigkeit|windspeed/,
+    pv: /pv_produktion|pv_power|solar_panel_production|solar_generation/,
+    export: /einspeiseleistung|exported_power|grid_export/,
+    battery: /batterieentladung|battery_discharge|battery_to_house/,
+    soc: /battery_soc|batterie_soc|state_of_charge/,
+    solar: /./,
+  };
+  if (!hints[key]) return [];
+  const units = { wind: ["m/s", "km/h"], sun: ["W/m²", "W/m2"], soc: ["%"] };
+  return Object.values(states || {})
+    .filter((s) => {
+      if (!s.entity_id.startsWith("sensor.") || !hints[key].test(s.entity_id))
+        return false;
+      if (key === "solar")
+        return Object.keys(s.attributes.watts || {}).some(
+          (t) => Date.parse(t) > Date.now(),
+        );
+      return (
+        (units[key] || ["W", "kW"]).includes(
+          s.attributes.unit_of_measurement,
+        ) &&
+        Number.isFinite(Number(s.state)) &&
+        Number(s.state) >= 0
+      );
+    })
+    .map((s) => s.entity_id)
+    .sort()
+    .slice(0, 3);
+}
+
 class IdmSmartOptimizer extends HTMLElement {
+  async recorder(history) {
+    const ids = [...new Set(Object.values(history))];
+    if (!ids.length) return null;
+    const key = JSON.stringify(history);
+    this.cache ??= new Map();
+    const last = this.cache.get(key);
+    if (last && last.expires > Date.now()) return last.value;
+    try {
+      const result = await this.client.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: new Date(Date.now() - 373 * 86400000).toISOString(),
+        statistic_ids: ids,
+        period: "day",
+        types: ["change", "mean"],
+        units: { temperature: "°C", energy: "kWh" },
+      });
+      const value = Object.fromEntries(
+        Object.entries(history).map(([name, id]) => [name, result[id] || []]),
+      );
+      this.cache.set(key, { value, expires: Date.now() + 900000 });
+      return value;
+    } catch {
+      return null;
+    }
+  }
   set hass(value) {
     this.client = value;
     if (this.menu) this.menu.hass = value;
@@ -28,6 +144,11 @@ class IdmSmartOptimizer extends HTMLElement {
       root.textContent = tr("Verlauf nicht erreichbar", "History unavailable");
       return;
     }
+    await Promise.all(
+      systems.map(async (s) => {
+        s.series = await this.recorder(s.history || {});
+      }),
+    );
     if (!this.isConnected) return;
     const stale = (r) => !r || Date.now() / 1000 - r.observed > 1200;
     const key = JSON.stringify([
@@ -78,7 +199,13 @@ details article p{margin:4px 0}
 .tabs button[aria-pressed=true]{background:#086961;color:white;font-weight:600}
 .events,.daily{margin-top:12px}.events{padding:10px 12px}.daily{padding:12px 0 0;border-top:1px solid var(--stroke)}
 .strip{background:var(--stroke);border-radius:5px;margin:9px 0;height:7px}.strip div{background:#16a18f;border-radius:5px;height:7px}
-</style><header><ha-menu-button></ha-menu-button> iDM Predictive Advisor</header><main></main>`;
+.guide{border-left:4px solid var(--accent);padding:2px 0 2px 14px;margin:17px 0;overflow-wrap:anywhere}
+.guide.attention{border-color:#e4a536}.guide h3{margin:0}.guide p{margin:4px 0}
+.sources{overflow-wrap:anywhere}.sources a{display:inline-block;color:var(--primary-color,#147d73);margin:10px 0;font-weight:600}
+.sources small{display:block}.sources .line{flex-wrap:wrap;margin-top:8px}
+.hero p{max-width:min(73%,640px)}.hero h1{max-width:74%}
+@media(max-width:480px){.hero .art{width:63px}.hero p{max-width:100%}.hero .tag{max-width:72%}.line>*{min-width:0;overflow-wrap:anywhere}.line b{flex-shrink:0;max-width:55%}}
+</style><header><ha-menu-button></ha-menu-button> iDM Predictive Advisor 2.0</header><main></main>`;
     this.menu = root.querySelector("ha-menu-button");
     this.menu.hass = this.client;
     const main = root.querySelector("main");
@@ -322,7 +449,7 @@ details article p{margin:4px 0}
               "missing",
               "unavailable",
             ].includes(r.reason)
-          ? tr("Empfehlung pausiert", "Advice paused")
+          ? tr("Warmwasser-Boost zurückgestellt", "Hot water boost on hold")
           : tr("Kein Warmwasser-Boost", "No extra hot water now");
     if (!systems.length)
       put(
@@ -339,6 +466,9 @@ details article p{margin:4px 0}
       mode,
       settings = {},
       analysis = {},
+      sources = {},
+      epochs = {},
+      series,
       live,
       days,
     } of systems) {
@@ -381,31 +511,641 @@ details article p{margin:4px 0}
         "tag",
       );
       const old = stale(r) || r.imported;
-      put(
-        hero,
-        "h1",
-        old
-          ? tr("Aktuelle Messung fehlt", "Waiting for fresh data")
-          : titleFor(r),
+      const circuits = Object.entries(r.circuits || {});
+      const cold = circuits.filter(([, c]) => c.cold);
+      const warm = circuits.filter(
+        ([, c]) => c.target != null && c.room > c.target + settings.comfort,
       );
+      const blocked = ["fault", "limit", "red"].includes(r.reason);
+      const nameOf = (id) => tr("HK ", "HC ") + id.toUpperCase();
+      const names = (items) => items.map(([id]) => nameOf(id)).join(", ");
+      const temp = (x) => number(x, " °C");
+      const primary = old
+        ? tr("Messung ausstehend", "Waiting for data")
+        : blocked
+          ? tr("Anlagenstatus prüfen", "Check plant status")
+          : cold.length
+            ? names(cold) + tr(" unter Komfortgrenze", " below comfort floor")
+            : warm.length
+              ? names(warm) + tr(" über Soll", " above target")
+              : advisor?.tips?.[0]?.[de ? "de" : "en"]?.title ||
+                tr("Dein nächster Schritt", "Your next step");
+      put(hero, "h1", primary);
+      const lead =
+        old || blocked
+          ? explain(r)
+          : cold.length && warm.length
+            ? tr(
+                "Die Heizkreise weichen in unterschiedliche Richtungen ab. Prüfe zuerst die Wärmeverteilung, bevor du beide Heizkurven veränderst.",
+                "Circuits differ in opposite directions. Check heat distribution before adjusting both curves.",
+              )
+            : cold.length
+              ? tr(
+                  "Prüfe Referenzraum und Ventile. Verschiebe die Raumheizung jetzt nicht für einen möglichen Stromvorteil.",
+                  "Check the reference room and valves. Avoid deferring heating for potential savings.",
+                )
+              : warm.length
+                ? tr(
+                    "Prüfe Fremdwärme durch Sonne und interne Lasten, bevor du die Heizkurve senkst.",
+                    "Check solar and internal heat gains before lowering the curve.",
+                  )
+                : tr(
+                    "Vergleiche zuerst Raumkomfort und Tagesplan. Behalte passende Einstellungen bei.",
+                    "Review comfort and the daily plan. Keep settings that are working.",
+                  );
       put(
         hero,
         "p",
         old
-          ? tr(
-              "Die letzte Einschätzung ist nicht mehr aktuell. Der Advisor wartet auf neue Messwerte.",
-              "The last assessment is out of date. Waiting for new readings.",
-            )
-          : explain(r),
+          ? tr("Warte auf eine aktuelle Messung.", "Wait for a new sample.")
+          : lead,
       );
       put(
         hero,
         "small",
         tr(
-          "Aktualisierung jede Minute · Protokoll alle 15 Minuten. Der Advisor ändert keine Sollwerte.",
-          "Refreshes every minute · Logged every 15 minutes. The advisor never changes targets.",
+          "Nur lesend · Live jede Minute · Protokoll alle 15 Minuten",
+          "Read only · Live every minute · Logged every 15 minutes",
         ),
       );
+      const guide = put(layout, "article", "", "wide");
+      heading(
+        guide,
+        "clipboard-check-outline",
+        tr("Was du jetzt tun kannst", "What you can do now"),
+      );
+      const action = (title, why, effect, attention = false) => {
+        const box = put(
+          guide,
+          "div",
+          "",
+          "guide" + (attention ? " attention" : ""),
+        );
+        put(box, "h3", title);
+        put(box, "p", why);
+        put(box, "small", effect);
+      };
+      if (!old) {
+        for (const [id, c] of [...circuits].sort(
+          (a, b) => Number(!!b[1].cold) - Number(!!a[1].cold),
+        )) {
+          const label = nameOf(id);
+          const phase = advisor?.curve_observations?.[id];
+          if (c.cold == null) {
+            action(
+              label,
+              c.room == null
+                ? tr(
+                    "Raumtemperatur fehlt. Prüfe die Beraterquelle.",
+                    "Check the missing room source.",
+                  )
+                : tr(
+                    "Kein gültiges Heizsoll. Prüfe Betriebsart und Zeitprogramm.",
+                    "No heating target. Check mode and schedule.",
+                  ),
+              tr(
+                "Keine Komfortbewertung ohne Ist- und Sollwert.",
+                "Both readings are required.",
+              ),
+            );
+            continue;
+          }
+          const high = c.room > c.target + settings.comfort;
+          const diff = number(Math.abs(c.room - c.target), " K");
+          const title =
+            label +
+            " · " +
+            temp(c.room) +
+            tr(" bei Soll ", " vs target ") +
+            temp(c.target);
+          const evidence =
+            tr("Untergrenze ", "Floor ") +
+            temp(c.floor) +
+            " · " +
+            diff +
+            (c.room < c.target
+              ? tr(" unter Soll", " below target")
+              : tr(" über Soll", " above target"));
+          const advice = c.cold
+            ? tr(
+                "Vergleiche den Fühler mit einem Raumthermometer und prüfe, ob die Ventile offen sind. So erkennst du Messfehler oder zu wenig Durchfluss.",
+                "Compare the sensor with a room thermometer and check that valves are open to distinguish measurement and flow problems.",
+              )
+            : high
+              ? tr(
+                  "Prüfe, ob Sonne oder andere Wärmequellen den Raum erwärmen. Eine Absenkung könnte ihn nachts auskühlen.",
+                  "Check for sunlight or other heat sources. Lowering the curve could leave the room cold at night.",
+                )
+              : tr(
+                  "Aktuell im Toleranzbereich. Einstellung beibehalten und den Tagesverlauf beobachten.",
+                  "Within tolerance. Keep the setting and observe the daily pattern.",
+                );
+          action(
+            title,
+            evidence + ". " + advice,
+            phase
+              ? tr(
+                  "Heizkurve vorerst unverändert lassen. Messtage ",
+                  "Hold this curve. Days measured ",
+                ) +
+                  phase.days +
+                  "/" +
+                  phase.required +
+                  (phase.earliest * 1000 > Date.now()
+                    ? tr(" · Prüfung frühestens ", " · Review from ") +
+                      fmt(phase.earliest * 1000)
+                    : "")
+              : tr(
+                  "Prüfe den Verlauf vor einer Änderung.",
+                  "Check the trend before making a change.",
+                ),
+            c.cold,
+          );
+        }
+        const reserve = r.energy?.reserve ?? settings.reserve;
+        if (r.readings?.soc != null && r.readings.soc < reserve)
+          action(
+            tr("Akkureserve schützen", "Protect battery reserve"),
+            number(r.readings.soc, " %") +
+              tr(" geladen · Reserve ", " charged · reserve ") +
+              number(reserve, " %"),
+            tr(
+              "Verschiebe freiwillige Zusatzlasten, um Netzbezug zu vermeiden. Die normale Heizung hat Vorrang.",
+              "Defer optional loads to limit imports. Normal heating takes priority.",
+            ),
+          );
+        const w = advisor?.window;
+        const windowValid =
+          w &&
+          Date.parse(w.start) + w.hours * 3600000 > Date.now() &&
+          !blocked &&
+          !advisor?.plan?.dhw_window_conflicts_with_expensive_hours;
+        action(
+          titleFor(r),
+          explain(r),
+          windowValid
+            ? tr("Nächstes Planfenster ", "Planned window ") +
+                fmt(w.start) +
+                " – " +
+                fmt(Date.parse(w.start) + w.hours * 3600000, "time") +
+                (w.expected_pv_kwh != null
+                  ? " · " +
+                    number(w.expected_pv_kwh, " kWh") +
+                    tr(
+                      " PV erwartet. Prüfe dann den echten Überschuss.",
+                      " PV expected. Check actual surplus then.",
+                    )
+                  : tr(" · Bedarf dann prüfen.", " · Recheck demand then."))
+            : tr(
+                "Reguläres Warmwasserprogramm beibehalten.",
+                "Keep the normal hot water schedule.",
+              ),
+        );
+        if (r.future_cold)
+          action(
+            tr("Kälterer Tag möglich", "Colder day possible"),
+            tr(
+              "Das morgige Tief liegt mindestens 4 °C unter der aktuellen Außentemperatur.",
+              "Tomorrow’s low is at least 4 °C below current outdoor temperature.",
+            ),
+            tr(
+              "Kontrolliere morgens die Raumwerte, bevor du Heizzeiten verkürzt.",
+              "Check morning temperatures before shortening heating periods.",
+            ),
+          );
+        for (const tip of advisor?.tips || []) {
+          const t = tip[de ? "de" : "en"];
+          if (t)
+            action(
+              t.title,
+              t.why || "",
+              tr(
+                "Prüfe die Empfehlung am Regler.",
+                "Verify the recommendation at the controller.",
+              ),
+            );
+        }
+      }
+      const quality = put(layout, "details", "", "sources");
+      quality.dataset.id = entry_id + "-sources";
+      quality.open = expanded.has(quality.dataset.id);
+      const faults = Object.entries(sources).filter(
+        ([, value]) => !["configured", "ok", "unset"].includes(value.status),
+      );
+      const unset = Object.values(sources).filter(
+        (s) => s.status === "unset",
+      ).length;
+      const count =
+        faults.length +
+        (r.missing || []).filter(
+          (k) => sources[k === "dhw_gap" ? "dhw" : k]?.status === "unset",
+        ).length;
+      const qualityTitle =
+        tr("Datenquellen", "Data sources") +
+        " · " +
+        count +
+        tr(" prüfen · ", " to check · ") +
+        unset +
+        tr(" unbelegt", " unassigned");
+      put(quality, "summary", qualityTitle);
+      if (count)
+        action(
+          tr("Datenquellen prüfen", "Review sources"),
+          qualityTitle,
+          tr(
+            "Öffne die Quellenliste unten. Nur betroffene Berechnungen warten auf Daten.",
+            "Open the source list below. Only affected estimates wait for data.",
+          ),
+          true,
+        );
+      put(
+        quality,
+        "p",
+        tr(
+          "Berater & KI → Smart Energy Optimizer · Beobachtung. Prüfe die vorgeschlagene Entität und bestätige sie dort. Hauslast inklusive Auto, ohne Wärmepumpe und Akku.",
+          "Advisor & AI → Smart Energy Optimizer. Check and confirm suggested entities there. House load includes EV but excludes heat pump and battery.",
+        ),
+      );
+      put(
+        quality,
+        "a",
+        tr("iDM-Einstellungen öffnen", "Open iDM settings"),
+      ).href = "/config/integrations/integration/idm_heatpump";
+      const fields = {
+        ...labels,
+        house: tr("Hauslast", "House load"),
+        wind: tr("Wind", "Wind"),
+        sun: tr("Einstrahlung", "Irradiance"),
+        ev: "Wallbox",
+        load: tr("Weitere Last", "Other load"),
+        solar: tr("Separate PV-Prognose", "Separate PV forecast"),
+        weather: tr("Wetter", "Weather"),
+      };
+      const statuses = {
+        ok: tr("Verwendbar", "Usable"),
+        configured: tr("Zugeordnet", "Assigned"),
+        unset: tr("Nicht zugeordnet", "Not assigned"),
+        offline: tr("Nicht verfügbar", "Unavailable"),
+        old: tr("Zeitstempel prüfen", "Check timestamp"),
+        invalid: tr("Einheit oder Wert prüfen", "Check unit or value"),
+        zero: tr(
+          "0 gemeldet, Aktualität offen",
+          "Reported zero, freshness unknown",
+        ),
+        forecast: tr("Stundenwerte fehlen", "Missing hourly data"),
+      };
+      for (const [k, item] of Object.entries(sources)) {
+        const optional = [
+          "ev",
+          "load",
+          "wind",
+          "sun",
+          "house",
+          "solar",
+        ].includes(k);
+        line(
+          quality,
+          fields[k] + (optional ? tr(" · optional", " · optional") : ""),
+          statuses[item.status],
+        );
+        if (item.entity)
+          put(
+            quality,
+            "small",
+            item.entity +
+              (item.age >= 0 ? " · " + Math.floor(item.age / 60) + " min" : ""),
+          );
+        if (["old", "zero"].includes(item.status))
+          put(
+            quality,
+            "small",
+            tr(
+              "Nach 15 min ohne Bestätigung keine Freigabe. Prüfe die Aktualisierung am Messgerät.",
+              "No clearance after 15 min without confirmation. Check meter updates.",
+            ),
+          );
+        if (item.status === "invalid")
+          put(
+            quality,
+            "small",
+            {
+              soc: "0–100 %",
+              wind: "m/s · km/h",
+              sun: "W/m²",
+              runtime: "min",
+              dhw: "°C",
+              fault: "on / off",
+            }[k] || "W / kW ≥ 0",
+          );
+        if (!["ok", "configured"].includes(item.status)) {
+          for (const candidate of sourceCandidates(
+            this.client.states,
+            k,
+          ).filter((id) => id !== item.entity))
+            put(
+              quality,
+              "small",
+              tr("Vorschlag · ", "Candidate · ") + candidate,
+            );
+        }
+      }
+      if (advisor?.plan?.expected_pv_kwh != null)
+        put(
+          quality,
+          "p",
+          tr(
+            "Der 24-Stunden-Plan liefert bereits eine PV-Prognose. Keine zweite Quelle nötig.",
+            "The 24-hour plan already provides a solar forecast. No second source required.",
+          ),
+        );
+      if (!settings.capacity)
+        put(
+          quality,
+          "p",
+          tr(
+            "Für die fehlende Reserve in kWh trage die nutzbare Akkukapazität ein.",
+            "Enter usable battery capacity to calculate the shortfall in kWh.",
+          ),
+        );
+      if (!settings.feed_known)
+        put(
+          quality,
+          "p",
+          tr(
+            "Bestätige die Einspeisevergütung aus deinem Vertrag für den Kostenvergleich.",
+            "Confirm your contracted export tariff for cost comparisons.",
+          ),
+        );
+      const trend = put(layout, "article", "", "wide");
+      heading(
+        trend,
+        "chart-timeline-variant",
+        tr("Komfort & Effizienz im Verlauf", "Comfort & efficiency over time"),
+      );
+      const tabs = put(trend, "div", "", "tabs");
+      const body = put(trend, "div");
+      const localDate = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: this.client.config.time_zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      // Calendar indices in the plant's time zone avoid 23/25-hour day errors.
+      const dayIndex = (ms) => Date.parse(localDate.format(ms)) / 86400000;
+      const today = dayIndex(Date.now());
+      const calendar = Object.fromEntries(
+        Object.entries(series || {}).map(([k, days]) => [
+          k,
+          days.map((d) => {
+            const start = dayIndex(d.start);
+            return { ...d, start, end: start + 1 };
+          }),
+        ]),
+      );
+      const renderTrend = (span) => {
+        body.replaceChildren();
+        for (const b of tabs.children)
+          b.setAttribute(
+            "aria-pressed",
+            String(Number(b.dataset.span) === span),
+          );
+        const totals = summarizeDays(calendar, today - span, today);
+        put(
+          body,
+          "small",
+          tr(
+            "Abgeschlossene Kalendertage aus HA. Fehlende Tage werden nicht hochgerechnet.",
+            "Completed HA calendar days. Gaps are never extrapolated.",
+          ),
+        );
+        if (!series)
+          put(
+            body,
+            "p",
+            tr(
+              "Keine HA-Statistik erreichbar. Prüfe Recorder und Statistikfreigabe der Sensoren.",
+              "No HA statistics. Check Recorder and sensor statistics.",
+            ),
+          );
+        line(
+          body,
+          tr("Strom · Tage mit Daten ", "Power · days recorded ") +
+            totals.days +
+            "/" +
+            span,
+          number(totals.power, " kWh"),
+        );
+        line(
+          body,
+          tr(
+            "Arbeitszahl · gemeinsame Tage ",
+            "Performance factor · paired days ",
+          ) + totals.paired,
+          number(totals.cop),
+        );
+        line(body, tr("Außenmittel", "Outdoor mean"), temp(totals.outdoor));
+        for (const [id, info] of Object.entries(totals.rooms)) {
+          line(
+            body,
+            nameOf(id) +
+              tr(" · Mittel aus ", " · mean of ") +
+              info.count +
+              (info.count === 1 ? tr(" Tag", " day") : tr(" Tagen", " days")),
+            temp(info.mean),
+          );
+        }
+        if (span <= 7) {
+          const recent = span === 1 ? analysis.day : analysis.week;
+          const coverage = recent?.coverage?.cold;
+          put(
+            body,
+            "h3",
+            tr("Unter Komfortgrenze · letzte ", "Below comfort floor · past ") +
+              span * 24 +
+              " h",
+          );
+          if (recent?.cold != null && coverage > 0) {
+            line(
+              body,
+              tr("Referenzraum", "Reference room"),
+              number(recent.cold, " h") +
+                " · " +
+                number(
+                  Math.min(100, (10000 * recent.cold) / (24 * span * coverage)),
+                  " %",
+                ),
+            );
+            put(
+              body,
+              "small",
+              tr(
+                "Anteil an der erfassten Zeit. Datenabdeckung ",
+                "Share of recorded time. Coverage ",
+              ) + number(coverage, " %"),
+            );
+            if (coverage >= 75 && recent.cold > span * 12)
+              put(
+                body,
+                "p",
+                tr(
+                  "Mehr als die Hälfte des Zeitraums zu kühl. Prüfe Zeitprogramm und Referenzfühler, bevor du den Sollwert erhöhst.",
+                  "Too cold for over half this period. Check schedule and reference sensor before increasing the target.",
+                ),
+              );
+          }
+          for (const [id] of circuits) {
+            const h = comfortHours(
+              rows,
+              id,
+              r.observed - span * 86400,
+              r.observed,
+            );
+            line(
+              body,
+              nameOf(id),
+              h.hours
+                ? number(h.cold, " h") +
+                    tr(" von ", " of ") +
+                    number(h.hours, " h")
+                : tr("Sammelt Messpaare", "Collecting pairs"),
+            );
+          }
+          put(
+            body,
+            "small",
+            tr(
+              "Einzelne Kreise ab Advisor 2.0. Nur Messpaare mit höchstens 20 Minuten Abstand zählen.",
+              "Individual circuits since Advisor 2.0. Gaps above 20 minutes are excluded.",
+            ),
+          );
+        } else
+          put(
+            body,
+            "p",
+            tr(
+              "Tagesmittel zeigen das Temperaturniveau. Stunden unter wechselnden Sollwerten lassen sich daraus nicht ableiten.",
+              "Daily means cannot establish hours below changing targets.",
+            ),
+          );
+        if (totals.paired >= 3 && totals.cop != null) {
+          const prev = summarizeDays(calendar, today - 2 * span, today - span);
+          if (
+            prev.cop > 0 &&
+            prev.paired >= span * 0.8 &&
+            totals.paired >= span * 0.8
+          ) {
+            const delta = 100 * (totals.cop / prev.cop - 1);
+            line(
+              body,
+              tr(
+                "Arbeitszahl zum Vorzeitraum",
+                "Performance vs previous period",
+              ),
+              number(delta, " %"),
+            );
+            if (delta < -10)
+              put(
+                body,
+                "p",
+                tr(
+                  "Prüfe Außentemperatur, Warmwasseranteil und Abtauungen im Vergleichszeitraum. Mehr Strom pro kWh Wärme kann wetterbedingt sein.",
+                  "Compare weather, hot water share and defrosts. Increased electricity per unit of heat may reflect weather.",
+                ),
+              );
+          }
+        }
+      };
+      this.ranges ??= new Map();
+      for (const [span, label] of [
+        [1, tr("Tag", "Day")],
+        [7, tr("Woche", "Week")],
+        [30, tr("30 Tage", "30 days")],
+        [365, tr("365 Tage", "365 days")],
+      ]) {
+        const button = put(tabs, "button", label);
+        button.dataset.span = span;
+        button.onclick = () => {
+          this.ranges.set(entry_id, span);
+          renderTrend(span);
+        };
+      }
+      renderTrend(this.ranges.get(entry_id) || 7);
+      const review = put(layout, "details");
+      review.dataset.id = entry_id + "-review";
+      review.open = expanded.has(review.dataset.id);
+      put(
+        review,
+        "summary",
+        tr(
+          "Erfolgskontrolle nach Heizkurvenänderungen",
+          "Review heating curve changes",
+        ),
+      );
+      put(
+        review,
+        "p",
+        tr(
+          "Vergleich der Raumtemperatur vor und nach dem Beginn der aktuellen Einstellung. Auch die erste Beobachtung startet einen Zeitraum. Wetter, Sollwerte und Nutzung können das Ergebnis beeinflussen.",
+          "Room temperatures before and after the current setting was first observed. Initial observation also starts a period. Weather, targets and use can affect the result.",
+        ),
+      );
+      for (const [id, started] of Object.entries(epochs)) {
+        const pivot = dayIndex(started * 1000);
+        const length = Math.min(7, today - pivot - 1);
+        put(review, "h3", nameOf(id) + " · " + fmt(started * 1000));
+        if (length < 1) {
+          put(
+            review,
+            "p",
+            tr(
+              "Warte auf den ersten vollständigen Folgetag.",
+              "Waiting for a complete day.",
+            ),
+          );
+          continue;
+        }
+        const before = summarizeDays(calendar, pivot - length, pivot);
+        const after = summarizeDays(calendar, pivot + 1, pivot + 1 + length);
+        const a = before.rooms[id],
+          b = after.rooms[id];
+        if (a?.count !== length || b?.count !== length) {
+          put(
+            review,
+            "p",
+            tr(
+              "Tagesmittel vor oder nach der Einstellung fehlen.",
+              "Missing daily readings before or after this setting.",
+            ),
+          );
+          continue;
+        }
+        line(
+          review,
+          tr("Je ", "Each ") + length + tr(" Tage", " days"),
+          temp(a.mean) + " → " + temp(b.mean),
+        );
+        line(
+          review,
+          tr("Außenmittel", "Outdoor mean"),
+          temp(before.outdoor) + " → " + temp(after.outdoor),
+        );
+        put(
+          review,
+          "small",
+          tr("Änderung im Raum ", "Room change ") +
+            number(b.mean - a.mean, " K") +
+            tr(
+              " · Vergleiche mit deinem damaligen Komfortziel. Kein Nachweis einer Einsparung.",
+              " · Compare with your target at the time. This does not prove savings.",
+            ),
+        );
+      }
+      if (!Object.keys(epochs).length)
+        put(
+          review,
+          "p",
+          tr("Noch keine Heizkurve erfasst.", "No heating curve recorded yet."),
+        );
       const v = r.readings || {},
         grid = put(layout, "div", "", "metrics");
       for (const [name, label, val, unit, tone] of [
@@ -494,7 +1234,40 @@ details article p{margin:4px 0}
         ["heater", tr("iDM-Heizstab", "iDM heater"), " W"],
         ["thor", "AC THOR", " W"],
       ])
-        line(balance, l, number(v[k], u));
+        line(
+          balance,
+          l,
+          v[k] == null
+            ? statuses[sources[k]?.status] ||
+                tr("Quelle prüfen", "Check source")
+            : number(v[k], u),
+        );
+      const localHour = new Intl.DateTimeFormat("en-GB", {
+        timeZone: this.client.config.time_zone,
+        hour: "2-digit",
+        hourCycle: "h23",
+      });
+      const buckets = Array(24).fill(0);
+      for (const row of rows)
+        if (!row.imported && Number.isFinite(row.readings?.house))
+          buckets[Number(localHour.format(row.observed * 1000))]++;
+      const nightCount = buckets.slice(0, 6).reduce((sum, n) => sum + n, 0);
+      const completeHours = buckets.filter((n) => n >= 4).length;
+      const unavailable = {
+        night:
+          Math.min(8, nightCount) + tr("/8 Nachtwerte", "/8 night readings"),
+        future:
+          completeHours < 24
+            ? completeHours + tr("/24 Laststunden", "/24 load hours")
+            : tr("24 PV-Stunden fehlen", "Need 24 solar hours"),
+        store: settings.capacity
+          ? tr("Ladestand prüfen", "Check charge")
+          : tr("Kapazität fehlt", "Set capacity"),
+        surplus: tr(
+          "Einspeisung und Entladung prüfen",
+          "Check export and discharge",
+        ),
+      };
       for (const [k, l, u] of [
         ["surplus", tr("Freier Überschuss", "Net surplus"), " W"],
         ["night", tr("Nachtbedarf 0–6 Uhr", "Night demand 00–06"), " kWh"],
@@ -502,20 +1275,26 @@ details article p{margin:4px 0}
         ["store", tr("Zur Reserve fehlen", "Reserve shortfall"), " kWh"],
         ["future", tr("Überschuss nächste 24 h", "Next 24 h surplus"), " kWh"],
       ])
-        line(balance, l, number(r.energy?.[k], u));
+        line(
+          balance,
+          l,
+          r.energy?.[k] == null ? unavailable[k] : number(r.energy[k], u),
+        );
       line(
         balance,
         tr("Bezug / Einspeisung", "Import / export"),
         number(r.price) +
           " / " +
-          number(settings.feed_known ? settings.feed : null, " €/kWh"),
+          (settings.feed_known
+            ? number(settings.feed, " €/kWh")
+            : tr("Tarif offen", "Tariff missing")),
       );
       put(
         balance,
         "small",
         tr(
-          "Hauslast und Auto sind bereits in der Einspeisung berücksichtigt. Die Vorschau braucht ein vollständiges Lastprofil und 24 PV-Stunden.",
-          "Export already reflects house and car loads. Outlook requires a complete load profile and 24 solar hours.",
+          "Die Einspeisung enthält bereits Hauslast und Auto. Für die Vorschau braucht jede Stunde des Tages vier Messungen der Hauslast sowie eine PV-Prognose.",
+          "Export already reflects house and car loads. Each hour needs four household readings and a solar forecast.",
         ),
       );
       const model = put(layout, "article");
@@ -526,13 +1305,15 @@ details article p{margin:4px 0}
       );
       line(
         model,
-        tr("Raum / Normalsoll", "Room / normal target"),
+        tr("Raum / aktives Heizsoll", "Room / active heating target"),
         number(r.indoor, " °C") + " / " + number(r.target, " °C"),
       );
       line(
         model,
         tr("Geschätzter Spielraum", "Estimated margin"),
-        number(r.energy?.margin, " h"),
+        r.cold
+          ? tr("Grenze unterschritten", "Already below floor")
+          : number(r.energy?.margin, " h"),
       );
       for (const [k, l] of [
         ["cool", tr("Heizpause", "Idle")],
@@ -543,7 +1324,13 @@ details article p{margin:4px 0}
         ["shade", tr("Wenig Sonne", "Low light")],
       ]) {
         const m = analysis.model?.[k];
-        line(model, l + " · " + (m?.n || 0), number(m?.rate, " °C/h"));
+        line(
+          model,
+          l,
+          m?.rate == null
+            ? (m?.n || 0) + tr("/8 Intervalle", "/8 intervals")
+            : number(m.rate, " °C/h") + " · n=" + m.n,
+        );
       }
       put(
         model,
@@ -646,30 +1433,47 @@ details article p{margin:4px 0}
             ),
           );
         }
-        for (const [id, phase] of Object.entries(advisor.curve_observations || {})) {
+        for (const [id, phase] of Object.entries(
+          advisor.curve_observations || {},
+        )) {
           const circuit = id.toUpperCase();
           const start = fmt(phase.started * 1000);
           const earliest = fmt(phase.earliest * 1000);
           const curve = number(phase.curve);
-          put(outlook, "h3", tr(
-            `Heizkurve HK ${circuit} · Beobachtungsphase`,
-            `Heating curve HC ${circuit} · Observation period`,
-          ));
-          put(outlook, "p", tr(
-            `Wir beobachten die Einstellung ${curve} seit dem ${start}.`,
-            `Monitoring the setting ${curve} since ${start}.`,
-          ));
-          line(outlook, tr("Tage mit Messwerten", "Days with readings"),
-            `${phase.days} / ${phase.required}`);
-          put(outlook, "small", phase.earliest * 1000 > Date.now()
-            ? tr(`Nächste Bewertung frühestens am ${earliest} Uhr.`, `Next review no earlier than ${earliest}.`)
-            : tr("Für die Bewertung fehlen noch Tage mit Raumtemperatur und Sollwert.",
-                "Waiting for more days with room temperature and setpoint readings."));
-        }
-        for (const tip of advisor.tips || []) {
-          const t = tip[de ? "de" : "en"];
-          put(outlook, "h3", t.title);
-          if (t.why) put(outlook, "p", t.why);
+          put(
+            outlook,
+            "h3",
+            tr(
+              `Heizkurve HK ${circuit} · Beobachtungsphase`,
+              `Heating curve HC ${circuit} · Observation period`,
+            ),
+          );
+          put(
+            outlook,
+            "p",
+            tr(
+              `Wir beobachten die Einstellung ${curve} seit dem ${start}.`,
+              `Monitoring the setting ${curve} since ${start}.`,
+            ),
+          );
+          line(
+            outlook,
+            tr("Tage mit Messwerten", "Days with readings"),
+            `${phase.days} / ${phase.required}`,
+          );
+          put(
+            outlook,
+            "small",
+            phase.earliest * 1000 > Date.now()
+              ? tr(
+                  `Nächste Bewertung frühestens am ${earliest} Uhr.`,
+                  `Next review no earlier than ${earliest}.`,
+                )
+              : tr(
+                  "Für die Bewertung fehlen noch Tage mit Raumtemperatur und Sollwert.",
+                  "Waiting for more days with room temperature and setpoint readings.",
+                ),
+          );
         }
       } else {
         heading(
@@ -1110,7 +1914,8 @@ details article p{margin:4px 0}
               body42,
               label +
                 (data.coverage?.[key] != null
-                  ? " · " + number(data.coverage[key], "%")
+                  ? tr(" · Abdeckung ", " · coverage ") +
+                    number(data.coverage[key], "%")
                   : ""),
               number(data[key], unit),
             );

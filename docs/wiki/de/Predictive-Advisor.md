@@ -1,5 +1,32 @@
 # Predictive Advisor
 
+## Advisor 2.0 im lokalen Adminbereich
+
+Unter **Geräte & Dienste → IDM Heatpump → Konfigurieren → Berater & KI →
+Smart Energy Optimizer · Beobachtung** lassen sich die Quellen zuordnen.
+Die Quellenliste im Panel zeigt Alter und Fehlergrund. Vorschläge beruhen
+auf Entitätsnamen und Einheiten. Prüfen Sie Zählrichtung und Messpunkt
+und bestätigen Sie die Auswahl in den Optionen. Die Hauslast enthält
+die Wallbox und schließt Wärmepumpe und Akku aus. Ein seit mehr als
+15 Minuten unbestätigter Nullwert gilt für den Boost als unsicher.
+
+Die erste Karte nennt den nächsten Schritt auch bei stehendem Verdichter.
+Der Live-Hinweis zum Warmwasser gilt nur für zusätzliches Aufheizen.
+Bei abweichenden Heizkreisen zuerst Referenzfühler und Wärmeverteilung
+prüfen. Die Untergrenze ergibt sich aus aktivem Heizsoll minus Toleranz.
+100 % Abdeckung bedeutet vollständige Messzeit. Die Stunden unter der
+Grenze stehen separat dabei. Messpaare pro Kreis beginnen ab Version 2.0
+und überbrücken höchstens 20 Minuten.
+
+Die Ansicht fragt lokale HA-Tagesstatistiken für 1, 7, 30 oder 365
+abgeschlossene Kalendertage ab. Fehlende Tage bleiben offen. Die Arbeitszahl
+verwendet nur Tage mit beiden Energiezählern. Die Erfolgskontrolle vergleicht
+bis zu sieben Tage beiderseits des Beobachtungsbeginns ohne den Wechseltag.
+Auch die erste Erfassung startet eine Beobachtung. Wetter und Nutzung
+beeinflussen den Vergleich. Er belegt keine Einsparung. Ohne Recorder
+bleiben die aktuellen Hinweise und das lokale 14-Tage-Protokoll verfügbar.
+Die Auswertung sendet keine Daten an eine Flotte oder einen Cloud-Dienst.
+
 Der Predictive Advisor ist eine strikt **lesende** Analyse- und
 Empfehlungsebene für Ihre Wärmepumpe. Er beobachtet die Messdaten, lernt,
 wie sich Ihre Anlage verhält, und wandelt das in nachvollziehbare
