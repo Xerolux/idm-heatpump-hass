@@ -9,6 +9,7 @@ from homeassistant.components import repairs
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -596,8 +597,11 @@ class IdmConfigDriftRepairFlow(repairs.RepairsFlow):
             return self.async_show_form(step_id="init", data_schema=vol.Schema({}))
         if guard is None:
             return self.async_abort(reason="entry_not_found")
-        # The save already cleared the issue through the coordinator; this
-        # covers an entry whose coordinator was replaced meanwhile.
-        await save_setpoint_snapshot(coordinator)
-        ir.async_delete_issue(self.hass, DOMAIN, f"{ISSUE_CONFIG_DRIFT}_{entry_id}")
+        try:
+            # The save clears the issue only after a confirmed matching comparison.
+            await save_setpoint_snapshot(coordinator)
+        except ServiceValidationError:
+            return self.async_show_form(
+                step_id="init", data_schema=vol.Schema({}), errors={"base": "setpoint_snapshot_incomplete"}
+            )
         return self.async_create_entry(title="", data={})

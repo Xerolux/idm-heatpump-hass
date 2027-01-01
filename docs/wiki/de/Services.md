@@ -466,21 +466,25 @@ mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
 
 ## save_setpoint_snapshot
 
-Speichert den aktuellen Wert jedes schreibbaren Sollwerts als Referenz für den
+Speichert aktuell bestätigte schreibbare Sollwerte als Referenz für den
 **Konfigurations-Wächter** (unveröffentlicht): Heizkurven, Raum- und
 Vorlaufsollwerte, Modi, Grenzen und Schalter. Von da an liest der
 Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok` oder
 `drift`, und ein Repairs-Hinweis nennt die Register, die vom Snapshot
 abweichen — Installateur, Reglermenü, Firmware-Update oder eine andere
 Integration haben sie geändert. Der Behebungsflow *Aktuelle Einstellungen als
-Referenz übernehmen* speichert die aktuellen Werte erneut; sie selbst
-zurückzustellen bleibt deine Entscheidung. In die Wärmepumpe wird nichts
-geschrieben, der Snapshot bleibt in Home Assistant.
+Referenz übernehmen* speichert bestätigte Werte erneut; sie selbst
+zurückzustellen bleibt deine Entscheidung. Ein unvollständiger oder
+veralteter Snapshot kann die Referenz nicht ersetzen. In die Wärmepumpe
+wird nichts geschrieben, der Snapshot bleibt in Home Assistant.
 
 Nicht bewacht: Register, die die Integration selbst füllt (weitergegebene
-Raum-, Feuchte-, Speicher- und Leistungswerte) und — nur solange sie
-eingeschaltet sind — die Ziele der Warmwasser-Boosts, des
-Komfort-Zeitplans und des Energiemanagers. *Diagnose herunterladen* listet
+Raum-, Feuchte-, Speicher- und Leistungswerte), die Ziele des aktiven
+Warmwasser-Boosts (auch vom Energiemanager genutzt) und konfigurierte Heizkreise
+des exklusiven Komfort-Zeitplans. Beim erneuten Speichern bleiben frühere
+Referenzen dieser weiterhin vorhandenen Register erhalten; vorübergehende
+Zielwerte werden nicht übernommen. Ausstehende Bedienwerte sind keine
+bestätigten Reglerwerte. *Diagnose herunterladen* listet
 jeden Sollwert mit Wert, Einheit und Bereich unter `setpoints`, zusammen mit
 der gespeicherten Referenz.
 
@@ -497,7 +501,9 @@ data:
 response_variable: snapshot
 ```
 
-Die Antwort enthält `saved` (Anzahl der Sollwerte) und `saved_at` (UTC).
+Die Antwort enthält `saved` (Gesamtanzahl der Sollwerte in der Referenz),
+`retained` (wegen vorübergehender Automatik unverändert übernommene
+Referenzwerte) und `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

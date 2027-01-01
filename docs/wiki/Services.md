@@ -457,19 +457,23 @@ is `since_trackers_enabled`; `write_actions` is always `False`.
 
 ## save_setpoint_snapshot
 
-Stores the current value of every writable setpoint as the reference of the
+Stores the currently confirmed writable setpoints as the reference of the
 **configuration guard** (unreleased): heating curves, room and flow
 setpoints, modes, limits and switches. From then on the enum sensor
 *Setpoint deviation from snapshot* (`config_drift`) reads `ok` or `drift`, and
 a repair issue names the registers that differ from the snapshot — an
 installer, the controller menu, a firmware update or another integration
 changed them. The fix flow *Accept current settings as reference* stores the
-current values again; restoring them yourself is your decision. Nothing is
-written to the heat pump, and the snapshot stays in Home Assistant.
+confirmed values again; restoring them yourself is your decision. A partial
+or stale snapshot cannot replace the saved reference. Nothing is written to
+the heat pump, and the snapshot stays in Home Assistant.
 
 Not guarded: registers the integration fills itself (forwarded room,
-humidity, storage and power values) and, only while switched on, the targets
-of the DHW boost, the comfort scheduler and the energy manager. *Download
+humidity, storage and power values), the active DHW boost (also used by the
+energy manager), and the configured exclusive comfort-schedule circuits.
+Previously saved references for those still-mapped registers are carried
+forward during a resave; their temporary targets are not accepted as a
+reference. Pending control selections are not confirmed values. *Download
 diagnostics* lists every setpoint with value, unit and range under
 `setpoints`, together with the saved reference.
 
@@ -486,7 +490,9 @@ data:
 response_variable: snapshot
 ```
 
-The response carries `saved` (number of setpoints) and `saved_at` (UTC).
+The response carries `saved` (total number of setpoints in the reference),
+`retained` (previously saved, temporarily owned setpoints carried forward),
+and `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

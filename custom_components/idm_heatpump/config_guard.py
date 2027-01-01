@@ -13,18 +13,31 @@ from __future__ import annotations
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .adapter_glt import is_glt_measurement
-from .const import DOMAIN, ISSUE_CONFIG_DRIFT
-from .manual_writes import displayed_value
+from .const import (
+    CONF_COMFORT_SCHEDULE,
+    CONF_COMFORT_SCHEDULE_CIRCUIT,
+    CONF_COMFORT_SCHEDULE_EXCLUSIVE,
+    CONF_COMFORT_WINDOWS,
+    CONF_FEATURE_PROFILE,
+    CONF_HEATING_CIRCUITS,
+    CONF_WRITE_PROTECTION,
+    DEFAULT_COMFORT_SCHEDULE_CIRCUIT,
+    DEFAULT_FEATURE_PROFILE,
+    DOMAIN,
+    FEATURE_PROFILE_SMART,
+    ISSUE_CONFIG_DRIFT,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,25 +52,42 @@ FORWARDED_KEYS: Final[frozenset[str]] = frozenset({"ext_humidity", "glt_heat_sto
 _FORWARDED_KEY_RE: Final = re.compile(r"^hc_[a-g]_ext_room_temp$")
 
 
+async def async_remove_config_guard(hass: HomeAssistant, entry_id: str) -> None:
+    """Remove only the explicitly deleted entry's setpoint reference."""
+    store: Store[dict[str, Any]] = Store(hass, _STORAGE_VERSION, f"{DOMAIN}.config_guard.{entry_id}")
+    await store.async_remove()
+
+
 def automation_owned_keys(coordinator: Any) -> frozenset[str]:
     """The setpoints an integration automation is currently allowed to change.
 
-    The DHW boost raises the hot-water setpoint and switches the system mode
-    while it runs; the comfort scheduler moves one circuit's room setpoint;
-    the energy manager caps the cascade limits. Only a switched-on automation
-    hides its registers, so a plant without them guards every setpoint.
+    The energy manager uses the same DHW boost manager, not cascade limits.
+    Comfort windows replace the legacy single circuit, as in entry setup.
     """
     options = getattr(getattr(coordinator, "config_entry", None), "options", None)
     options = options if isinstance(options, Mapping) else {}
     owned: set[str] = set()
-    if getattr(getattr(coordinator, "dhw_boost", None), "active", False) is True:
-        owned.update({"dhw_setpoint", "system_mode"})
-    if options.get("comfort_schedule") is True:
-        circuit = str(options.get("comfort_schedule_circuit", "")).strip().lower()
-        if circuit:
-            owned.add(f"hc_{circuit}_room_setpoint_heat_normal")
-    if options.get("energy_manager") is True:
-        owned.update({"cascade_max_power_heating", "cascade_max_power_cooling", "cascade_max_power_dhw"})
+    if getattr(getattr(coordinator, "dhw_boost_manager", None), "active", False) is True:
+        owned.update({"dhw_setpoint", "system_mode", "demand_onetime_dhw"})
+    if (
+        options.get(CONF_FEATURE_PROFILE, DEFAULT_FEATURE_PROFILE) == FEATURE_PROFILE_SMART
+        and bool(options.get(CONF_COMFORT_SCHEDULE))
+        and bool(options.get(CONF_COMFORT_SCHEDULE_EXCLUSIVE))
+        and not bool(options.get(CONF_WRITE_PROTECTION))
+    ):
+        from .comfort_scheduler import parse_schedule_rows
+
+        circuits = {str(c).lower() for c in options.get(CONF_HEATING_CIRCUITS, ["a"])}
+        try:
+            windows = parse_schedule_rows(str(options.get(CONF_COMFORT_WINDOWS, "")), circuits)
+        except ValueError:
+            windows = []
+        scheduled = (
+            {window.circuit for window in windows}
+            if windows
+            else {str(options.get(CONF_COMFORT_SCHEDULE_CIRCUIT, DEFAULT_COMFORT_SCHEDULE_CIRCUIT)).lower()}
+        )
+        owned.update(f"hc_{circuit}_room_setpoint_heat_normal" for circuit in scheduled & circuits)
     return frozenset(owned)
 
 
@@ -96,41 +126,9 @@ def _excluded(name: str, owned: frozenset[str]) -> bool:
     )
 
 
-class _DataView:
-    """A coordinator seen over another snapshot; every other attribute is the coordinator's."""
-
-    def __init__(self, coordinator: Any, data: Mapping[str, Any]) -> None:
-        self._coordinator = coordinator
-        self.data = data
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._coordinator, name)
-
-
-def _with_data(coordinator: Any, data: Mapping[str, Any] | None) -> Any:
-    """The coordinator, or a view of it over ``data`` while a poll is not published yet.
-
-    Pending manual writes still win over the raw snapshot, so the guard
-    never reports the integration's own write as a deviation.
-    """
-    if data is None or data is coordinator.data:
-        return coordinator
-    return _DataView(coordinator, data)
-
-
-def setpoint_items(coordinator: Any, data: Mapping[str, Any] | None = None) -> dict[str, SetpointItem]:
-    """The plant's writable setpoints with their current values, by register name.
-
-    A register counts when it is part of the plant's register map, exposes a
-    defined value and is neither forwarded by the integration nor driven by
-    one of its switched-on automations. Values the controller marks as unused
-    are skipped.
-    """
-    coordinator = _with_data(coordinator, data)
-    data = getattr(coordinator, "data", None) or {}
-    unused: frozenset[str] = frozenset(getattr(coordinator, "unused_registers", None) or ())
-    owned = automation_owned_keys(coordinator)
-    items: dict[str, SetpointItem] = {}
+def _eligible_registers(coordinator: Any, *, exclude_owned: bool = True) -> Iterator[tuple[str, Any]]:
+    """Writable register descriptions, whether or not a value was observed."""
+    owned = automation_owned_keys(coordinator) if exclude_owned else frozenset()
     for group, kind in (
         ("number_descriptions", "number"),
         ("select_descriptions", "select"),
@@ -141,38 +139,69 @@ def setpoint_items(coordinator: Any, data: Mapping[str, Any] | None = None) -> d
             continue
         for entry in descriptions:
             register = entry.get("register") if isinstance(entry, dict) else None
-            if (
-                register is None
-                or not getattr(register, "writable", False)
-                or _excluded(register.name, owned)
-                or register.name in unused
-            ):
+            if register is not None and getattr(register, "writable", False) and not _excluded(register.name, owned):
+                yield kind, register
+
+
+def setpoint_invalidation_addresses(coordinator: Any) -> frozenset[int]:
+    """Addresses whose delivered writes require a fresh read of the snapshot.
+
+    Include temporarily owned setpoints, as a boost restoration may write
+    before relinquishing ownership. Exclude forwarded GLT sensor values.
+    """
+    return frozenset(register.address for _, register in _eligible_registers(coordinator, exclude_owned=False))
+
+
+def setpoint_items(coordinator: Any, data: Mapping[str, Any] | None = None) -> dict[str, SetpointItem]:
+    """The plant's confirmed writable setpoints, never provisional control values.
+
+    A register counts when it is part of the plant's register map, exposes a
+    defined value and is neither forwarded nor driven by an owned automation.
+    Unused registers are skipped, but their missing observations do not prove
+    a saved reference still matches.
+    """
+    if data is None:
+        # The real coordinator keeps its last observed snapshot apart from
+        # optimistic UI updates after a delivered command.
+        data = getattr(coordinator, "config_guard_data", getattr(coordinator, "data", None))
+    data = data or {}
+    unused: frozenset[str] = frozenset(getattr(coordinator, "unused_registers", None) or ())
+    items: dict[str, SetpointItem] = {}
+    for kind, register in _eligible_registers(coordinator):
+        if register.name in unused:
+            continue
+        raw = data.get(register.name)
+        value: float | int | bool | None
+        if kind == "switch":
+            if not isinstance(raw, (bool, int)):
                 continue
-            raw = displayed_value(coordinator, register)
-            value: float | int | bool | None
-            if kind == "switch":
-                if not isinstance(raw, (bool, int)):
-                    continue
-                value = bool(raw)
-            elif kind == "select":
-                try:
-                    value = int(raw)
-                except (TypeError, ValueError):
-                    continue
-            else:
-                number = _range_value(raw)
-                if number is None:
-                    continue
-                value = number
-            items[register.name] = SetpointItem(
-                key=register.name,
-                value=value,
-                unit=getattr(register, "unit", None),
-                minimum=_range_value(getattr(register, "min_val", None)),
-                maximum=_range_value(getattr(register, "max_val", None)),
-                step=_range_value(getattr(register, "step", None)),
-            )
+            value = bool(raw)
+        elif kind == "select":
+            if raw is None:
+                continue
+            try:
+                value = int(raw)
+            except (TypeError, ValueError, OverflowError):
+                continue
+        else:
+            number = _range_value(raw)
+            if number is None:
+                continue
+            value = number
+        items[register.name] = SetpointItem(
+            key=register.name,
+            value=value,
+            unit=getattr(register, "unit", None),
+            minimum=_range_value(getattr(register, "min_val", None)),
+            maximum=_range_value(getattr(register, "max_val", None)),
+            step=_range_value(getattr(register, "step", None)),
+        )
     return items
+
+
+def _missing_saved_items(coordinator: Any, items: dict[str, SetpointItem], saved: dict[str, Any]) -> set[str]:
+    """A missing reading in the still-applicable map is not a removed register."""
+    return ({register.name for _, register in _eligible_registers(coordinator)} & saved.keys()) - items.keys()
 
 
 def values_equal(saved: Any, current: Any) -> bool:
@@ -233,20 +262,46 @@ class ConfigGuard:
             self.values = values
             self.saved_at = saved_at if isinstance(saved_at, str) else None
 
-    async def async_save(self, items: dict[str, SetpointItem]) -> dict[str, Any]:
-        """Store the current values as the new reference."""
-        self.values = {key: item.value for key, item in items.items()}
-        self.saved_at = datetime.now(UTC).isoformat()
-        await self._store.async_save({"version": _STORAGE_VERSION, "saved_at": self.saved_at, "values": self.values})
-        return {"saved": len(self.values), "saved_at": self.saved_at}
+    async def async_save(
+        self, items: dict[str, SetpointItem], *, retain_keys: frozenset[str] = frozenset()
+    ) -> dict[str, Any]:
+        """Store confirmed values and carry forward temporarily owned references."""
+        if not items:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="setpoint_snapshot_incomplete")
+        retained = {key: self.values[key] for key in retain_keys if key in self.values and key not in items}
+        values = retained | {key: item.value for key, item in items.items()}
+        saved_at = datetime.now(UTC).isoformat()
+        await self._store.async_save({"version": _STORAGE_VERSION, "saved_at": saved_at, "values": values})
+        self.values = values
+        self.saved_at = saved_at
+        return {"saved": len(values), "retained": len(retained), "saved_at": saved_at}
 
 
 def config_drift(coordinator: Any, data: Mapping[str, Any] | None = None) -> list[dict[str, Any]] | None:
-    """The deviations against the saved reference, None without a reference."""
+    """Known deviations, or None without a comparable complete reference."""
     guard = getattr(coordinator, "config_guard", None)
     if not isinstance(guard, ConfigGuard) or not guard.configured:
         return None
-    return setpoint_drift(setpoint_items(coordinator, data), guard.values)
+    items = setpoint_items(coordinator, data)
+    changed = setpoint_drift(items, guard.values)
+    if changed:
+        return changed
+    if not guard.values.keys() & items.keys() or _missing_saved_items(coordinator, items, guard.values):
+        return None
+    return []
+
+
+def snapshot_current(coordinator: Any) -> bool:
+    """Whether cached data can be treated as a current confirmed observation."""
+    if (
+        getattr(coordinator, "last_update_success", True) is False
+        or getattr(coordinator, "config_guard_data", True) is None
+    ):
+        return False
+    if getattr(coordinator, "update_interval", True) is None:
+        return getattr(coordinator, "web_alive", None) is True
+    failures = getattr(getattr(coordinator, "poll_statistics", None), "consecutive_failures", 0)
+    return not isinstance(failures, int) or failures == 0
 
 
 async def save_setpoint_snapshot(coordinator: Any) -> dict[str, Any]:
@@ -254,10 +309,18 @@ async def save_setpoint_snapshot(coordinator: Any) -> dict[str, Any]:
     guard = getattr(coordinator, "config_guard", None)
     if not isinstance(guard, ConfigGuard):
         raise TypeError("The entry carries no setpoint reference")
-    result = await guard.async_save(setpoint_items(coordinator))
+    items = setpoint_items(coordinator)
+    if not items or not snapshot_current(coordinator) or _missing_saved_items(coordinator, items, guard.values):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="setpoint_snapshot_incomplete")
+    # Ownership is temporary, not a removal from the register map. Replacing
+    # the reference during a boost/schedule must not adopt its temporary
+    # values or silently forget previously guarded settings.
+    still_mapped = frozenset(register.name for _, register in _eligible_registers(coordinator, exclude_owned=False))
+    retained = still_mapped & automation_owned_keys(coordinator) if guard.configured else frozenset()
+    result = await guard.async_save(items, retain_keys=retained)
+    changed = evaluate_config_drift(coordinator) if snapshot_current(coordinator) else None
     if hasattr(coordinator, "_config_drift"):
-        coordinator._config_drift = []
-    evaluate_config_drift(coordinator)
+        coordinator._config_drift = changed
     return result
 
 
@@ -271,6 +334,9 @@ def evaluate_config_drift(coordinator: Any, data: Mapping[str, Any] | None = Non
     hass = coordinator.hass
     entry_id = coordinator.config_entry.entry_id if coordinator.config_entry is not None else None
     issue_id = f"{ISSUE_CONFIG_DRIFT}_{entry_id}"
+    if changed is None:
+        # A partial or missing snapshot does not prove that the drift is gone.
+        return None
     if not changed:
         if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None:
             ir.async_delete_issue(hass, DOMAIN, issue_id)

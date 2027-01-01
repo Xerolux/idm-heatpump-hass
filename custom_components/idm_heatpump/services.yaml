@@ -566,10 +566,9 @@ reset_maintenance:
 save_setpoint_snapshot:
   name: "Save setpoint snapshot"
   description: >-
-    Store the current value of every writable setpoint as the reference of the
-    configuration guard. From then on, the config_drift sensor and a repair
-    issue report every register that differs from this snapshot, until the
-    current values are accepted again. The snapshot stays in Home Assistant;
+    Store confirmed writable setpoints as the configuration guard reference.
+    Previously guarded values must be observed before replacing it; temporarily
+    owned references are carried forward. The snapshot stays in Home Assistant;
     nothing is written to the heat pump.
   fields:
     entry_id:

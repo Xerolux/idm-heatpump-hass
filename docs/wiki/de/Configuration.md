@@ -303,8 +303,8 @@ Takten**-Problembinärsensor einschaltet:
 | `cycling_starts_per_hour` | Mehr Verdichterstarts innerhalb einer laufenden Stunde als dieser Wert gelten als auffälliges Takten | 3 (1–12) |
 | `cycling_critical_run_minutes` | Ein kürzerer Verdichtertakt gilt als kritisch; ein kritischer Takt in 24 Stunden gilt als auffälliges Takten | 6 (1–30) |
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
-| `legionella_temperature` | Speichertemperatur, die die Hygiene-Prüfung des Health Monitors an einem Tag jeder Woche erwartet (unveröffentlicht) | 60 (45–75 °C) |
-| `legionella_hold_minutes` | Minuten pro Tag, die der Speicher diese Temperatur erreichen muss, damit die Prüfung besteht (unveröffentlicht) | 10 (1–120) |
+| `legionella_temperature` | Temperaturschwelle des oberen Speicherfühlers zur Beobachtung, keine Trinkwasserhygieneprüfung (unveröffentlicht) | 60 (45–75 °C) |
+| `legionella_hold_minutes` | Summierte Minuten pro Tag an oder über der Schwelle, keine durchgehende Haltezeit (unveröffentlicht) | 10 (1–120) |
 | `maintenance_interval_hours` | Betriebsstunden, nach denen der Wartungshinweis auslöst; 0 schaltet ihn aus (unveröffentlicht) | 0 (aus; 0–50.000 in Schritten von 100) |
 
 Die Taktgrenzen findest du unter **Berater & KI → Anlagenzustand & Taktung**. Die Kennzahlen sind unter
@@ -1120,15 +1120,24 @@ Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok`, solange
 jeder bewachte Sollwert zum Snapshot passt, und `drift`, sobald einer
 abweicht — Installateur, Reglermenü, Firmware-Update oder eine andere
 Integration haben ihn geändert. Ein Repairs-Hinweis nennt die geänderten
-Register; sein Behebungsflow übernimmt die aktuellen Werte als neue Referenz.
-Einen Wert zurückzustellen bleibt immer deine Entscheidung.
+Register; sein Behebungsflow übernimmt bestätigte Werte als neue Referenz.
+Fehlende weiterhin bewachte Werte bleiben unbekannt statt übereinstimmend.
+Der Repairs-Hinweis bleibt erhalten; ein lückenhafter oder veralteter
+Snapshot kann die Referenz nicht ersetzen. Es werden keine zusätzlichen Register
+abgefragt; nicht mehr beobachtete Referenzwerte bleiben unbekannt.
+Zurückstellen bleibt deine Entscheidung.
 
 Bewacht werden die schreibbaren Einstellungen, die die Anlage führt:
 Heizkurven, Raum- und Vorlaufsollwerte, Modi, Grenzen, Schalter. Nicht bewacht
 sind die Register, die die Integration aus Home-Assistant-Sensoren füllt
-(Raumtemperatur, Feuchte, Speichertemperatur, Leistung), und — nur solange sie
-eingeschaltet sind — die Ziele des Warmwasser-Boosts, des Komfort-Zeitplans
-und des Energiemanagers. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
+(Raumtemperatur, Feuchte, Speichertemperatur, Leistung), die Ziele des aktiven
+Warmwasser-Boosts (auch vom Energiemanager genutzt) und die konfigurierten
+Heizkreise des exklusiven Komfort-Zeitplans. Wird währenddessen ein neuer
+Snapshot gespeichert, bleiben bisher gespeicherte Referenzen dieser weiterhin
+vorhandenen Register unverändert; vorübergehende Zielwerte ersetzen sie nicht.
+Ohne frühere Referenz bleibt ein solcher Sollwert ungespeichert, bis er außerhalb
+der Automatik beobachtet werden kann. Ausstehende Bedienwerte sind keine Reglermesswerte. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
 derselbe Sollwert. *Diagnose herunterladen* listet jeden Sollwert mit Wert,
 Einheit und Bereich unter `setpoints`, neben der gespeicherten Referenz — der
-lokale Export der Anlageneinstellungen.
+lokale Export der Anlageneinstellungen. Die lokale Referenz bleibt beim
+Neuladen erhalten und wird nur beim Löschen dieses Integrationseintrags entfernt.

@@ -143,9 +143,9 @@ CONF_ENERGY_MANAGER_TARGET: str = "energy_manager_dhw_target"
 CONF_ENERGY_MANAGER_TIMEOUT: str = "energy_manager_dhw_timeout"
 CONF_ENERGY_MANAGER_COOLDOWN: str = "energy_manager_cooldown"
 CONF_HEALTH_MONITOR: str = "health_monitor"
-#: The health monitor's hot-water hygiene check: the tank top must reach this
-#: temperature for the hold time on one day of each week (inferred from the
-#: tank sensor only).
+#: Tank-top observation thresholds for temperature and summed daily minutes.
+#: These options do not specify operating settings, a continuous hold, or
+#: a drinking-water hygiene assessment.
 CONF_LEGIONELLA_TEMPERATURE: str = "legionella_temperature"
 CONF_LEGIONELLA_HOLD_MINUTES: str = "legionella_hold_minutes"
 CONF_ENERGY_PRICE: str = "energy_price_per_kwh"

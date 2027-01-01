@@ -282,8 +282,8 @@ sensor turns on:
 | `cycling_starts_per_hour` | More compressor starts within any rolling hour than this mark conspicuous cycling | 3 (1–12) |
 | `cycling_critical_run_minutes` | A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling | 6 (1–30) |
 | `cycling_starts_per_day` | More compressor starts within 24 hours than this mark conspicuous cycling; 0 switches this limit off | 0 (off; 0–100 in steps of 5) |
-| `legionella_temperature` | Tank temperature the health monitor's hygiene check expects on one day of each week (unreleased) | 60 (45–75 °C) |
-| `legionella_hold_minutes` | Minutes per day the tank must reach that temperature for the check to pass (unreleased) | 10 (1–120) |
+| `legionella_temperature` | Tank-top probe threshold for a local observation, not a drinking-water hygiene test (unreleased) | 60 (45–75 °C) |
+| `legionella_hold_minutes` | Summed minutes per day at or above the tank-top threshold, not a continuous hold (unreleased) | 10 (1–120) |
 | `maintenance_interval_hours` | Operating hours after which the maintenance reminder fires; 0 keeps it off (unreleased) | 0 (off; 0–50,000 in steps of 100) |
 
 Set cycling limits under **Advice & AI → Health & cycling**. See
@@ -1035,13 +1035,22 @@ from snapshot* (`config_drift`) reads `ok` while every guarded setpoint still
 matches that snapshot, and `drift` as soon as one differs — an installer, the
 controller menu, a firmware update or another integration changed it. A
 repair issue names the changed registers; its fix flow accepts the current
-values as the new reference. Restoring a value is always your decision.
+confirmed values as the new reference. Missing still-guarded values are
+unknown, not a match; the existing repair is kept, and a partial or stale
+snapshot cannot replace the reference. No extra registers are polled for this
+feature; previously saved but no longer observed values remain unknown.
+Restoring a value is your decision.
 
 Guarded are the writable settings the plant exposes: heating curves, room and
 flow setpoints, modes, limits, switches. Not guarded are the registers the
 integration fills from Home Assistant sensors (room temperature, humidity,
-storage temperature, power) and, only while they are switched on, the targets
-of the DHW boost, the comfort scheduler and the energy manager. Two float
+storage temperature, power), active DHW-boost targets (also used by the
+energy manager) and the configured exclusive comfort-schedule circuits.
+When a new snapshot is saved during this ownership, previously saved values
+for those still-mapped registers are carried forward unchanged, not replaced
+by temporary targets. A setting without an earlier reference remains
+unrecorded until it can be observed outside ownership. Deferred UI selections are not controller readings. Two float
 values closer than 0.05 are the same setpoint. *Download diagnostics* lists
 every setpoint with value, unit and range under `setpoints`, next to the saved
-reference — the local export of the plant's settings.
+reference — the local export of the plant's settings. The local reference
+survives reloads and is removed only when this integration entry is deleted.

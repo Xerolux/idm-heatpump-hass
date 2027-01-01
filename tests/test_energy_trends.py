@@ -535,3 +535,21 @@ def test_energy_bridge_partial_window_keeps_unexplained_heating_in_remainder() -
     assert result.weather_kwh is None
     assert result.efficiency_kwh == 0.0
     assert result.other_kwh == -15.0
+
+
+def test_energy_bridge_missing_dhw_day_does_not_invent_demand_change() -> None:
+    day = _bridge_day(20.0, dhw_electrical=2.0, dhw_thermal=8.0)
+    for previous, recent, delta in (
+        ([day] * 7, [day] * 6, -2.0),
+        ([day] * 6, [day] * 7, 2.0),
+        (
+            [day] * 7,
+            [day] * 6 + [replace(day, hours=12.0, dhw_electrical_kwh=1.0, dhw_thermal_kwh=4.0, electrical_kwh=1.0)],
+            -1.0,
+        ),
+    ):
+        result = energy_bridge(_two_weeks(previous, recent), today=TODAY)
+        assert result.delta_kwh == delta
+        assert result.hot_water_kwh is None
+        assert result.efficiency_kwh == 0.0
+        assert result.other_kwh == delta
