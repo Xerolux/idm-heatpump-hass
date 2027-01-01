@@ -4106,7 +4106,63 @@ class TestAnalysisAndStatisticsHooks:
         with patch("custom_components.idm_heatpump.coordinator.ir"):
             data = await coord._async_update_data()
 
-        tracker.observe.assert_called_once_with(data, 0.0, coord._unused_registers)
+        assert data["temp"] == 20.0
+        tracker.observe.assert_called_once_with({}, 0.0)
+
+    async def test_maintenance_web_only_uses_the_actual_supplement_counter(self, mock_hass, mock_config_entry):
+        from custom_components.idm_heatpump.maintenance import WEB_COUNTER, MaintenanceTracker, reset_maintenance
+
+        mock_config_entry.options["maintenance_interval_hours"] = 500
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, web_pin="1234")
+        coord.update_interval = None
+        coord.data = {}
+        tracker = MaintenanceTracker(mock_hass, mock_config_entry.entry_id)
+        coord.attach_maintenance(tracker)
+        supplement = IdmWebSupplement(sensor_values={"runtime_stage_1_hours": IdmWebSensorValue("1200", 1200.0, "h")})
+        with patch("custom_components.idm_heatpump.coordinator.async_read_web_supplement", return_value=supplement):
+            await coord.async_refresh_web_supplement()
+        assert WEB_COUNTER not in coord.data  # this is an independent Web sensor key
+        assert tracker.status.baseline_state == "baseline_required"
+        assert tracker.status.current_hours == 1200.0
+        result = await reset_maintenance(coord)
+        assert result["counter"] == WEB_COUNTER and result["baseline_hours"] == 1200.0
+        assert tracker.status.hours_remaining == 500.0
+
+    async def test_maintenance_mixed_poll_keeps_bound_source_through_web_failure(self, mock_hass, mock_config_entry):
+        from custom_components.idm_heatpump.maintenance import (
+            MODBUS_COUNTER,
+            WEB_COUNTER,
+            MaintenanceTracker,
+            reset_maintenance,
+        )
+
+        mock_config_entry.options["maintenance_interval_hours"] = 500
+        register = RegisterDef(address=1088, datatype=DataType.FLOAT, name=MODBUS_COUNTER)
+        client = MagicMock()
+        client.read_batch = AsyncMock(return_value={MODBUS_COUNTER: 9000.0})
+        coord, _ = _make_coordinator(mock_hass, mock_config_entry, client=client, registers=[register], web_pin="1234")
+        tracker = MaintenanceTracker(mock_hass, mock_config_entry.entry_id)
+        coord.attach_maintenance(tracker)
+        coord.data = await coord._async_update_data()
+        assert tracker.status.counter_key == MODBUS_COUNTER and tracker.status.hours_remaining is None
+        initial = IdmWebSupplement(sensor_values={"runtime_stage_1_hours": IdmWebSensorValue("1200", 1200.0, "h")})
+        recovered = IdmWebSupplement(sensor_values={"runtime_stage_1_hours": IdmWebSensorValue("1210", 1210.0, "h")})
+        with patch(
+            "custom_components.idm_heatpump.coordinator.async_read_web_supplement",
+            side_effect=[initial, OSError("web down"), recovered],
+        ):
+            await coord.async_refresh_web_supplement()
+            result = await reset_maintenance(coord)
+            assert result["counter"] == WEB_COUNTER and tracker.status.hours_remaining == 500.0
+            await coord.async_refresh_web_supplement()
+            assert tracker.status.counter_key == WEB_COUNTER
+            assert tracker.status.hours_remaining is None
+            coord.data = await coord._async_update_data()
+            assert tracker.status.hours_remaining is None
+            await coord.async_refresh_web_supplement()
+            assert tracker.status.hours_remaining == 490.0
+        assert tracker.stored["baseline_hours"] == 1200.0
+        assert tracker.stored["counter_key"] == WEB_COUNTER
 
     async def test_maintenance_failure_does_not_break_the_poll(self, mock_hass, mock_config_entry, caplog):
         coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)

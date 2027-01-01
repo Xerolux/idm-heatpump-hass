@@ -392,12 +392,17 @@ Startet das **Wartungsintervall** (unveröffentlicht) ab dem aktuellen
 Betriebsstundenstand des Reglers neu. Stelle `maintenance_interval_hours`
 unter *Berater & KI → Anlagenzustand & Taktung* ein (0 hält den Hinweis aus);
 der Sensor *Reststunden bis zur Wartung* (`maintenance_hours_remaining`) zählt
-dann vom Intervall herunter, und bei null erscheint ein Repairs-Hinweis.
-Gezählt wird die Laufzeit der Verdichterstufe 1 des Navigators
-(Web-Ergänzung) oder ohne sie die Betriebsstunden der Wärmequellenpumpe
-(Modbus): die eigene Zahl des Reglers, nie eine dieser Integration. Nach der
-Wartung rufe diesen Dienst auf oder nutze den Behebungsflow; der Ausgangswert
-bleibt in Home Assistant.
+erst nach dem Speichern einer Referenz mit diesem Dienst herunter. Starte
+die Überwachung ab einem aktuellen Messwert; nach der Wartung rufe diesen
+Dienst auf oder nutze den Behebungsflow. Bevorzugt wird beim Reset die
+Laufzeit der Verdichterstufe 1 (Web), sonst die Betriebsstunden der
+Wärmequellenpumpe (Modbus). Beide messen unterschiedliche Größen. Die
+Referenz bleibt an den gewählten Zähler gebunden. Fehlende/veraltete
+Messwerte, ein anderer Zähler oder ein Wert unter der Referenz bleiben
+unbekannt; sie starten kein neues Intervall und löschen keinen fälligen
+Hinweis. Bei geändertem oder zurückgesetztem Zähler muss eine neue Referenz
+explizit aus einem aktuellen Messwert gespeichert werden. Die lokale
+Referenz wird beim Löschen des Integrationseintrags entfernt.
 
 **Dienst:** `idm_heatpump.reset_maintenance`
 

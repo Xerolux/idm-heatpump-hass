@@ -305,7 +305,7 @@ Takten**-Problembinärsensor einschaltet:
 | `cycling_starts_per_day` | Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten; 0 schaltet diese Grenze ab | 0 (aus; 0–100 in Fünferschritten) |
 | `legionella_temperature` | Temperaturschwelle des oberen Speicherfühlers zur Beobachtung, keine Trinkwasserhygieneprüfung (unveröffentlicht) | 60 (45–75 °C) |
 | `legionella_hold_minutes` | Summierte Minuten pro Tag an oder über der Schwelle, keine durchgehende Haltezeit (unveröffentlicht) | 10 (1–120) |
-| `maintenance_interval_hours` | Betriebsstunden, nach denen der Wartungshinweis auslöst; 0 schaltet ihn aus (unveröffentlicht) | 0 (aus; 0–50.000 in Schritten von 100) |
+| `maintenance_interval_hours` | Betriebsstunden nach bestätigter Referenz; Überwachung mit `reset_maintenance` starten; 0 schaltet ihn aus (unveröffentlicht) | 0 (aus; 0–50.000 in Schritten von 100) |
 
 Die Taktgrenzen findest du unter **Berater & KI → Anlagenzustand & Taktung**. Die Kennzahlen sind unter
 [Taktfiguren und auffälliges Takten](Smart-Energy-and-Comfort#taktfiguren-und-auffalliges-takten)

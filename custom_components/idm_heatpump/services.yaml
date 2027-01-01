@@ -556,9 +556,9 @@ generate_plant_report:
 reset_maintenance:
   name: "Reset maintenance interval"
   description: >-
-    Start the maintenance interval again from the controller's current
-    run-hour reading. Stores the baseline in Home Assistant only; nothing is
-    written to the heat pump.
+    Start the maintenance interval from a current run-hour reading and bind
+    the reference to that counter. Stores the baseline in Home Assistant only;
+    nothing is written to the heat pump.
   fields:
     entry_id:
       name: "Heat pump"

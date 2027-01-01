@@ -229,7 +229,7 @@ from .internal_messages import warm_error_code_database
 from .knx_bridge import KnxBridge, KnxBridgeConfig
 from .knx_catalog import OBJECT_GROUPS, InvalidGroupAddressError
 from .library_adapter import get_idm_client
-from .maintenance import MaintenanceTracker
+from .maintenance import MaintenanceTracker, async_remove_maintenance
 from .modbus_shared_transport import HaModbusTransport, create_shared_modbus_transport
 from .modbus_transport import ModbusConnectionTransport, ModbusTcpEndpoint
 from .model_resolution import (
@@ -1925,6 +1925,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None
     """Discard this entry's local history and reference on explicit removal."""
     await async_remove_plant_history(hass, entry.entry_id)
     await async_remove_config_guard(hass, entry.entry_id)
+    await async_remove_maintenance(hass, entry.entry_id)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:

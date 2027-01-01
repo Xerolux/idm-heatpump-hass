@@ -192,7 +192,7 @@
               "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "legionella_temperature": "Speicher oben: Temperaturschwelle",
               "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu.",
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig.",
               "dynamic_price_entity": "Sensor für dynamischen Strompreis",
               "comfort_schedule_windows": "Weitere Komfort-Zeitfenster",
               "advisor_pv_forecast_entity": "PV-Prognose-Sensor für den Predictive Advisor (optional)",
@@ -257,7 +257,7 @@
               "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
               "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu.",
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig.",
               "dynamic_price_entity": "Optionaler lokaler Home-Assistant-Sensor in EUR/kWh, €/kWh oder ct/kWh. Verbrauch wird zum jeweils aktuellen Tarif bewertet. Fehlende oder ungültige Preise bleiben unbewertet statt mit dem festen Schätzwert berechnet zu werden.",
               "comfort_schedule_windows": "Optional: ein Fenster pro Zeile als Heizkreis,HH:MM,HH:MM,Zielwert (Beispiel: a,06:00,09:00,21.0). Bis zu 16 Zeitfenster ohne Überschneidung für konfigurierte Heizkreise. Diese ersetzen das bisherige einzelne Fenster. Exklusive Heizkreissteuerung ist erforderlich.",
               "advisor_pv_forecast_entity": "Optional — kann leer gelassen werden, der Advisor funktioniert auch ohne. Ein Home-Assistant-Sensor mit stündlicher PV-Erzeugungsprognose (z. B. PVForecast- oder Solcast-Attribute) ist nur die Grundlage für PV-basierte Warmwasser-Zeitfenster-Empfehlungen.",
@@ -679,7 +679,7 @@
           "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
           "legionella_temperature": "Speicher oben: Temperaturschwelle",
           "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -784,7 +784,7 @@
           "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
           "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
           "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         }
       },
       "guided_detail": {
@@ -895,7 +895,7 @@
           "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
           "legionella_temperature": "Speicher oben: Temperaturschwelle",
           "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -1000,7 +1000,7 @@
           "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
           "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
           "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         }
       },
       "guided_review": {
@@ -1459,7 +1459,7 @@
               "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "legionella_temperature": "Speicher oben: Temperaturschwelle",
               "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
             },
             "data_description": {
               "health_monitor": "Ergänzt diagnostische Problem-Sensoren und einen aktuellen Zustandsbericht. Die Funktion liest nur Daten und schreibt niemals in die Wärmepumpe. Standardmäßig deaktiviert.",
@@ -1469,7 +1469,7 @@
               "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
               "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
             }
           },
           "reports": {
@@ -1807,7 +1807,7 @@
               "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "legionella_temperature": "Speicher oben: Temperaturschwelle",
               "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu.",
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig.",
               "dynamic_price_entity": "Sensor für dynamischen Strompreis",
               "comfort_schedule_windows": "Weitere Komfort-Zeitfenster",
               "advisor_pv_forecast_entity": "PV-Prognose-Sensor für den Predictive Advisor (optional)",
@@ -1872,7 +1872,7 @@
               "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
               "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu.",
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig.",
               "dynamic_price_entity": "Optionaler lokaler Home-Assistant-Sensor in EUR/kWh, €/kWh oder ct/kWh. Verbrauch wird zum jeweils aktuellen Tarif bewertet. Fehlende oder ungültige Preise bleiben unbewertet statt mit dem festen Schätzwert berechnet zu werden.",
               "comfort_schedule_windows": "Optional: ein Fenster pro Zeile als Heizkreis,HH:MM,HH:MM,Zielwert (Beispiel: a,06:00,09:00,21.0). Bis zu 16 Zeitfenster ohne Überschneidung für konfigurierte Heizkreise. Diese ersetzen das bisherige einzelne Fenster. Exklusive Heizkreissteuerung ist erforderlich.",
               "advisor_pv_forecast_entity": "Optional — kann leer gelassen werden, der Advisor funktioniert auch ohne. Ein Home-Assistant-Sensor mit stündlicher PV-Erzeugungsprognose (z. B. PVForecast- oder Solcast-Attribute) ist nur die Grundlage für PV-basierte Warmwasser-Zeitfenster-Empfehlungen.",
@@ -2255,7 +2255,7 @@
           "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
           "legionella_temperature": "Speicher oben: Temperaturschwelle",
           "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -2360,7 +2360,7 @@
           "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
           "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
           "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         }
       },
       "guided_detail": {
@@ -2471,7 +2471,7 @@
           "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
           "legionella_temperature": "Speicher oben: Temperaturschwelle",
           "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         },
         "data_description": {
           "scan_interval": "Wie oft Daten von der Wärmepumpe gelesen werden (in Sekunden). Kürzere Intervalle bedeuten schnellere Updates, erzeugen aber mehr Netzwerklast.",
@@ -2576,7 +2576,7 @@
           "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
           "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
           "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-          "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+          "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
         }
       },
       "guided_review": {
@@ -3016,7 +3016,7 @@
               "cycling_starts_per_day": "Auffälliges Takten: Starts pro Tag",
               "legionella_temperature": "Speicher oben: Temperaturschwelle",
               "legionella_hold_minutes": "Speicher oben: Mindestdauer pro Tag (summiert)",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
             },
             "data_description": {
               "health_monitor": "Ergänzt diagnostische Problem-Sensoren und einen aktuellen Zustandsbericht. Die Funktion liest nur Daten und schreibt niemals in die Wärmepumpe. Standardmäßig deaktiviert.",
@@ -3026,7 +3026,7 @@
               "cycling_starts_per_day": "Mehr Verdichterstarts innerhalb von 24 Stunden als dieser Wert gelten als auffälliges Takten. 0 schaltet diese Grenze ab.",
               "legionella_temperature": "Nur Beobachtung des oberen Speicherfühlers; keine Aussage über Trinkwasserhygiene.",
               "legionella_hold_minutes": "Summe der Minuten pro Tag, auch getrennte Zeitabschnitte. Keine durchgehende Haltezeit oder Hygieneprüfung.",
-              "maintenance_interval_hours": "Betriebsstunden, nach denen der Wartungshinweis auslöst. 0 schaltet den Hinweis aus. Der Dienst reset_maintenance startet das Intervall neu."
+              "maintenance_interval_hours": "Betriebsstunden nach bestätigter Referenz. 0 schaltet den Hinweis aus. Starte die Überwachung mit reset_maintenance; bei Zählerrücksetzung ist eine neue Referenz nötig."
             }
           },
           "reports": {
@@ -5294,6 +5294,9 @@
     },
     "setpoint_snapshot_incomplete": {
       "message": "Keine vollständigen aktuellen Sollwert-Messwerte für die Referenz verfügbar. Warte auf eine erfolgreiche Abfrage; der bestehende Snapshot bleibt erhalten."
+    },
+    "maintenance_reading_unavailable": {
+      "message": "Kein aktueller Wartungszähler verfügbar oder Wartungsintervall ausgeschaltet. Warte auf eine erfolgreiche Abfrage; die gespeicherte Referenz bleibt erhalten."
     }
   },
   "issues": {
@@ -5330,6 +5333,9 @@
             "title": "Intervall neu starten",
             "description": "Der Betriebsstundenzähler {counter} hat {since} Stunden seit Intervallbeginn laufen, konfiguriert sind {interval} Stunden. Nach der Wartung startet dies das Intervall ab dem aktuellen Stand neu. In die Anlage wird nichts geschrieben."
           }
+        },
+        "error": {
+          "maintenance_reading_unavailable": "Kein aktueller Wartungszähler verfügbar oder Wartungsintervall ausgeschaltet. Warte auf eine erfolgreiche Abfrage; die gespeicherte Referenz bleibt erhalten."
         }
       }
     },
@@ -5851,7 +5857,7 @@
     },
     "reset_maintenance": {
       "name": "Wartungsintervall zurücksetzen",
-      "description": "Startet das Wartungsintervall ab dem aktuellen Betriebsstundenstand des Reglers neu. Speichert den Ausgangswert nur in Home Assistant; in die Wärmepumpe wird nichts geschrieben.",
+      "description": "Startet das Wartungsintervall ab einem aktuellen Zählerstand; die Referenz bleibt an diesen Zähler gebunden. Speichert nur lokal, ohne in die Wärmepumpe zu schreiben.",
       "fields": {
         "entry_id": {
           "name": "IDM-Integration",

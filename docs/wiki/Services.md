@@ -384,12 +384,17 @@ service says so instead of returning an empty dashboard.
 Starts the **maintenance interval** (unreleased) again from the controller's
 current run-hour reading. Set `maintenance_interval_hours` under
 *Advice & AI → Health & cycling* (0 keeps the reminder off); the sensor
-*Maintenance hours remaining* (`maintenance_hours_remaining`) then counts down
-from the interval, and a repair issue appears at zero. The counter is the
-Navigator's stage-1 compressor runtime (web supplement) or, without it, the
-heat-source pump's operating hours (Modbus): the controller's own figure,
-never one of this integration. After the service is done, call this service
-or use the issue's fix flow; the baseline stays in Home Assistant.
+*Maintenance hours remaining* (`maintenance_hours_remaining`) counts down
+once you record a reference with this service. Start tracking from a fresh
+reading; after maintenance, call this service or the issue's fix flow.
+The preferred counter at reset is stage-1 compressor runtime (Web), or the
+heat-source pump's operating hours (Modbus) if Web is unavailable. These
+are different quantities: the reference stays bound to its chosen counter
+in Home Assistant. Missing/stale readings, a different source or a counter
+below the baseline yield unknown, not a new interval. A missing reading
+cannot clear a due reminder or replace the reference. For a changed or
+reset counter, explicitly start a new interval from a current reading.
+The local reference is removed on explicit integration-entry deletion.
 
 **Service:** `idm_heatpump.reset_maintenance`
 
