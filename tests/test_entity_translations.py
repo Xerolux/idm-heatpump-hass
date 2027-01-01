@@ -206,6 +206,7 @@ class TestTranslationFilesStayInSync:
             "health_dhw_efficiency_drop",
             "health_legionella_hold",
             "health_recurrent_fault_flags",
+            "config_drift",
             "health_report",
             "health_winter_readiness",
             "heating_curve_advice",

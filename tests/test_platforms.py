@@ -439,7 +439,7 @@ class TestSensorAsyncSetupEntry:
         async_add = MagicMock(side_effect=lambda entities: added_entities.extend(entities))
 
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added_entities) == 5  # + connection mode + web last success
+        assert len(added_entities) == 6  # config drift +  + connection mode + web last success
 
     async def test_adds_runtime_api_version_diagnostic_sensor(self):
         from custom_components.idm_heatpump.sensor import IdmApiVersionSensor, async_setup_entry
@@ -486,7 +486,7 @@ class TestSensorAsyncSetupEntry:
 
         await async_setup_entry(MagicMock(), entry, async_add)
 
-        assert len(added_entities) == 3  # + connection mode + web last success
+        assert len(added_entities) == 4  # config drift +  + connection mode + web last success
         assert added_entities[0]._attr_unique_id == "test_entry_idm_api_version"
 
     async def test_unused_sensor_is_registered_when_hide_unused_disabled(self):
@@ -508,7 +508,9 @@ class TestSensorAsyncSetupEntry:
 
         await async_setup_entry(MagicMock(), entry, async_add)
 
-        assert len(added_entities) == 4  # unused sensor + API version + connection mode + web last success
+        assert (
+            len(added_entities) == 5
+        )  # config drift +  unused sensor + API version + connection mode + web last success
         assert added_entities[0]._attr_unique_id == "test_entry_room_temp"
 
     async def test_excludes_writable_enum_uchar_sensors(self):
@@ -534,7 +536,9 @@ class TestSensorAsyncSetupEntry:
         async_add = MagicMock(side_effect=lambda entities: added_entities.extend(entities))
 
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added_entities) == 4  # regular sensor + API version + connection mode + web last success
+        assert (
+            len(added_entities) == 5
+        )  # config drift +  regular sensor + API version + connection mode + web last success
 
     async def test_readonly_enum_uchar_sensor_included(self):
         """Read-only UCHAR enum registers ARE included in sensor platform."""
@@ -557,7 +561,9 @@ class TestSensorAsyncSetupEntry:
         async_add = MagicMock(side_effect=lambda entities: added_entities.extend(entities))
 
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added_entities) == 4  # read-only enum + API version + connection mode + web last success
+        assert (
+            len(added_entities) == 5
+        )  # config drift +  read-only enum + API version + connection mode + web last success
 
     async def test_sorts_regular_and_web_sensors_into_functional_blocks(self):
         from custom_components.idm_heatpump.sensor import IdmSensor, IdmWebSensor, async_setup_entry

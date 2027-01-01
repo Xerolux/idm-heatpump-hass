@@ -435,6 +435,41 @@ Bereich, geschätzte Kosten und CO₂), `operation` (Verdichter-/Abtau-/Alarmsta
 mittlerer Takt, Betriebsanteile) und eine `report_markdown`-Darstellung.
 `observation_scope` ist `since_trackers_enabled`; `write_actions` ist stets `False`.
 
+## save_setpoint_snapshot
+
+Speichert den aktuellen Wert jedes schreibbaren Sollwerts als Referenz für den
+**Konfigurations-Wächter** (unveröffentlicht): Heizkurven, Raum- und
+Vorlaufsollwerte, Modi, Grenzen und Schalter. Von da an liest der
+Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok` oder
+`drift`, und ein Repairs-Hinweis nennt die Register, die vom Snapshot
+abweichen — Installateur, Reglermenü, Firmware-Update oder eine andere
+Integration haben sie geändert. Der Behebungsflow *Aktuelle Einstellungen als
+Referenz übernehmen* speichert die aktuellen Werte erneut; sie selbst
+zurückzustellen bleibt deine Entscheidung. In die Wärmepumpe wird nichts
+geschrieben, der Snapshot bleibt in Home Assistant.
+
+Nicht bewacht: Register, die die Integration selbst füllt (weitergegebene
+Raum-, Feuchte-, Speicher- und Leistungswerte) und — nur solange sie
+eingeschaltet sind — die Ziele der Warmwasser-Boosts, des
+Komfort-Zeitplans und des Energiemanagers. *Diagnose herunterladen* listet
+jeden Sollwert mit Wert, Einheit und Bereich unter `setpoints`, zusammen mit
+der gespeicherten Referenz.
+
+**Dienst:** `idm_heatpump.save_setpoint_snapshot`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der IDM-Integrationseintrag, dessen Sollwerte die Referenz werden. |
+
+```yaml
+action: idm_heatpump.save_setpoint_snapshot
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: snapshot
+```
+
+Die Antwort enthält `saved` (Anzahl der Sollwerte) und `saved_at` (UTC).
+
 ## export_heatpump_monitor
 
 Liefert eine standardisierte JSON-Momentaufnahme von Temperaturen,

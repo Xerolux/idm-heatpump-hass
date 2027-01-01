@@ -4013,6 +4013,51 @@ class TestAnalysisAndStatisticsHooks:
         assert data["temp"] == 20.0
         assert any("Could not update IDM plant history" in record.getMessage() for record in caplog.records)
 
+    async def test_poll_compares_the_setpoints_with_the_saved_reference(self, mock_hass, mock_config_entry):
+        from custom_components.idm_heatpump.config_guard import ConfigGuard
+
+        coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
+        assert coord.config_guard is None and coord.config_drift is None
+        # Without a guard the comparison is a no-op on every poll.
+        with patch("custom_components.idm_heatpump.coordinator.ir"):
+            coord._evaluate_config_drift({"temp": 20.0})
+
+        guard = ConfigGuard(mock_hass, mock_config_entry.entry_id)
+        coord.attach_config_guard(guard)
+        assert coord.config_guard is guard
+        assert coord.config_drift is None  # no reference saved yet
+
+        with (
+            patch("custom_components.idm_heatpump.coordinator.ir"),
+            patch(
+                "custom_components.idm_heatpump.coordinator.evaluate_config_drift",
+                return_value=[{"key": "temp", "current": 20.0}],
+            ) as evaluate,
+        ):
+            await coord._async_update_data()
+        # The poll is compared through its own snapshot before it is published.
+        assert evaluate.call_args.args[0] is coord
+        assert evaluate.call_args.args[1]["temp"] == 20.0
+        assert coord.config_drift == [{"key": "temp", "current": 20.0}]
+
+    async def test_config_guard_failure_does_not_break_the_poll(self, mock_hass, mock_config_entry, caplog):
+        from custom_components.idm_heatpump.config_guard import ConfigGuard
+
+        coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
+        coord.attach_config_guard(ConfigGuard(mock_hass, mock_config_entry.entry_id))
+        with (
+            patch("custom_components.idm_heatpump.coordinator.ir"),
+            patch(
+                "custom_components.idm_heatpump.coordinator.evaluate_config_drift",
+                side_effect=RuntimeError("guard bug"),
+            ),
+            caplog.at_level(logging.WARNING, logger="custom_components.idm_heatpump.coordinator"),
+        ):
+            data = await coord._async_update_data()
+
+        assert data["temp"] == 20.0
+        assert any("Could not compare the IDM setpoints" in record.getMessage() for record in caplog.records)
+
     async def test_plant_history_is_a_no_op_without_an_attached_history(self, mock_hass, mock_config_entry):
         coord, _ = self._polling_coordinator(mock_hass, mock_config_entry)
         assert coord.plant_history is None

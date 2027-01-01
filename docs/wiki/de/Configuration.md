@@ -1110,3 +1110,24 @@ Die geöffnete Ansicht prüft die vorhandenen Messwerte jede Minute. Alle 15 Min
 Die Live-Beobachtung protokolliert für bis zu 14 Tage maximal 4.096 Ereignisse. SG-Ready zeigt die vom Regler gemeldeten Farbwechsel ab dem ersten gültigen Messwert. Startwerte, Lücken und identische Meldungen zählen nicht. Zwischen zwei Abfragen können kurze Signale fehlen. Der Status allein beweist weder einen externen Schaltbefehl noch dessen Wirkung. Die Bridge-Schnittstelle protokolliert bestätigte Änderungen von Register 4108 in Watt. Eine Verlängerung zählt nicht erneut. Eine Freigabe und eine extern beobachtete Änderung sind getrennte Ereignisse. Die Herkunft eines API-Aufrufs ist damit nicht bewiesen. Simulationen und abgelehnte Anfragen stehen gegebenenfalls im App-Journal.
 
 Bei aktivem Advisor lassen sich ab morgen 1, 3 oder 7 Kalendertage anzeigen. Grundlage sind stündliche Außentemperaturen oder ersatzweise der Mittelwert aus Tagesminimum und Maximum. Wärmebedarf ergibt sich aus der positiven Temperaturdifferenz zur Raumtemperatur (ersatzweise 21 °C), dem gelernten Wärmeverlust und der Tageslänge. Die Heizstromschätzung teilt den Wärmebedarf durch den beobachteten Heiz-COP. Warmwasser und Heizstab sind nicht eingerechnet. PV erscheint nur bei vollständiger Tagesabdeckung. Fehlende Daten werden nicht hochgerechnet. Die Ansicht ist experimentell und steuert nichts.
+
+## Konfigurations-Wächter (unveröffentlicht)
+
+Rufe den Dienst `idm_heatpump.save_setpoint_snapshot` einmal auf, wenn die
+Anlage so eingestellt ist, wie du sie haben willst. Von da an liest der
+Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok`, solange
+jeder bewachte Sollwert zum Snapshot passt, und `drift`, sobald einer
+abweicht — Installateur, Reglermenü, Firmware-Update oder eine andere
+Integration haben ihn geändert. Ein Repairs-Hinweis nennt die geänderten
+Register; sein Behebungsflow übernimmt die aktuellen Werte als neue Referenz.
+Einen Wert zurückzustellen bleibt immer deine Entscheidung.
+
+Bewacht werden die schreibbaren Einstellungen, die die Anlage führt:
+Heizkurven, Raum- und Vorlaufsollwerte, Modi, Grenzen, Schalter. Nicht bewacht
+sind die Register, die die Integration aus Home-Assistant-Sensoren füllt
+(Raumtemperatur, Feuchte, Speichertemperatur, Leistung), und — nur solange sie
+eingeschaltet sind — die Ziele des Warmwasser-Boosts, des Komfort-Zeitplans
+und des Energiemanagers. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
+derselbe Sollwert. *Diagnose herunterladen* listet jeden Sollwert mit Wert,
+Einheit und Bereich unter `setpoints`, neben der gespeicherten Referenz — der
+lokale Export der Anlageneinstellungen.

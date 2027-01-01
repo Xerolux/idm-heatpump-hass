@@ -29,6 +29,8 @@ All notable changes to this project will be documented in this file.
 - **Hot-water hygiene check.** The Health Monitor keeps, per day, how long the tank top held each temperature. It flags a week in which no day reached the configured hygiene temperature for the configured time — an observation of the tank sensor only, with the minutes per day as evidence.
 - **Recurring fault flags, by outdoor band.** Each single fault flag's starts and active minutes are counted over thirty days and sorted into the outdoor bands below 0 °C, 0–10 °C and from 10 °C, so a flag that only appears in frost is told apart from a constant one. The collective alarm keeps its own check.
 - **Winter readiness.** `health_winter_readiness` summarises the checks that should pass before the heating season — communication, plausible sensors, DHW target, backup heater on mild days, repeated alarms, recurring fault flags and the hygiene temperature — as `ok`, `problem` or `unknown`.
+- **Configuration guard.** `idm_heatpump.save_setpoint_snapshot` stores every writable setpoint as your reference. From then on the sensor `config_drift` reads `drift` and a repair issue names the registers as soon as one differs — an installer, the controller menu, a firmware update or another integration changed it. The fix accepts the current values; restoring them stays your decision. Nothing is written.
+- **Setpoint export in diagnostics.** *Download diagnostics* lists every writable setpoint with value, unit and range under `setpoints`, next to the saved reference: a local export of the plant's settings before maintenance or a firmware update.
 
 ### 🐛 Bugfixes
 

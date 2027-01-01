@@ -256,6 +256,8 @@ DEFAULT_CYCLING_STARTS_PER_DAY: int = 0
 DEFAULT_ENABLE_CASCADE: bool = False
 DEFAULT_SOLAR_THERMAL: bool = True
 ISSUE_SOLAR_MODULE_UNUSED: str = "solar_module_unused"
+#: A saved setpoint snapshot no longer matches the plant.
+ISSUE_CONFIG_DRIFT: str = "config_drift"
 DEFAULT_UNUSED_MODULE_SUGGESTION_SECONDS: float = 86400.0
 DEFAULT_WEB_ENABLED: bool = True
 DEFAULT_WEB_SCAN_INTERVAL: int = int(RECOMMENDED_WEB_SCAN_INTERVAL)

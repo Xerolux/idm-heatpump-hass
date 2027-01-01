@@ -273,6 +273,13 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        "save_setpoint_snapshot",
+        partial(_handle_save_setpoint_snapshot, hass),
+        schema=_GENERATE_PLANT_REPORT_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         "generate_ai_report",
         partial(_handle_generate_ai_report, hass),
         schema=vol.Schema(
@@ -1029,6 +1036,16 @@ async def _handle_generate_plant_report(hass: HomeAssistant, call: ServiceCall) 
     if entry is None or entry.domain != DOMAIN or entry.state != ConfigEntryState.LOADED:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
     return build_plant_report(entry.runtime_data.coordinator)
+
+
+async def _handle_save_setpoint_snapshot(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Store the plant's current setpoints as the reference of the configuration guard."""
+    from .config_guard import save_setpoint_snapshot
+
+    entry = hass.config_entries.async_get_entry(call.data["entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.state != ConfigEntryState.LOADED:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
+    return await save_setpoint_snapshot(entry.runtime_data.coordinator)
 
 
 async def _handle_generate_ai_report(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:

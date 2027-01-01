@@ -3994,6 +3994,9 @@
       "compressor_stages_heating": {
         "name": "Verdichterstufen Heizen"
       },
+      "config_drift": {
+        "name": "Sollwert-Abweichung vom Snapshot"
+      },
       "connection_mode": {
         "name": "Verbindungsmodus"
       },
@@ -5297,6 +5300,17 @@
         }
       }
     },
+    "config_drift": {
+      "title": "Anlageneinstellungen weichen vom gespeicherten Snapshot ab",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Aktuelle Einstellungen als Referenz übernehmen",
+            "description": "{count} Sollwert(e) weichen vom Snapshot vom {saved_at} ab: {sample}. Jemand oder etwas hat sie außerhalb eines von dir übernommenen Snapshots geändert — Installateur, Reglermenü, Firmware-Update oder eine andere Integration. Öffne die Behebung, um die aktuellen Werte als neue Referenz zu übernehmen, oder stelle sie selbst wieder her."
+          }
+        }
+      }
+    },
     "web_pin_missing": {
       "title": "IDM Web-PIN nicht konfiguriert",
       "fix_flow": {
@@ -5796,6 +5810,16 @@
         "entry_id": {
           "name": "IDM-Integration",
           "description": "Der zusammenzufassende IDM-Eintrag."
+        }
+      }
+    },
+    "save_setpoint_snapshot": {
+      "name": "Sollwert-Snapshot speichern",
+      "description": "Speichert den aktuellen Wert jedes schreibbaren Sollwerts als Referenz für den Konfigurations-Wächter. Der Sensor config_drift und ein Repairs-Hinweis melden danach jedes Register, das von diesem Snapshot abweicht, bis die aktuellen Werte wieder übernommen werden. In die Wärmepumpe wird nichts geschrieben.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM-Integration",
+          "description": "Der IDM-Eintrag, dessen Sollwerte die Referenz werden."
         }
       }
     }

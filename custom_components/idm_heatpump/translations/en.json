@@ -3994,6 +3994,9 @@
       "compressor_stages_heating": {
         "name": "Compressor stages heating"
       },
+      "config_drift": {
+        "name": "Setpoint deviation from snapshot"
+      },
       "connection_mode": {
         "name": "Connection mode"
       },
@@ -5297,6 +5300,17 @@
         }
       }
     },
+    "config_drift": {
+      "title": "Plant settings differ from the saved snapshot",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Accept current settings as reference",
+            "description": "{count} setpoint(s) differ from the snapshot saved on {saved_at}: {sample}. Someone or something changed them outside a snapshot you accepted — an installer, the controller menu, a firmware update or another integration. Open the fix to accept the current values as the new reference, or restore them yourself."
+          }
+        }
+      }
+    },
     "web_pin_missing": {
       "title": "IDM web PIN not configured",
       "fix_flow": {
@@ -5796,6 +5810,16 @@
         "entry_id": {
           "name": "IDM integration",
           "description": "The IDM entry to summarize."
+        }
+      }
+    },
+    "save_setpoint_snapshot": {
+      "name": "Save setpoint snapshot",
+      "description": "Store the current value of every writable setpoint as the reference of the configuration guard. The config_drift sensor and a repair issue then report every register that differs from this snapshot until the current values are accepted again. Nothing is written to the heat pump.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM integration",
+          "description": "The IDM entry whose setpoints become the reference."
         }
       }
     }
