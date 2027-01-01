@@ -468,6 +468,7 @@ details article p{margin:4px 0}
       analysis = {},
       sources = {},
       epochs = {},
+      fleet = { status: "off" },
       series,
       live,
       days,
@@ -1070,6 +1071,96 @@ details article p{margin:4px 0}
         };
       }
       renderTrend(this.ranges.get(entry_id) || 7);
+      const peers = put(layout, "article", "", "wide");
+      heading(
+        peers,
+        "chart-bell-curve",
+        tr("Vergleich mit ähnlichen Anlagen", "Peer comparison"),
+      );
+      if (fleet.status === "ready") {
+        const own = fleet.own;
+        put(
+          peers,
+          "p",
+          tr("Deine Anlage / Median · ", "Your plant / median · ") +
+            number(own.band) +
+            tr(" bis unter ", " to below ") +
+            temp(own.band + 5) +
+            " · " +
+            number(own.minutes / 60, " h") +
+            " · " +
+            fmt(fleet.at * 1000),
+        );
+        for (const [k, label, scale] of [
+          ["cop", tr("Heiz-Arbeitszahl", "Heating performance factor"), 100],
+          ["starts", tr("Starts je 24 h", "Starts per 24 h"), 10],
+          ["defrost", tr("Abtauungen je 24 h", "Defrosts per 24 h"), 10],
+        ]) {
+          if (fleet.medians[k] != null)
+            line(
+              peers,
+              label,
+              number(own[k] / scale) + " / " + number(fleet.medians[k] / scale),
+            );
+        }
+        const ratio = own.cop / fleet.medians.cop;
+        if (ratio < 0.9)
+          put(
+            peers,
+            "p",
+            tr(
+              "Deine Heiz-Arbeitszahl liegt mehr als 10 % unter dem Median. Vergleiche zuerst Vorlauf, Abtauungen und Wärmebedarf über mehrere Tage. Ändere die Heizkurve nur bei passendem Raumkomfort.",
+              "Heating efficiency is over 10% below the median. Compare flow temperature, defrosts and heat demand over several days. Check comfort before adjusting the curve.",
+            ),
+          );
+        if (
+          fleet.medians.starts > 0 &&
+          own.starts > 1.25 * fleet.medians.starts
+        )
+          put(
+            peers,
+            "p",
+            tr(
+              "Mehr als 25 % zusätzliche Starts. Prüfe Taktlängen und offene Heizflächen, bevor du Einstellungen änderst.",
+              "Over 25% more starts. Check cycle lengths and open circuits before adjusting settings.",
+            ),
+          );
+        put(
+          peers,
+          "small",
+          tr(
+            "Mindestens zehn andere gemeldete Anlagen pro Kennzahl, gleiches Modell, Navigator-Familie und Temperaturband. Letzte Meldung je Anlage in 30 Tagen. Gebäude und Nutzung können abweichen. Kein Effizienznachweis.",
+            "At least ten other reported plants per metric, same model, Navigator family and temperature band. Latest report per plant in 30 days. Buildings and usage vary. This is an observational comparison.",
+          ),
+        );
+      } else {
+        put(
+          peers,
+          "p",
+          {
+            off: tr(
+              "Ausgeschaltet. Freiwillige Teilnahme über Neu konfigurieren → Telemetrie. Die lokale Beratung funktioniert unabhängig davon.",
+              "Off. Optional participation via Reconfigure → Telemetry. Local advice works independently.",
+            ),
+            setup: tr(
+              "Prüfe Modell, Navigator und Optimizer-Modus.",
+              "Check model, Navigator and optimizer mode.",
+            ),
+            waiting: tr(
+              "Für den nächsten Tagesbericht werden vier beobachtete Stunden im selben 5-K-Bereich und mindestens 1 kWh Heizstrom nach Freigabe benötigt.",
+              "The next daily report needs four observed hours in one 5 K band and at least 1 kWh heating electricity after consent.",
+            ),
+            collecting: tr(
+              "Beitrag angenommen. Für den Median fehlen noch vergleichbare Anlagen. Mindestens zehn andere Kennungen sind erforderlich.",
+              "Contribution accepted. A median needs at least ten other comparable plant IDs.",
+            ),
+            unavailable: tr(
+              "Vergleich derzeit nicht erreichbar. Nächster Versuch mit dem nächsten geeigneten Tagesbericht.",
+              "Comparison unavailable. The next eligible daily report will try again.",
+            ),
+          }[fleet.status],
+        );
+      }
       const review = put(layout, "details");
       review.dataset.id = entry_id + "-review";
       review.open = expanded.has(review.dataset.id);

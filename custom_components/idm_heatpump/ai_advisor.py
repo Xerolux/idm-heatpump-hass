@@ -1404,6 +1404,32 @@ class AiAdvisor:
             else:
                 report, quality = guard_report(report, facts, str(self._options.get(CONF_AI_LANGUAGE, "de")))
             language = str(self._options.get(CONF_AI_LANGUAGE, "de"))
+            # Render locally after inference. Peer figures never enter a model prompt.
+            runtime = getattr(getattr(self._coordinator, "config_entry", None), "runtime_data", None)
+            collector = getattr(runtime, "telemetry", None)
+            comparison = collector.fleet_status() if collector else {}
+            if comparison.get("status") == "ready":
+                own = comparison["own"]
+                median = comparison["medians"]["cop"] / 100
+                measured = own["cop"] / 100
+                band = own["band"]
+                if language == "de":
+                    report += (
+                        f"\n\nFlottenvergleich · letzte Meldung bei {band} bis unter {band + 5} °C. "
+                        f"Heiz-Arbeitszahl {measured:.2f} gegenüber {median:.2f} im Median "
+                        "von mindestens zehn anderen gemeldeten Anlagen desselben Modells. "
+                        "Gebäude und Nutzung können abweichen."
+                    )
+                    if measured < median * 0.9:
+                        report += " Prüfe Vorlauf und Abtauungen über mehrere Tage, bevor du Einstellungen änderst."
+                else:
+                    report += (
+                        f"\n\nFleet comparison · latest submission at {band} to below {band + 5} °C. "
+                        f"Heating performance factor {measured:.2f} versus a median of {median:.2f} "
+                        "from at least ten other reported plants of the same model. Buildings and usage vary."
+                    )
+                    if measured < median * 0.9:
+                        report += " Check flow temperatures and defrosts over several days before changing settings."
             previous_entry = self.reports.get(report_type)
             previous_facts = previous_entry.get("facts") if isinstance(previous_entry, dict) else self.facts
             self.fallback_reason = quality.get("fallback_reason")

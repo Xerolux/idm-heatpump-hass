@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "e2c65fbed425d9f7a56b37f0826cf049a2dbba00ec59a3439ff6d9eedf8591a6"
+      "reviewed_source_sha256": "549fb363d5b575cbadb58f4184009a5acce811d40a9f2d2922d77e8e35e44039"
     },
     {
       "feature": "Model and register semantics",
@@ -201,7 +201,7 @@
         "Experimental-AI-Adviser.md",
         "Local-Ollama.md"
       ],
-      "reviewed_source_sha256": "2e4898af50f13a308af0b2ba31a15298535906e50dbecc28259913c9206d8184"
+      "reviewed_source_sha256": "6b248e6b9d3b8c16ddde34e06466d11e2d9514fd405fedbfd71fc059faa42e18"
     },
     {
       "feature": "Diagnostics, health and repairs",
@@ -246,6 +246,7 @@
         "custom_components/idm_heatpump/firmware_observations.py",
         "custom_components/idm_heatpump/cloud_scheduler.py",
         "custom_components/idm_heatpump/telemetry.py",
+        "custom_components/idm_heatpump/fleet.py",
         "custom_components/idm_heatpump/telemetry_entities.py"
       ],
       "pages": [
@@ -253,7 +254,7 @@
         "Configuration.md",
         "Services.md"
       ],
-      "reviewed_source_sha256": "1175d66205fe57c349aec4b958ffb5284bc85d20de1dcd051375cb5c76468745"
+      "reviewed_source_sha256": "f8fa1d3cd457a87292be20b30121ec8e08a8b91182a885bff4124b8404cdc0d2"
     },
     {
       "feature": "Actions and dashboard export",

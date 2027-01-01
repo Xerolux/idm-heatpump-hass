@@ -1037,10 +1037,12 @@
         "description": "**Hilf mit, die IDM-Integration zu verbessern**\n\nDeine Anlagenmeldungen helfen Xerolux, Fehler zu erkennen und mehr IDM-Anlagen zuverlässig zu unterstützen.\n\n**Geteilt werden:**\n- Deine **unveränderte myIDM-ID** zur Zuordnung deiner Anlage.\n- Technische Anlagendaten wie Modell, Firmware, Verbindung und Störungen.\n- Vorhandene Zusammenfassungen zu Starts, Laufzeiten und Energieverbrauch.\n\n**Nur deine IDM-Anlage**, keine Daten anderer HA-Geräte. Die Berichte sind **nicht anonym**.\n\nVersand etwa einmal täglich. Speicherung: **zwölf Monate im aktiven System**; Sicherungskopien können bis zu sechs Monate länger bestehen.\n\n**Freiwillig und jederzeit abschaltbar.** Ausschalten beendet Erfassung und Versand. Lokale Steuerung und die separate Firmware-Abfrage funktionieren auch ohne Telemetrie.\n\n[Datenschutz, Anbieter und Datenlöschung]({privacy_url})\n\nHinterlegtes Wärmepumpen-Modell: **{plant_model}** (ändern unter „Neu konfigurieren“ → „Wärmepumpen-Modell“).",
         "data": {
           "telemetry": "Anlagenmeldungen teilen",
+          "fleet_comparison": "Freiwilliger Flottenvergleich · separate Einwilligung (v1)",
           "telemetry_myidm_id": "myIDM-ID (automatisch erkannt, soweit verfügbar)",
           "plant_model": "Wärmepumpen-Modell (optional)"
         },
         "data_description": {
+          "fleet_comparison": "Nur mit Anlagenmeldungen und Optimizer. Ich willige ein, dass Xerolux bis zu täglich die Berichts-ID, Einwilligungszeit, Außenbereich (5 K), Messdauer, Heiz-Arbeitszahl, Start- und Abtauraten mit meiner myIDM-Meldung für Modellvergleiche verknüpft. Nicht anonym. 30 Tage aktiv, Backups bis zu sechs weitere Monate. Hier abwählen stoppt neue Beiträge. Löschung über den Datenschutzlink.",
           "plant_model": "Wird nur gesendet, wenn der Regler selbst kein Modell meldet, zum Beispiel `AERO ALM 6-15`."
         }
       },

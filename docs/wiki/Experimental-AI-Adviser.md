@@ -1,5 +1,12 @@
 # Experimental AI adviser
 
+With [fleet comparison](Telemetry#optional-fleet-comparison) enabled separately,
+the integration adds a recent heating performance comparison locally **after**
+the model call. No peer statistics enter the model prompt. A gap of more than
+10% below the median prompts a review of flow temperatures and defrosts.
+This is a heuristic. A saved report reflects the comparison at generation
+time and can remain visible after participation ends.
+
 **Available since v0.17.2-b7; measurement reports are the default from v0.17.2-b11.**
 The adviser is off by default and must be activated separately, even when Smart is enabled.
 

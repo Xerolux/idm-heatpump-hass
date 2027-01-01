@@ -932,10 +932,12 @@
         "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
           "telemetry": "Share plant reports",
+          "fleet_comparison": "Optional fleet comparison · separate consent (v1)",
           "telemetry_myidm_id": "myIDM ID (automatically detected when available)",
           "plant_model": "Heat pump model (optional)"
         },
         "data_description": {
+          "fleet_comparison": "Requires plant reports and Optimizer. I consent to Xerolux linking the report ID, consent time, outdoor band (5 K), duration, heating efficiency and start/defrost rates to my identifiable myIDM report for model comparisons up to daily. Active for 30 days, backups up to six additional months. Untick to stop future contributions. Request erasure via the privacy link.",
           "plant_model": "Sent only when the controller reports no model of its own, for example `AERO ALM 6-15`."
         }
       },

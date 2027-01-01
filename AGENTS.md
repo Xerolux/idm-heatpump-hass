@@ -69,6 +69,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── firmware_notice.py           # Per-version persistent acknowledgement of unconfirmed community observations
 │   ├── firmware_observations.py     # Independent opt-in firmware metadata queries without myIDM or operating data; last answer and check outcome persist in entry.data
 │   ├── telemetry.py                 # Explicit plant-only consent, persisted aggregates and daily IDM Tools reports
+│   ├── fleet.py                     # Separate idm-fleet-v1 consent and post-consent heating interval comparison
 │   ├── cloud_scheduler.py           # One shared per-minute timer for telemetry and firmware observations
 
 │   ├── network_scan.py               # Config-flow subnet scan for Modbus TCP endpoints (port probe + reverse DNS)

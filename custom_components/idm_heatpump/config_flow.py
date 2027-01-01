@@ -744,6 +744,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
         """Save one explicit consent for identifiable telemetry with its myIDM ID."""
         from datetime import UTC, datetime
 
+        from . import fleet
         from .const import (
             CONF_TELEMETRY,
             CONF_TELEMETRY_CONSENT_AT,
@@ -780,6 +781,22 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     else (datetime.now(UTC).isoformat() if enabled else "")
                 )
                 options[CONF_TELEMETRY_POLICY] = TELEMETRY_POLICY if enabled else ""
+                if enabled and user_input.get(fleet.TOGGLE) is True:
+                    prior = (
+                        fleet.consent(options)
+                        if unchanged_consent and myidm == entry.options.get(CONF_TELEMETRY_MYIDM)
+                        else ""
+                    )
+                    options.update(
+                        {
+                            fleet.TOGGLE: True,
+                            fleet.NOTICE: fleet.POLICY,
+                            fleet.STAMP: prior or datetime.now(UTC).isoformat(),
+                        }
+                    )
+                else:
+                    for key in (fleet.TOGGLE, fleet.NOTICE, fleet.STAMP):
+                        options.pop(key, None)
                 return self.async_update_and_abort(entry, options=options)
         stored_toggle = (
             entry.options.get(CONF_TELEMETRY) is True and entry.options.get(CONF_TELEMETRY_POLICY) == TELEMETRY_POLICY
@@ -802,6 +819,16 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                 {
                     vol.Required(CONF_TELEMETRY, default=shown_toggle): BooleanSelector(BooleanSelectorConfig()),
                     vol.Optional(CONF_TELEMETRY_MYIDM, default=shown_myidm): str,
+                    vol.Optional(
+                        fleet.TOGGLE,
+                        default=bool(
+                            stored_toggle
+                            and fleet.consent(entry.options)
+                            and known_myidm == entry.options.get(CONF_TELEMETRY_MYIDM)
+                        )
+                        if user_input is None
+                        else user_input.get(fleet.TOGGLE) is True,
+                    ): BooleanSelector(BooleanSelectorConfig()),
                 }
             ),
             errors=errors,

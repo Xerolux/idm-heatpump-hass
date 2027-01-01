@@ -497,7 +497,7 @@ class Optimizer:
                         "idm-smart-optimizer",
                         sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=advisor2-1",
+                        module_url="/api/idm_heatpump/optimizer.js?v=advisor2-fleet1",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,
@@ -719,7 +719,14 @@ class Optimizer:
             for key, value in getattr(getattr(engine, "analytics", None), "_curve_epochs", {}).items()
             if key in history
         }
-        return {"live": live, "sources": report, "history": history, "epochs": epochs}
+        telemetry = getattr(self.entry.runtime_data, "telemetry", None)
+        return {
+            "live": live,
+            "sources": report,
+            "history": history,
+            "epochs": epochs,
+            "fleet": telemetry.fleet_status() if telemetry else {"status": "off"},
+        }
 
     async def sample(self) -> dict[str, Any]:
         from .advisor_engine import parse_price_hourly

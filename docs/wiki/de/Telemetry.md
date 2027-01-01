@@ -1,5 +1,33 @@
 # Freiwillige IDM-Anlagentelemetrie
 
+## Freiwilliger Flottenvergleich
+
+Unter **Neu konfigurieren → Telemetrie** benötigt der Flottenvergleich
+zusätzlich zu Anlagenmeldungen eine eigene Einwilligung. Er ist zunächst aus.
+Für Messwerte unter **Berater & KI** Beobachten oder Simulieren aktivieren.
+Alte Meldungen zählen nicht. Beide Schalter können die Teilnahme beenden.
+[Datenschutz und Löschanfrage](https://idmtools.xerolux.de/telemetry.html#fleet)
+gelten für beide Datensätze. Die Beiträge sind zuordenbar. Sie dienen
+keinem Training eines Sprachmodells.
+
+Nach bestätigter Meldung verknüpft eine eigene Anfrage mit `idm-fleet-v1`
+höchstens einmal in 24 Stunden Berichts-ID und Einwilligungszeit mit einem
+Außentemperaturbereich von 5 K, beobachteten Minuten, Heiz-Arbeitszahl
+und verfügbaren Verdichterstarts und Abtauungen je 24 beobachtete Stunden.
+Aus den letzten 24 Stunden zählt der am längsten beobachtete Bereich mit
+mindestens vier Stunden und 1 kWh Heizstrom nach Einwilligung. Importierte
+Daten, Lücken über 20 Minuten, Hauslast und Raumwerte bleiben außen vor.
+
+Der Adminbereich vergleicht je fremder Anlage den letzten Beitrag aus
+30 Tagen für dasselbe Modell, dieselbe Navigator-Familie und denselben
+Temperaturbereich. Jeder Median erfordert zehn weitere unterschiedliche
+gemeldete myIDM-IDs. Die Angaben sind nicht unabhängig geprüft. Gebäude,
+Firmware und Nutzung können abweichen. Es gibt keine automatische Änderung.
+Die Anzeige verfällt nach 48 Stunden, der verschlüsselte Zusatz auf dem
+Server nach 30 Tagen. Sicherungen können bis zu sechs weitere Monate bestehen.
+
+## Anlagenmeldungen
+
 Telemetrie ist **standardmäßig aus**. Unter **Neu konfigurieren → Telemetrie**
 gilt ein einziger Ja/Nein-Schalter für den gesamten festgelegten Umfang. Die
 myIDM-ID der Wärmepumpe wird einmal eingegeben und unverändert übertragen.
