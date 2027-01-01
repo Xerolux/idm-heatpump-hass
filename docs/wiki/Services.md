@@ -443,7 +443,9 @@ the heat pump, and the snapshot stays in Home Assistant.
 Not guarded: registers the integration fills itself (forwarded room,
 humidity, storage and power values), the active DHW boost (also used by the
 energy manager), and the configured exclusive comfort-schedule circuits.
-Pending control selections are not confirmed values. *Download
+Previously saved references for those still-mapped registers are carried
+forward during a resave; their temporary targets are not accepted as a
+reference. Pending control selections are not confirmed values. *Download
 diagnostics* lists every setpoint with value, unit and range under
 `setpoints`, together with the saved reference.
 
@@ -460,7 +462,9 @@ data:
 response_variable: snapshot
 ```
 
-The response carries `saved` (number of setpoints) and `saved_at` (UTC).
+The response carries `saved` (total number of setpoints in the reference),
+`retained` (previously saved, temporarily owned setpoints carried forward),
+and `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

@@ -90,3 +90,57 @@ async def test_setpoint_reference_requires_observed_values(smoke_hass, patched_c
     finally:
         if entries.async_get_entry(smoke_entry.entry_id) is not None:
             await entries.async_unload(smoke_entry.entry_id)
+
+
+async def test_resave_during_temporary_ownership_keeps_original_reference(
+    smoke_hass, patched_client, smoke_entry, fake_client
+):
+    """Actual HA service and storage with a simulated ownership transition, no writes."""
+    from unittest.mock import patch
+
+    values = {"dhw_setpoint": 48.0}
+    fake_client.read_batch.side_effect = lambda regs: {reg.name: values.get(reg.name, 20.0) for reg in regs}
+    entries = smoke_hass.config_entries
+    await entries.async_add(smoke_entry)
+    await smoke_hass.async_block_till_done()
+    assert smoke_entry.state is ConfigEntryState.LOADED
+    coordinator = smoke_entry.runtime_data.coordinator
+    guard = coordinator.config_guard
+    data = {"entry_id": smoke_entry.entry_id}
+    issue_id = f"config_drift_{smoke_entry.entry_id}"
+
+    async def save():
+        return await smoke_hass.services.async_call(
+            "idm_heatpump", "save_setpoint_snapshot", data, blocking=True, return_response=True
+        )
+
+    try:
+        assert (await save())["retained"] == 0
+        reference = guard.values.copy()
+        coordinator.register_required_registers("test_fixture", reference)
+        await coordinator._entity_aware_polling_manager._async_apply_plan(request_refresh=False)
+        assert reference["dhw_setpoint"] == 48.0
+        manager = coordinator.dhw_boost_manager
+        assert not manager.active
+
+        # Simulate ownership and the observed controller state, not the
+        # boost's real write paths. The inactive manager has no boost timer.
+        with patch.object(manager, "active", True):
+            values["dhw_setpoint"] = 55.0
+            await coordinator.async_refresh()
+            assert coordinator.config_drift == []
+            result = await save()
+            assert result["retained"] >= 1
+            assert guard.values["dhw_setpoint"] == 48.0
+            assert coordinator.config_drift == []
+
+        values["dhw_setpoint"] = 50.0
+        await coordinator.async_refresh()
+        assert any(
+            item["key"] == "dhw_setpoint" and item["saved"] == 48.0 and item["current"] == 50.0
+            for item in coordinator.config_drift
+        )
+        assert ir.async_get(smoke_hass).async_get_issue("idm_heatpump", issue_id) is not None
+        assert fake_client.write_register.await_count == 0
+    finally:
+        await entries.async_unload(smoke_entry.entry_id)

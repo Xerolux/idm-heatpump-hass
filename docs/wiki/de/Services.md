@@ -452,8 +452,10 @@ wird nichts geschrieben, der Snapshot bleibt in Home Assistant.
 Nicht bewacht: Register, die die Integration selbst füllt (weitergegebene
 Raum-, Feuchte-, Speicher- und Leistungswerte), die Ziele des aktiven
 Warmwasser-Boosts (auch vom Energiemanager genutzt) und konfigurierte Heizkreise
-des exklusiven Komfort-Zeitplans. Ausstehende Bedienwerte sind keine bestätigten
-Reglerwerte. *Diagnose herunterladen* listet
+des exklusiven Komfort-Zeitplans. Beim erneuten Speichern bleiben frühere
+Referenzen dieser weiterhin vorhandenen Register erhalten; vorübergehende
+Zielwerte werden nicht übernommen. Ausstehende Bedienwerte sind keine
+bestätigten Reglerwerte. *Diagnose herunterladen* listet
 jeden Sollwert mit Wert, Einheit und Bereich unter `setpoints`, zusammen mit
 der gespeicherten Referenz.
 
@@ -470,7 +472,9 @@ data:
 response_variable: snapshot
 ```
 
-Die Antwort enthält `saved` (Anzahl der Sollwerte) und `saved_at` (UTC).
+Die Antwort enthält `saved` (Gesamtanzahl der Sollwerte in der Referenz),
+`retained` (wegen vorübergehender Automatik unverändert übernommene
+Referenzwerte) und `saved_at` (UTC).
 
 ## export_heatpump_monitor
 

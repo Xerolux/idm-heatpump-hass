@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "56c18e65e09fa3dd998dd38e934f397624df398b97c64b0dc2b5cd10ea3d63ce"
+      "reviewed_source_sha256": "a6df5936952c3d7b1475d41ff2961d9205de28d44ff1fbfb9bb006dc2b0c9fd5"
     },
     {
       "feature": "Model and register semantics",
@@ -72,7 +72,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "65df0da0096a352bc29ff9d985effa0ce313b85585b3ceab45d1b578fb5e88ec"
+      "reviewed_source_sha256": "32e58869e928f608976a1a1a430a0058ec3dd8547f7ff7d696c2e18751d591bd"
     },
     {
       "feature": "Core entities and device placement",
@@ -264,7 +264,7 @@
         "Services.md",
         "Predictive-Advisor.md"
       ],
-      "reviewed_source_sha256": "43b97bcb1c22a40a40af687e62b461356fbccd5639c67e527aa380b7a795ed6e"
+      "reviewed_source_sha256": "e39f6f75dedabe3e8cb8fa77dc9132253ddf1de6e751dcb87e0b10a6fa3f871c"
     },
     {
       "feature": "Controller time programs",

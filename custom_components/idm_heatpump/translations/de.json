@@ -5821,7 +5821,7 @@
     },
     "save_setpoint_snapshot": {
       "name": "Sollwert-Snapshot speichern",
-      "description": "Speichert die aktuell bestätigten schreibbaren Sollwerte als Referenz für den Konfigurations-Wächter. Bei fehlenden bisher bewachten Werten bleibt die Referenz erhalten. In die Wärmepumpe wird nichts geschrieben.",
+      "description": "Speichert aktuell bestätigte schreibbare Sollwerte als Referenz. Bei fehlenden bisher bewachten Werten bleibt die Referenz erhalten; vorübergehend von Automatiken gesteuerte Referenzwerte werden unverändert übernommen. In die Wärmepumpe wird nichts geschrieben.",
       "fields": {
         "entry_id": {
           "name": "IDM-Integration",

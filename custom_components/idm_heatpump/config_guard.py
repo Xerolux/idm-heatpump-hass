@@ -262,16 +262,19 @@ class ConfigGuard:
             self.values = values
             self.saved_at = saved_at if isinstance(saved_at, str) else None
 
-    async def async_save(self, items: dict[str, SetpointItem]) -> dict[str, Any]:
-        """Store the current values as the new reference."""
+    async def async_save(
+        self, items: dict[str, SetpointItem], *, retain_keys: frozenset[str] = frozenset()
+    ) -> dict[str, Any]:
+        """Store confirmed values and carry forward temporarily owned references."""
         if not items:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="setpoint_snapshot_incomplete")
-        values = {key: item.value for key, item in items.items()}
+        retained = {key: self.values[key] for key in retain_keys if key in self.values and key not in items}
+        values = retained | {key: item.value for key, item in items.items()}
         saved_at = datetime.now(UTC).isoformat()
         await self._store.async_save({"version": _STORAGE_VERSION, "saved_at": saved_at, "values": values})
         self.values = values
         self.saved_at = saved_at
-        return {"saved": len(values), "saved_at": saved_at}
+        return {"saved": len(values), "retained": len(retained), "saved_at": saved_at}
 
 
 def config_drift(coordinator: Any, data: Mapping[str, Any] | None = None) -> list[dict[str, Any]] | None:
@@ -309,7 +312,12 @@ async def save_setpoint_snapshot(coordinator: Any) -> dict[str, Any]:
     items = setpoint_items(coordinator)
     if not items or not snapshot_current(coordinator) or _missing_saved_items(coordinator, items, guard.values):
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="setpoint_snapshot_incomplete")
-    result = await guard.async_save(items)
+    # Ownership is temporary, not a removal from the register map. Replacing
+    # the reference during a boost/schedule must not adopt its temporary
+    # values or silently forget previously guarded settings.
+    still_mapped = frozenset(register.name for _, register in _eligible_registers(coordinator, exclude_owned=False))
+    retained = still_mapped & automation_owned_keys(coordinator) if guard.configured else frozenset()
+    result = await guard.async_save(items, retain_keys=retained)
     changed = evaluate_config_drift(coordinator) if snapshot_current(coordinator) else None
     if hasattr(coordinator, "_config_drift"):
         coordinator._config_drift = changed

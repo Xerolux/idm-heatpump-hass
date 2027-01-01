@@ -1045,7 +1045,10 @@ flow setpoints, modes, limits, switches. Not guarded are the registers the
 integration fills from Home Assistant sensors (room temperature, humidity,
 storage temperature, power), active DHW-boost targets (also used by the
 energy manager) and the configured exclusive comfort-schedule circuits.
-Deferred UI selections are not controller readings. Two float
+When a new snapshot is saved during this ownership, previously saved values
+for those still-mapped registers are carried forward unchanged, not replaced
+by temporary targets. A setting without an earlier reference remains
+unrecorded until it can be observed outside ownership. Deferred UI selections are not controller readings. Two float
 values closer than 0.05 are the same setpoint. *Download diagnostics* lists
 every setpoint with value, unit and range under `setpoints`, next to the saved
 reference — the local export of the plant's settings. The local reference

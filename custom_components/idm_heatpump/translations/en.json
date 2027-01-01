@@ -5821,7 +5821,7 @@
     },
     "save_setpoint_snapshot": {
       "name": "Save setpoint snapshot",
-      "description": "Store confirmed writable setpoints as the configuration guard reference. Previously guarded values must be observed before replacing it. Nothing is written to the heat pump.",
+      "description": "Store confirmed writable setpoints as the reference. Previously guarded values must be observed before replacing it; temporarily owned references are carried forward. Nothing is written to the heat pump.",
       "fields": {
         "entry_id": {
           "name": "IDM integration",
