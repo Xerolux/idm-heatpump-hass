@@ -5,9 +5,9 @@ from __future__ import annotations
 import asyncio
 import errno
 import socket
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from idm_heatpump import (
@@ -217,12 +217,24 @@ class TestRequestMetricsTransport:
         error = IdmConnectionError("private endpoint with pin=4321")
         error.__cause__ = cause
         inner.errors["fc04"] = error
-        with pytest.raises(IdmConnectionError) as caught:
+        # Live timestamps or duration digits can coincidentally contain the PIN.
+        # Keep the entire snapshot privacy assertion against deterministic clocks.
+        observed_at = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
+        with (
+            patch("custom_components.idm_heatpump.request_metrics.datetime", wraps=datetime) as clock,
+            patch("custom_components.idm_heatpump.request_metrics.time") as timer,
+            pytest.raises(IdmConnectionError) as caught,
+        ):
+            clock.now.return_value = observed_at
+            timer.monotonic.side_effect = [0.0, 0.125]
             await wrapper.read_input_registers(address=1000, count=2)
         assert caught.value is error
         snapshot = wrapper.request_metrics_snapshot()
         assert snapshot["outcomes"] == {"connection_error": 1}
         assert snapshot["network_error_reasons"] == {reason: 1}
+        assert snapshot["last_request"]["at"] == observed_at.isoformat()
+        assert snapshot["last_failure"]["at"] == observed_at.isoformat()
+        assert snapshot["duration_seconds"]["min"] == 0.125
         assert "private" not in str(snapshot)
         assert "4321" not in str(snapshot)
         assert len(inner.calls) == 1
