@@ -71,6 +71,7 @@ from .entity_names import web_translation_for_value
 from .health_monitor import (
     IdmHealthReportSensor,
     IdmHealthScoreSensor,
+    IdmWinterReadinessSensor,
     health_report_entities,
     health_score_entities,
 )
@@ -635,6 +636,7 @@ async def async_setup_entry(
         | IdmCommunicationDiagnosticSensor
         | IdmOperationSensor
         | IdmHealthReportSensor
+        | IdmWinterReadinessSensor
         | IdmHealthScoreSensor
         | IdmEnergyStatisticsSensor
         | ComfortAdvisorySensor

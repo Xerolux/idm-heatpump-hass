@@ -73,6 +73,7 @@ from .const import (
     CONF_EXTERNAL_POWER_GRID_SIGN,
     CONF_EXTERNAL_POWER_PV_ZERO_WORKAROUND,
     CONF_FEATURE_PROFILE,
+    CONF_HEALTH_MONITOR,
     CONF_HEATING_CIRCUITS,
     CONF_HIDE_UNUSED,
     CONF_HUMIDITY_FORWARDING,
@@ -151,6 +152,7 @@ from .const import (
     DEFAULT_EXTERNAL_POWER_GRID_SIGN,
     DEFAULT_EXTERNAL_POWER_PV_ZERO_WORKAROUND,
     DEFAULT_FEATURE_PROFILE,
+    DEFAULT_HEALTH_MONITOR,
     DEFAULT_HIDE_UNUSED,
     DEFAULT_HUMIDITY_FORWARDING,
     DEFAULT_HUMIDITY_FORWARDING_INTERVAL,
@@ -239,6 +241,7 @@ from .model_resolution import (
 )
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
+from .plant_history import PlantHistory
 from .polling_plan import ensure_entity_aware_polling
 from .predictive_advisor import PredictiveAdvisor
 from .reference_heater import ReferenceHeaterConfig
@@ -563,6 +566,23 @@ async def _async_start_entry_telemetry(entry: IdmConfigEntry) -> None:
             entry.runtime_data.telemetry = None
 
 
+async def _async_attach_plant_history(
+    hass: HomeAssistant, entry: IdmConfigEntry, coordinator: IdmCoordinator, expected_poll_interval: float
+) -> None:
+    """Give the health monitor its daily tank-temperature and fault-flag history.
+
+    The history observes snapshots only and stays in Home Assistant's own
+    storage; it exists exactly when the monitor is switched on.
+    """
+    if not entry.options.get(CONF_HEALTH_MONITOR, DEFAULT_HEALTH_MONITOR):
+        return
+    plant_history = PlantHistory(
+        hass, entry.entry_id, coordinator.get_register, expected_poll_interval=expected_poll_interval
+    )
+    await plant_history.async_load()
+    coordinator.attach_plant_history(plant_history)
+
+
 async def _async_setup_web_only_entry(
     hass: HomeAssistant,
     entry: IdmConfigEntry,
@@ -696,6 +716,7 @@ async def _async_setup_web_only_entry(
     # bridge. No register entities exist and nothing polls Modbus.
     coordinator.setup_registers(web_circuits, zone_count, web_zone_rooms, model_info=detected_model_info)
     coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
+    await _async_attach_plant_history(hass, entry, coordinator, float(web_scan_interval))
     coordinator.data = {}
 
     optional_platforms = await _async_optional_platforms(hass)
@@ -1197,6 +1218,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
             descriptions=sensor_descs + binary_descs + number_descs + select_descs + switch_descs,
         )
         coordinator.attach_plant_events(PlantEventTracker(hass, entry.entry_id, coordinator.get_register))
+        await _async_attach_plant_history(hass, entry, coordinator, float(scan_interval))
 
         operation_analysis = None
         energy_statistics = None

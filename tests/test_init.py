@@ -670,6 +670,36 @@ class TestAsyncSetupWebOnlyEntry:
 
         assert calls == ["attach", "web_poll_loop"]
 
+    async def test_health_monitor_attaches_a_plant_history_before_the_web_poll_loop(self, mock_hass):
+        """The hygiene and fault-flag checks read a history the entry must own from the start."""
+        from custom_components.idm_heatpump.plant_history import PlantHistory
+
+        entry = self._make_web_only_entry()
+        entry.options = {**entry.options, "health_monitor": True}
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=None)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+        ):
+            await async_setup_entry(mock_hass, entry)
+
+        coordinator = entry.runtime_data.coordinator
+        assert isinstance(coordinator.plant_history, PlantHistory)
+        assert coordinator.plant_history._store.key == "idm_heatpump.plant_history.web_only_id"
+        assert coordinator.plant_history.days == {}
+
+        # Without the monitor no history is kept.
+        plain = self._make_web_only_entry()
+        with (
+            patch("custom_components.idm_heatpump.get_idm_client", return_value=MagicMock()),
+            patch("custom_components.idm_heatpump.async_read_web_supplement", AsyncMock(return_value=None)),
+            patch("custom_components.idm_heatpump.ir"),
+            patch("custom_components.idm_heatpump._web_poll_loop", AsyncMock()),
+        ):
+            await async_setup_entry(mock_hass, plain)
+        assert plain.runtime_data.coordinator.plant_history is None
+
 
 class TestWebOnlyRegisterBridge:
     """Web-only entries load the register map and can serve KNX from it."""

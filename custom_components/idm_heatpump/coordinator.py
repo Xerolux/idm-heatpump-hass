@@ -82,6 +82,7 @@ if TYPE_CHECKING:
 from .controller_stats_reference import LIFETIME_ENERGY_COUNTER_REGISTERS
 from .operation_analysis import OperationAnalysis
 from .plant_events import PlantEventTracker
+from .plant_history import PlantHistory
 
 if TYPE_CHECKING:
     from .polling_plan import EntityAwarePollingManager
@@ -359,6 +360,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._device_info_cache: tuple[tuple[Any, ...], Any] | None = None
         self._hierarchy_device_ids: dict[tuple[str, str], str] = {}
         self._operation_analysis: OperationAnalysis | None = None
+        self._plant_history: PlantHistory | None = None
         self._plant_events: PlantEventTracker | None = None
         self._plant_event_error: str | None = None
         self._energy_statistics: EnergyStatistics | None = None
@@ -607,6 +609,14 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def operation_analysis(self) -> OperationAnalysis | None:
         return self._operation_analysis
 
+    def attach_plant_history(self, history: PlantHistory) -> None:
+        """Attach the daily tank-temperature and fault-flag history before first refresh."""
+        self._plant_history = history
+
+    @property
+    def plant_history(self) -> PlantHistory | None:
+        return self._plant_history
+
     def attach_plant_events(self, tracker: PlantEventTracker) -> None:
         """Attach the bus-event tracker before the first refresh."""
         self._plant_events = tracker
@@ -635,11 +645,24 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._plant_event_error = None
 
     def attach_energy_statistics(self, statistics: EnergyStatistics) -> None:
-        """Attach persistent energy statistics before the first refresh."""
+        """Attach persistent energy statistics before first refresh."""
         self._energy_statistics = statistics
         # The accumulator lives for this coordinator's lifetime, independently
         # of whether its raw power entities remain enabled in the registry.
         self.register_required_registers("energy_statistics", statistics.required_registers)
+
+    def _process_plant_history(self, data: Mapping[str, Any]) -> None:
+        """Fold one complete snapshot into the daily tank-temperature and fault-flag history.
+
+        A failure warns on every poll like the other snapshot consumers; the
+        history is diagnostic and must not stop the poll.
+        """
+        if self._plant_history is None:
+            return
+        try:
+            self._plant_history.process_snapshot(data, self._unused_registers)
+        except Exception:
+            _LOGGER.warning("Could not update IDM plant history; normal polling continues", exc_info=True)
 
     @property
     def energy_statistics(self) -> EnergyStatistics | None:
@@ -1575,6 +1598,8 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     exc_info=True,
                 )
 
+        self._process_plant_history(data)
+
         if self._energy_statistics is not None:
             try:
                 self._energy_statistics.process_snapshot(data)
@@ -1989,6 +2014,7 @@ class IdmCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 reg_name for reg_name, value in new_data.items() if self.is_register_unused(reg_name, value)
             }
             self._publish_plant_events(new_data)
+            self._process_plant_history(new_data)
             self.data = new_data
         self.async_update_listeners()
 

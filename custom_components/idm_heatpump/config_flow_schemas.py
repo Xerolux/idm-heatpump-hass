@@ -93,6 +93,8 @@ from .const import (
     CONF_KNX_RESPOND_TO_READ,
     CONF_KNX_SEND,
     CONF_KNX_TOLERANCE,
+    CONF_LEGIONELLA_HOLD_MINUTES,
+    CONF_LEGIONELLA_TEMPERATURE,
     CONF_MODBUS_CONNECT_DELAY,
     CONF_MODBUS_MAX_RETRIES,
     CONF_MODBUS_MESSAGE_SPACING,
@@ -168,6 +170,8 @@ from .const import (
     DEFAULT_KNX_RESPOND_TO_READ,
     DEFAULT_KNX_SEND,
     DEFAULT_KNX_TOLERANCE,
+    DEFAULT_LEGIONELLA_HOLD_MINUTES,
+    DEFAULT_LEGIONELLA_TEMPERATURE,
     DEFAULT_MODBUS_CONNECT_DELAY,
     DEFAULT_MODBUS_MAX_RETRIES,
     DEFAULT_MODBUS_MESSAGE_SPACING,
@@ -809,6 +813,24 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
                 ),
             )
         ] = NumberSelector(NumberSelectorConfig(min=0, max=100, step=5, mode=NumberSelectorMode.BOX))
+    if keys is None or CONF_LEGIONELLA_TEMPERATURE in keys:
+        fields[
+            vol.Required(
+                CONF_LEGIONELLA_TEMPERATURE,
+                default=float(options.get(CONF_LEGIONELLA_TEMPERATURE, DEFAULT_LEGIONELLA_TEMPERATURE)),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(min=45, max=75, step=1, unit_of_measurement="°C", mode=NumberSelectorMode.BOX)
+        )
+    if keys is None or CONF_LEGIONELLA_HOLD_MINUTES in keys:
+        fields[
+            vol.Required(
+                CONF_LEGIONELLA_HOLD_MINUTES,
+                default=float(options.get(CONF_LEGIONELLA_HOLD_MINUTES, DEFAULT_LEGIONELLA_HOLD_MINUTES)),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(min=1, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+        )
     if keys is None or CONF_ENABLE_CASCADE in keys:
         fields[
             vol.Required(

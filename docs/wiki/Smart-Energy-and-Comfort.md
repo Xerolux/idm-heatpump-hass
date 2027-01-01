@@ -750,12 +750,45 @@ the summed severity weight of every active check) with `top_issues` as
 attributes. Both are heuristics for a quick glance — they do not change any
 heat-pump setting and do not replace a technician diagnosis.
 
-The eight checks are communication failures, frequent compressor starts, low
-instantaneous COP, DHW below target, implausible temperatures, long defrost,
-shortening compressor cycles and repeated alarm transitions. A low-COP flag
+The fourteen checks are communication failures, frequent compressor starts,
+low instantaneous COP, DHW below target, implausible temperatures, long
+defrost, shortening compressor cycles, repeated alarm transitions, four
+seasonal comparisons over the energy ledger (standby power, backup heater on
+mild days, efficiency against the previous season, hot-water efficiency
+against last year) and the two over the daily history below. A low-COP flag
 can appear briefly during compressor startup. These checks do not by
 themselves prove a fault. The report lists which checks are active;
 unavailable input data must also be considered when interpreting the result.
+
+**Two checks over a daily history (unreleased).** With the monitor switched
+on, the integration keeps a five-week local history of how many minutes the
+tank top spent in each one-kelvin band and of how often and how long each
+single fault flag was active (the collective alarm keeps its own check):
+
+- *Hot-water hygiene temperature not reached* (`health_legionella_hold`):
+  the tank top must reach `legionella_temperature` (default 60 °C, 45–75) for
+  `legionella_hold_minutes` (default 10, 1–120) in total on at least one day
+  of the last seven; five complete days (twenty hours of tank readings each)
+  are needed for a verdict. It observes the tank sensor only: a plant that
+  keeps 60 °C permanently passes every day, and the check says nothing about
+  the rest of the hot-water installation, a lower-temperature concept or
+  other hygiene measures. Set the two options to match your system.
+- *Fault flag recurring repeatedly* (`health_recurrent_fault_flags`): a
+  single flag (heat-source circuit or pressure switch, charging-pump
+  interlock, booster, the web high-pressure, flow-switch, electric-heater and
+  dew-point flags) that started three times or more within thirty days; ten
+  days with twelve hours of snapshots are needed. The attributes name each
+  flag with its starts and active minutes and the starts per outdoor band
+  (below 0 °C, 0–10 °C, from 10 °C), so a flag that only appears in frost is
+  told apart from an constant one.
+
+Both start collecting when the monitor is switched on; the first verdicts
+follow after five days and ten days respectively. **Winter readiness**
+(`health_winter_readiness`, unreleased) summarises the checks that should
+pass before the heating season — communication, implausible sensors, DHW
+target, backup heater on mild days, repeated alarms, recurring fault flags
+and the hygiene temperature — as `ok`, `problem` or `unknown`, with every
+verdict in its `checks` attribute.
 
 The hot-water check follows the controller's own charge cycle
 ([#713](https://github.com/Xerolux/idm-heatpump-hass/issues/713)): Navigator

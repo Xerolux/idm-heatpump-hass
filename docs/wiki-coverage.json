@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "29ab3baba0ffa86e871c5898c67b79b5c414a482cc919b8005b66d69bd8db72a"
+      "reviewed_source_sha256": "ffcee77787befcc26b5137856dfd39776017b9c588af7f3a81b8ef0f605992f5"
     },
     {
       "feature": "Model and register semantics",
@@ -70,7 +70,7 @@
         "Troubleshooting.md",
         "Examples.md"
       ],
-      "reviewed_source_sha256": "5fcbb16183e2228584ee7464ff91fc694a20658c031d380cb177dcbcb74d7ea1"
+      "reviewed_source_sha256": "9bfc92975351de21b566eb13805c465f60a417d055d40941e21094c060c00037"
     },
     {
       "feature": "Core entities and device placement",
@@ -91,7 +91,7 @@
         "Entities.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "d2df6af603ab1a8d2c14242ec7c35ee605e231cbd26246df289c163ee6a53ea5"
+      "reviewed_source_sha256": "829cc46fc2a0b3fcc36e92b6a7fb37249684c0ec609911ce6ef93135668cece0"
     },
     {
       "feature": "Local Navigator supplement and controls",
@@ -209,6 +209,7 @@
         "custom_components/idm_heatpump/health_monitor.py",
         "custom_components/idm_heatpump/internal_messages.py",
         "custom_components/idm_heatpump/log_filter.py",
+        "custom_components/idm_heatpump/plant_history.py",
         "custom_components/idm_heatpump/repairs.py",
         "custom_components/idm_heatpump/service_report.py",
         "custom_components/idm_heatpump/temperature_plausibility.py",
@@ -220,7 +221,7 @@
         "Smart-Energy-and-Comfort.md",
         "Entities.md"
       ],
-      "reviewed_source_sha256": "55a06be403911b5defcb94ef9fac993cc3bfe59c4bc6929b7353b4fb273416d8"
+      "reviewed_source_sha256": "73b7e5dfb6f516143365afb65e28c7237a4f0895cb0f7a8e9f131005365c52e9"
     },
     {
       "feature": "KNX bridge and catalog",

@@ -1897,6 +1897,9 @@
       "health_implausible_sensor": {
         "name": "Valore sensore non plausibile"
       },
+      "health_legionella_hold": {
+        "name": "Hot-water hygiene temperature not reached"
+      },
       "health_long_defrost": {
         "name": "Ciclo di sbrinamento anormalmente lungo"
       },
@@ -1908,6 +1911,9 @@
       },
       "health_recurrent_alarms": {
         "name": "Allarmi ricorrenti della PdC"
+      },
+      "health_recurrent_fault_flags": {
+        "name": "Fault flag recurring repeatedly"
       },
       "health_shortening_cycles": {
         "name": "Cicli del compressore che si accorciano"
@@ -2952,6 +2958,9 @@
       },
       "health_score": {
         "name": "Punteggio di salute dell'impianto"
+      },
+      "health_winter_readiness": {
+        "name": "Winter readiness"
       },
       "heat_sink_charging_pump_signal": {
         "name": "Heat sink charging pump control signal (M73)"
