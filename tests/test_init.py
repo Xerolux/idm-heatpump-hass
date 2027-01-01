@@ -4470,8 +4470,14 @@ class TestHaRunningVersionReportsTheRealCore:
 async def test_remove_entry_deletes_only_its_plant_history(mock_hass, mock_config_entry):
     from custom_components.idm_heatpump import async_remove_entry
 
-    with patch("custom_components.idm_heatpump.plant_history.Store") as store:
+    with (
+        patch("custom_components.idm_heatpump.plant_history.Store") as store,
+        patch("custom_components.idm_heatpump.config_guard.Store") as guard_store,
+    ):
         store.return_value.async_remove = AsyncMock()
+        guard_store.return_value.async_remove = AsyncMock()
         await async_remove_entry(mock_hass, mock_config_entry)
         store.assert_called_once_with(mock_hass, 1, f"idm_heatpump.plant_history.{mock_config_entry.entry_id}")
+        guard_store.assert_called_once_with(mock_hass, 1, f"idm_heatpump.config_guard.{mock_config_entry.entry_id}")
         store.return_value.async_remove.assert_awaited_once()
+        guard_store.return_value.async_remove.assert_awaited_once()

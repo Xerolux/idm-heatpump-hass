@@ -36,7 +36,7 @@ from .advisor_evidence import AnalysisHistory, async_ensure_analysis
 from .ai_advisor import AiAdvisor
 from .cloud_scheduler import CloudTickScheduler, entry_cloud_scheduler
 from .comfort_scheduler import ComfortScheduler, parse_schedule_rows
-from .config_guard import ConfigGuard
+from .config_guard import ConfigGuard, async_remove_config_guard
 from .const import (
     CONF_ADVISOR_PV_FORECAST_ENTITY,
     CONF_ADVISOR_ROOM_TEMP_ENTITIES,
@@ -1477,6 +1477,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
         await coordinator.async_config_entry_first_refresh()
         # Pending restoration belongs to the entry even when the Smart profile or its buttons are disabled.
         await async_get_dhw_boost_manager(coordinator)
+        if coordinator.config_guard_data is not None:
+            coordinator._evaluate_config_drift(coordinator.config_guard_data)
         precreate_main_device(hass, coordinator)
         entry.runtime_data.loaded_platforms = platforms
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
@@ -1910,8 +1912,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:
-    """Discard the entry’s local plant history on explicit integration removal."""
+    """Discard this entry's local history and reference on explicit removal."""
     await async_remove_plant_history(hass, entry.entry_id)
+    await async_remove_config_guard(hass, entry.entry_id)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: IdmConfigEntry) -> None:

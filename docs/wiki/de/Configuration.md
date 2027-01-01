@@ -1119,15 +1119,21 @@ Enum-Sensor *Sollwert-Abweichung vom Snapshot* (`config_drift`) `ok`, solange
 jeder bewachte Sollwert zum Snapshot passt, und `drift`, sobald einer
 abweicht — Installateur, Reglermenü, Firmware-Update oder eine andere
 Integration haben ihn geändert. Ein Repairs-Hinweis nennt die geänderten
-Register; sein Behebungsflow übernimmt die aktuellen Werte als neue Referenz.
-Einen Wert zurückzustellen bleibt immer deine Entscheidung.
+Register; sein Behebungsflow übernimmt bestätigte Werte als neue Referenz.
+Fehlende weiterhin bewachte Werte bleiben unbekannt statt übereinstimmend.
+Der Repairs-Hinweis bleibt erhalten; ein lückenhafter oder veralteter
+Snapshot kann die Referenz nicht ersetzen. Es werden keine zusätzlichen Register
+abgefragt; nicht mehr beobachtete Referenzwerte bleiben unbekannt.
+Zurückstellen bleibt deine Entscheidung.
 
 Bewacht werden die schreibbaren Einstellungen, die die Anlage führt:
 Heizkurven, Raum- und Vorlaufsollwerte, Modi, Grenzen, Schalter. Nicht bewacht
 sind die Register, die die Integration aus Home-Assistant-Sensoren füllt
-(Raumtemperatur, Feuchte, Speichertemperatur, Leistung), und — nur solange sie
-eingeschaltet sind — die Ziele des Warmwasser-Boosts, des Komfort-Zeitplans
-und des Energiemanagers. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
+(Raumtemperatur, Feuchte, Speichertemperatur, Leistung), die Ziele des aktiven
+Warmwasser-Boosts (auch vom Energiemanager genutzt) und die konfigurierten
+Heizkreise des exklusiven Komfort-Zeitplans. Ausstehende Bedienwerte sind
+keine Reglermesswerte. Zwei Gleitkommawerte unter 0,05 Abstand gelten als
 derselbe Sollwert. *Diagnose herunterladen* listet jeden Sollwert mit Wert,
 Einheit und Bereich unter `setpoints`, neben der gespeicherten Referenz — der
-lokale Export der Anlageneinstellungen.
+lokale Export der Anlageneinstellungen. Die lokale Referenz bleibt beim
+Neuladen erhalten und wird nur beim Löschen dieses Integrationseintrags entfernt.

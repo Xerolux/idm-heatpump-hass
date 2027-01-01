@@ -1034,13 +1034,19 @@ from snapshot* (`config_drift`) reads `ok` while every guarded setpoint still
 matches that snapshot, and `drift` as soon as one differs — an installer, the
 controller menu, a firmware update or another integration changed it. A
 repair issue names the changed registers; its fix flow accepts the current
-values as the new reference. Restoring a value is always your decision.
+confirmed values as the new reference. Missing still-guarded values are
+unknown, not a match; the existing repair is kept, and a partial or stale
+snapshot cannot replace the reference. No extra registers are polled for this
+feature; previously saved but no longer observed values remain unknown.
+Restoring a value is your decision.
 
 Guarded are the writable settings the plant exposes: heating curves, room and
 flow setpoints, modes, limits, switches. Not guarded are the registers the
 integration fills from Home Assistant sensors (room temperature, humidity,
-storage temperature, power) and, only while they are switched on, the targets
-of the DHW boost, the comfort scheduler and the energy manager. Two float
+storage temperature, power), active DHW-boost targets (also used by the
+energy manager) and the configured exclusive comfort-schedule circuits.
+Deferred UI selections are not controller readings. Two float
 values closer than 0.05 are the same setpoint. *Download diagnostics* lists
 every setpoint with value, unit and range under `setpoints`, next to the saved
-reference — the local export of the plant's settings.
+reference — the local export of the plant's settings. The local reference
+survives reloads and is removed only when this integration entry is deleted.
