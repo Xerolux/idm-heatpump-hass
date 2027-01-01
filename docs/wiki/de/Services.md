@@ -386,6 +386,35 @@ werden automatisch weggelassen; hat der Eintrag noch keine Entities (erste
 Abfrage steht aus), meldet der Service das, statt ein leeres Dashboard
 zurückzugeben.
 
+## reset_maintenance
+
+Startet das **Wartungsintervall** (unveröffentlicht) ab dem aktuellen
+Betriebsstundenstand des Reglers neu. Stelle `maintenance_interval_hours`
+unter *Berater & KI → Anlagenzustand & Taktung* ein (0 hält den Hinweis aus);
+der Sensor *Reststunden bis zur Wartung* (`maintenance_hours_remaining`) zählt
+dann vom Intervall herunter, und bei null erscheint ein Repairs-Hinweis.
+Gezählt wird die Laufzeit der Verdichterstufe 1 des Navigators
+(Web-Ergänzung) oder ohne sie die Betriebsstunden der Wärmequellenpumpe
+(Modbus): die eigene Zahl des Reglers, nie eine dieser Integration. Nach der
+Wartung rufe diesen Dienst auf oder nutze den Behebungsflow; der Ausgangswert
+bleibt in Home Assistant.
+
+**Dienst:** `idm_heatpump.reset_maintenance`
+
+| Feld | Erforderlich | Beschreibung |
+|---|---|---|
+| `entry_id` | ja | Der IDM-Integrationseintrag, dessen Intervall neu startet. |
+
+```yaml
+action: idm_heatpump.reset_maintenance
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: reset
+```
+
+Die Antwort enthält `counter`, `baseline_hours`, `interval_hours` und
+`last_reset`; `write_actions` ist stets `False`.
+
 ## export_heatpump_monitor
 
 **Aktion:** `idm_heatpump.export_heatpump_monitor`

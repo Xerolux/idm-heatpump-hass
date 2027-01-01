@@ -93,7 +93,7 @@ class TestSetupServices:
         # Core services, two DHW boost actions, the read-only AI action, the
         # two advisor-anomaly snooze actions, the dashboard generator, the two
         # read-only history services and the plant summary report.
-        assert mock_hass.services.async_register.call_count == 22
+        assert mock_hass.services.async_register.call_count == 23
 
     async def test_skips_if_already_registered(self, mock_hass):
         mock_hass.services.has_service = MagicMock(return_value=True)
@@ -125,6 +125,7 @@ class TestServiceLifecycleInvariants:
             (DOMAIN, "export_ai_dashboard"),
             (DOMAIN, "generate_dashboard"),
             (DOMAIN, "export_heatpump_monitor"),
+            (DOMAIN, "reset_maintenance"),
             (DOMAIN, "generate_plant_report"),
             (DOMAIN, "save_setpoint_snapshot"),
             (DOMAIN, "set_controller_clock"),

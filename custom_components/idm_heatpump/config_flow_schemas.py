@@ -95,6 +95,7 @@ from .const import (
     CONF_KNX_TOLERANCE,
     CONF_LEGIONELLA_HOLD_MINUTES,
     CONF_LEGIONELLA_TEMPERATURE,
+    CONF_MAINTENANCE_INTERVAL_HOURS,
     CONF_MODBUS_CONNECT_DELAY,
     CONF_MODBUS_MAX_RETRIES,
     CONF_MODBUS_MESSAGE_SPACING,
@@ -172,6 +173,7 @@ from .const import (
     DEFAULT_KNX_TOLERANCE,
     DEFAULT_LEGIONELLA_HOLD_MINUTES,
     DEFAULT_LEGIONELLA_TEMPERATURE,
+    DEFAULT_MAINTENANCE_INTERVAL_HOURS,
     DEFAULT_MODBUS_CONNECT_DELAY,
     DEFAULT_MODBUS_MAX_RETRIES,
     DEFAULT_MODBUS_MESSAGE_SPACING,
@@ -830,6 +832,15 @@ def _features_fields(options: dict[str, Any], keys: tuple[str, ...] | None) -> d
             )
         ] = NumberSelector(
             NumberSelectorConfig(min=1, max=120, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+        )
+    if keys is None or CONF_MAINTENANCE_INTERVAL_HOURS in keys:
+        fields[
+            vol.Required(
+                CONF_MAINTENANCE_INTERVAL_HOURS,
+                default=float(options.get(CONF_MAINTENANCE_INTERVAL_HOURS, DEFAULT_MAINTENANCE_INTERVAL_HOURS)),
+            )
+        ] = NumberSelector(
+            NumberSelectorConfig(min=0, max=50000, step=100, unit_of_measurement="h", mode=NumberSelectorMode.BOX)
         )
     if keys is None or CONF_ENABLE_CASCADE in keys:
         fields[

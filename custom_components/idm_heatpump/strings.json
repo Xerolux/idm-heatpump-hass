@@ -192,6 +192,7 @@
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "legionella_temperature": "Tank top: temperature threshold",
               "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again.",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -256,6 +257,7 @@
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
               "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again.",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -676,7 +678,8 @@
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
           "cycling_starts_per_day": "Conspicuous cycling: starts per day",
           "legionella_temperature": "Tank top: temperature threshold",
-          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -780,7 +783,8 @@
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
           "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
           "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         }
       },
       "guided_detail": {
@@ -890,7 +894,8 @@
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
           "cycling_starts_per_day": "Conspicuous cycling: starts per day",
           "legionella_temperature": "Tank top: temperature threshold",
-          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -994,7 +999,8 @@
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
           "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
           "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         }
       },
       "guided_review": {
@@ -1452,7 +1458,8 @@
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "legionella_temperature": "Tank top: temperature threshold",
-              "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+              "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
             },
             "data_description": {
               "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
@@ -1461,7 +1468,8 @@
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-              "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+              "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
             }
           },
           "reports": {
@@ -1799,6 +1807,7 @@
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "legionella_temperature": "Tank top: temperature threshold",
               "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again.",
               "dynamic_price_entity": "Dynamic electricity price sensor",
               "comfort_schedule_windows": "Additional comfort windows",
               "advisor_pv_forecast_entity": "Predictive advisor PV forecast sensor (optional)",
@@ -1863,6 +1872,7 @@
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
               "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again.",
               "dynamic_price_entity": "Optional local Home Assistant sensor in EUR/kWh, €/kWh or ct/kWh. If selected, observed energy is priced at the current tariff. Missing or invalid prices leave that energy unpriced rather than using the fixed estimate.",
               "comfort_schedule_windows": "Optional: one line per window as circuit,HH:MM,HH:MM,target (example: a,06:00,09:00,21.0). Up to 16 non-overlapping windows across configured heating circuits. When set, these replace the single legacy window. Requires exclusive heating control.",
               "advisor_pv_forecast_entity": "Optional — leave empty if you have none; the advisor works fully without it. A Home Assistant sensor with an hourly PV production forecast (e.g. PVForecast or Solcast attributes) is only the basis for PV-based hot-water window recommendations.",
@@ -2244,7 +2254,8 @@
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
           "cycling_starts_per_day": "Conspicuous cycling: starts per day",
           "legionella_temperature": "Tank top: temperature threshold",
-          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -2348,7 +2359,8 @@
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
           "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
           "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         }
       },
       "guided_detail": {
@@ -2458,7 +2470,8 @@
           "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
           "cycling_starts_per_day": "Conspicuous cycling: starts per day",
           "legionella_temperature": "Tank top: temperature threshold",
-          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+          "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         },
         "data_description": {
           "scan_interval": "How often to read data from the heat pump (in seconds). Shorter intervals mean faster updates but more network traffic.",
@@ -2562,7 +2575,8 @@
           "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
           "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
           "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+          "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+          "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
         }
       },
       "guided_review": {
@@ -3001,7 +3015,8 @@
               "cycling_critical_run_minutes": "Conspicuous cycling: critical run minutes",
               "cycling_starts_per_day": "Conspicuous cycling: starts per day",
               "legionella_temperature": "Tank top: temperature threshold",
-              "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)"
+              "legionella_hold_minutes": "Tank top: minimum minutes per day (summed)",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
             },
             "data_description": {
               "health_monitor": "Adds diagnostic problem sensors and a current health report. It only observes data and never writes to the heat pump. Disabled by default.",
@@ -3010,7 +3025,8 @@
               "cycling_critical_run_minutes": "A compressor run shorter than this counts as critical; one critical run in 24 hours marks conspicuous cycling.",
               "cycling_starts_per_day": "More compressor starts within 24 hours than this mark conspicuous cycling. 0 switches this limit off.",
               "legionella_temperature": "Observation of the tank-top probe only; no assessment of drinking-water hygiene.",
-              "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check."
+              "legionella_hold_minutes": "Total minutes per day, including separate intervals. Not a continuous hold or hygiene check.",
+              "maintenance_interval_hours": "Operating hours after which the maintenance reminder fires on the plant health sensor. 0 keeps the reminder off. The service reset_maintenance starts the interval again."
             }
           },
           "reports": {
@@ -4341,6 +4357,9 @@
       "isc_recooling_temp": {
         "name": "ISC recooling temperature"
       },
+      "maintenance_hours_remaining": {
+        "name": "Maintenance hours remaining"
+      },
       "modbus_active_registers": {
         "name": "Active Modbus registers"
       },
@@ -5303,6 +5322,17 @@
         }
       }
     },
+    "maintenance_due": {
+      "title": "Maintenance interval reached",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Start interval again",
+            "description": "The run-hour counter {counter} has run {since} hours since the interval started, the configured {interval} hours. After the maintenance is done, this starts the interval again from the current reading. Nothing is written to the plant."
+          }
+        }
+      }
+    },
     "config_drift": {
       "title": "Plant settings differ from the saved snapshot",
       "fix_flow": {
@@ -5816,6 +5846,16 @@
         "entry_id": {
           "name": "IDM integration",
           "description": "The IDM entry to summarize."
+        }
+      }
+    },
+    "reset_maintenance": {
+      "name": "Reset maintenance interval",
+      "description": "Start the maintenance interval again from the controller's current run-hour reading. Stores the baseline in Home Assistant only; nothing is written to the heat pump.",
+      "fields": {
+        "entry_id": {
+          "name": "IDM integration",
+          "description": "The IDM entry whose interval starts again."
         }
       }
     },

@@ -37,6 +37,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     ISSUE_CONFIG_DRIFT,
+    ISSUE_MAINTENANCE_DUE,
     SCAN_INTERVAL_MAX,
     SCAN_INTERVAL_MIN,
     SCAN_INTERVAL_SUGGESTION_STEP,
@@ -44,6 +45,7 @@ from .const import (
 from .error_messages import scoped_issue_id
 from .firmware_notice import ACK_KEY, fingerprint
 from .ha_compat import vol
+from .maintenance import reset_maintenance
 from .web_data import IdmWebAuthenticationFailed, async_read_web_supplement, web_pin_configured
 from .whats_new import NOTICE_SHOWN_DATA_KEY, WHATS_NEW_ISSUE_ID
 
@@ -75,6 +77,8 @@ async def async_create_fix_flow(
         return IdmFirmwareObservedRepairFlow(hass, issue_id, data or {})
     if issue_id.startswith(_ISSUE_SOLAR_MODULE_UNUSED):
         return IdmSolarUnusedRepairFlow(hass, data or {})
+    if issue_id.startswith(ISSUE_MAINTENANCE_DUE):
+        return IdmMaintenanceRepairFlow(hass, data or {})
     if issue_id.startswith(ISSUE_CONFIG_DRIFT):
         return IdmConfigDriftRepairFlow(hass, data or {})
     if issue_id.startswith(_ISSUE_SCAN_INTERVAL_TOO_LOW):
@@ -542,6 +546,32 @@ class IdmSolarUnusedRepairFlow(repairs.RepairsFlow):
             DOMAIN,
             f"{_ISSUE_SOLAR_MODULE_UNUSED}_{entry.entry_id}",
         )
+        return self.async_create_entry(title="", data={})
+
+
+class IdmMaintenanceRepairFlow(repairs.RepairsFlow):
+    """Start the service interval again after the maintenance was done.
+
+    The issue appears when the controller's run-hour counter reached the
+    configured interval since the last reset. The flow stores the current
+    reading as the new baseline in Home Assistant; nothing is written to the
+    plant.
+    """
+
+    def __init__(self, hass: HomeAssistant, data: dict[str, Any]) -> None:
+        self.hass = hass
+        self._issue_data = data
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Confirm that the interval starts again from the current counter reading."""
+        if user_input is None:
+            return self.async_show_form(step_id="init", data_schema=vol.Schema({}))
+        entry_id = self._issue_data.get("entry_id")
+        entry = self.hass.config_entries.async_get_entry(entry_id) if entry_id else None
+        coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+        if coordinator is None:
+            return self.async_abort(reason="entry_not_found")
+        await reset_maintenance(coordinator)
         return self.async_create_entry(title="", data={})
 
 

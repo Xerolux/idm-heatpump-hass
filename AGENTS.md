@@ -103,6 +103,8 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── operation_analysis.py         # Restart-safe cycle, defrost and operating-share analysis
 │   ├── operation_entities.py         # Sensors publishing that analysis
 │   ├── plant_history.py              # Daily tank-temperature and fault-flag history behind two health checks
+│   ├── maintenance.py               # Maintenance interval on the controller's run-hour counters (baseline, reminder)
+│   ├── maintenance_entities.py      # The maintenance_hours_remaining sensor
 │   ├── cycling_analysis.py            # Pure cycling figures behind the conspicuous-cycling marker
 │   ├── plant_events.py               # Detects compressor/defrost/mode/fault/message edges between two snapshots and fires idm_heatpump_event
 │   ├── device_trigger.py             # Device triggers offering the plant events on the entry's main device
@@ -191,6 +193,7 @@ This file provides guidance for AI assistants working on this codebase.
 │   ├── test_reference_heater.py     # Reference heater estimate: gas/oil math and config guards
 │   ├── test_health_monitor.py
 │   ├── test_plant_history.py         # Day records, the two evaluations and the snapshot folding
+│   ├── test_maintenance.py         # Counter choice, baseline, reminder, sensor, service and fix flow
 │   ├── test_service_report.py
 │   ├── test_ai_advisor_extended.py
 │   ├── test_ai_cloud.py

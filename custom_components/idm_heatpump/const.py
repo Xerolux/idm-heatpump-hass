@@ -256,6 +256,10 @@ DEFAULT_CYCLING_STARTS_PER_DAY: int = 0
 DEFAULT_ENABLE_CASCADE: bool = False
 DEFAULT_SOLAR_THERMAL: bool = True
 ISSUE_SOLAR_MODULE_UNUSED: str = "solar_module_unused"
+#: The run-hour counter reached the configured maintenance interval.
+ISSUE_MAINTENANCE_DUE: str = "maintenance_due"
+#: Service interval in operating hours; 0 keeps the reminder off.
+CONF_MAINTENANCE_INTERVAL_HOURS: str = "maintenance_interval_hours"
 #: A saved setpoint snapshot no longer matches the plant.
 ISSUE_CONFIG_DRIFT: str = "config_drift"
 DEFAULT_UNUSED_MODULE_SUGGESTION_SECONDS: float = 86400.0
@@ -349,6 +353,7 @@ DEFAULT_ENERGY_MANAGER_COOLDOWN: int = 60
 DEFAULT_HEALTH_MONITOR: bool = False
 DEFAULT_LEGIONELLA_TEMPERATURE: float = 60.0
 DEFAULT_LEGIONELLA_HOLD_MINUTES: float = 10.0
+DEFAULT_MAINTENANCE_INTERVAL_HOURS: float = 0.0
 DEFAULT_PREDICTIVE_ADVISOR: bool = True
 DEFAULT_ENERGY_PRICE: float = 0.30
 DEFAULT_ENERGY_CO2_FACTOR: float = 350.0

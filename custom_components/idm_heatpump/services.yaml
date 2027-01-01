@@ -553,6 +553,16 @@ generate_plant_report:
         config_entry:
           integration: idm_heatpump
 
+reset_maintenance:
+  name: "Reset maintenance interval"
+  description: >-
+    Start the maintenance interval again from the controller's current
+    run-hour reading. Stores the baseline in Home Assistant only; nothing is
+    written to the heat pump.
+  fields:
+    entry_id:
+      name: "Heat pump"
+      description: "IDM heat pump config entry whose interval starts again."
 save_setpoint_snapshot:
   name: "Save setpoint snapshot"
   description: >-

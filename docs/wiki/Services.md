@@ -379,6 +379,34 @@ Cards and views that reference entities your plant does not have are omitted
 automatically; if the entry has no entities yet (first poll pending), the
 service says so instead of returning an empty dashboard.
 
+## reset_maintenance
+
+Starts the **maintenance interval** (unreleased) again from the controller's
+current run-hour reading. Set `maintenance_interval_hours` under
+*Advice & AI → Health & cycling* (0 keeps the reminder off); the sensor
+*Maintenance hours remaining* (`maintenance_hours_remaining`) then counts down
+from the interval, and a repair issue appears at zero. The counter is the
+Navigator's stage-1 compressor runtime (web supplement) or, without it, the
+heat-source pump's operating hours (Modbus): the controller's own figure,
+never one of this integration. After the service is done, call this service
+or use the issue's fix flow; the baseline stays in Home Assistant.
+
+**Service:** `idm_heatpump.reset_maintenance`
+
+| Field | Required | Description |
+|---|---|---|
+| `entry_id` | yes | The IDM integration entry whose interval starts again. |
+
+```yaml
+action: idm_heatpump.reset_maintenance
+data:
+  entry_id: YOUR_ENTRY_ID
+response_variable: reset
+```
+
+The response carries `counter`, `baseline_hours`, `interval_hours` and
+`last_reset`; `write_actions` is always `False`.
+
 ## export_heatpump_monitor
 
 **Action:** `idm_heatpump.export_heatpump_monitor`
