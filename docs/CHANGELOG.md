@@ -16,7 +16,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.48.0-b2] - 2027-01-01
 
 ### ⚠️ Upgrade notes
 

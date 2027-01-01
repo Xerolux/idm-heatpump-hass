@@ -302,7 +302,7 @@ write. No physical cooling plant has yet validated this estimate.
 
 ### Outdoor sensor plausibility and cold-day capacity limit
 
-The coverage and unit corrections below are unreleased follow-ups to `0.48.0-b1`.
+The coverage and unit corrections below are included from `0.48.0-b2`.
 
 Two further observational anomaly findings run in the same producer loop as
 the condensation risk and fire through the same

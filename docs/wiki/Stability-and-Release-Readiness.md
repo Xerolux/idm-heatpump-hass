@@ -4,6 +4,10 @@ This page records what has been verified, what remains uncertain and what had
 to be true before the beta label was removed. It is deliberately stricter than
 a normal changelog.
 
+## 0.48.0-b2 beta decision
+
+Owner-approved second beta containing #938; weather temperatures are unit-normalized, compared only with current paired hourly readings, and evaluated over completed local calendar days. Cold-day observations require adequate outdoor coverage. Earlier beta outdoor aggregates relearn, other history is retained. No new controller reads/writes or API pin change. #938 passed 5,300 unit tests at 100 % line coverage, all three simulated Home Assistant runtimes and HACS/Hassfest. No physical-plant validation or extended field soak; this does not promote 0.48.0 to stable. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b2.md).
+
 ## 0.47.0 release decision
 
 Owner-approved combined release #918, #919, #920 and #922. Room-paired dew-point estimates, target-vs-measurement distinction, plant-wide uncertainty, renewed cloud consent across localized forms, structured historical Modbus diagnostics. Fleet comparison is design-only, no new telemetry upload. No controller writes or API dependency changes. Synthetic and simulated HA regression tests; actual cooling-plant validation remains outstanding. [Release evidence](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.47.0.md).
@@ -937,7 +941,7 @@ controller. This is a conscious maintainer call taken at release time, not an
 oversight — recorded here and in `docs/release-evidence/0.17.0.md` so it stays
 visible.
 
-Source-tree integration `0.48.0-b1` and `idm-heatpump-api` `2.29.1` form the current
+Source-tree integration `0.48.0-b2` and `idm-heatpump-api` `2.29.1` form the current
 exactly pinned integration/API pair. The API version is written in PEP 440 form
 because that is what pip resolves; the integration keeps SemVer tags for HACS.
 Up to and including `0.14.1` the direct socket was pinned to

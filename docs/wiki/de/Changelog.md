@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.48.0-b2 — 2027-01-01
+
+Zweite Berater-Beta mit #938: Wettertemperaturen in Celsius umrechnen, aktuelle Werte über mindestens zwölf gepaarte Stunden pro Tag verlangen und abgeschlossene lokale Kalendertage auswerten (30 Tage für den Außensensorvergleich, 14 für die Kalttag-Beobachtung). Auch der Außenmittelwert eines Kalttages benötigt zwölf beobachtete Stunden. Außenwertsummen der ersten Beta werden neu gelernt; die übrige lokale Historie bleibt erhalten. API 2.29.1 und Reglereinstellungen unverändert; Stable bleibt 0.47.0.
+
 ## v0.48.0-b1 — 2027-01-01
 
 Erste Beta des Berater-Folgeprogramms, alles schreibgeschützt: Stromverbrauchsbrücke zur Vorwoche, Konfigurations-Wächter mit Sollwertexport in den Diagnosen, Winterbereitschaft, Beobachtungen zu Speichertemperatur und Störflags über eine lokale Tages-Historie, optionales Wartungsintervall über den eigenen Betriebsstundenzähler des Reglers und zwei Anlagenberater-Beobachtungen (Außensensor gegen die konfigurierte Wetterentität, Raum-Sollwert an Kaltptagen nicht erreicht). Die historienbasierten Prüfungen und die beiden Berater-Beobachtungen brauchen Tage bis Wochen Daten, bevor sie etwas melden.
