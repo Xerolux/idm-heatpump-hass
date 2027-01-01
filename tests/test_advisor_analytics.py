@@ -128,12 +128,99 @@ def test_metric_baseline_conditions_on_outdoor() -> None:
 
 def test_metric_baseline_stays_silent_without_matching_weather() -> None:
     analytics = _analytics()
-    for offset in (4, 3, 2):
+    for offset in range(1, 4):
         analytics.observe_metric("compressor_starts", 8.0, _day(offset), mode="max", outdoor=10.0)
     analytics.observe_metric("compressor_starts", 30.0, T0, mode="max", outdoor=-5.0)
     assert analytics.metric_baseline("compressor_starts", T0, condition_outdoor=True) is None
     # The unconditional baseline still sees the mild history.
     assert analytics.metric_baseline("compressor_starts", T0) is not None
+
+
+# ----------------------------------------------------------------------
+# Outdoor-sensor-offset and capacity-limit daily stores
+# ----------------------------------------------------------------------
+
+
+def test_outdoor_pair_store_averages_each_source_over_its_own_samples() -> None:
+    analytics = _analytics()
+    analytics.observe_outdoor_pair(None, None, T0)  # nothing to store, no crash
+    analytics.observe_outdoor_pair(5.0, 3.0, _day(1))
+    analytics.observe_outdoor_pair(6.0, 2.0, _day(1))
+    analytics.observe_outdoor_pair(5.0, None, _day(1))  # weather silent this poll
+    analytics.observe_outdoor_pair(None, 4.0, _day(2))
+    analytics.observe_outdoor_pair(float("nan"), float("inf"), _day(2))
+
+    # Yesterday counts as a completed day; today (no data yet) and the
+    # weather-only day (no plant samples) drop out of the accessor.
+    assert analytics.outdoor_pair_days(T0) == [(16.0 / 3.0, 2.5, 3, 2)]
+
+
+def test_supply_store_counts_undersupplied_samples_and_shortfall() -> None:
+    analytics = _analytics()
+    analytics.observe_supply_sample("a", None, T0)
+    analytics.observe_supply_sample("a", float("nan"), T0)
+    assert analytics.supply_day_records("a", T0 + timedelta(days=1)) == []
+    analytics.observe_supply_sample("a", 2.0, _day(1))  # undersupplied
+    analytics.observe_supply_sample("a", 0.4, _day(1))  # within tolerance
+    analytics.observe_supply_sample("a", -3.0, _day(1))  # above setpoint
+    analytics.observe_supply_sample("b", 9.0, _day(1))  # another circuit
+    analytics.observe_supply_outdoor(-5.0, _day(1))
+    analytics.observe_supply_outdoor(-7.0, _day(1))
+    analytics.observe_supply_outdoor(None, _day(1))
+    analytics.observe_supply_outdoor(float("nan"), _day(1))
+
+    records = analytics.supply_day_records("a", T0)
+    assert records == [(-6.0, 3, 1, 2.0)]
+    # Today is a partial day and stays out.
+    analytics.observe_supply_sample("a", 2.0, T0)
+    assert analytics.supply_day_records("a", T0) == [(-6.0, 3, 1, 2.0)]
+    # Unknown circuits report an empty history.
+    assert analytics.supply_day_records("z", T0) == []
+
+
+def test_finding_daily_stores_are_bounded() -> None:
+    analytics = _analytics()
+    for offset in range(2, 40):
+        analytics.observe_outdoor_pair(5.0, 3.0, _day(offset))
+        analytics.observe_supply_outdoor(-1.0, _day(offset))
+        analytics.observe_supply_sample("a", 1.5, _day(offset))
+    # Any observation on a new day runs the rollover, which bounds the stores.
+    analytics.observe_metric("rollover_trigger", 1.0, T0)
+
+    assert len(analytics._outdoor_pairs) == 34
+    assert len(analytics._supply_days["a"]) == 34
+    assert len(analytics._supply_day_outdoor) == 34
+    assert len(analytics.outdoor_pair_days(T0)) == 34
+
+
+async def test_finding_stores_survive_the_round_trip() -> None:
+    first = _analytics()
+    first.observe_outdoor_pair(5.0, 3.0, _day(1))
+    first.observe_outdoor_pair(6.0, 2.0, _day(1))
+    first.observe_supply_sample("a", 2.0, _day(1))
+    first.observe_supply_sample("a", 0.4, _day(1))
+    first.observe_supply_outdoor(-5.0, _day(1))
+
+    second = _analytics()
+    second._store.data = first._serialize()
+    await second.async_load()
+
+    assert second.outdoor_pair_days(T0) == [(5.5, 2.5, 2, 2)]
+    assert second.supply_day_records("a", T0) == [(-5.0, 2, 1, 2.0)]
+
+
+async def test_async_load_validates_the_finding_stores() -> None:
+    analytics = _analytics()
+    analytics._store.data = {
+        "outdoor_pairs": {"2026-01-01": [1.0, 1.0, 2.0, 1.0], "bad": [1.0, 1.0]},
+        "supply_days": {"a": {"2026-01-01": [4.0, 2.0, 3.0], "bad": [1.0]}, "b": "nope"},
+        "supply_day_outdoor": {"2026-01-01": [-5.0, 4.0], "bad": "x"},
+    }
+    await analytics.async_load()
+
+    assert analytics._outdoor_pairs == {"2026-01-01": [1.0, 1.0, 2.0, 1.0]}
+    assert analytics._supply_days == {"a": {"2026-01-01": [4.0, 2.0, 3.0]}}
+    assert analytics._supply_day_outdoor == {"2026-01-01": [-5.0, 4.0]}
 
 
 def test_seasonal_baseline_matches_same_month_prior_year() -> None:

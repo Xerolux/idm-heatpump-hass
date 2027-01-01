@@ -77,6 +77,8 @@ ANOMALY_REASONS: Final = frozenset(
         "compressor_starts_above_baseline",
         "dhw_charge_time_above_baseline",
         "cooling_surface_below_dew_point",
+        "outdoor_sensor_offset_vs_weather",
+        "room_setpoint_unmet_on_cold_days",
     }
 )
 _SNOOZE_MAX_DAYS: Final = 365

@@ -59,6 +59,14 @@ TITLE_TEXTS: Final[dict[str, tuple[str, str]]] = {
         "Voraussichtliches Taupunktrisiko: Kühl-Soll HK {circuit} ({water} °C), höchster Raumtaupunkt ({dew_point} °C)",
         "Prospective dew-point risk: cooling target HC {circuit} ({water} °C), highest room dew point ({dew_point} °C)",
     ),
+    "anomaly_outdoor_sensor_offset": (
+        "Außensensor weicht über {days} Tage um {offset} K von der Wetterquelle ab",
+        "Outdoor sensor reads {offset} K off the weather source over {days} days",
+    ),
+    "anomaly_capacity_limit": (
+        "HK {circuit} erreichte an {undersupplied} von {cold_days} kalten Tagen den Raum-Sollwert nicht",
+        "HC {circuit} fell below its room setpoint on {undersupplied} of {cold_days} cold days",
+    ),
     "advisor_heating_curve_review": (
         "Heizkurve HK {circuit} prüfen: {curve} → {recommended}",
         "Review heating curve HC {circuit}: {curve} -> {recommended}",

@@ -212,7 +212,8 @@ warrants it.
 ### Where the external inputs come from
 
 - **Weather**: the existing *Weather entity* option (hourly forecast via
-  `weather.get_forecasts`).
+  `weather.get_forecasts`; its current-conditions temperature also feeds the
+  outdoor-sensor-offset observation).
 - **PV forecast**: optional sensor in the options
   (*Predictive advisor PV forecast sensor (optional)*). The field may be
   left empty — the advisor works fully without it; the sensor is only the
@@ -298,6 +299,48 @@ withdrawn when the condition clears, including across day boundaries.
 Neither coolant temperature nor a target measures the floor/surface or
 condensate; this is advisory only, no automatic protection or controller
 write. No physical cooling plant has yet validated this estimate.
+
+### Outdoor sensor plausibility and cold-day capacity limit
+
+Two further observational anomaly findings run in the same producer loop as
+the condensation risk and fire through the same
+`idm_advisor_recommendation` / `idm_advisor_anomaly` events, with stable
+snooze reasons and per-day ids. Both store their daily aggregates in the
+advisor's persistent analytics (35 days, restart-safe) and evaluate only
+completed local days.
+
+**Outdoor sensor offset** (`outdoor_sensor_offset_vs_weather`). With a
+weather entity configured, every poll compares the controller's own outdoor
+temperature with the entity's current-conditions temperature. Per completed
+local day the advisor forms each source's mean over that day's samples and
+their difference (plant − weather); the finding uses the **median** of the
+daily differences over the last 30 days, so one warm afternoon
+cannot fabricate an offset. A day qualifies when both sources logged at
+least 12 samples; at least **14 qualified days** and a median of
+**3.0 K** or more are required, positive meaning the plant sensor reads
+warmer. Confidence is capped at 0.5: the weather entity is not a reference
+sensor, and its own location and reporting bias are unknown — the evidence
+names the weather entity and says so. Without a configured weather entity
+the finding is never produced.
+
+**Capacity limit** (`room_setpoint_unmet_on_cold_days`). Per heating circuit
+and only while that circuit heats toward its setpoint (off, standby and
+cooling circuits contribute nothing), the advisor counts how often the room
+sits at least 1 K below that setpoint. A **cold day** is a completed local
+day whose mean outdoor temperature is at most 0.0 °C; a cold day is
+**undersupplied** when at least 60 % of its samples — at least 24 samples
+are needed for the day to qualify — sat below the setpoint. The finding
+needs at least **3 cold days** in the last **14 days** and at least
+min(2, half the cold days) undersupplied ones — half rounds up, so two —
+for the same circuit. The evidence names the cold days, the undersupplied
+days, the mean shortfall and the coldest day's mean. Confidence is capped
+at 0.7.
+
+Both findings state their limits explicitly: these controllers expose no
+max-flow or capacity register the advisor could read, and the weather source
+may itself be off (sun exposure, siting, provider model). The cause can
+equally be hydraulics, insulation, weather or an elevated setpoint. They are
+observations, not diagnoses, and nothing is written to the heat pump.
 
 ### How confidence works
 

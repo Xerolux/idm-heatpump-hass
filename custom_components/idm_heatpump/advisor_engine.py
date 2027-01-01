@@ -13,7 +13,7 @@ import asyncio
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import Any, Final
@@ -64,6 +64,40 @@ _CURVE_STEP: Final = 0.02
 _CURVE_MIN: Final = 0.1
 _CURVE_MAX: Final = 2.5
 _FLOW_EXCESS_K: Final = 3.0
+
+# Outdoor sensor plausibility: the plant's own outdoor temperature against
+# an independent Home Assistant weather entity. The median of the daily mean
+# deltas decides, so one hot afternoon cannot fabricate an offset. The
+# weather source is not a reference sensor — its own siting bias is unknown —
+# hence the capped confidence.
+_OUTDOOR_OFFSET_REASON: Final = "outdoor_sensor_offset_vs_weather"
+_OUTDOOR_OFFSET_WINDOW_DAYS: Final = 30
+_OUTDOOR_OFFSET_MIN_DAYS: Final = 14
+_OUTDOOR_OFFSET_THRESHOLD_K: Final = 3.0
+_OUTDOOR_OFFSET_MAX_CONFIDENCE: Final = 0.5
+#: A day qualifies for the offset when both sources logged at least this
+#: many samples; fewer cannot represent the day.
+_OFFSET_MIN_DAY_SAMPLES: Final = 12
+#: Same documented plausibility band as the ``outdoor_temp`` register.
+_WEATHER_TEMP_RANGE: Final = (-50.0, 60.0)
+
+# Plant capacity limit: on cold days a circuit that mostly sits below its
+# room setpoint may have hit the plant's limit. These controllers expose no
+# max-flow or capacity register, so the finding is a room-comfort
+# observation, never a diagnosis.
+_CAPACITY_REASON: Final = "room_setpoint_unmet_on_cold_days"
+_CAPACITY_COLD_DAY_MAX_C: Final = 0.0
+_CAPACITY_SHORTFALL_K: Final = 1.0
+_CAPACITY_UNDERSUPPLY_SHARE: Final = 0.6
+_CAPACITY_WINDOW_DAYS: Final = 14
+_CAPACITY_MIN_COLD_DAYS: Final = 3
+_CAPACITY_MAX_CONFIDENCE: Final = 0.7
+#: A day needs this many qualifying heating samples before its undersupply
+#: share means anything; a handful of polls cannot represent the day.
+_SUPPLY_MIN_DAY_SAMPLES: Final = 24
+#: Reasons whose findings are produced and retracted by their own producers
+#: (like the condensation risk), not by the baseline anomaly producer.
+_PRODUCER_MANAGED_REASONS: Final = frozenset({_OUTDOOR_OFFSET_REASON, _CAPACITY_REASON})
 
 # Documented anomaly thresholds (spec section 10): today vs. own baseline.
 # Decisions use a robust z-score (deviation in units of the baseline's mean
@@ -222,6 +256,77 @@ def condensation_risk(
         "margin_k": _DEW_POINT_MARGIN_K,
         "humidity_pct": humidity,
         "humidity_source": humidity_source,
+    }
+
+
+def outdoor_sensor_offset(days: Sequence[tuple[float, float, int, int]]) -> dict[str, Any] | None:
+    """Median daily plant-vs-weather outdoor offset, or None below the rule.
+
+    ``days`` holds one prior local day per tuple: plant mean, weather mean
+    and both sample counts. Days where either source logged fewer than
+    ``_OFFSET_MIN_DAY_SAMPLES`` samples cannot represent the day and drop
+    out. The offset is the median of the daily deltas (plant − weather) over
+    the last 30 days; the finding needs at least 14 qualified days and a
+    median of at least 3.0 K in magnitude. Positive means the plant sensor
+    reads warmer than the weather source.
+    """
+    window = [
+        (plant_mean, weather_mean)
+        for plant_mean, weather_mean, plant_samples, weather_samples in days[-_OUTDOOR_OFFSET_WINDOW_DAYS:]
+        if plant_samples >= _OFFSET_MIN_DAY_SAMPLES and weather_samples >= _OFFSET_MIN_DAY_SAMPLES
+    ]
+    if len(window) < _OUTDOOR_OFFSET_MIN_DAYS:
+        return None
+    deltas = sorted(plant_mean - weather_mean for plant_mean, weather_mean in window)
+    mid = len(deltas) // 2
+    median = deltas[mid] if len(deltas) % 2 else (deltas[mid - 1] + deltas[mid]) / 2.0
+    if abs(median) < _OUTDOOR_OFFSET_THRESHOLD_K:
+        return None
+    return {"offset_k": round(median, 2), "days": len(window)}
+
+
+def capacity_limit_finding(
+    day_records: Sequence[tuple[float | None, int, int, float]],
+) -> dict[str, Any] | None:
+    """Whether a circuit's cold-day undersupply reaches the documented rule.
+
+    ``day_records`` holds one prior local day per tuple: the day's outdoor
+    mean (or None), heating samples, samples at least 1 K below the setpoint
+    and the accumulated shortfall of those samples. A cold day's mean sits at
+    or below 0.0 °C; a day with fewer than ``_SUPPLY_MIN_DAY_SAMPLES`` samples
+    cannot qualify. A cold day is undersupplied when at least 60 % of its
+    samples sat below the setpoint. The finding needs at least three cold
+    days in the 14-day window and at least ``min(2, half the cold days)``
+    undersupplied ones — "half" rounds up, so the formula evaluates to two
+    undersupplied days for every supported cold-day count; it stays in the
+    code so the documented rule and the implementation cannot drift apart.
+    """
+    window = day_records[-_CAPACITY_WINDOW_DAYS:]
+    cold_days = 0
+    cold_means: list[float] = []
+    undersupplied_days = 0
+    undersupplied_samples = 0
+    undersupplied_shortfall = 0.0
+    for outdoor_mean, samples, below, shortfall_sum in window:
+        if samples < _SUPPLY_MIN_DAY_SAMPLES or outdoor_mean is None or outdoor_mean > _CAPACITY_COLD_DAY_MAX_C:
+            continue
+        cold_days += 1
+        cold_means.append(outdoor_mean)
+        if below / samples >= _CAPACITY_UNDERSUPPLY_SHARE:
+            undersupplied_days += 1
+            undersupplied_samples += below
+            undersupplied_shortfall += shortfall_sum
+    if cold_days < _CAPACITY_MIN_COLD_DAYS:
+        return None
+    required_days = min(2, math.ceil(cold_days / 2))
+    if undersupplied_days < required_days or undersupplied_samples <= 0:
+        return None
+    return {
+        "cold_days": cold_days,
+        "undersupplied_days": undersupplied_days,
+        "required_days": required_days,
+        "mean_shortfall_k": round(undersupplied_shortfall / undersupplied_samples, 2),
+        "coldest_mean_c": round(min(cold_means), 2),
     }
 
 
@@ -556,6 +661,10 @@ class AdvisorEngine:
             return
         current = now if now is not None else _utcnow()
         outdoor = _number(data.get("outdoor_temp"))
+        # Outdoor sensor plausibility and the cold-day record: both stores
+        # take every connected poll so their daily means cover the day.
+        self._analytics.observe_outdoor_pair(outdoor, self._weather_temperature(), current)
+        self._analytics.observe_supply_outdoor(outdoor, current)
         power = _number(data.get("power_consumption_hp"))
         thermal = select_thermal_power(_number(data.get(key)) for key in THERMAL_POWER_REGISTERS)
         flow = _number(data.get("hp_flow_temp"))
@@ -587,6 +696,7 @@ class AdvisorEngine:
                 and circuit_heats(data, value_circuit)
             ):
                 self._analytics.observe_metric(f"room_deviation_{value_circuit}", room_temp - room_setpoint, current)
+                self._analytics.observe_supply_sample(value_circuit, room_setpoint - room_temp, current)
 
         analysis = getattr(self._coordinator, "operation_analysis", None)
         starts = _number(analysis.compressor_starts_today()) if analysis is not None else None
@@ -605,6 +715,26 @@ class AdvisorEngine:
         self._compressor_on = compressor_on
         self._last_sample_at = current
         self._maybe_run_sync_producers(current)
+
+    def _weather_temperature(self) -> float | None:
+        """Current outdoor conditions from the configured weather entity, or None.
+
+        The finding compares the controller sensor against this entity's
+        ``temperature`` attribute; a missing, implausible or unnumbered
+        reading contributes no sample that day instead of a fake value.
+        """
+        if not self._weather_entity:
+            return None
+        state = self._hass.states.get(self._weather_entity)
+        if state is None:
+            return None
+        attributes = getattr(state, "attributes", None)
+        value = attributes.get("temperature") if isinstance(attributes, Mapping) else None
+        numeric = _number(value)
+        low, high = _WEATHER_TEMP_RANGE
+        if numeric is None or not low <= numeric <= high:
+            return None
+        return numeric
 
     def _room_temp_for(self, circuit: str, data: Mapping[str, Any]) -> float | None:
         """Room temperature for one circuit: a mapped HA source wins read-only.
@@ -731,6 +861,8 @@ class AdvisorEngine:
         if stage in ("early_hints", "recommending", "established"):
             self._produce_anomalies(current)
             self._produce_condensation(self._coordinator.data or {}, current)
+            self._produce_outdoor_offset(current)
+            self._produce_capacity_limits(current)
             self._produce_score_warnings()
         if stage in ("recommending", "established"):
             self._produce_heating_curve(current)
@@ -840,6 +972,118 @@ class AdvisorEngine:
         for recommendation in self._advisor.active_recommendations:
             if _CONDENSATION_REASON in recommendation.reasons and recommendation.id not in current_ids:
                 self._advisor.retract(recommendation.id)
+
+    # ------------------------------------------------------------------
+    # Outdoor sensor plausibility producer
+    # ------------------------------------------------------------------
+
+    def _produce_outdoor_offset(self, current: datetime) -> None:
+        """Flag a plant outdoor sensor that reads off an independent source.
+
+        The comparison is the median of the daily mean deltas between the
+        controller's ``outdoor_temp`` register and the configured weather
+        entity's current conditions over completed local days. A sun-exposed,
+        obstructed or drifting sensor shows up as a persistent offset; a
+        single warm afternoon cannot, because the median decides. The weather
+        entity is not a reference sensor — its own location and reporting
+        bias are unknown — so the finding stays a hint with capped
+        confidence and says so in its description. Without a configured
+        weather entity the finding is never produced.
+        """
+        stamp = _day_stamp(current)
+        rec_id = f"anomaly_outdoor_sensor_offset_{stamp}"
+        finding = None
+        if self._weather_entity:
+            finding = outdoor_sensor_offset(self._analytics.outdoor_pair_days(current))
+        if finding is None or self._advisor.is_snoozed(_OUTDOOR_OFFSET_REASON, current):
+            self._advisor.retract(rec_id)
+            return
+        offset = float(finding["offset_k"])
+        days = int(finding["days"])
+        quality = self._advisor.usable_fraction
+        self._advisor.submit(
+            Recommendation(
+                id=rec_id,
+                category=RecommendationCategory.ANOMALY,
+                severity=RecommendationSeverity.HINT,
+                title=(f"Outdoor sensor reads {offset:+.2f} K off the weather source over {days} compared days"),
+                description=(
+                    f"The median daily difference between the controller outdoor sensor and the weather "
+                    f"entity {self._weather_entity} is {offset:+.2f} K over {days} compared days "
+                    f"(documented threshold {_OUTDOOR_OFFSET_THRESHOLD_K:.1f} K, positive means the plant "
+                    "sensor reads warmer). The weather source is not a reference sensor: its own location "
+                    "and reporting bias are unknown, so this flags a suspicious reading (sun exposure, "
+                    "obstruction, drift) rather than proving a defect. An observation, no control path."
+                ),
+                title_key="anomaly_outdoor_sensor_offset",
+                title_values={"offset": f"{offset:+.2f}", "days": str(days)},
+                current_value=round(offset, 2),
+                unit="K",
+                reasons=(_OUTDOOR_OFFSET_REASON,),
+                confidence=clamp_confidence(_OUTDOOR_OFFSET_MAX_CONFIDENCE * (quality if quality is not None else 1.0)),
+            )
+        )
+
+    # ------------------------------------------------------------------
+    # Capacity-limit producer
+    # ------------------------------------------------------------------
+
+    def _produce_capacity_limits(self, current: datetime) -> None:
+        """Flag circuits that could not hold their room setpoint on cold days.
+
+        A cold day's mean outdoor temperature sits at or below 0.0 °C; a
+        circuit is undersupplied on such a day when at least 60 % of its
+        heating samples sat at least 1 K below the setpoint it was heating
+        to. These controllers expose no max-flow or capacity register the
+        advisor could read, so the comparison stays a room-comfort
+        observation: hydraulics, insulation, weather, an elevated setpoint or
+        a genuine capacity limit can all explain it, and the finding says so.
+        """
+        stamp = _day_stamp(current)
+        quality = self._advisor.usable_fraction
+        for circuit in self._circuits:
+            rec_id = f"anomaly_capacity_limit_{circuit}_{stamp}"
+            finding = None
+            if not self._advisor.is_snoozed(_CAPACITY_REASON, current):
+                finding = capacity_limit_finding(self._analytics.supply_day_records(circuit, current))
+            if finding is None:
+                self._advisor.retract(rec_id)
+                continue
+            cold_days = int(finding["cold_days"])
+            undersupplied_days = int(finding["undersupplied_days"])
+            shortfall = float(finding["mean_shortfall_k"])
+            coldest = float(finding["coldest_mean_c"])
+            label = circuit.upper()
+            self._advisor.submit(
+                Recommendation(
+                    id=rec_id,
+                    category=RecommendationCategory.ANOMALY,
+                    severity=RecommendationSeverity.WARNING,
+                    title=(f"HC {label} fell below its room setpoint on {undersupplied_days} of {cold_days} cold days"),
+                    description=(
+                        f"On {undersupplied_days} of {cold_days} cold days (daily mean outdoor ≤ "
+                        f"0.0 °C, last {_CAPACITY_WINDOW_DAYS} days) HC {label} sat at least "
+                        f"{_CAPACITY_SHORTFALL_K:.0f} K below its heating setpoint for at least "
+                        f"{_CAPACITY_UNDERSUPPLY_SHARE:.0%} of the samples; mean shortfall "
+                        f"{shortfall:.1f} K, coldest day mean {coldest:.1f} °C. These controllers expose "
+                        "no max-flow or capacity register to read; the cause may equally be hydraulics, "
+                        "insulation, weather or an elevated setpoint. An observation, not a diagnosis."
+                    ),
+                    title_key="anomaly_capacity_limit",
+                    title_values={
+                        "circuit": label,
+                        "undersupplied": str(undersupplied_days),
+                        "cold_days": str(cold_days),
+                    },
+                    current_value=round(shortfall, 2),
+                    unit="K",
+                    reasons=(_CAPACITY_REASON,),
+                    confidence=clamp_confidence(
+                        min(_CAPACITY_MAX_CONFIDENCE, 0.5 + 0.05 * min(cold_days, 4))
+                        * (quality if quality is not None else 1.0)
+                    ),
+                )
+            )
 
     # ------------------------------------------------------------------
     # Anomaly producer (phase 3)
@@ -973,9 +1217,16 @@ class AdvisorEngine:
                     ),
                 )
             )
-        # Withdraw the anomaly recommendations that no longer hold.
+        # Withdraw the anomaly recommendations that no longer hold. Findings
+        # whose reasons belong to dedicated producers (outdoor sensor offset,
+        # capacity limit) manage their own lifecycle in those producers and
+        # are not touched here; the condensation ids are covered by ``found``.
         for rec in list(self._advisor.active_recommendations):
-            if rec.category is RecommendationCategory.ANOMALY and rec.id.rsplit("_", 1)[0] not in found:
+            if (
+                rec.category is RecommendationCategory.ANOMALY
+                and rec.id.rsplit("_", 1)[0] not in found
+                and not _PRODUCER_MANAGED_REASONS.intersection(rec.reasons)
+            ):
                 self._advisor.retract(rec.id)
 
     # ------------------------------------------------------------------

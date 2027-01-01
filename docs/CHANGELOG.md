@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file.
 
 ### ✨ New
 
+- **Outdoor sensor plausibility.** With a weather entity configured, the advisor compares the controller's outdoor sensor with the entity's current conditions. The median daily difference over the last 30 qualified days flags a persistent offset of 3 K or more after 14 days; confidence is capped at 0.5 because the weather source may itself be off. Observational and snoozable.
+- **Cold-day capacity observation.** While a circuit heats toward its setpoint, the advisor counts samples at least 1 K below it. At least three cold days (mean ≤ 0 °C) within 14 days, two or more undersupplied (60 % below), raise a per-circuit finding; confidence capped at 0.7. No max-flow register exists on these controllers: observational, not a diagnosis.
 - **Week-over-week electricity, split by cause.** `energy_bridge_week` compares the last seven days with the seven before: weather (degree days at last week's efficiency), hot water, efficiency and a labelled remainder. Incomplete weeks keep unproven causal shares in the remainder. An analysis of local day records.
 - **Tank-top temperature observation.** The daily local history shows summed minutes at or above the configured probe threshold. Separated periods count; this is neither a continuous hold nor a drinking-water hygiene assessment. It does not contribute to the health score, winter readiness or AI health reports.
 - **Recurring fault flags, by outdoor band.** Each single fault flag's starts and active minutes are counted over thirty days and sorted into the outdoor bands below 0 °C, 0–10 °C and from 10 °C, so a flag that only appears in frost is told apart from a constant one. The collective alarm keeps its own check.
