@@ -284,6 +284,7 @@ sensor turns on:
 | `cycling_starts_per_day` | More compressor starts within 24 hours than this mark conspicuous cycling; 0 switches this limit off | 0 (off; 0–100 in steps of 5) |
 | `legionella_temperature` | Tank temperature the health monitor's hygiene check expects on one day of each week (unreleased) | 60 (45–75 °C) |
 | `legionella_hold_minutes` | Minutes per day the tank must reach that temperature for the check to pass (unreleased) | 10 (1–120) |
+| `maintenance_interval_hours` | Operating hours after which the maintenance reminder fires; 0 keeps it off (unreleased) | 0 (off; 0–50,000 in steps of 100) |
 
 Set cycling limits under **Advice & AI → Health & cycling**. See
 [Smart Energy & Comfort](Smart-Energy-and-Comfort#cycling-figures-and-conspicuous-cycling).

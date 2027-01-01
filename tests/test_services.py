@@ -125,6 +125,7 @@ class TestServiceLifecycleInvariants:
             (DOMAIN, "export_ai_dashboard"),
             (DOMAIN, "generate_dashboard"),
             (DOMAIN, "export_heatpump_monitor"),
+            (DOMAIN, "reset_maintenance"),
             (DOMAIN, "generate_plant_report"),
             (DOMAIN, "set_controller_clock"),
             (DOMAIN, "snooze_anomaly"),

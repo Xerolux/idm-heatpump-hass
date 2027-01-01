@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorStateClass
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import EntityCategory
 
 from .entity import IdmCoordinatorEntityBase, build_entity_unique_id
 from .maintenance import interval_hours_from_options
@@ -28,7 +28,7 @@ class IdmMaintenanceSensor(IdmCoordinatorEntityBase, SensorEntity):
             translation_key="maintenance_hours_remaining",
             icon="mdi:calendar-clock",
             entity_category=EntityCategory.DIAGNOSTIC,
-            native_unit_of_measurement=UnitOfTime.HOURS,
+            native_unit_of_measurement="h",
             state_class=SensorStateClass.MEASUREMENT,
             suggested_display_precision=1,
         )

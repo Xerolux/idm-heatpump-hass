@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 ### ⚠️ Upgrade notes
 
 - **One new read-only sensor.** *Electricity change vs. previous week* appears with the Smart profile's energy statistics and needs two weeks of day records before it becomes available. Nothing is written to the plant; rollback is the previous version.
+- **Maintenance reminder is off by default.** `maintenance_interval_hours` stays 0 until you set it; the sensor is unavailable until then and needs a run-hour counter the plant exposes. Rollback drops the stored baseline with the integration.
 - **Two health checks collect first.** With the Health Monitor on, the hygiene and fault-flag checks start a five-week local history and give first verdicts after five and ten days. Match `legionella_temperature` and `legionella_hold_minutes` to your system under *Advice & AI → Health & cycling*; the default 60 °C for 10 minutes fits a periodic hot charge, not a low-temperature concept.
 
 ### ✨ New
@@ -28,6 +29,7 @@ All notable changes to this project will be documented in this file.
 - **Week-over-week electricity, split by cause.** The energy ledger now explains a changed weekly consumption instead of only showing it: `energy_bridge_week` compares the last seven complete days with the seven before and attributes the difference to weather (degree days at last week's efficiency), hot water, efficiency and a labelled remainder. An analysis of your own day records, nothing leaves Home Assistant.
 - **Hot-water hygiene check.** The Health Monitor keeps, per day, how long the tank top held each temperature. It flags a week in which no day reached the configured hygiene temperature for the configured time — an observation of the tank sensor only, with the minutes per day as evidence.
 - **Recurring fault flags, by outdoor band.** Each single fault flag's starts and active minutes are counted over thirty days and sorted into the outdoor bands below 0 °C, 0–10 °C and from 10 °C, so a flag that only appears in frost is told apart from a constant one. The collective alarm keeps its own check.
+- **Maintenance interval.** Set `maintenance_interval_hours` and the sensor `maintenance_hours_remaining` counts down the controller's own run-hour counter (compressor stage 1 over the web supplement, else the heat-source pump over Modbus); at zero a repair issue reminds you. `idm_heatpump.reset_maintenance` starts the interval again after the service. The baseline stays in Home Assistant.
 - **Winter readiness.** `health_winter_readiness` summarises the checks that should pass before the heating season — communication, plausible sensors, DHW target, backup heater on mild days, repeated alarms, recurring fault flags and the hygiene temperature — as `ok`, `problem` or `unknown`.
 
 ### 🐛 Bugfixes

@@ -439,7 +439,7 @@ class TestSensorAsyncSetupEntry:
         async_add = MagicMock(side_effect=lambda entities: added_entities.extend(entities))
 
         await async_setup_entry(MagicMock(), entry, async_add)
-        assert len(added_entities) == 5  # + connection mode + web last success
+        assert len(added_entities) == 6  # + maintenance + connection mode + web last success
 
     async def test_adds_runtime_api_version_diagnostic_sensor(self):
         from custom_components.idm_heatpump.sensor import IdmApiVersionSensor, async_setup_entry
@@ -486,7 +486,7 @@ class TestSensorAsyncSetupEntry:
 
         await async_setup_entry(MagicMock(), entry, async_add)
 
-        assert len(added_entities) == 3  # + connection mode + web last success
+        assert len(added_entities) == 4  # + maintenance + connection mode + web last success
         assert added_entities[0]._attr_unique_id == "test_entry_idm_api_version"
 
     async def test_unused_sensor_is_registered_when_hide_unused_disabled(self):

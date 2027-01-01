@@ -209,6 +209,8 @@
         "custom_components/idm_heatpump/health_monitor.py",
         "custom_components/idm_heatpump/internal_messages.py",
         "custom_components/idm_heatpump/log_filter.py",
+        "custom_components/idm_heatpump/maintenance.py",
+        "custom_components/idm_heatpump/maintenance_entities.py",
         "custom_components/idm_heatpump/plant_history.py",
         "custom_components/idm_heatpump/repairs.py",
         "custom_components/idm_heatpump/service_report.py",
