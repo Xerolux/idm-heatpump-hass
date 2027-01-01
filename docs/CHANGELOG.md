@@ -16,6 +16,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **Outdoor comparison history.** Beta 2 paired history lacks an entity identifier and relearns once; selecting another weather entity restarts only that comparison. Cold-day, energy and model history are unaffected.
+
+### 🐛 Bugfixes
+
+- **Weather forecast units.** Use the weather entity's declared Celsius or Fahrenheit unit before calculating heat demand, expected COP or the eight-day outlook. Unknown or changing units omit weather predictions rather than treating raw values as Celsius.
+
 ## [0.48.0-b2] - 2027-01-01
 
 ### ⚠️ Upgrade notes

@@ -307,6 +307,7 @@ class AdvisorAnalytics:
         # Sensor-offset finding: day -> [plant_sum, count, weather_sum,
         # last UTC hour]. Only the first usable pair per hour contributes.
         self._outdoor_pairs: dict[str, list[float]] = {}
+        self._outdoor_pairs_source: str | None = None
         # Capacity-limit finding: circuit -> day -> [samples,
         # undersupplied, shortfall_sum] while the circuit heated to its
         # setpoint, plus [outdoor_sum, count, last UTC hour] per day.
@@ -387,6 +388,14 @@ class AdvisorAnalytics:
     # ------------------------------------------------------------------
     # Sensor-offset and capacity-limit daily stores
     # ------------------------------------------------------------------
+
+    def bind_outdoor_weather_source(self, entity_id: str | None) -> None:
+        """Do not describe one weather source's historical pairs as another's."""
+        if entity_id == self._outdoor_pairs_source and (entity_id is not None or not self._outdoor_pairs):
+            return
+        self._outdoor_pairs.clear()
+        self._outdoor_pairs_source = entity_id
+        self._schedule_save(force=True)
 
     def observe_outdoor_pair(self, plant_c: float | None, weather_c: float | None, now: datetime | None = None) -> None:
         """Keep matched, plausible readings, at most one pair per UTC hour."""
@@ -849,6 +858,7 @@ class AdvisorAnalytics:
             "capacity_kwh_per_k": self._capacity_kwh_per_k,
             # Old beta's independent source totals cannot be converted to pairs.
             "outdoor_paired_hours": self._outdoor_pairs,
+            "outdoor_pairs_source": self._outdoor_pairs_source,
             "supply_days": self._supply_days,
             "supply_outdoor_hours": self._supply_day_outdoor,
             "last_day": self._last_day,
@@ -907,6 +917,8 @@ class AdvisorAnalytics:
                 for day, values in day_outdoor.items()
                 if (valid_vals := _valid_num_list(values, 2)) is not None
             }
+        source = stored.get("outdoor_pairs_source")
+        self._outdoor_pairs_source = source if isinstance(source, str) and source else None
         outdoor_pairs = stored.get("outdoor_paired_hours")
         if isinstance(outdoor_pairs, dict):
             self._outdoor_pairs = {

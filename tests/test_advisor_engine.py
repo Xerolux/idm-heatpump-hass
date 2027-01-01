@@ -744,7 +744,7 @@ def _configure_hass(
     engine: AdvisorEngine, *, pv: Any = None, price: Any = None, weather: dict[str, Any] | None = None
 ) -> None:
     engine._hass.services.async_call = AsyncMock(return_value=weather if weather is not None else _weather_payload())
-    states: dict[str, Any] = {}
+    states: dict[str, Any] = {"weather.home": _weather_state(1.0)}
     if pv is not None:
         states["sensor.pv_forecast"] = pv
     if price is not None:
@@ -885,10 +885,49 @@ async def test_forecast_refresh_survives_service_failure() -> None:
     data = {"power_consumption_hp": 2.0}
     engine, _advisor, _analytics, _coordinator = _engine(data, weather_entity="weather.home")
     engine._hass.services.async_call = AsyncMock(side_effect=OSError("down"))
+    engine._hass.states.get = MagicMock(return_value=_weather_state(1.0))
     await engine.async_refresh_forecasts(now=T0)
     assert engine.weather_hours == []
     assert engine.dhw_window is None
     assert engine.plan is None
+
+
+async def test_forecast_units_feed_both_horizons_and_cop_lookup(monkeypatch) -> None:
+    data = {"hc_a_room_temp": 21.0}
+    for unit, raw in (("°C", 5.0), ("°F", 41.0)):
+        engine, _advisor, analytics, _coordinator = _engine(data, weather_entity="weather.home")
+        monkeypatch.setattr(type(analytics), "heat_loss_w_per_k", property(lambda self: 100.0))
+        engine._hass.states.get = MagicMock(return_value=_weather_state(raw, unit))
+        forecast = [{"datetime": _iso(_hour(hour)), "temperature": raw} for hour in range(1, 25)]
+        forecast.append({"datetime": _iso(_hour(48)), "temperature": raw})
+        engine._hass.services.async_call = AsyncMock(return_value={"weather.home": {"forecast": forecast}})
+        await engine.async_refresh_forecasts(now=T0)
+        assert engine.plan["predicted_heat_demand_kwh"] == 38.4
+        assert engine.weather_hours == [(_hour(hour), 5.0) for hour in range(1, 25)]
+        assert engine.outlook_weather[-1] == (_hour(48), 5.0)
+        analytics.expected_cop = MagicMock(return_value=SimpleNamespace(cop=3.0))
+        assert engine._expected_cop_for_hour(_hour(1)) == 3.0
+        analytics.expected_cop.assert_called_once_with(5.0, 35.0)
+        engine._hass.services.async_call.assert_awaited_once()
+
+
+async def test_unknown_or_changed_forecast_unit_fails_closed() -> None:
+    engine, _advisor, _analytics, _coordinator = _engine({}, weather_entity="weather.home")
+    engine._hass.services.async_call = AsyncMock(return_value=_weather_payload())
+    for state in (
+        None,
+        _weather_state(5.0, None),
+        _weather_state(5.0, "K"),
+        _weather_state(5.0, condition="unavailable"),
+    ):
+        engine._hass.states.get = MagicMock(return_value=state)
+        await engine.async_refresh_forecasts(now=T0)
+        assert engine.weather_hours == [] and engine.outlook_weather == []
+    engine._hass.services.async_call.assert_not_called()
+    engine._hass.states.get = MagicMock(side_effect=[_weather_state(5.0), _weather_state(41.0, "°F")])
+    await engine.async_refresh_forecasts(now=T0)
+    assert engine.weather_hours == [] and engine.outlook_weather == []
+    assert parse_hourly_temperatures(_weather_payload()["weather.home"]["forecast"], T0, unit="K") == []
 
 
 async def test_forecast_loop_runs_until_cancelled() -> None:
