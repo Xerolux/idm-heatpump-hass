@@ -2362,11 +2362,12 @@ def test_capacity_limit_producer_flags_and_retracts_per_circuit() -> None:
         circuits=("a", "b"),
     )
     for offset in (3, 2, 1):
-        for hour in range(12):
-            analytics.observe_supply_outdoor(-5.0, _day(offset).replace(hour=hour))
+        day = T0.astimezone(_TEST_ZONE).replace(hour=12) - timedelta(days=offset)
+        for hour in range(6, 18):
+            analytics.observe_supply_outdoor(-5.0, day.replace(hour=hour))
         for _ in range(24):
-            analytics.observe_supply_sample("a", 2.0, _day(offset))
-            analytics.observe_supply_sample("b", 0.2, _day(offset))
+            analytics.observe_supply_sample("a", 2.0, day)
+            analytics.observe_supply_sample("b", 0.2, day)
 
     engine._produce_capacity_limits(T0)
 
@@ -2395,10 +2396,11 @@ def test_capacity_limit_producer_honors_snoozed_reason() -> None:
         {"outdoor_temp": -5.0, "hc_a_room_temp": 19.0, "hc_a_room_setpoint_heat_normal": 21.0}
     )
     for offset in (3, 2, 1):
-        for hour in range(12):
-            analytics.observe_supply_outdoor(-5.0, _day(offset).replace(hour=hour))
+        day = T0.astimezone(_TEST_ZONE).replace(hour=12) - timedelta(days=offset)
+        for hour in range(6, 18):
+            analytics.observe_supply_outdoor(-5.0, day.replace(hour=hour))
         for _ in range(24):
-            analytics.observe_supply_sample("a", 2.0, _day(offset))
+            analytics.observe_supply_sample("a", 2.0, day)
     engine._produce_capacity_limits(T0)
     assert engine.anomaly_active
     assert advisor.snooze("room_setpoint_unmet_on_cold_days", 7, now=T0) is True

@@ -1,5 +1,30 @@
 # Optional IDM plant telemetry
 
+## Optional fleet comparison
+
+Under **Reconfigure → Telemetry** the fleet switch needs its own consent
+alongside plant reports. It starts off. Enable observation or simulation
+in **Advisor & AI** to supply local samples. Existing reports never enroll
+you. Disable either switch to stop new contributions. The
+[privacy notice and deletion form](https://idmtools.xerolux.de/telemetry.html#fleet)
+cover both records. Fleet data are identifiable and are not used to train a language model.
+
+After a successful report, at most once per 24 hours, the separate
+`idm-fleet-v1` request links its report ID and consent timestamp to one
+5 K outdoor band, observed minutes, heating performance factor and available
+compressor starts and defrosts per 24 observed hours. The last 24 hours
+must contain four post-consent hours and 1 kWh of heating electricity in
+one band. The best covered eligible band wins. Local imports, sensor gaps
+over 20 minutes, household readings and room values are excluded.
+
+The admin panel compares the latest contribution per other plant in 30 days
+for matching heat pump model, Navigator family and temperature band.
+Each median requires ten other distinct reported myIDM IDs. IDs and readings
+are self-reported. Building, firmware and usage can differ. The comparison
+is a reason to check conditions, never an automatic adjustment. Results
+expire locally after 48 hours. The encrypted server extension expires after
+30 days. Backups may remain for another six months.
+
 Telemetry is **off by default**. Under **Reconfigure → Telemetry**, one explicit
 switch consents to the complete plant-only schema. Enter the actual heat-pump
 myIDM ID once; it is transmitted unchanged. The controller myIDM ID is used automatically when available. No anonymization is claimed.

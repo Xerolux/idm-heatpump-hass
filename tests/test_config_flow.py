@@ -3347,6 +3347,7 @@ class TestWebOnlyFallbackDuringSetup:
         _, kwargs = flow.async_create_entry.call_args
         assert kwargs["options"][CONF_WEB_ENABLED] is True
         assert kwargs["options"][CONF_WEB_SCAN_INTERVAL] == 45
+        assert kwargs["options"]["feature_profile"] == "vanilla"
         assert CONF_SCAN_INTERVAL in kwargs["options"], "web-only entries still need the Modbus defaults"
 
 
@@ -4368,6 +4369,23 @@ class TestTelemetryConsent:
         assert options["telemetry"] is enabled
         assert options["telemetry_myidm_id"] == ("TEST-Serial-123" if enabled else "")
         assert bool(options["telemetry_consent_at"]) is enabled
+
+    async def test_fleet_requires_its_own_consent_and_clears_on_withdrawal(self):
+        flow = _make_flow()
+        entry = MagicMock(options={})
+        with (
+            patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+            patch.object(flow, "async_update_and_abort") as save,
+        ):
+            data = {"telemetry": True, "telemetry_myidm_id": "TEST-Serial-123", "fleet_comparison": True}
+            await flow.async_step_telemetry(data)
+            entry.options = save.call_args.kwargs["options"]
+            stamp = entry.options["fleet_consent_at"]
+            assert stamp and entry.options["fleet_policy"] == "idm-fleet-v1"
+            await flow.async_step_telemetry(data)
+            assert save.call_args.kwargs["options"]["fleet_consent_at"] == stamp
+            await flow.async_step_telemetry({**data, "telemetry": False})
+            assert "fleet_consent_at" not in save.call_args.kwargs["options"]
 
     async def test_resubmitting_an_unchanged_consent_keeps_its_stamp(self):
         flow = _make_flow()

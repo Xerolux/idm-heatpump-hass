@@ -20,12 +20,28 @@ All notable changes to this project will be documented in this file.
 
 ### ⚠️ Upgrade notes
 
+- **Tariff and learning inputs.** Incomplete tariffs and uncertain learning windows are now omitted rather than guessed. Existing configuration and history remain unchanged.
+
+### 🐛 Bugfixes
+
+- Require fully priced forecast hours for tariff advice, native optimizer and bridge. Honor explicit interval ends, weight prices by duration, and exclude gaps or overlaps; start-only feeds retain their inferred minute grid.
+- Learn room-temperature drift only with known non-cooling operating feedback and a known curve. Compare comfort around one observed curve change only, with stable curves on both sides.
+
+## [0.48.0-b4] - 2027-01-02
+
+### ⚠️ Upgrade notes
+
+- **New installations** default to Standard with local readings and controls. Choose Advanced for the Predictive Advisor. Existing installations retain their profile. Fleet comparison requires separate consent in Reconfigure → Telemetry.
 - **Generated Flow Card.** Regenerate the optional custom card if an earlier export used a flat `entities:` mapping. Replace that card only; existing dashboards and manual settings remain untouched.
+
+### ✨ New
+
+- Check each circuit’s comfort, next steps and learning progress. The local one-hour prediction must beat unchanged temperature on held-out observations. Compare measured time below the comfort floor before and after a curve change.
+- Optional fleet comparison uses eligible heating intervals after consent. Results need ten other plant IDs for the same model, controller family and outdoor temperature band. [Privacy and deletion](https://idmtools.xerolux.de/telemetry.html#fleet).
 
 ### 🐛 Bugfixes
 
 - Bind the optional generated Heat Pump Flow Card to its supported sections using registered IDs. Start without inferred circuits or PV production; keep plant topology configurable.
-- Require fully priced forecast hours for tariff advice, native optimizer and bridge. Honor explicit interval ends, weight prices by duration, and exclude gaps or overlaps; start-only feeds retain their inferred minute grid.
 
 ## [0.48.0-b3] - 2027-01-01
 

@@ -165,6 +165,34 @@ async def test_setup_finishes_with_write_protection() -> None:
     assert result["options"]["write_protection"] is True
 
 
+async def test_standard_installation_needs_no_extra_steps() -> None:
+    flow = IdmHeatpumpConfigFlow()
+    flow._data = {"name": "IDM"}
+    field = next(key for key in _build_setup_review_schema({}).schema if key == "feature_profile")
+    assert field.default() == "vanilla"
+    result = await flow.async_step_setup_review({})
+    options = result["options"]
+    assert options["feature_profile"] == "vanilla"
+    assert options["write_protection"] is False
+    assert not options["ai_advisor"] and not options.get("telemetry") and not options.get("fleet_comparison")
+
+
+async def test_advanced_installation_preserves_read_only_through_model_selection() -> None:
+    flow = IdmHeatpumpConfigFlow()
+    flow._data = {"name": "IDM"}
+    result = await flow.async_step_setup_review(
+        {"feature_profile": "smart", "plant_model_family": "other", "write_protection": True}
+    )
+    assert result["step_id"] == "plant_model_other"
+    result = await flow.async_step_plant_model_other({"plant_model_other": "My model"})
+    assert result["step_id"] == "feature_notice"
+    result = await flow.async_step_feature_notice({"confirm_new_features": True})
+    options = result["options"]
+    assert options["feature_profile"] == "smart" and options["write_protection"]
+    assert options["predictive_advisor"]
+    assert not options["ai_advisor"] and not options.get("telemetry") and not options.get("fleet_comparison")
+
+
 async def test_plant_zones_are_configured_and_cleared() -> None:
     flow = _options_flow({CONF_ZONE_COUNT: 0})
     await flow.async_step_init()

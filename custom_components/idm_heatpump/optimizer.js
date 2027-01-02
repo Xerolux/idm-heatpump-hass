@@ -18,6 +18,120 @@ function comfortHours(rows, id, start, end) {
   return { hours, cold };
 }
 
+// Fit a one-hour temperature drift on disjoint local windows. Hold out the newest third.
+function roomModel(rows, id, live) {
+  const c = live.circuits[id];
+  const usable = (x) => {
+    const v = x.circuits?.[id];
+    return (
+      !x.imported &&
+      Number.isFinite(v?.room) &&
+      v.room >= 5 &&
+      v.room <= 35 &&
+      Number.isFinite(v.target) &&
+      v.target === c.target &&
+      Number.isFinite(v.curve) &&
+      v.curve === c.curve &&
+      Number.isFinite(x.outdoor) &&
+      Number.isFinite(live.outdoor) &&
+      Math.abs(x.outdoor - live.outdoor) <= 3 &&
+      // "cooling" is the learned temperature drift, not plant feedback.
+      // Mode is the controller's bitmask (cooling = 2). Unknown is not
+      // evidence of non-cooling, even with a heating circuit target.
+      Number.isInteger(x.mode) &&
+      x.mode >= 0 &&
+      x.mode <= 15 &&
+      (x.mode & 2) === 0 &&
+      Number.isFinite(x.observed) &&
+      x.observed <= live.observed
+    );
+  };
+  const deltas = [];
+  let first, previous;
+  if (usable(live) && typeof live.running === "boolean") {
+    for (const x of rows) {
+      if (
+        !usable(x) ||
+        !previous ||
+        x.observed <= previous.observed ||
+        x.observed - previous.observed > 1200
+      )
+        first = undefined;
+      previous = x;
+      if (!usable(x)) continue;
+      if (!first && x.running === live.running) first = x;
+      if (!first) continue;
+      const seconds = x.observed - first.observed;
+      if (seconds < 3300) continue;
+      const change = x.circuits[id].room - first.circuits[id].room;
+      if (seconds <= 3900 && Math.abs(change) <= 2)
+        deltas.push((change * 3600) / seconds);
+      first = x.running === live.running ? x : undefined;
+    }
+  }
+  const count = deltas.length;
+  if (count < 24) return { count };
+  const split = Math.floor((count * 2) / 3);
+  const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+  const drift = mean(deltas.slice(0, split));
+  const test = deltas.slice(split);
+  const error = mean(test.map((x) => Math.abs(x - drift)));
+  const baseline = mean(test.map(Math.abs));
+  const forecast = c.room + drift;
+  return {
+    count,
+    error,
+    baseline,
+    tests: test.length,
+    forecast:
+      error < baseline && forecast >= 5 && forecast <= 35 ? forecast : null,
+  };
+}
+
+// Only score an observed transition, never the first stored setting.
+function curveOutcome(rows, id, now) {
+  let pivot, previous, priorCurve, nextCurve;
+  for (const x of rows) {
+    if (x.observed > now) continue;
+    const c = x.circuits?.[id];
+    if (x.imported || !Number.isFinite(c?.curve)) {
+      previous = undefined;
+      continue;
+    }
+    if (previous && c.curve !== previous.circuits[id].curve) {
+      const elapsed = x.observed - previous.observed;
+      pivot = elapsed > 0 && elapsed <= 1200 ? x.observed : undefined;
+      priorCurve = previous.circuits[id].curve;
+      nextCurve = c.curve;
+    }
+    previous = x;
+  }
+  if (!pivot || now - pivot < 86400) return null;
+  const sample = rows.filter(
+    (x) => x.observed >= pivot - 86400 && x.observed <= pivot + 86400,
+  );
+  const start = sample[0]?.circuits?.[id];
+  if (
+    !Number.isFinite(start?.target) ||
+    !Number.isFinite(start.floor) ||
+    sample.some(
+      (x) =>
+        x.circuits?.[id]?.target !== start.target ||
+        x.circuits[id].floor !== start.floor ||
+        x.circuits[id].curve !== (x.observed < pivot ? priorCurve : nextCurve),
+    )
+  )
+    return null;
+  const before = comfortHours(sample, id, pivot - 86400, pivot);
+  const after = comfortHours(sample, id, pivot, pivot + 86400);
+  if (Math.min(before.hours, after.hours) < 20) return null;
+  return {
+    pivot,
+    before: (100 * before.cold) / before.hours,
+    after: (100 * after.cold) / after.hours,
+  };
+}
+
 function summarizeDays(series, start, end) {
   const valid = (key, field, low, high) =>
     (series[key] || []).filter(
@@ -468,6 +582,7 @@ details article p{margin:4px 0}
       analysis = {},
       sources = {},
       epochs = {},
+      fleet = { status: "off" },
       series,
       live,
       days,
@@ -626,11 +741,41 @@ details article p{margin:4px 0}
             (c.room < c.target
               ? tr(" unter Soll", " below target")
               : tr(" über Soll", " above target"));
+          const recent = comfortHours(rows, id, r.observed - 86400, r.observed);
+          const persistent =
+            recent.hours >= 18 && recent.cold >= recent.hours * 0.8;
           const advice = c.cold
-            ? tr(
-                "Vergleiche den Fühler mit einem Raumthermometer und prüfe, ob die Ventile offen sind. So erkennst du Messfehler oder zu wenig Durchfluss.",
-                "Compare the sensor with a room thermometer and check that valves are open to distinguish measurement and flow problems.",
-              )
+            ? (persistent
+                ? tr(
+                    "Seit mindestens 80 % der erfassten Zeit zu kühl. ",
+                    "Too cold for at least 80% of recorded time. ",
+                  )
+                : "") +
+              tr(
+                "Prüfe zuerst Zeitprogramm und Raumfühler, dann die Ventile dieses Kreises. ",
+                "Check this circuit’s schedule and sensor first, then its valves. ",
+              ) +
+              (circuits.some(([other, v]) => other !== id && v.cold === false)
+                ? tr(
+                    "Andere Kreise erreichen die Komfortgrenze. Lass die gemeinsame Einstellung unverändert. ",
+                    "Other circuits reach the comfort floor. Keep the shared setting unchanged. ",
+                  )
+                : "") +
+              (r.running
+                ? tr(
+                    "Vergleiche die Temperatur nach zwei Stunden erneut. ",
+                    "Check the temperature again in two hours. ",
+                  )
+                : tr(
+                    "Prüfe die Heizfreigabe. Vergleiche nach dem nächsten Heizlauf erneut. ",
+                    "Check whether heating is enabled. Recheck after the next heating cycle. ",
+                  )) +
+              (persistent
+                ? tr(
+                    "Bleibt es trotz Heizbetrieb zu kalt, lass den Durchfluss prüfen.",
+                    "If it stays cold despite heating, ask the installer to check flow.",
+                  )
+                : "")
             : high
               ? tr(
                   "Prüfe, ob Sonne oder andere Wärmequellen den Raum erwärmen. Eine Absenkung könnte ihn nachts auskühlen.",
@@ -1070,6 +1215,175 @@ details article p{margin:4px 0}
         };
       }
       renderTrend(this.ranges.get(entry_id) || 7);
+      const peers = put(layout, "article", "", "wide");
+      heading(
+        peers,
+        "chart-bell-curve",
+        tr("Vergleich mit ähnlichen Anlagen", "Peer comparison"),
+      );
+      if (fleet.status === "ready") {
+        const own = fleet.own;
+        put(
+          peers,
+          "p",
+          tr("Deine Anlage / Median · ", "Your plant / median · ") +
+            number(own.band) +
+            tr(" bis unter ", " to below ") +
+            temp(own.band + 5) +
+            " · " +
+            number(own.minutes / 60, " h") +
+            " · " +
+            fmt(fleet.at * 1000),
+        );
+        for (const [k, label, scale] of [
+          ["cop", tr("Heiz-Arbeitszahl", "Heating performance factor"), 100],
+          ["starts", tr("Starts je 24 h", "Starts per 24 h"), 10],
+          ["defrost", tr("Abtauungen je 24 h", "Defrosts per 24 h"), 10],
+        ]) {
+          if (fleet.medians[k] != null)
+            line(
+              peers,
+              label,
+              number(own[k] / scale) + " / " + number(fleet.medians[k] / scale),
+            );
+        }
+        const ratio = own.cop / fleet.medians.cop;
+        if (ratio < 0.9)
+          put(
+            peers,
+            "p",
+            tr(
+              "Deine Heiz-Arbeitszahl liegt mehr als 10 % unter dem Median. Vergleiche zuerst Vorlauf, Abtauungen und Wärmebedarf über mehrere Tage. Ändere die Heizkurve nur bei passendem Raumkomfort.",
+              "Heating efficiency is over 10% below the median. Compare flow temperature, defrosts and heat demand over several days. Check comfort before adjusting the curve.",
+            ),
+          );
+        if (
+          fleet.medians.starts > 0 &&
+          own.starts > 1.25 * fleet.medians.starts
+        )
+          put(
+            peers,
+            "p",
+            tr(
+              "Mehr als 25 % zusätzliche Starts. Prüfe Taktlängen und offene Heizflächen, bevor du Einstellungen änderst.",
+              "Over 25% more starts. Check cycle lengths and open circuits before adjusting settings.",
+            ),
+          );
+        put(
+          peers,
+          "small",
+          tr(
+            "Mindestens zehn andere gemeldete Anlagen pro Kennzahl, gleiches Modell, Navigator-Familie und Temperaturband. Letzte Meldung je Anlage in 30 Tagen. Gebäude und Nutzung können abweichen. Kein Effizienznachweis.",
+            "At least ten other reported plants per metric, same model, Navigator family and temperature band. Latest report per plant in 30 days. Buildings and usage vary. This is an observational comparison.",
+          ),
+        );
+      } else {
+        put(
+          peers,
+          "p",
+          {
+            off: tr(
+              "Ausgeschaltet. Freiwillige Teilnahme über Neu konfigurieren → Telemetrie. Die lokale Beratung funktioniert unabhängig davon.",
+              "Off. Optional participation via Reconfigure → Telemetry. Local advice works independently.",
+            ),
+            setup: tr(
+              "Prüfe Modell, Navigator und Optimizer-Modus.",
+              "Check model, Navigator and optimizer mode.",
+            ),
+            waiting: tr(
+              "Für den nächsten Tagesbericht werden vier beobachtete Stunden im selben 5-K-Bereich und mindestens 1 kWh Heizstrom nach Freigabe benötigt.",
+              "The next daily report needs four observed hours in one 5 K band and at least 1 kWh heating electricity after consent.",
+            ),
+            collecting: tr(
+              "Beitrag angenommen. Für den Median fehlen noch vergleichbare Anlagen. Mindestens zehn andere Kennungen sind erforderlich.",
+              "Contribution accepted. A median needs at least ten other comparable plant IDs.",
+            ),
+            unavailable: tr(
+              "Vergleich derzeit nicht erreichbar. Nächster Versuch mit dem nächsten geeigneten Tagesbericht.",
+              "Comparison unavailable. The next eligible daily report will try again.",
+            ),
+          }[fleet.status],
+        );
+      }
+      if (!old && circuits.length) {
+        const learning = put(layout, "article");
+        heading(
+          learning,
+          "chart-line",
+          tr("Was dein Haus gelernt hat", "Local learning"),
+        );
+        put(
+          learning,
+          "p",
+          tr(
+            "Prognose für eine Stunde aus ähnlichen Außentemperaturen (±3 °C), gleichem Soll, gleicher Kurve und gleichem Startzustand. Die neuesten Messungen prüfen das Modell.",
+            "One-hour forecast using similar outdoor temperatures (±3 °C), the same target, curve and initial running state. The latest observations test the model.",
+          ),
+        );
+        for (const [id, c] of circuits) {
+          const m = roomModel(rows, id, r);
+          put(learning, "h3", nameOf(id));
+          if (
+            c.room == null ||
+            c.target == null ||
+            r.outdoor == null ||
+            typeof r.running !== "boolean" ||
+            r.cooling
+          ) {
+            put(
+              learning,
+              "p",
+              tr(
+                "Benötigt Raum-, Soll- und Außentemperatur sowie Betriebszustand außerhalb der Kühlung.",
+                "Needs room, target and outdoor temperatures and operating status outside cooling.",
+              ),
+            );
+            continue;
+          }
+          line(
+            learning,
+            tr("Passende Stunden", "Matching hours"),
+            String(m.count),
+          );
+          if (m.count < 24)
+            put(
+              learning,
+              "small",
+              tr(
+                "Für den ersten Test fehlen noch ",
+                "Hours needed before testing: ",
+              ) +
+                (24 - m.count) +
+                tr(" passende Stunden.", ""),
+            );
+          else {
+            line(learning, tr("Teststunden", "Test hours"), String(m.tests));
+            line(
+              learning,
+              tr(
+                "Mittlerer Fehler · Modell / gleichbleibend",
+                "Mean error · model / unchanged",
+              ),
+              m.error.toFixed(3) + " / " + m.baseline.toFixed(3) + " K",
+            );
+            if (m.forecast != null)
+              line(
+                learning,
+                tr("In etwa einer Stunde", "In about one hour"),
+                temp(m.forecast),
+              );
+            else
+              put(
+                learning,
+                "small",
+                tr(
+                  "Noch kein verlässlicher Vorteil gegenüber einer gleichbleibenden Temperatur.",
+                  "No reliable improvement over unchanged temperature yet.",
+                ),
+              );
+          }
+        }
+      }
       const review = put(layout, "details");
       review.dataset.id = entry_id + "-review";
       review.open = expanded.has(review.dataset.id);
@@ -1089,6 +1403,35 @@ details article p{margin:4px 0}
           "Room temperatures before and after the current setting was first observed. Initial observation also starts a period. Weather, targets and use can affect the result.",
         ),
       );
+      for (const [id] of circuits) {
+        const outcome = curveOutcome(rows, id, r.observed);
+        if (!outcome) {
+          put(
+            review,
+            "small",
+            nameOf(id) +
+              tr(
+                " · Für den Komfortvergleich fehlen ein einzelner beobachteter Kurvenwechsel oder je 20 von 24 Stunden davor und danach mit stabiler Kurve, gleichem Soll und gleicher Grenze.",
+                " · Needs a single observed curve change and 20 of 24 hours on each side with a stable curve and the same target and floor.",
+              ),
+          );
+          continue;
+        }
+        review.open = true;
+        line(
+          review,
+          nameOf(id) + " · " + fmt(outcome.pivot * 1000),
+          number(outcome.before, " %") + " → " + number(outcome.after, " %"),
+        );
+        put(
+          review,
+          "p",
+          tr(
+            "Zeit unter Komfortgrenze, 24 h vor und nach der Änderung. Wetter und Nutzung können mitwirken.",
+            "Time below the comfort floor, 24 h before and after the change. Weather and use can affect results.",
+          ),
+        );
+      }
       for (const [id, started] of Object.entries(epochs)) {
         const pivot = dayIndex(started * 1000);
         const length = Math.min(7, today - pivot - 1);

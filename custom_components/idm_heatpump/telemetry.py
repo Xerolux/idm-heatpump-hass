@@ -23,6 +23,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
+from . import fleet
 from .cloud_scheduler import entry_cloud_scheduler
 from .const import (
     CONF_PLANT_MODEL,
@@ -151,6 +152,9 @@ class Telemetry:
         self._entry = entry
         self._coordinator = coordinator
         self._version = _version(version)
+        self._fleet_stamp = fleet.consent(entry.options)
+        self._fleet_result: dict[str, Any] = {}
+        self._fleet_at = 0.0
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.telemetry.{entry.entry_id}", serialize_in_event_loop=True
         )
@@ -368,6 +372,9 @@ class Telemetry:
         now = time.time()
         self._baseline = self._totals()
         if stored.get("consent_at") == self._entry.options.get(CONF_TELEMETRY_CONSENT_AT):
+            if self._fleet_stamp and stored.get("fleet_stamp") == self._fleet_stamp:
+                self._fleet_at = min(now, _number(stored.get("fleet_at")) or 0)
+                self._fleet_result = stored.get("fleet_result") or {}
             previous = _number(stored.get("last_attempt"))
             self._last_attempt = min(previous, now) if previous is not None else now
             self._pending = self._numeric_mapping(stored.get("counters"))
@@ -493,6 +500,11 @@ class Telemetry:
             "pending_report_id": self._pending_report_id,
             "outbox": self._outbox,
             "outbox_elapsed": self._outbox_elapsed,
+            **(
+                {"fleet_stamp": self._fleet_stamp, "fleet_at": self._fleet_at, "fleet_result": self._fleet_result}
+                if self._fleet_stamp and self._fleet_stamp == fleet.consent(self._entry.options)
+                else {}
+            ),
         }
 
     async def async_stop(self) -> None:
@@ -530,6 +542,52 @@ class Telemetry:
         del hass
         if entry.options.get(CONF_TELEMETRY) is not True:
             await self.async_stop()
+
+    def _fleet_allowed(self) -> bool:
+        return bool(
+            self._fleet_stamp
+            and self.consent_active
+            and self._fleet_stamp == fleet.consent(self._entry.options)
+            and self.myidm_id == self._entry.options.get(CONF_TELEMETRY_MYIDM)
+        )
+
+    def fleet_status(self) -> dict[str, Any]:
+        """Return only the current entry's comparison, with a two-day freshness limit."""
+        if not self._fleet_allowed():
+            return {"status": "off"}
+        if self._fleet_result.get("status") == "setup":
+            return {"status": "setup"}
+        if not self._fleet_result or time.time() - self._fleet_at > 172800:
+            return {"status": "waiting"}
+        return {**self._fleet_result, "at": self._fleet_at}
+
+    async def _share_fleet(self, report: dict[str, Any]) -> None:
+        """A separate daily POST after durable v3 success, independent of delivery retries."""
+        now = time.time()
+        if not self._fleet_allowed() or now - self._fleet_at < 86400 or report["myidm_id"] != self.myidm_id:
+            return
+        optimizer = getattr(self._entry.runtime_data, "optimizer", None)
+        if not optimizer or not report.get("heatpump_model") or not report.get("navigator"):
+            self._fleet_result = {"status": "setup"}
+            return
+        own = fleet.contribution(optimizer.rows, self._fleet_stamp, int(now))
+        if not own:
+            return
+        self._fleet_at = now
+        self._fleet_result = {"status": "unavailable"}
+        packet = {**own, "policy": fleet.POLICY, "report_id": report["report_id"], "consent_at": self._fleet_stamp}
+        try:
+            await self._store.async_save(self._serialize())
+            if not self._fleet_allowed():
+                return
+            async with async_get_clientsession(self._hass).post(
+                fleet.URL, json=packet, timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False
+            ) as response:
+                if response.status == 200 and self._fleet_allowed():
+                    self._fleet_result = fleet.receipt(await response.json(), own)
+                    await self._store.async_save(self._serialize())
+        except (aiohttp.ClientError, TimeoutError, OSError, ValueError):
+            _LOGGER.debug("Fleet comparison unavailable")
 
     async def async_send_now(self) -> str | None:
         """Explicitly submit one report; return its outcome, or None when nothing was sent."""
@@ -608,12 +666,14 @@ class Telemetry:
                 self._started = time.monotonic()
                 self._baseline = self._totals()
                 self._duration_ready = True
+                delivered = self._outbox
                 self._outbox = None
                 self._outbox_elapsed = 0
                 self._pending_report_id = None
                 self._record_result(RESULT_ACCEPTED)
                 await self._store.async_save(self._serialize())
                 self._save_scheduled = False
+                await self._share_fleet(delivered)
             except (aiohttp.ClientError, TimeoutError, OSError):
                 _LOGGER.debug("IDM telemetry submission unavailable; retaining the report for the next daily slot")
                 self._record_result(RESULT_UNAVAILABLE)
