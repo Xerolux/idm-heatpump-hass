@@ -364,6 +364,16 @@ kopierst das Ergebnis selbst an.
 | `entry_id` | ja | Der IDM-Integrationseintrag, für den das Dashboard erzeugt wird. |
 | `include_flow_card` | nein | Bindet eine vorgemapte `custom:heatpump-flow-card`-Sektion in die Übersicht ein. Setzt die Companion-Karte Heatpump Flow Card aus HACS voraus; ohne sie würde die Karte als unbekannte Custom-Karte erscheinen. |
 
+Die optionale Flow Card verwendet die Bereiche `heatpump` und `dhw`
+der Companion-Karte mit den tatsächlichen Entity-IDs des ausgewählten
+Integrationseintrags. Sie beginnt als einfache schreibgeschützte Skizze ohne
+angenommene Heizkreise, Pufferspeicher oder PV-Erzeugung. Hydraulik und
+Heizkreistypen können im Karteneditor angepasst werden. PV-Überschuss ist
+keine PV-Erzeugung. Enthält ein älterer Export eine flache `entities:`-Liste
+für diese Custom-Karte, das Dashboard neu erzeugen und nur diese Karte ersetzen
+(eigene Anpassungen beibehalten). Bestehende Dashboards werden nie automatisch
+verändert.
+
 **Beispiel (Entwicklerwerkzeuge → Aktionen):**
 
 Aktion ausführen und `dashboard_yaml` aus der Antwort kopieren. Für ein

@@ -358,6 +358,15 @@ exist.
 | `entry_id` | yes | The IDM integration entry to compose the dashboard for. |
 | `include_flow_card` | no | Include a pre-mapped `custom:heatpump-flow-card` section in the overview view. Requires the companion Heatpump Flow Card installed via HACS; without it the card would render as an unknown custom card. |
 
+The optional Flow Card uses the companion card's `heatpump` and `dhw`
+sections with the selected entry's exact registered entity IDs. It starts as
+a simple read-only schematic without guessed heating circuits, buffer or PV
+production. Use the card editor to select the actual hydraulic layout and
+circuit types. A PV-surplus sensor is not PV generation. If an older export
+contains a flat `entities:` mapping on this custom card, regenerate the
+dashboard and replace only that card (preserve your own edits). Existing
+dashboards are never modified automatically.
+
 **Example (Developer Tools → Actions):**
 
 Run the action and copy the `dashboard_yaml` from the response. To use it as
