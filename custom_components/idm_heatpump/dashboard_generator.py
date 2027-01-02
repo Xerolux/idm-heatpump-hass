@@ -59,15 +59,14 @@ _HEALTH_KEYS: tuple[tuple[str, str], ...] = (
     ("health_recurrent_alarms", "binary_sensor"),
 )
 
-_FLOW_CARD_ENTITY_MAP: tuple[tuple[str, str], ...] = (
-    ("outdoor_temp", "outdoor_temp"),
+_FLOW_CARD_HEATPUMP_MAP: tuple[tuple[str, str], ...] = (
+    ("outside_temp", "outdoor_temp"),
     ("flow_temp", "hp_flow_temp"),
     ("return_temp", "hp_return_temp"),
-    ("dhw_temp", "dhw_temp_top"),
     ("power", "power_consumption_hp"),
     ("cop", "calculated_cop"),
-    ("pv_surplus", "pv_surplus"),
-    ("operating_mode", "hp_operating_mode"),
+    # Feedback, not a requested mode or a writable selector.
+    ("status", "hp_operating_mode"),
 )
 
 _HOT_WATER_BUTTON_KEYS: tuple[str, ...] = ("dhw_boost_start", "dhw_boost_cancel")
@@ -99,19 +98,32 @@ class PlantDashboardBuilder:
         return card
 
     def flow_card(self) -> dict[str, Any] | None:
-        """Build a companion custom:heatpump-flow-card config from live entity IDs."""
-        entities: dict[str, str] = {}
-        for card_key, register_key in _FLOW_CARD_ENTITY_MAP:
-            entity_id = self.entity(register_key)
-            if entity_id:
-                entities[card_key] = entity_id
-        if not entities:
+        """Build a read-only companion card with explicit entity bindings.
+
+        A registry ID establishes which sensor exists, not the physical pipe
+        routing or radiator/underfloor type. Start with a minimal schematic;
+        the user can add the actual topology in the companion card editor.
+        PV surplus is not PV generation and must not be used as such.
+        """
+        heatpump = {
+            card_key: entity_id
+            for card_key, register_key in _FLOW_CARD_HEATPUMP_MAP
+            if (entity_id := self.entity(register_key))
+        }
+        dhw_top = self.entity("dhw_temp_top")
+        if not heatpump and not dhw_top:
             return None
-        return {
+        card: dict[str, Any] = {
             "type": "custom:heatpump-flow-card",
             "title": "IDM Heatpump",
-            "entities": entities,
+            "layout": "direct",
+            "controls": False,
+            "circuits": False,
+            "heatpump": heatpump,
         }
+        if dhw_top:
+            card["dhw"] = {"top": dhw_top}
+        return card
 
     def energy_flow_card(self) -> dict[str, Any] | None:
         """Build a Mermaid energy-flow card with live temperatures (Home Assistant 2027.1+).
