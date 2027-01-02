@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.48.0-b4 — 2027-01-02
+
+Neue Anlagen starten mit Standard. Erweitert bietet lokale Lernfortschritte, Stundenprognosen und Komfortvergleiche. Der freiwillige Flottenvergleich braucht eine eigene Einwilligung.
+
 ## v0.48.0-b3 — 2027-01-01
 
 Predictive Advisor 2.0 zeigt konkrete Schritte je Heizkreis, Quellenstatus und lokale Vergleiche über bis zu 365 Tage. Die Wetterprognose berücksichtigt die Einheit des Anbieters. Der Außentemperaturvergleich lernt die Zuordnung zur Quelle einmal neu.

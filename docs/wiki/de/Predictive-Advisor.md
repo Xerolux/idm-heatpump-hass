@@ -501,3 +501,9 @@ Das Annehmen einer Empfehlung in einer künftigen Oberfläche hält nur fest,
 dass Sie sie für sinnvoll halten. Das Anwenden eines Wertes bleibt eine
 separate, bestätigte Benutzeraktion, bei der der vorherige Wert
 protokolliert wird, damit er wiederhergestellt werden kann.
+
+## Lokale Stundenprognose
+
+Das Panel lernt je Heizkreis aus mindestens 24 getrennten Stundenfenstern mit gleichem Soll, gleicher Heizkurve, gleichem Startzustand des Verdichters und ähnlicher Außentemperatur (±3 °C). Es prüft die mittlere Temperaturänderung am neuesten Drittel und zeigt die Prognose nur bei geringerem mittlerem absoluten Fehler als eine unveränderte Temperatur. Importierte Werte und Lücken über 20 Minuten zählen nicht. Es gibt keine Schaltbefehle.
+
+Nach einem beobachteten Kurvenwechsel vergleicht das Panel den Zeitanteil unter der Komfortgrenze in den 24 Stunden davor und danach. Es benötigt je 20 erfasste Stunden mit gleichem Soll und gleicher Grenze. Wetter und Nutzung können die Veränderung mitverursachen.

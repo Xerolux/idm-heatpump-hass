@@ -22,7 +22,7 @@
         "Installation-and-Setup.md",
         "Configuration.md"
       ],
-      "reviewed_source_sha256": "2b04a74e64ba141467c8c9609141c76600eaae9a9bbafcdb891a64115c4bff90"
+      "reviewed_source_sha256": "c7196e4552ff6bc6c16a02a9fbe572a33d8fc86c44c9fb9a6f58c7dffb4be3b3"
     },
     {
       "feature": "Model and register semantics",

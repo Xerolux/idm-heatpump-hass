@@ -16,11 +16,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.48.0-b4] - 2027-01-02
 
 ### ⚠️ Upgrade notes
 
+- **New installations** default to Standard with local readings and controls. Choose Advanced for the Predictive Advisor. Existing installations retain their profile. Fleet comparison requires separate consent in Reconfigure → Telemetry.
 - **Generated Flow Card.** Regenerate the optional custom card if an earlier export used a flat `entities:` mapping. Replace that card only; existing dashboards and manual settings remain untouched.
+
+### ✨ New
+
+- Check each circuit’s comfort, next steps and learning progress. The local one-hour prediction must beat unchanged temperature on held-out observations. Compare measured time below the comfort floor before and after a curve change.
+- Optional fleet comparison uses eligible heating intervals after consent. Results need ten other plant IDs for the same model, controller family and outdoor temperature band. [Privacy and deletion](https://idmtools.xerolux.de/telemetry.html#fleet).
 
 ### 🐛 Bugfixes
 

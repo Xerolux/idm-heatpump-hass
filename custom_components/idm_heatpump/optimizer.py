@@ -497,7 +497,7 @@ class Optimizer:
                         "idm-smart-optimizer",
                         sidebar_title="iDM Predictive Advisor",
                         sidebar_icon="mdi:heat-pump",
-                        module_url="/api/idm_heatpump/optimizer.js?v=advisor2-fleet1",
+                        module_url="/api/idm_heatpump/optimizer.js?v=advisor2-fleet2",
                         require_admin=True,
                         embed_iframe=False,
                         trust_external=True,

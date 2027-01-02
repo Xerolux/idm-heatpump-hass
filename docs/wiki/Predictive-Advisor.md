@@ -477,3 +477,9 @@ observations cover too narrow a temperature range or the fit is implausible.
 Accepting a recommendation in a future UI records only that you consider it
 sensible. Applying a value remains a separate, confirmed user action, with
 the previous value journalled so it can be restored.
+
+## Local hourly forecast
+
+For each circuit the panel learns mean temperature drift over at least 24 separate hourly windows with the same target, curve, initial running state and similar outdoor temperature (±3 °C). It checks the newest third and only shows a prediction if mean absolute error improves on unchanged temperature. Imports and gaps over 20 minutes are excluded. There are no control commands.
+
+After an observed curve change the panel compares the share of time below the comfort floor over the 24 hours on each side. Each period needs 20 observed hours with unchanged target and floor. Weather and use can affect the outcome.
