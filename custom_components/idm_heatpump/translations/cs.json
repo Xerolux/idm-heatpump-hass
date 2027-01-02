@@ -448,7 +448,7 @@
       },
       "web_only_options": {
         "title": "Web data settings – {name}",
-        "description": "Web-Only mode is active. Configure how often the integration reads sensor data from the Navigator web interface. Modbus-based entities (heating circuits, zones, writable controls) are not available in this mode.",
+        "description": "Web-Only mode is active. Configure how often the integration reads sensor data from the Navigator web interface. Modbus-based entities (heating circuits, zones, writable controls) are not available in this mode. Nové instalace pouze přes web používají standardní profil. Prediktivní poradce vyžaduje Modbus.",
         "data": {
           "web_scan_interval": "Web supplement interval"
         },
@@ -460,11 +460,13 @@
         "title": "IDM system detected",
         "data": {
           "model_override": "Confirm Navigator model",
-          "plant_model_family": "Heat pump series"
+          "plant_model_family": "Heat pump series",
+          "feature_profile": "Profil"
         },
         "data_description": {
           "model_override": "Automatic uses detection. Select a concrete model only when detection is wrong or unavailable; a wrong choice can hide entities.",
-          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them."
+          "plant_model_family": "Pick the series of your IDM heat pump; the next step asks for the exact model. The model is used for the optional firmware check and telemetry; nothing is sent unless you enable them.",
+          "feature_profile": "Pro režim pouze ke čtení zapněte ochranu proti zápisu. Rozšířený profil přidává prediktivního poradce a analýzu účinnosti a cyklů. Zprávy AI, telemetrie a porovnání zařízení zůstávají vypnuté. Profil lze později změnit."
         }
       },
       "knx_bridge": {
@@ -932,10 +934,12 @@
         "description": "**Help improve the IDM integration**\n\nYour plant reports help Xerolux identify faults and reliably support more IDM plants.\n\n**What is shared:**\n- Your **unchanged myIDM ID** to associate reports with your plant.\n- Technical plant data such as model, firmware, connection and faults.\n- Existing summaries of starts, operating times and energy use.\n\n**Only your IDM plant**, with no data from other HA devices. Reports are **not anonymous**.\n\nReports are sent roughly daily. Storage: **twelve months in the active system**; backup copies may remain for up to six additional months.\n\n**Optional and easy to turn off.** Disabling stops collection and transfer. Local control and the separate firmware query work without telemetry.\n\n[Privacy, operator and erasure requests]({privacy_url})\n\nHeat pump model on file: **{plant_model}** (change it under Reconfigure → Heat pump model).",
         "data": {
           "telemetry": "Share plant reports",
+          "fleet_comparison": "Optional fleet comparison · separate consent (v1)",
           "telemetry_myidm_id": "myIDM ID (automatically detected when available)",
           "plant_model": "Heat pump model (optional)"
         },
         "data_description": {
+          "fleet_comparison": "Requires plant reports and Optimizer. I consent to Xerolux linking the report ID, consent time, outdoor band (5 K), duration, heating efficiency and start/defrost rates to my identifiable myIDM report for model comparisons up to daily. Active for 30 days, backups up to six additional months. Untick to stop future contributions. Request erasure via the privacy link.",
           "plant_model": "Sent only when the controller reports no model of its own, for example `AERO ALM 6-15`."
         }
       },
@@ -3566,8 +3570,8 @@
   "selector": {
     "feature_profile": {
       "options": {
-        "smart": "iDM Smart Energy & Comfort (recommended)",
-        "vanilla": "Vanilla – core IDM entities only"
+        "smart": "Rozšířený · Smart Energy & Comfort",
+        "vanilla": "Standardní (Vanilla) · Místní čtení a ovládání"
       }
     },
     "model_override": {

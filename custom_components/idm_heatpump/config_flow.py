@@ -137,6 +137,7 @@ from .const import (
     CONF_DETECTED_NAVIGATOR_VERSION,
     CONF_DETECTED_SOFTWARE_VERSION,
     CONF_ENABLE_CASCADE,
+    CONF_FEATURE_PROFILE,
     CONF_HEATING_CIRCUITS,
     CONF_MODBUS_PROXY,
     CONF_MODEL_OVERRIDE,
@@ -158,6 +159,8 @@ from .const import (
     DEFAULT_SLAVE_ID,
     DEFAULT_WEB_SCAN_INTERVAL,
     DOMAIN,
+    FEATURE_PROFILE_SMART,
+    FEATURE_PROFILE_VANILLA,
     MODEL_OVERRIDE_OPTIONS,
 )
 from .ha_compat import vol
@@ -373,6 +376,13 @@ def _build_setup_review_schema(data: dict[str, Any], stored_model: object = "") 
     """Build the post-detection review: heat pump family, Navigator check and write protection."""
     return vol.Schema(
         {
+            vol.Required(CONF_FEATURE_PROFILE, default=FEATURE_PROFILE_VANILLA): SelectSelector(
+                SelectSelectorConfig(
+                    options=[FEATURE_PROFILE_VANILLA, FEATURE_PROFILE_SMART],
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="feature_profile",
+                )
+            ),
             vol.Required(_PLANT_FAMILY, default=_plant_family_default(stored_model)): _PLANT_FAMILY_SELECTOR,
             vol.Required(
                 CONF_MODEL_OVERRIDE,
@@ -622,17 +632,21 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                 self._plant_model_reconfigure = False
                 self._plant_family = family
                 return await self.async_step_plant_model()
-            return self._finish_setup_review((known or "") if family != PLANT_MODEL_UNSPECIFIED else "")
+            return await self._finish_setup_review((known or "") if family != PLANT_MODEL_UNSPECIFIED else "")
 
         return self._show_setup_review({})
 
-    def _finish_setup_review(self, model: str) -> ConfigFlowResult:
+    async def _finish_setup_review(self, model: str) -> ConfigFlowResult:
         """Create the entry with detected topology and no optional write features."""
         self._options = _apply_detected_plant(_default_options(), self._detected_plant)
         self._options[CONF_PLANT_MODEL] = model
         self._options[CONF_WRITE_PROTECTION] = bool(self._plant_review_input.get(CONF_WRITE_PROTECTION))
         self._options[CONF_WEB_ENABLED] = _web_access_requested(self._data)
-        return self._create_flow_entry()
+        # Default only new installations to core controls. Preserve the legacy fallback on reload.
+        self._options[CONF_FEATURE_PROFILE] = self._plant_review_input.get(
+            CONF_FEATURE_PROFILE, FEATURE_PROFILE_VANILLA
+        )
+        return await self._async_finish_options()
 
     def _show_setup_review(self, errors: dict[str, str]) -> ConfigFlowResult:
         """Show the detected endpoints and offer the plant model and write protection."""
@@ -673,7 +687,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                 entry = self._get_reconfigure_entry()
                 return self.async_update_and_abort(entry, options={**entry.options, CONF_PLANT_MODEL: model})
             else:
-                return self._finish_setup_review(model)
+                return await self._finish_setup_review(model)
         if family == PLANT_MODEL_OTHER:
             schema: vol.Schema = vol.Schema(
                 {vol.Required(_PLANT_MODEL_TEXT, default=_plant_free_text(self._plant_stored)): str}
@@ -744,6 +758,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
         """Save one explicit consent for identifiable telemetry with its myIDM ID."""
         from datetime import UTC, datetime
 
+        from . import fleet
         from .const import (
             CONF_TELEMETRY,
             CONF_TELEMETRY_CONSENT_AT,
@@ -780,6 +795,22 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     else (datetime.now(UTC).isoformat() if enabled else "")
                 )
                 options[CONF_TELEMETRY_POLICY] = TELEMETRY_POLICY if enabled else ""
+                if enabled and user_input.get(fleet.TOGGLE) is True:
+                    prior = (
+                        fleet.consent(options)
+                        if unchanged_consent and myidm == entry.options.get(CONF_TELEMETRY_MYIDM)
+                        else ""
+                    )
+                    options.update(
+                        {
+                            fleet.TOGGLE: True,
+                            fleet.NOTICE: fleet.POLICY,
+                            fleet.STAMP: prior or datetime.now(UTC).isoformat(),
+                        }
+                    )
+                else:
+                    for key in (fleet.TOGGLE, fleet.NOTICE, fleet.STAMP):
+                        options.pop(key, None)
                 return self.async_update_and_abort(entry, options=options)
         stored_toggle = (
             entry.options.get(CONF_TELEMETRY) is True and entry.options.get(CONF_TELEMETRY_POLICY) == TELEMETRY_POLICY
@@ -802,6 +833,16 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                 {
                     vol.Required(CONF_TELEMETRY, default=shown_toggle): BooleanSelector(BooleanSelectorConfig()),
                     vol.Optional(CONF_TELEMETRY_MYIDM, default=shown_myidm): str,
+                    vol.Optional(
+                        fleet.TOGGLE,
+                        default=bool(
+                            stored_toggle
+                            and fleet.consent(entry.options)
+                            and known_myidm == entry.options.get(CONF_TELEMETRY_MYIDM)
+                        )
+                        if user_input is None
+                        else user_input.get(fleet.TOGGLE) is True,
+                    ): BooleanSelector(BooleanSelectorConfig()),
                 }
             ),
             errors=errors,
@@ -1249,6 +1290,7 @@ class IdmHeatpumpConfigFlow(ConnectionProbe, _IdmOptionsStepsMixin, config_entri
                     self._options[CONF_CONNECTION_MODE] = CONNECTION_MODE_AUTO
             else:
                 self._options = _default_options()
+                self._options[CONF_FEATURE_PROFILE] = FEATURE_PROFILE_VANILLA
             self._options.update(
                 {
                     CONF_WEB_ENABLED: True,

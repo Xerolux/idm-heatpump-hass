@@ -132,6 +132,7 @@ Modbus communication in its [technical PV/GLT documentation](https://www.idm-ene
    - **Automatic plant detection**: after a successful connection test the wizard reads the plant configuration read-only from the controller (model, active heating circuits, zone modules, cascade) and shows it on the review step; the following steps open with these values instead of safe defaults. A failed detection silently keeps the defaults.
    - **Optional web access**: Enter the local Navigator web PIN; when using a Modbus proxy, also enable the proxy option and enter the original heat pump address as web host
    - **Heat pump series**: pick the series of your IDM heat pump on the review step. A series the controller did not report asks for the exact model next; **Another model** takes a typed name. The model is used by the optional firmware comparison and telemetry only. A typed model name is stored even when setup continues on the web-only path after a failed Modbus check
+   - With Modbus, **Standard** is preselected for local readings and controls. **Advanced** adds local analysis and the Predictive Advisor.
    - Enable **Write protection** to start with read-only access.
 5. Save the detected plant. Find PV, room sensors, AI and KNX under [Configure](Configuration) afterwards.
 

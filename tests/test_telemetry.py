@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import pytest
 
+from custom_components.idm_heatpump import fleet
 from custom_components.idm_heatpump.const import (
     CONF_PLANT_MODEL,
     CONF_TELEMETRY,
@@ -58,6 +59,96 @@ def make_telemetry(enabled=True):
         store.return_value.async_remove = AsyncMock()
         telemetry = Telemetry(MagicMock(), entry, coordinator, "0.25.0-b9")
     return telemetry, entry, coordinator
+
+
+def fleet_rows(now):
+    return [
+        {
+            "observed": now - (20 - i) * 900,
+            "outdoor": -2,
+            "indoor": 21,
+            "meters": {"heat": i * 0.8, "power": i * 0.2, "starts": i // 4, "defrost": 0},
+        }
+        for i in range(21)
+    ]
+
+
+def test_fleet_intervals_and_receipt_boundaries():
+    now = int(time.time())
+    rows = fleet_rows(now)
+    stamp = datetime.fromtimestamp(now - 18000, UTC).isoformat()
+    own = fleet.contribution(rows, stamp, now)
+    partial = fleet.contribution(rows, datetime.fromtimestamp(now - 17999, UTC).isoformat(), now)
+    assert partial and partial["minutes"] == 285
+    assert own == {"cop": 400, "minutes": 300, "starts": 240, "defrost": 0, "band": -5}
+    assert fleet.contribution(rows, datetime.fromtimestamp(now - 900, UTC).isoformat(), now) is None
+    assert fleet.consent({fleet.TOGGLE: True, fleet.NOTICE: fleet.POLICY, fleet.STAMP: "invalid"}) == ""
+    for bad in [
+        None,
+        {"policy": fleet.POLICY, "medians": {"cop": True}},
+        {"policy": fleet.POLICY, "medians": {}, "status": "ready"},
+    ]:
+        with pytest.raises(ValueError):
+            fleet.receipt(bad, own)
+    rows[1]["outdoor"] = 7
+    rows[4]["meters"]["power"] = 500
+    assert not fleet.contribution(rows, stamp, now)
+    rows = fleet_rows(now)
+    for row in rows:
+        row["meters"].pop("defrost")
+    assert fleet.contribution(rows, stamp, now)["defrost"] is None
+    other = [{**r, "observed": r["observed"] - 20000, "outdoor": 7} for r in rows]
+    assert fleet.contribution(other + rows, datetime.fromtimestamp(now - 40000, UTC).isoformat(), now)["band"] == 5
+
+
+async def test_fleet_second_post_is_optional_minimal_and_isolated():
+    telemetry, entry, _ = make_telemetry()
+    assert telemetry.fleet_status() == {"status": "off"}
+    now = int(time.time())
+    stamp = datetime.fromtimestamp(now - 20000, UTC).isoformat()
+    entry.options.update({fleet.TOGGLE: True, fleet.NOTICE: fleet.POLICY, fleet.STAMP: stamp})
+    telemetry._fleet_stamp = stamp
+    entry.runtime_data.optimizer = None
+    assert telemetry.fleet_status()["status"] == "waiting"
+    report = telemetry.payload() | {"report_id": "a" * 32}
+    await telemetry._share_fleet(report)
+    assert telemetry.fleet_status()["status"] == "setup"
+    entry.runtime_data.optimizer = SimpleNamespace(rows=[])
+    await telemetry._share_fleet(report)
+    entry.runtime_data.optimizer.rows = fleet_rows(now)
+    with patch("custom_components.idm_heatpump.telemetry.async_get_clientsession") as session:
+        post = session.return_value.post
+        ok = MagicMock()
+        ok.__aenter__.return_value.status = 201
+        comparison = MagicMock()
+        comparison.__aenter__.return_value.status = 200
+        comparison.__aenter__.return_value.json = AsyncMock(
+            return_value={"status": "ready", "policy": fleet.POLICY, "medians": {"cop": 370}}
+        )
+        post.side_effect = [ok, comparison]
+        assert await telemetry.async_send_now() == "accepted"
+        assert post.call_count == 2
+        packet = post.call_args.kwargs["json"]
+        assert set(packet) == {"policy", "report_id", "consent_at", "band", "minutes", "cop", "starts", "defrost"}
+        assert packet["report_id"] == post.call_args_list[0].kwargs["json"]["report_id"]
+        assert telemetry.fleet_status()["medians"] == {"cop": 370}
+        saved = telemetry._serialize()
+        telemetry._store.async_load.return_value = saved
+        await telemetry.async_start()
+        await telemetry._share_fleet(report)
+        assert post.call_count == 2
+        telemetry._fleet_at = 0
+        post.side_effect = TimeoutError
+        await telemetry._share_fleet(report)
+        assert telemetry.fleet_status()["status"] == "unavailable"
+        telemetry._fleet_at = 0
+
+        async def withdraw(snapshot):
+            entry.options[fleet.TOGGLE] = False
+
+        telemetry._store.async_save.side_effect = withdraw
+        await telemetry._share_fleet(report)
+        assert post.call_count == 3 and telemetry.fleet_status()["status"] == "off"
 
 
 async def test_no_means_no_collection_storage_timer_or_network():

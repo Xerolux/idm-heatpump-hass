@@ -484,7 +484,7 @@
       },
       "web_only_options": {
         "title": "Web-Daten Einstellungen – {name}",
-        "description": "Wähle Abfrageintervall und Schreibschutz für den reinen Webbetrieb.",
+        "description": "Wähle Abfrageintervall und Schreibschutz für den reinen Webbetrieb. Neue Anlagen starten im Webbetrieb mit Standard. Der Predictive Advisor benötigt Modbus.",
         "data": {
           "web_scan_interval": "Web-Zusatzdaten-Intervall",
           "write_protection": "Anlagenschreibschutz"
@@ -500,12 +500,14 @@
         "data": {
           "model_override": "Navigator-Modell bestätigen",
           "plant_model_family": "Wärmepumpen-Baureihe",
-          "write_protection": "Anlagenschreibschutz"
+          "write_protection": "Anlagenschreibschutz",
+          "feature_profile": "Funktionsprofil"
         },
         "data_description": {
           "model_override": "„Automatisch“ verwendet die Erkennung. Wähle ein konkretes Modell nur bei einer falschen oder fehlenden Erkennung; eine falsche Wahl kann Entitäten ausblenden.",
           "plant_model_family": "Wähle die Baureihe deiner IDM-Wärmepumpe. Im nächsten Schritt folgt das genaue Modell. Das Modell wird für den optionalen Firmware-Check und die Telemetrie genutzt; gesendet wird nur, was du aktivierst.",
-          "write_protection": "Lehnt jeden Schreibzugriff dieser Integration auf die Wärmepumpe ab: Steuer-Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben. Messwerte und Empfehlungen bleiben unverändert. Von der Integration früher gestartete Änderungen, etwa eine laufende Warmwasser-Aufladung, können weiterhin beendet werden."
+          "write_protection": "Lehnt jeden Schreibzugriff dieser Integration auf die Wärmepumpe ab: Steuer-Entitäten, Dienste, die Regler-Uhrzeit und die automatischen Weitergaben. Messwerte und Empfehlungen bleiben unverändert. Von der Integration früher gestartete Änderungen, etwa eine laufende Warmwasser-Aufladung, können weiterhin beendet werden.",
+          "feature_profile": "Beide Profile erlauben lokales Lesen und Schreiben. Für reinen Lesebetrieb aktiviere den Schreibschutz. Erweitert ergänzt den Predictive Advisor sowie Effizienz- und Taktanalysen. KI-Berichte, Telemetrie und Flottenvergleich bleiben aus. Das Profil kannst du später unter Konfigurieren wechseln."
         }
       },
       "knx_bridge": {
@@ -1037,10 +1039,12 @@
         "description": "**Hilf mit, die IDM-Integration zu verbessern**\n\nDeine Anlagenmeldungen helfen Xerolux, Fehler zu erkennen und mehr IDM-Anlagen zuverlässig zu unterstützen.\n\n**Geteilt werden:**\n- Deine **unveränderte myIDM-ID** zur Zuordnung deiner Anlage.\n- Technische Anlagendaten wie Modell, Firmware, Verbindung und Störungen.\n- Vorhandene Zusammenfassungen zu Starts, Laufzeiten und Energieverbrauch.\n\n**Nur deine IDM-Anlage**, keine Daten anderer HA-Geräte. Die Berichte sind **nicht anonym**.\n\nVersand etwa einmal täglich. Speicherung: **zwölf Monate im aktiven System**; Sicherungskopien können bis zu sechs Monate länger bestehen.\n\n**Freiwillig und jederzeit abschaltbar.** Ausschalten beendet Erfassung und Versand. Lokale Steuerung und die separate Firmware-Abfrage funktionieren auch ohne Telemetrie.\n\n[Datenschutz, Anbieter und Datenlöschung]({privacy_url})\n\nHinterlegtes Wärmepumpen-Modell: **{plant_model}** (ändern unter „Neu konfigurieren“ → „Wärmepumpen-Modell“).",
         "data": {
           "telemetry": "Anlagenmeldungen teilen",
+          "fleet_comparison": "Freiwilliger Flottenvergleich · separate Einwilligung (v1)",
           "telemetry_myidm_id": "myIDM-ID (automatisch erkannt, soweit verfügbar)",
           "plant_model": "Wärmepumpen-Modell (optional)"
         },
         "data_description": {
+          "fleet_comparison": "Nur mit Anlagenmeldungen und Optimizer. Ich willige ein, dass Xerolux bis zu täglich die Berichts-ID, Einwilligungszeit, Außenbereich (5 K), Messdauer, Heiz-Arbeitszahl, Start- und Abtauraten mit meiner myIDM-Meldung für Modellvergleiche verknüpft. Nicht anonym. 30 Tage aktiv, Backups bis zu sechs weitere Monate. Hier abwählen stoppt neue Beiträge. Löschung über den Datenschutzlink.",
           "plant_model": "Wird nur gesendet, wenn der Regler selbst kein Modell meldet, zum Beispiel `AERO ALM 6-15`."
         }
       },
@@ -4905,8 +4909,8 @@
   "selector": {
     "feature_profile": {
       "options": {
-        "smart": "iDM Smart Energy & Comfort (empfohlen)",
-        "vanilla": "Vanilla – nur grundlegende IDM-Entitäten"
+        "smart": "Erweitert · Smart Energy & Comfort",
+        "vanilla": "Standard (Vanilla) · Lokal lesen und steuern"
       }
     },
     "reference_heater_fuel": {

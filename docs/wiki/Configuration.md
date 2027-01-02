@@ -96,11 +96,13 @@ The **Feature profile** controls optional IDM-specific entities:
 | `iDM Smart Energy & Comfort` | Calculated COP and deviation sensors, compressor cycle analysis, persistent energy/COP/cost statistics, short-cycle detection and DHW boost controls; optional health and comfort features |
 | `Vanilla` | Core IDM register entities, climate controls, water heater, diagnostics and configured web data |
 
-The Smart profile is enabled by default to preserve the complete existing
-integration behavior. Vanilla is useful when only the original controller
-values and controls should be exposed. Switching profiles reloads the entry;
-optional entities may be removed or recreated, while core entity IDs remain
-unchanged.
+New installations default to **Standard** (Vanilla) after detection.
+Both profiles support local readings and controls. Enable plant write protection
+for read-only access. **Advanced** (Smart) adds the local Predictive Advisor
+and analyses after confirmation of the beta notice. AI reports, telemetry
+and fleet comparison stay off at installation. Existing installations retain
+their profile. Switching profiles reloads the entry and may remove or recreate
+optional entities. Core entity IDs remain unchanged.
 
 The profile does not automatically write energy values or modify the heating
 curve. External PV, battery, room-temperature, humidity and storage forwarding

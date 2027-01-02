@@ -400,6 +400,19 @@ async def test_read_button_explains_when_its_report_has_not_been_generated(mock_
     obj.async_generate.assert_not_called()
 
 
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_fleet_median_is_local_only(language):
+    obj = manager()
+    obj._options[ai.CONF_AI_LANGUAGE] = language
+    obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    obj._coordinator.config_entry.runtime_data.telemetry = SimpleNamespace(
+        fleet_status=lambda: {"status": "ready", "medians": {"cop": 425}, "own": {"cop": 310, "band": 5}}
+    )
+    result = await obj.async_generate()
+    assert "4.25" in result["report"] and "3.10" in result["report"]
+    assert "fleet" not in obj.facts and "4.25" not in json.dumps(obj.facts)
+
+
 async def test_sensor_report_attributes_and_teardown():
     obj = manager()
     sensor = IdmAiReportSensor(obj._coordinator, obj)

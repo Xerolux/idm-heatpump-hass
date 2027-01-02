@@ -136,6 +136,7 @@ Navigators zusätzlich in der [technischen PV-/GLT-Dokumentation](https://www.id
    - **Automatische Anlagenerkennung**: Nach erfolgreichem Verbindungstest liest der Assistent die Anlagenkonfiguration nur-lesend vom Regler (Modell, aktive Heizkreise, Zonenmodule, Kaskade) und zeigt sie im Review-Schritt; die folgenden Schritte öffnen mit diesen Werten statt mit Standardwerten. Eine gescheiterte Erkennung behält stillschweigend die Standardwerte.
    - **Optionaler Webzugriff**: Gib den lokalen Navigator-Web-PIN ein; bei Verwendung eines Modbus-Proxys aktiviere zusätzlich die Proxy-Option und gib die ursprüngliche Wärmepumpen-Adresse als Web-Host ein
    - **Wärmepumpen-Baureihe**: Wähle auf der Übersicht die Baureihe deiner IDM-Wärmepumpe. Eine Baureihe, die der Regler nicht gemeldet hat, fragt als Nächstes das genaue Modell ab; **Anderes Modell** nimmt einen eingetragenen Namen. Das Modell wird nur vom optionalen Firmware-Vergleich und der Telemetrie genutzt. Ein eingetragener Modellname wird auch dann gespeichert, wenn die Einrichtung nach einer fehlgeschlagenen Modbus-Prüfung im reinen Web-Betrieb weitergeht
+   - Mit Modbus ist **Standard** für lokales Lesen und Steuern vorausgewählt. **Erweitert** ergänzt lokale Analysen und den Predictive Advisor.
    - Aktiviere bei Bedarf **Schreibschutz**, um mit reinem Lesezugriff zu starten.
 5. Speichere die erkannte Anlage. PV, Raumsensoren, KI und KNX erreichst du später über [Konfigurieren](Configuration).
 
