@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 ### 🐛 Bugfixes
 
 - Bind the optional generated Heat Pump Flow Card to its supported sections using registered IDs. Start without inferred circuits or PV production; keep plant topology configurable.
+- Require fully priced forecast hours for tariff advice, native optimizer and bridge. Honor explicit interval ends, weight prices by duration, and exclude gaps or overlaps; start-only feeds retain their inferred minute grid.
 
 ## [0.48.0-b3] - 2027-01-01
 

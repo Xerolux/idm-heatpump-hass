@@ -97,7 +97,7 @@ async def test_options_store_only_hash_and_revoke():
 @pytest.mark.asyncio
 async def test_bridge_prices_use_only_configured_tariff_and_normalize_cents():
     key = token_urlsafe(32)
-    now = datetime.now(UTC)
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     entry = SimpleNamespace(
         domain=DOMAIN,
         state=ConfigEntryState.LOADED,
@@ -110,7 +110,14 @@ async def test_bridge_prices_use_only_configured_tariff_and_normalize_cents():
         last_updated=now,
         attributes={
             "unit_of_measurement": "ct/kWh",
-            "prices": [{"start": (now + timedelta(hours=1)).isoformat(), "price": 25}],
+            "prices": [
+                {"start": (now + timedelta(hours=1)).isoformat(), "price": 25},
+                {
+                    "start": (now + timedelta(hours=2)).isoformat(),
+                    "end": (now + timedelta(hours=2, minutes=15)).isoformat(),
+                    "price": 1,
+                },
+            ],
         },
     )
     request = SimpleNamespace(app={KEY_HASS: hass}, headers={}, secure=True)

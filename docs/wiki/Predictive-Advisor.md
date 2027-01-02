@@ -191,6 +191,12 @@ and duplicate timestamps are counted once. PV recommendations describe forecast
 generation, not confirmed surplus after household consumption.
 Hot-water and expensive-tariff windows require consecutive full forecast hours
 that have not started when the forecast is evaluated.
+Tariff intervals use their explicit start and end, weighted by duration. Missing
+or overlapping intervals are omitted, including in the optimizer and bridge.
+Legacy start-only feeds infer a minute grid from their timestamps (on-hour-only
+feeds are hourly); mixed or irregular resolutions need explicit interval ends.
+Use the actual retail import price in EUR/kWh or ct/kWh, not a bare grid charge
+or wholesale EUR/MWh quote.
 
 The local Assist agent uses these corrected operation explanations. It accepts
 subzero outdoor temperatures, identifies instantaneous COP explicitly, and

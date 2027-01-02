@@ -751,6 +751,32 @@ async def test_sample_falls_back_to_current_when_weather_is_unavailable():
 
 
 @pytest.mark.asyncio
+async def test_sample_does_not_rank_incomplete_tariff_hours(monkeypatch):
+    h, _entry, opt = make_optimizer(options={"dynamic_price_entity": "sensor.price"})
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    hours = [{"time": (now + timedelta(hours=i)).isoformat(), "cloud": 20, "temp": 10} for i in range(1, 4)]
+    monkeypatch.setattr(o, "read_inputs", AsyncMock(return_value=(hours, readings())))
+    slots = [
+        {
+            "start": row["time"],
+            "end": (datetime.fromisoformat(row["time"]) + timedelta(minutes=15)).isoformat(),
+            "price": 0.06,
+        }
+        for row in hours
+    ]
+    state = NS(
+        state="0.3", last_reported=datetime.now(UTC), attributes={"unit_of_measurement": "EUR/kWh", "prices": slots}
+    )
+    h.states.get.return_value = state
+    item = await opt.sample()
+    assert item["forecast_price"] is None
+    for slot in slots:
+        slot["end"] = (datetime.fromisoformat(slot["start"]) + timedelta(hours=1)).isoformat()
+    item = await opt.sample()
+    assert item["forecast_price"] == pytest.approx(0.06)
+
+
+@pytest.mark.asyncio
 async def test_refresh_days_falls_back_to_unprojected_days_when_daily_forecast_fails():
     h, _entry, opt = make_optimizer(
         advisor_engine=NS(outlook_weather=[], outlook_pv=[], planning_parameters=lambda: (100, 21, 4))

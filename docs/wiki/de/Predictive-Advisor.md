@@ -206,6 +206,13 @@ PV-Empfehlungen beschreiben erwartete Erzeugung, keinen bestätigten Überschuss
 nach Abzug des Hausverbrauchs.
 Warmwasser- und Hochtariffenster benötigen aufeinanderfolgende volle
 Prognosestunden, die zum Auswertungszeitpunkt noch nicht begonnen haben.
+Tarifintervalle berücksichtigen Beginn und Ende; Preise werden nach Dauer
+gewichtet. Lückenhafte oder überlappende Stunden entfallen auch im Optimizer
+und in der Bridge. Ältere Quellen ohne Endzeit nutzen das aus den Startzeiten
+abgeleitete Minutenraster (reine volle Stunden bleiben Stundenwerte). Gemischte
+oder unregelmäßige Raster benötigen explizite Endzeiten. Nutze den tatsächlichen
+Endkunden-Bezugspreis in EUR/kWh oder ct/kWh, nicht nur das Netzentgelt oder
+einen Großhandelspreis in EUR/MWh.
 
 Der lokale Assist verwendet die korrigierten Laufgründe. Er berücksichtigt
 negative Außentemperaturen, benennt den momentanen COP ausdrücklich und

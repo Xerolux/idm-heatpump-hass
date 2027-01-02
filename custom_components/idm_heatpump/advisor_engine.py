@@ -556,22 +556,54 @@ def parse_pv_hourly_kwh(
     return []
 
 
-def parse_price_hourly(state: Any, now: datetime) -> list[tuple[datetime, float]]:
-    """Extract future hourly prices in EUR/kWh from a tariff sensor.
+def _complete_price_hours(
+    intervals: list[tuple[datetime, datetime, float]], last_hour: datetime
+) -> list[tuple[datetime, float]]:
+    """Duration-weighted prices only for hours covered once, without gaps."""
+    hour_length = timedelta(hours=1)
+    pieces: dict[datetime, list[tuple[datetime, datetime, float]]] = {}
+    for start, end, price in intervals:
+        # Even a multi-hour explicit tariff cannot expand the forecast horizon.
+        end = min(end, last_hour + hour_length)
+        while start < end:
+            hour = start.replace(minute=0, second=0, microsecond=0)
+            stop = min(end, hour + hour_length)
+            pieces.setdefault(hour, []).append((start, stop, price))
+            start = stop
 
-    Supported attribute shapes: ``today``/``tomorrow``/``data``/``prices``/
-    ``raw_today``/``raw_tomorrow`` lists with a timestamp and a price.
-    Cent prices are normalized when the state unit says ct/kWh. Duplicate
-    timestamps (the same hour exposed under two attribute names) keep the
-    first source's value — a duplicate would break the consecutive-hour
-    check downstream. Sub-hourly grids are averaged onto calendar hours.
+    complete = []
+    for hour, segments in sorted(pieces.items()):
+        cursor = hour
+        mean = 0.0
+        for start, end, price in sorted(segments):
+            if start != cursor:
+                break  # missing coverage or overlapping tariff intervals
+            mean += price * ((end - start) / hour_length)
+            cursor = end
+        else:
+            if cursor == hour + hour_length and math.isfinite(mean):
+                complete.append((hour, mean))
+    return complete
+
+
+def parse_price_hourly(state: Any, now: datetime) -> list[tuple[datetime, float]]:
+    """Extract fully priced calendar hours in EUR/kWh from a tariff sensor.
+
+    Explicit end/period_end timestamps delimit each price. Legacy start-only
+    feeds retain their hourly or inferred minute grid; never extend a slot
+    to the next start across a gap. A start-only feed consisting solely of
+    on-hour timestamps is necessarily treated as hourly. Use explicit ends
+    for mixed/irregular grids. Duplicate starts retain the first price, with
+    a valid explicit end from a duplicate preferred to an inferred duration.
     """
     attributes = getattr(state, "attributes", None)
     if not isinstance(attributes, Mapping):
         return []
+    now = now.astimezone(UTC)
     unit = attributes.get("unit_of_measurement")
     scale = 0.01 if unit in {"ct/kWh", "c/kWh"} else 1.0
-    by_timestamp: dict[datetime, float] = {}
+    by_timestamp: dict[datetime, tuple[float, datetime | None]] = {}
+    start_only_minutes = 60
     for list_key in ("today", "tomorrow", "data", "prices", "raw_today", "raw_tomorrow"):
         entries = attributes.get(list_key)
         if not isinstance(entries, list):
@@ -584,14 +616,35 @@ def parse_price_hourly(state: Any, now: datetime) -> list[tuple[datetime, float]
                 at = _parse_hour(entry.get(time_key), now)
                 if at is not None:
                     break
+            if at is None:
+                continue
+            end = None
+            if "end" in entry or "period_end" in entry:
+                end = _parse_hour(entry.get("end", entry.get("period_end")), now)
+                if end is None or end <= at:
+                    continue
+            else:
+                if at.second or at.microsecond:
+                    continue  # start-only minute grids need aligned timestamps
+                # Infer the grid from all its timestamps, even missing prices
+                # and slots outside the requested horizon.
+                start_only_minutes = math.gcd(start_only_minutes, at.minute)
             price = None
             for price_key in ("price", "value", "price_eur"):
                 price = _number(entry.get(price_key))
                 if price is not None:
                     break
-            if at is not None and price is not None and now - timedelta(hours=1) <= at <= now + _FORECAST_HORIZON:
-                by_timestamp.setdefault(at, price * scale)
-    return _bucket_hourly_mean(sorted(by_timestamp.items()))
+            if price is None or not now - timedelta(hours=1) <= at <= now + _FORECAST_HORIZON:
+                continue
+            first_price, first_end = by_timestamp.setdefault(at, (price * scale, end))
+            if first_end is None and end is not None:
+                by_timestamp[at] = (first_price, end)
+    duration = timedelta(minutes=start_only_minutes)
+    last_hour = (now + _FORECAST_HORIZON).replace(minute=0, second=0, microsecond=0)
+    return _complete_price_hours(
+        [(at, end if end is not None else at + duration, price) for at, (price, end) in by_timestamp.items()],
+        last_hour,
+    )
 
 
 def best_window(
