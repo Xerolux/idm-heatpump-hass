@@ -4,8 +4,12 @@ Bei separat aktiviertem [Flottenvergleich](Telemetry#freiwilliger-flottenverglei
 ergänzt die Integration den Bericht lokal **nach** dem Modellaufruf. Das
 Sprachmodell erhält keine Vergleichswerte. Liegt die Heiz-Arbeitszahl mehr
 als 10 % unter dem Median, empfiehlt der Bericht eine Prüfung von Vorlauf
-und Abtauungen. Die Schwelle ist ein Richtwert. Gespeicherte Berichte zeigen
-den damaligen Vergleich und können nach dem Abmelden sichtbar bleiben.
+und Abtauungen. Die Schwelle ist ein Richtwert. Gespeicherte Berichte
+kennzeichnen den Vergleich als Archiv mit Meldungszeitpunkt in UTC, soweit
+bekannt, nicht als Live-Ergebnis. Sie können nach Ablauf oder Abmeldung
+sichtbar bleiben. Bei älteren Berichten fehlt dieser Zeitstempel; bereits
+angezeigte HA-Benachrichtigungen können noch die alte Formulierung enthalten.
+Neue Berichte enthalten keinen Vergleich, wenn die Live-Freigabe fehlt.
 
 **Verfügbar seit v0.17.2-b7; Messdatenberichte sind ab v0.17.2-b11 der Standard.**
 Der Berater ist standardmäßig deaktiviert und muss separat aktiviert werden, auch wenn Smart aktiviert ist.

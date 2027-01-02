@@ -16,6 +16,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- Saved fleet comparisons are historical snapshots, not live feedback. Existing reports retain their measurements; older fleet paragraphs are labelled without inventing a missing timestamp.
+
+### 🐛 Bugfixes
+
+- Mark Advisor fleet comparisons as archived with the submission time in UTC. Clarify that the 48-hour and consent gates apply to live comparison and new reports, not previously saved local reports.
+
 ## [0.48.0-b5] - 2027-01-02
 
 ### ⚠️ Upgrade notes

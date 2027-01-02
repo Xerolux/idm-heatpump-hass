@@ -942,6 +942,28 @@ def _insight_source(snapshot: dict[str, Any], operation: Any, statistics: Any) -
     return source
 
 
+def _label_archived_fleet_report(report: str) -> str:
+    """Relabel the exact old trailing fleet paragraph without changing other facts."""
+    head, separator, paragraph = report.rpartition("\n\n")
+    if separator:
+        for old, archived in (
+            (
+                "Flottenvergleich · letzte Meldung bei ",
+                "Flottenvergleich (Archiv, kein Live-Vergleich) · Zeitpunkt nicht gespeichert; Meldung bei ",
+            ),
+            (
+                "Fleet comparison · latest submission at ",
+                "Fleet comparison (archive, not live) · submission time not recorded; submission at ",
+            ),
+        ):
+            if paragraph.startswith(old):
+                labelled = head + separator + archived + paragraph[len(old) :]
+                # Preserve the measured report rather than lose it on a later
+                # reload if the additional label exceeds the storage limit.
+                return labelled if len(labelled) <= 6000 else head
+    return report
+
+
 class AiAdvisor:
     """Collect bounded history only after opt-in; generate on explicit requests."""
 
@@ -1068,6 +1090,7 @@ class AiAdvisor:
                                 "model": None,
                                 "ai_task_entity": None,
                             }
+                        row = {**row, "report": _label_archived_fleet_report(row["report"])}
                         self.reports[kind] = row
             if self.reports:
                 self.report_type = max(self.reports, key=lambda k: self.reports[k]["generated_at"])
@@ -1413,23 +1436,34 @@ class AiAdvisor:
                 median = comparison["medians"]["cop"] / 100
                 measured = own["cop"] / 100
                 band = own["band"]
+                # The ready collector reports the submission time in UTC seconds.
+                # Reports are historical snapshots, not the live fleet view.
+                submitted = datetime.fromtimestamp(comparison["at"], UTC).strftime("%Y-%m-%d %H:%M UTC")
                 if language == "de":
-                    report += (
-                        f"\n\nFlottenvergleich · letzte Meldung bei {band} bis unter {band + 5} °C. "
+                    fleet_paragraph = (
+                        f"\n\nFlottenvergleich (Archiv, kein Live-Vergleich) · Meldung {submitted} "
+                        f"bei {band} bis unter {band + 5} °C. "
                         f"Heiz-Arbeitszahl {measured:.2f} gegenüber {median:.2f} im Median "
                         "von mindestens zehn anderen gemeldeten Anlagen desselben Modells. "
                         "Gebäude und Nutzung können abweichen."
                     )
                     if measured < median * 0.9:
-                        report += " Prüfe Vorlauf und Abtauungen über mehrere Tage, bevor du Einstellungen änderst."
+                        fleet_paragraph += (
+                            " Prüfe Vorlauf und Abtauungen über mehrere Tage, bevor du Einstellungen änderst."
+                        )
                 else:
-                    report += (
-                        f"\n\nFleet comparison · latest submission at {band} to below {band + 5} °C. "
+                    fleet_paragraph = (
+                        f"\n\nFleet comparison (archive, not live) · submission {submitted} "
+                        f"at {band} to below {band + 5} °C. "
                         f"Heating performance factor {measured:.2f} versus a median of {median:.2f} "
                         "from at least ten other reported plants of the same model. Buildings and usage vary."
                     )
                     if measured < median * 0.9:
-                        report += " Check flow temperatures and defrosts over several days before changing settings."
+                        fleet_paragraph += (
+                            " Check flow temperatures and defrosts over several days before changing settings."
+                        )
+                if len(report) + len(fleet_paragraph) <= 6000:
+                    report += fleet_paragraph
             previous_entry = self.reports.get(report_type)
             previous_facts = previous_entry.get("facts") if isinstance(previous_entry, dict) else self.facts
             self.fallback_reason = quality.get("fallback_reason")
