@@ -5,6 +5,10 @@ Die maßgebliche, vollständige Historie wird in
 und in den [GitHub-Releases](https://github.com/Xerolux/idm-heatpump-hass/releases) gepflegt.
 Diese Seite fasst lediglich die aktuellen Meilensteine zusammen.
 
+## v0.48.0-b5 — 2027-01-02
+
+Fehlerkorrektur-Beta zu #944: vollständig bepreiste, zeitgewichtete Tarifstunden; lokale Lernfunktion mit bekannter Heizkurve und bestätigter nicht kühlender Betriebsart; Komfortvergleich nur bei einem beobachteten Kurvenwechsel. Keine Änderung der API oder Steuerung; Stable bleibt 0.47.0.
+
 ## v0.48.0-b4 — 2027-01-02
 
 Neue Anlagen starten mit Standard. Erweitert bietet lokale Lernfortschritte, Stundenprognosen und Komfortvergleiche. Der freiwillige Flottenvergleich braucht eine eigene Einwilligung.

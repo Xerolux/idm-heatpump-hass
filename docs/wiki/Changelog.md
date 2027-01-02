@@ -5,6 +5,10 @@ The authoritative, complete history is maintained in
 and the [GitHub releases](https://github.com/Xerolux/idm-heatpump-hass/releases).
 This page only summarizes recent milestones.
 
+## v0.48.0-b5 — 2027-01-02
+
+Bugfix beta for #944: require complete, duration-weighted tariff forecasts; use verified non-cooling operating feedback and a known heating curve for local learning; compare comfort only around one observed curve change. No API dependency or control change; stable remains 0.47.0.
+
 ## v0.48.0-b4 — 2027-01-02
 
 New installations start with Standard. Advanced adds local learning progress, hourly forecasts and comfort comparisons. Optional fleet comparison requires separate consent.
