@@ -16,6 +16,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### ⚠️ Upgrade notes
+
+- **Tariff and learning inputs.** Incomplete tariffs and uncertain learning windows are now omitted rather than guessed. Existing configuration and history remain unchanged.
+
+### 🐛 Bugfixes
+
+- Require fully priced forecast hours for tariff advice, native optimizer and bridge. Honor explicit interval ends, weight prices by duration, and exclude gaps or overlaps; start-only feeds retain their inferred minute grid.
+- Learn room-temperature drift only with known non-cooling operating feedback and a known curve. Compare comfort around one observed curve change only, with stable curves on both sides.
+
 ## [0.48.0-b4] - 2027-01-02
 
 ### ⚠️ Upgrade notes

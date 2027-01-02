@@ -191,6 +191,12 @@ and duplicate timestamps are counted once. PV recommendations describe forecast
 generation, not confirmed surplus after household consumption.
 Hot-water and expensive-tariff windows require consecutive full forecast hours
 that have not started when the forecast is evaluated.
+Tariff intervals use their explicit start and end, weighted by duration. Missing
+or overlapping intervals are omitted, including in the optimizer and bridge.
+Legacy start-only feeds infer a minute grid from their timestamps (on-hour-only
+feeds are hourly); mixed or irregular resolutions need explicit interval ends.
+Use the actual retail import price in EUR/kWh or ct/kWh, not a bare grid charge
+or wholesale EUR/MWh quote.
 
 The local Assist agent uses these corrected operation explanations. It accepts
 subzero outdoor temperatures, identifies instantaneous COP explicitly, and
@@ -480,6 +486,6 @@ the previous value journalled so it can be restored.
 
 ## Local hourly forecast
 
-For each circuit the panel learns mean temperature drift over at least 24 separate hourly windows with the same target, curve, initial running state and similar outdoor temperature (±3 °C). It checks the newest third and only shows a prediction if mean absolute error improves on unchanged temperature. Imports and gaps over 20 minutes are excluded. There are no control commands.
+For each circuit the panel learns mean temperature drift over at least 24 separate hourly windows with the same target, curve, initial running state and similar outdoor temperature (±3 °C). It checks the newest third and only shows a prediction if mean absolute error improves on unchanged temperature. Imports, gaps over 20 minutes, unknown curves and unknown or cooling operating modes are excluded. There are no control commands.
 
-After an observed curve change the panel compares the share of time below the comfort floor over the 24 hours on each side. Each period needs 20 observed hours with unchanged target and floor. Weather and use can affect the outcome.
+After an observed curve change the panel compares the share of time below the comfort floor over the 24 hours on each side. Each period needs 20 observed hours with a stable curve and unchanged target and floor; an additional curve change invalidates the comparison. Weather and use can affect the outcome.

@@ -69,6 +69,7 @@ test("hourly drift has a chronological holdout and cannot use imports or outages
     observed: 900 * i,
     running: true,
     outdoor: 3,
+    mode: 1,
     circuits: { a: { room: 18 + i / 40, target: 21, curve: 0.3 } },
   }));
   const model = () => context.roomModel(rows, "a", rows.at(-1));
@@ -105,4 +106,47 @@ test("only matched full-day comfort changes are reported", () => {
   rows[10].circuits.a.target = 21;
   rows.splice(5, 24);
   assert.equal(outcome(), null);
+});
+
+test("room learning uses actual operating mode, not learned cooling rate", () => {
+  const rows = Array.from({ length: 97 }, (_, i) => ({
+    observed: i * 900,
+    running: true,
+    outdoor: 3,
+    mode: 1,
+    cooling: 0.2,
+    circuits: { a: { room: 18 + i / 40, target: 21, curve: 0.3 } },
+  }));
+  const model = () => context.roomModel(rows, "a", rows.at(-1));
+  assert.equal(model().count, 24);
+  assert.ok(Math.abs(model().forecast - 20.5) < 0.001);
+  for (const mode of [2, 3, undefined, -1]) {
+    for (const row of rows) {
+      row.mode = mode;
+      row.cooling = null;
+    }
+    assert.equal(model().count, 0);
+  }
+  for (const row of rows) {
+    row.mode = 1;
+    row.circuits.a.curve = null;
+  }
+  assert.equal(model().count, 0);
+});
+
+test("curve comparison requires one stable curve on each side of the change", () => {
+  const rows = Array.from({ length: 193 }, (_, i) => ({
+    observed: 900 * i,
+    circuits: {
+      a: {
+        cold: i < 96,
+        curve: i < 48 ? 0.25 : i < 96 ? 0.3 : 0.32,
+        target: 21,
+        floor: 20.5,
+      },
+    },
+  }));
+  assert.equal(context.curveOutcome(rows, "a", 172800), null);
+  for (const row of rows.slice(0, 48)) row.circuits.a.curve = 0.3;
+  assert.equal(context.curveOutcome(rows, "a", 172800).before, 100);
 });

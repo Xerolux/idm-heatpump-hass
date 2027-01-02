@@ -206,6 +206,13 @@ PV-Empfehlungen beschreiben erwartete Erzeugung, keinen bestätigten Überschuss
 nach Abzug des Hausverbrauchs.
 Warmwasser- und Hochtariffenster benötigen aufeinanderfolgende volle
 Prognosestunden, die zum Auswertungszeitpunkt noch nicht begonnen haben.
+Tarifintervalle berücksichtigen Beginn und Ende; Preise werden nach Dauer
+gewichtet. Lückenhafte oder überlappende Stunden entfallen auch im Optimizer
+und in der Bridge. Ältere Quellen ohne Endzeit nutzen das aus den Startzeiten
+abgeleitete Minutenraster (reine volle Stunden bleiben Stundenwerte). Gemischte
+oder unregelmäßige Raster benötigen explizite Endzeiten. Nutze den tatsächlichen
+Endkunden-Bezugspreis in EUR/kWh oder ct/kWh, nicht nur das Netzentgelt oder
+einen Großhandelspreis in EUR/MWh.
 
 Der lokale Assist verwendet die korrigierten Laufgründe. Er berücksichtigt
 negative Außentemperaturen, benennt den momentanen COP ausdrücklich und
@@ -504,6 +511,6 @@ protokolliert wird, damit er wiederhergestellt werden kann.
 
 ## Lokale Stundenprognose
 
-Das Panel lernt je Heizkreis aus mindestens 24 getrennten Stundenfenstern mit gleichem Soll, gleicher Heizkurve, gleichem Startzustand des Verdichters und ähnlicher Außentemperatur (±3 °C). Es prüft die mittlere Temperaturänderung am neuesten Drittel und zeigt die Prognose nur bei geringerem mittlerem absoluten Fehler als eine unveränderte Temperatur. Importierte Werte und Lücken über 20 Minuten zählen nicht. Es gibt keine Schaltbefehle.
+Das Panel lernt je Heizkreis aus mindestens 24 getrennten Stundenfenstern mit gleichem Soll, gleicher Heizkurve, gleichem Startzustand des Verdichters und ähnlicher Außentemperatur (±3 °C). Es prüft die mittlere Temperaturänderung am neuesten Drittel und zeigt die Prognose nur bei geringerem mittlerem absoluten Fehler als eine unveränderte Temperatur. Importierte Werte, Lücken über 20 Minuten, unbekannte Heizkurven und unbekannte oder kühlende Betriebsarten zählen nicht. Es gibt keine Schaltbefehle.
 
-Nach einem beobachteten Kurvenwechsel vergleicht das Panel den Zeitanteil unter der Komfortgrenze in den 24 Stunden davor und danach. Es benötigt je 20 erfasste Stunden mit gleichem Soll und gleicher Grenze. Wetter und Nutzung können die Veränderung mitverursachen.
+Nach einem beobachteten Kurvenwechsel vergleicht das Panel den Zeitanteil unter der Komfortgrenze in den 24 Stunden davor und danach. Es benötigt je 20 erfasste Stunden mit stabiler Heizkurve, gleichem Soll und gleicher Grenze. Ein weiterer Kurvenwechsel macht den Vergleich ungültig. Wetter und Nutzung können die Veränderung mitverursachen.

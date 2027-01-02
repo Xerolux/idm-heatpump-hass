@@ -251,6 +251,111 @@ def test_quarter_hour_price_grid_folds_onto_calendar_hours() -> None:
     assert round(window[1], 2) == 0.20
 
 
+def _fragmented_tariff() -> list[dict[str, Any]]:
+    """Only 45 cheap minutes, then three complete expensive hours."""
+    return [
+        {
+            "start": _iso(_hour(hour) + timedelta(minutes=15 * quarter)),
+            "end": _iso(_hour(hour) + timedelta(minutes=15 * (quarter + 1))),
+            "price": 0.06 if hour <= 3 else 0.24,
+        }
+        for hour in range(1, 7)
+        for quarter in (range(1) if hour <= 3 else range(4))
+    ]
+
+
+async def test_dhw_window_ignores_partially_priced_hours() -> None:
+    engine, advisor, analytics, coordinator = _engine({}, price_entity="sensor.price")
+    for _ in range(5):
+        analytics.observe_cop_sample(5.0, 60.0, thermal_kw=2.0, electric_kw=1.0, hours=0.2, domain="dhw")
+    price = SimpleNamespace(attributes={"unit_of_measurement": "EUR/kWh", "today": _fragmented_tariff()})
+    _configure_hass(engine, price=price)
+    await engine.async_refresh_forecasts(now=T0)
+    assert engine.price_hours == [(_hour(i), pytest.approx(0.24)) for i in range(4, 7)]
+    assert engine.dhw_window is not None
+    assert datetime.fromisoformat(engine.dhw_window["start"]) == _hour(4)
+    assert engine.dhw_window["heat_cost_eur_per_kwh"] == pytest.approx(0.12)
+    assert any(rec.category is RecommendationCategory.DHW for rec in advisor.active_recommendations)
+    price.attributes["today"] = _fragmented_tariff()[:3]
+    await engine.async_refresh_forecasts(now=T0)
+    assert engine.price_hours == []
+    assert engine.dhw_window is None
+    assert not any(rec.category is RecommendationCategory.DHW for rec in advisor.active_recommendations)
+    coordinator.async_write_register.assert_not_called()
+
+
+def test_price_explicit_intervals_weight_duration_and_reject_gaps_overlaps() -> None:
+    def slot(hour: int, start: int, end: int, price: float) -> dict[str, Any]:
+        return {
+            "period_start": _iso(_hour(hour) + timedelta(minutes=start)),
+            "period_end": _iso(_hour(hour) + timedelta(minutes=end)),
+            "value": price,
+        }
+
+    state = SimpleNamespace(
+        attributes={
+            "unit_of_measurement": "ct/kWh",
+            "data": [
+                slot(1, 0, 15, -12),
+                slot(1, 15, 60, 28),  # weighted = 18 ct
+                slot(2, 0, 15, 1),
+                slot(2, 30, 60, 1),  # gap
+                slot(3, 0, 40, 1),
+                slot(3, 30, 60, 1),  # overlap
+                slot(4, 0, 60, -8),  # real negative hourly tariff
+                slot(5, 0, 45, 1),  # last quarter missing
+                slot(6, 0, 0, 1),  # empty interval
+                slot(7, 0, 120, 25),  # crosses the hour boundary
+                {"start": _iso(_hour(9)), "end": "bad", "price": 1},
+                {"start": _iso(_hour(10)), "end": _iso(_hour(10) - timedelta(minutes=15)), "price": 1},
+                {"start": _iso(_hour(11)), "price": 15},  # valid legacy hourly price
+            ],
+            "raw_today": [
+                slot(4, 0, 60, 99),  # first source wins
+            ],
+        }
+    )
+    assert parse_price_hourly(state, T0) == [
+        (_hour(1), pytest.approx(0.18)),
+        (_hour(4), pytest.approx(-0.08)),
+        (_hour(7), pytest.approx(0.25)),
+        (_hour(8), pytest.approx(0.25)),
+        (_hour(11), pytest.approx(0.15)),
+    ]
+
+
+def test_price_implicit_quarters_reject_missing_slots_and_preserve_signed_values() -> None:
+    state = SimpleNamespace(
+        attributes={
+            "today": [
+                {"start": _iso(_hour(hour) + timedelta(minutes=15 * quarter)), "price": price}
+                for hour, quarters, price in ((1, range(3), 0.01), (2, range(4), -0.02), (3, range(1), 0.01))
+                for quarter in quarters
+            ]
+        }
+    )
+    assert parse_price_hourly(state, T0) == [(_hour(2), pytest.approx(-0.02))]
+
+
+def test_price_explicit_duplicate_end_and_implicit_invalid_slots() -> None:
+    state = SimpleNamespace(
+        attributes={
+            "today": [
+                {"start": _iso(_hour(1)), "price": 0.10},
+                {"start": _iso(_hour(2)), "price": 0.20},
+                {"start": _iso(_hour(3) + timedelta(minutes=15)), "price": None},
+                {"start": _iso(_hour(4) + timedelta(seconds=1)), "price": 0.1},
+                {"start": _iso(_hour(5)), "end": _iso(_hour(100)), "price": 0.30},
+            ],
+            "raw_today": [
+                {"start": _iso(_hour(1)), "end": _iso(_hour(2)), "price": 0.99},
+            ],
+        }
+    )
+    parsed = parse_price_hourly(state, T0)
+    assert parsed == [(_hour(1), pytest.approx(0.10))] + [(_hour(i), pytest.approx(0.30)) for i in range(5, 25)]
+
+
 def test_duplicate_price_timestamps_across_attributes_dedupe() -> None:
     """The same hour under two attribute names must not kill the window."""
     hours = [{"start": _iso(_hour(i)), "price": 0.40 - 0.05 * i} for i in range(1, 7)]

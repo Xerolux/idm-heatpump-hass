@@ -30,11 +30,18 @@ function roomModel(rows, id, live) {
       v.room <= 35 &&
       Number.isFinite(v.target) &&
       v.target === c.target &&
+      Number.isFinite(v.curve) &&
       v.curve === c.curve &&
       Number.isFinite(x.outdoor) &&
       Number.isFinite(live.outdoor) &&
       Math.abs(x.outdoor - live.outdoor) <= 3 &&
-      !x.cooling &&
+      // "cooling" is the learned temperature drift, not plant feedback.
+      // Mode is the controller's bitmask (cooling = 2). Unknown is not
+      // evidence of non-cooling, even with a heating circuit target.
+      Number.isInteger(x.mode) &&
+      x.mode >= 0 &&
+      x.mode <= 15 &&
+      (x.mode & 2) === 0 &&
       Number.isFinite(x.observed) &&
       x.observed <= live.observed
     );
@@ -83,7 +90,7 @@ function roomModel(rows, id, live) {
 
 // Only score an observed transition, never the first stored setting.
 function curveOutcome(rows, id, now) {
-  let pivot, previous;
+  let pivot, previous, priorCurve, nextCurve;
   for (const x of rows) {
     if (x.observed > now) continue;
     const c = x.circuits?.[id];
@@ -92,7 +99,10 @@ function curveOutcome(rows, id, now) {
       continue;
     }
     if (previous && c.curve !== previous.circuits[id].curve) {
-      pivot = x.observed - previous.observed <= 1200 ? x.observed : undefined;
+      const elapsed = x.observed - previous.observed;
+      pivot = elapsed > 0 && elapsed <= 1200 ? x.observed : undefined;
+      priorCurve = previous.circuits[id].curve;
+      nextCurve = c.curve;
     }
     previous = x;
   }
@@ -107,7 +117,8 @@ function curveOutcome(rows, id, now) {
     sample.some(
       (x) =>
         x.circuits?.[id]?.target !== start.target ||
-        x.circuits[id].floor !== start.floor,
+        x.circuits[id].floor !== start.floor ||
+        x.circuits[id].curve !== (x.observed < pivot ? priorCurve : nextCurve),
     )
   )
     return null;
@@ -1400,8 +1411,8 @@ details article p{margin:4px 0}
             "small",
             nameOf(id) +
               tr(
-                " · Für den Komfortvergleich fehlen ein beobachteter Kurvenwechsel oder je 20 von 24 Stunden davor und danach bei gleichem Soll und gleicher Grenze.",
-                " · Needs an observed curve change and 20 of 24 hours on each side with the same target and floor.",
+                " · Für den Komfortvergleich fehlen ein einzelner beobachteter Kurvenwechsel oder je 20 von 24 Stunden davor und danach mit stabiler Kurve, gleichem Soll und gleicher Grenze.",
+                " · Needs a single observed curve change and 20 of 24 hours on each side with a stable curve and the same target and floor.",
               ),
           );
           continue;
