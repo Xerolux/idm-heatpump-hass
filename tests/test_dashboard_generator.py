@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import os
+import subprocess
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -219,10 +224,134 @@ def test_flow_card_and_knx_resend_button_inclusion() -> None:
     overview = next(v for v in dashboard["views"] if v["path"] == "idm-overview")
     flow_cards = [c for c in overview["cards"] if c.get("type") == "custom:heatpump-flow-card"]
     assert len(flow_cards) == 1
-    assert flow_cards[0]["entities"]["outdoor_temp"] == "sensor.idm_outdoor"
-    assert flow_cards[0]["entities"]["cop"] == "sensor.idm_cop"
+    assert flow_cards[0] == {
+        "type": "custom:heatpump-flow-card",
+        "title": "IDM Heatpump",
+        "layout": "direct",
+        "controls": False,
+        "circuits": False,
+        "heatpump": {
+            "outside_temp": "sensor.idm_outdoor",
+            "flow_temp": "sensor.idm_flow",
+            "cop": "sensor.idm_cop",
+        },
+    }
     diag = next(v for v in dashboard["views"] if v["path"] == "idm-diagnostics")
     assert "button.idm_knx_resend" in diag["cards"][0]["entities"]
+
+
+def test_flow_card_uses_actual_sensor_ids_without_inventing_topology() -> None:
+    entities = _full_plant()
+    entities[("sensor", "test_entry_pv_surplus")] = "sensor.surplus_not_production"
+    for circuits in ([], ["a", "c"]):
+        card = PlantDashboardBuilder("test_entry", _registry(entities), circuits).flow_card()
+        assert card is not None
+        assert card["heatpump"] == {
+            "outside_temp": "sensor.outdoor",
+            "flow_temp": "sensor.flow",
+            "return_temp": "sensor.return",
+            "status": "sensor.mode",
+            "power": "sensor.power",
+            "cop": "sensor.cop",
+        }
+        assert card["dhw"] == {"top": "sensor.dhw"}
+        assert card["circuits"] is False
+        assert "pv" not in card
+        assert "buffer" not in card
+        assert "entities" not in card
+        assert not card["controls"]
+    assert (
+        PlantDashboardBuilder(
+            "test_entry", _registry({("sensor", "test_entry_pv_surplus"): "sensor.surplus"}), []
+        ).flow_card()
+        is None
+    )
+
+
+def test_flow_card_accepts_only_known_hot_water_sensor() -> None:
+    entities = {("sensor", "test_entry_dhw_temp_top"): "sensor.renamed_dhw"}
+    card = PlantDashboardBuilder("test_entry", _registry(entities), ["c"]).flow_card()
+    assert card is not None
+    assert card["heatpump"] == {}
+    assert card["dhw"] == {"top": "sensor.renamed_dhw"}
+    assert card["circuits"] is False
+
+
+@pytest.mark.skipif(not os.environ.get("FLOW_CARD_BUNDLE"), reason="requires the pinned companion Card bundle")
+async def test_real_flow_card_consumer_contract() -> None:
+    """Pass the actual service's YAML card to the companion's real setConfig."""
+    import yaml
+
+    entry = _loaded_entry(["a", "c"])
+    hass = _make_hass(entry)
+    call = _make_call("test_entry")
+    call.data["include_flow_card"] = True
+    full = _full_plant()
+    full[("sensor", "test_entry_pv_surplus")] = "sensor.surplus_not_production"
+    partial = {
+        ("sensor", "test_entry_outdoor_temp"): "sensor.renamed_outdoor",
+        ("sensor", "test_entry_hp_flow_temp"): "sensor.renamed_flow",
+        ("sensor", "test_entry_calculated_cop"): "sensor.renamed_cop",
+    }
+    cases = []
+    for entities, expected, dhw in (
+        (
+            full,
+            {
+                "outside_temp": "sensor.outdoor",
+                "flow_temp": "sensor.flow",
+                "return_temp": "sensor.return",
+                "status": "sensor.mode",
+                "power": "sensor.power",
+                "cop": "sensor.cop",
+            },
+            "sensor.dhw",
+        ),
+        (
+            partial,
+            {
+                "outside_temp": "sensor.renamed_outdoor",
+                "flow_temp": "sensor.renamed_flow",
+                "cop": "sensor.renamed_cop",
+            },
+            None,
+        ),
+        (
+            {("sensor", "test_entry_dhw_temp_top"): "sensor.renamed_dhw"},
+            {},
+            "sensor.renamed_dhw",
+        ),
+    ):
+        with patch(
+            "homeassistant.helpers.entity_registry.async_get",
+            return_value=MagicMock(
+                async_get_entity_id=lambda domain, platform, unique_id, entities=entities: entities.get(
+                    (domain, unique_id)
+                )
+            ),
+        ):
+            response = await _handle_generate_dashboard(hass, call)
+        info = yaml.safe_load(response["dashboard_yaml"])
+        assert info["views"] == response["dashboard"]["views"]
+        config = next(
+            card for view in info["views"] for card in view["cards"] if card["type"] == "custom:heatpump-flow-card"
+        )
+        cases.append({"config": config, "expected": expected, "dhw": dhw})
+    result = await asyncio.to_thread(
+        subprocess.run,
+        [
+            "node",
+            str(Path(__file__).with_name("check_flow_card_contract.cjs")),
+            os.environ["FLOW_CARD_BUNDLE"],
+        ],
+        input=json.dumps(cases),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=20,
+    )
+    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+    assert "Flow Card consumer contract passed" in result.stdout
 
 
 def test_flow_card_is_omitted_when_the_plant_has_no_flow_entities() -> None:

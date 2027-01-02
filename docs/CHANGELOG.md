@@ -18,6 +18,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### ⚠️ Upgrade notes
+
+- **Generated Flow Card.** Regenerate the optional custom card if an earlier export used a flat `entities:` mapping. Replace that card only; existing dashboards and manual settings remain untouched.
+
+### 🐛 Bugfixes
+
+- Bind the optional generated Heat Pump Flow Card to its supported sections using registered IDs. Start without inferred circuits or PV production; keep plant topology configurable.
+
 ## [0.48.0-b3] - 2027-01-01
 
 ### ⚠️ Upgrade notes

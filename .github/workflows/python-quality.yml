@@ -162,6 +162,16 @@ jobs:
       # log into a gate, so coverage cannot quietly decay between releases. The
       # gate is 100 %: every statement of the integration is reached by a test,
       # and a line that truly cannot be reached carries a justified pragma.
+      - name: Prepare pinned Flow Card consumer contract
+        if: inputs.home-assistant-version == '2026.11.0' && inputs.api-dependency-mode == 'manifest-pinned'
+        run: |
+          bundle="$RUNNER_TEMP/heatpump-flow-card.js"
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/Xerolux/heatpump-flow-card/d5d8163346f6805b9766c1ffc0999bc8a4c59a9b/dist/heatpump-flow-card.js \
+            --output "$bundle"
+          echo "0ccd139b133080455fd252995323c48752e8be62a7f73a7fbb885e2fe2b8f7ca  $bundle" | sha256sum --check
+          echo "FLOW_CARD_BUNDLE=$bundle" >> "$GITHUB_ENV"
+
       - name: Run unit tests
         run: |
           pytest tests/ \
