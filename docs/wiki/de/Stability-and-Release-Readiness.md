@@ -4,6 +4,10 @@ Diese Seite hält fest, was verifiziert wurde, was unsicher bleibt und was gelte
 musste, bevor das Beta-Label entfernt wurde. Sie ist bewusst strenger als ein
 normales Changelog.
 
+## Beta-Entscheidung zu 0.48.0-b5
+
+Vom Maintainer freigegebene Fehlerkorrektur-Beta zu #944: lückenlose Tarifstunden, tatsächliche Betriebsart für die lokale Lernfunktion und genau ein stabiler Kurvenwechsel. Der gemergte Fix bestand 5.321 Unit-Tests mit 100 % Zeilenabdeckung, sieben Paneltests und drei simulierte Home-Assistant-Laufzeiten. Keine neuen Reglerabfragen oder Schreibzugriffe, keine Cloud- oder API-Änderung. Keine Prüfung an realer Anlage oder mit echtem Tarifanbieter; 0.48.0 bleibt Beta. [Release-Nachweise](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b5.md).
+
 ## Beta-Entscheidung zu 0.48.0-b3
 
 Predictive Advisor 2.0 zeigt konkrete Schritte je Heizkreis, Quellenstatus und lokale Vergleiche über bis zu 365 Tage. Die Wetterprognose berücksichtigt die Einheit des Anbieters. Der Außentemperaturvergleich lernt die Zuordnung zur Quelle einmal neu. Die Nachtprüfung ersetzt keinen Test bei PV-Überschuss. [Release-Nachweise](https://github.com/Xerolux/idm-heatpump-hass/blob/main/docs/release-evidence/0.48.0-b3.md).
@@ -995,7 +999,7 @@ einen Controller derselben Familie nicht falsch einordnet. Dies ist eine bewusst
 Maintainer-Entscheidung zum Release-Zeitpunkt, kein Versehen — hier und in
 `docs/release-evidence/0.17.0.md` festgehalten, damit es sichtbar bleibt.
 
-Integration im Quellstand `0.48.0-b4` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
+Integration im Quellstand `0.48.0-b5` und `idm-heatpump-api` `2.29.1` bilden das aktuelle exakt
 gepinnte Integrations-/API-Paar. Die API-Version ist in PEP-440-Form geschrieben,
 weil genau das pip auflöst; die Integration behält SemVer-Tags für HACS. Bis
 einschließlich `0.14.1` war der direkte Socket auf `modbus-connection==4.0.0a3` mit
