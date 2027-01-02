@@ -23,8 +23,13 @@ Der Adminbereich vergleicht je fremder Anlage den letzten Beitrag aus
 Temperaturbereich. Jeder Median erfordert zehn weitere unterschiedliche
 gemeldete myIDM-IDs. Die Angaben sind nicht unabhängig geprüft. Gebäude,
 Firmware und Nutzung können abweichen. Es gibt keine automatische Änderung.
-Die Anzeige verfällt nach 48 Stunden, der verschlüsselte Zusatz auf dem
-Server nach 30 Tagen. Sicherungen können bis zu sechs weitere Monate bestehen.
+Die Live-Anzeige blendet den Vergleich nach 48 Stunden oder beim Widerruf
+einer Einwilligung aus. Gespeicherte Beraterberichte sind datierte lokale
+Momentaufnahmen, keine aktuellen Vergleiche. Sie können nach Abmeldung oder
+Ablauf sichtbar bleiben. Bei älteren Berichten wurde der Meldungszeitpunkt
+nicht gespeichert. Bereits angezeigte HA-Benachrichtigungen können noch die
+alte Formulierung enthalten. Der verschlüsselte Zusatz auf dem Server verfällt
+nach 30 Tagen. Sicherungen können bis zu sechs weitere Monate bestehen.
 
 ## Anlagenmeldungen
 

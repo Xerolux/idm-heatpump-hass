@@ -400,17 +400,110 @@ async def test_read_button_explains_when_its_report_has_not_been_generated(mock_
     obj.async_generate.assert_not_called()
 
 
-@pytest.mark.parametrize("language", ["de", "en"])
-async def test_fleet_median_is_local_only(language):
+@pytest.mark.parametrize(
+    ("language", "archive_label", "old_prefix"),
+    [
+        ("de", "Flottenvergleich (Archiv, kein Live-Vergleich)", "Flottenvergleich · letzte Meldung bei"),
+        ("en", "Fleet comparison (archive, not live)", "Fleet comparison · latest submission at"),
+    ],
+)
+async def test_fleet_median_is_local_only(language, archive_label, old_prefix):
     obj = manager()
     obj._options[ai.CONF_AI_LANGUAGE] = language
     obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    stamp = datetime(2027, 1, 2, 8, 15, tzinfo=UTC)
     obj._coordinator.config_entry.runtime_data.telemetry = SimpleNamespace(
-        fleet_status=lambda: {"status": "ready", "medians": {"cop": 425}, "own": {"cop": 310, "band": 5}}
+        fleet_status=lambda: {
+            "status": "ready",
+            "medians": {"cop": 425},
+            "own": {"cop": 310, "band": 5},
+            "at": stamp.timestamp(),
+        }
     )
     result = await obj.async_generate()
     assert "4.25" in result["report"] and "3.10" in result["report"]
+    assert archive_label in result["report"] and "2027-01-02 08:15 UTC" in result["report"]
+    assert old_prefix not in result["report"]
     assert "fleet" not in obj.facts and "4.25" not in json.dumps(obj.facts)
+    await obj.async_stop()
+    restored = manager()
+    restored._store.data = obj._store.data
+    restored._coordinator.config_entry.runtime_data.telemetry = SimpleNamespace(fleet_status=lambda: {"status": "off"})
+    await restored.async_load()
+    assert restored.report == result["report"]
+    assert restored.reports["daily"]["report"] == result["report"]
+    sensor = IdmAiReportSensor(restored._coordinator, restored)
+    assert archive_label in sensor.extra_state_attributes["report"]
+    restored._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    ordinary = await restored.async_generate()
+    assert archive_label not in ordinary["report"]
+
+
+@pytest.mark.parametrize(
+    ("prefix", "archive_label", "unknown_time"),
+    [
+        (
+            "Flottenvergleich · letzte Meldung bei",
+            "Flottenvergleich (Archiv, kein Live-Vergleich)",
+            "Zeitpunkt nicht gespeichert",
+        ),
+        (
+            "Fleet comparison · latest submission at",
+            "Fleet comparison (archive, not live)",
+            "submission time not recorded",
+        ),
+    ],
+)
+async def test_relabel_only_legacy_fleet_report_suffix(prefix, archive_label, unknown_time):
+    obj = manager()
+    obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    result = await obj.async_generate()
+    original = f"{result['report']}\n\n{prefix} 5 bis 10 °C. 3.10 / 4.25"
+    obj.reports["daily"]["report"] = original
+    obj.reports["weekly"] = {**obj.reports["daily"], "report": f"{prefix} inside a regular report\n\nOther evidence"}
+    await obj.async_stop()
+    restored = manager()
+    restored._store.data = obj._store.data
+    await restored.async_load()
+    daily = restored.reports["daily"]["report"]
+    assert daily.startswith(result["report"] + "\n\n")
+    assert archive_label in daily and unknown_time in daily
+    assert prefix not in daily and daily.endswith("5 bis 10 °C. 3.10 / 4.25")
+    assert restored.reports["weekly"]["report"] == obj.reports["weekly"]["report"]
+    await restored.async_stop()
+    again = manager()
+    again._store.data = restored._store.data
+    await again.async_load()
+    assert again.reports == restored.reports
+
+
+def test_relabel_does_not_make_saved_report_too_long_to_restore():
+    suffix = "\n\nFleet comparison · latest submission at 5 to below 10 °C. 3.10 / 4.25"
+    base_report = "x" * (6000 - len(suffix))
+    assert ai._label_archived_fleet_report(base_report + suffix) == base_report
+    assert ai._label_archived_fleet_report("Plain report") == "Plain report"
+
+
+async def test_optional_fleet_paragraph_never_prevents_measured_report_restore():
+    obj = manager()
+    obj._options[ai.CONF_AI_UNVERIFIED_TEXT] = False
+    obj._coordinator.config_entry.runtime_data.telemetry = SimpleNamespace(
+        fleet_status=lambda: {
+            "status": "ready",
+            "medians": {"cop": 400},
+            "own": {"cop": 320, "band": 5},
+            "at": time.time(),
+        }
+    )
+    with patch.object(ai, "fact_report", return_value="x" * 5850):
+        result = await obj.async_generate()
+    assert 5850 < len(result["report"]) <= 6000
+    assert "Flottenvergleich" not in result["report"]
+    await obj.async_stop()
+    restored = manager()
+    restored._store.data = obj._store.data
+    await restored.async_load()
+    assert restored.report == result["report"]
 
 
 async def test_sensor_report_attributes_and_teardown():

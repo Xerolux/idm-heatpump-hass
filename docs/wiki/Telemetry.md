@@ -21,9 +21,13 @@ The admin panel compares the latest contribution per other plant in 30 days
 for matching heat pump model, Navigator family and temperature band.
 Each median requires ten other distinct reported myIDM IDs. IDs and readings
 are self-reported. Building, firmware and usage can differ. The comparison
-is a reason to check conditions, never an automatic adjustment. Results
-expire locally after 48 hours. The encrypted server extension expires after
-30 days. Backups may remain for another six months.
+is a reason to check conditions, never an automatic adjustment. The live panel
+hides results after 48 hours or when either consent is withdrawn.
+Saved Advisor reports are dated local snapshots, not current comparisons;
+they can remain visible after participation ends or results expire. Older
+reports did not save the submission time. Already displayed HA notifications
+may still contain the original wording. The encrypted server extension expires
+after 30 days. Backups may remain for another six months.
 
 Telemetry is **off by default**. Under **Reconfigure → Telemetry**, one explicit
 switch consents to the complete plant-only schema. Enter the actual heat-pump

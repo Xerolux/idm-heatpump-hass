@@ -4,8 +4,11 @@ With [fleet comparison](Telemetry#optional-fleet-comparison) enabled separately,
 the integration adds a recent heating performance comparison locally **after**
 the model call. No peer statistics enter the model prompt. A gap of more than
 10% below the median prompts a review of flow temperatures and defrosts.
-This is a heuristic. A saved report reflects the comparison at generation
-time and can remain visible after participation ends.
+This is a heuristic. A saved report labels the comparison as an archive, with
+the UTC submission time when known, not a live result. It can remain visible
+after the live comparison expires or participation ends. Older reports have
+no submission timestamp; previously displayed HA notifications may still have
+the old wording. New reports omit the comparison when the live gate is closed.
 
 **Available since v0.17.2-b7; measurement reports are the default from v0.17.2-b11.**
 The adviser is off by default and must be activated separately, even when Smart is enabled.
